@@ -45,6 +45,9 @@ const SiteWorkspace = lazy(() =>
 const PageReview = lazy(() =>
   import("./sites").then((m) => ({ default: m.PageReview })),
 );
+const DecisionCanvas = lazy(() =>
+  import("./canvas/DecisionCanvas").then((m) => ({ default: m.DecisionCanvas })),
+);
 const ProductsPage = lazy(() =>
   import("./catalog").then((m) => ({ default: m.ProductsPage })),
 );
@@ -118,6 +121,8 @@ import "./workspace-layouts.css";
 import "./surface.css";
 import "./obsidian-studio.css";
 import "./ui/design-system.css";
+import "./canvas/decision-canvas.css";
+import "./canvas/actions.css";
 type Theme = "dark" | "light";
 const ThemeCtx = createContext<{
   theme: Theme;
@@ -1563,7 +1568,19 @@ function Workspace() {
 }
 function WorkspaceRoutes({ me }: { me: Me }) {
   const { locale, t } = useI18n();
+  const location = useLocation();
   const org = useData<OrganizationSummary>("/organization");
+  if (/^\/sites\/[a-f0-9]{24}\/canvas\/?$/.test(location.pathname))
+    return (
+      <Suspense fallback={<p role="status">{t("loading")}</p>}>
+        <Routes>
+          <Route
+            path="sites/:id/canvas"
+            element={<DecisionCanvas locale={locale} role={me.role} />}
+          />
+        </Routes>
+      </Suspense>
+    );
   return (
     <WorkspaceFrame
       locale={locale}

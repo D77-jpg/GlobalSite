@@ -4345,6 +4345,121 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /facts/extraction-capabilities:
+    get:
+      operationId: cataloggetfactsextractioncapabilities
+      summary: 画布资料提取能力；仅返回当前组织可以提交的文件类型。
+      security:
+        - cookieAuth: []
+      x-roles: [admin, editor, viewer]
+      responses:
+        "200":
+          description: PDF 需要已启用的文本服务，图片还需支持图像输入。不返回服务商、模型、地址或凭据。
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [success, data]
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [pdf, image]
+                    properties:
+                      pdf: { type: boolean }
+                      image: { type: boolean }
+        "401":
+          description: Session expired
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429":
+          description: Rate limited; respect Retry-After
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "500":
+          description: Internal processing error
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /assets/{id}/canvas-extraction:
+    post:
+      operationId: catalogpostassetcanvasextraction
+      summary: 授权画布资料的候选事实提取；上传不等于授权。
+      description: 同组织的现有 PDF 或 PNG、JPEG、WebP 图片。每次新提取均需明确同意。PDF 只提交本地解析的文本（不超过 50 页；无文本的扫描 PDF 不支持），图片需支持图像输入并标记为未核对；生成概念图不能充当证据。以 GET /facts/extractions/{id} 查询返回的任务编号，不会自动确认候选事实。
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      x-roles: [admin, editor]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[a-f0-9]{24}$' }
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+          description: 同一操作者以相同键重试同一素材将复用原任务；不可用该键换另一个素材。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [consent]
+              properties:
+                consent: { type: boolean, enum: [true] }
+      responses:
+        "202":
+          description: 已接受；返回已有或新建的候选提取任务。
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CatalogRunResponse" }
+        "400":
+          description: 无效请求、缺少合法幂等键、不支持的文件类型或 CONCEPT_NOT_EVIDENCE。
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: Session expired
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: Role or CSRF rejected
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: 素材不存在、未就绪或不属于当前组织。
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: AI_UNCONFIGURED、AI_VISION_REQUIRED 或 IDEMPOTENCY_CONFLICT；不创建任务，仍可保留已上传的素材。
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413":
+          description: Request body limit exceeded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429":
+          description: Rate limited; respect Retry-After
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "500":
+          description: Internal processing error
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /facts/extractions:
     post:
       operationId: catalogpostfactsextractions
@@ -5342,6 +5457,76 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/SitePatch"
+  /sites/{id}/storefront:
+    patch:
+      operationId: s38PatchStorefront
+      summary: Apply a curated visual theme across the site or enable the coffee homepage recipe
+      description: >-
+        Administrator only. The site revision guards the change. A changed theme or recipe invalidates
+        prior page approvals and quality reports without replacing page content or the plan.
+        Omitting recipe keeps its current value; null returns to the default recipe.
+        If a recipe is enabled and a theme has not been saved, the industrial preset is used.
+        Servers never accept or remove the read-only demoOnly flag through this API.
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      x-roles: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [revision, theme]
+              properties:
+                revision: { type: integer, minimum: 1 }
+                theme: { $ref: '#/components/schemas/StorefrontTheme' }
+                recipe:
+                  enum: [coffee-home-v1, null]
+      responses:
+        '200':
+          description: Saved site, unchanged if the requested values are already applied
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { const: true }
+                  data: { $ref: '#/components/schemas/Site' }
+        '400':
+          description: Invalid input or unsupported recipe language
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Session expired
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: Role or CSRF rejected
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Site unavailable in this organization
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Revision, archived site, active task or publication conflict
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /sites/{id}/options:
     patch:
       operationId: s35patchsiteoptions
@@ -5417,10 +5602,16 @@ paths:
   /sites/{id}/fact-suggestions:
     post:
       operationId: s35postfactsuggestions
-      summary: >-
-        S35 queue one billed AI call (Worker task catalog.suggest) that proposes values for missing
-        fact types. Values are stored verbatim as FactSheet candidates with source.kind ai-suggested,
-        deduplicated by originKey, and must be confirmed through the existing fact review endpoints.
+      summary: Queue AI fact suggestions for missing information with explicit consent
+      description: >-
+        The existing catalog.suggest Worker may make one metered call. Ordinary suggestions are
+        stored as reviewable candidates. On the isolated, permanently private S38 coffee fixture,
+        only missing slots for its selected fictional catalog are eligible. The run stores bounded,
+        deduplicated demoOnly candidates from the fixture allowlist; those candidates cannot be
+        edited into or confirmed as real facts, approved on a page, or published. Enrichment does
+        not generate pages. A previously filled slot is not overwritten. The private fixture branch
+        honors the site snapshot and tenant limits, including the 100-candidate site input ceiling
+        and a monthly enrichment queue allowance of four nonempty runs per organization.
       security:
         - cookieAuth: []
           csrfHeader: []
@@ -6020,6 +6211,161 @@ paths:
         - admin
         - editor
         - viewer
+  /sites/{id}/canvas-suggestions:
+    post:
+      operationId: s38QueueCanvasSuggestion
+      summary: Queue an AI candidate for one saved canvas text leaf.
+      description: >-
+        Explicit consent is required; the custom intent also requires nonblank instructions.
+        Do not include code, links or contact details/credentials in the text or instructions.
+        The request is bound to a saved page, its exact revision, the site revision and the
+        current cited facts. One candidate can be active per requester and site. No page, reference, approval or published
+        version is changed. Only the selected text, bounded context and existing confirmed
+        target citations are sent to the configured text model. The original requester can
+        retrieve the candidate and decide whether to apply it to a local draft; saves still use PATCH.
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      x-roles: [admin, editor]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[a-f0-9]{24}$' }
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [pageId, expectedSiteRevision, expectedPageRevision, target, intent, consent]
+              properties:
+                pageId: { type: string, pattern: '^[a-f0-9]{24}$' }
+                expectedSiteRevision: { type: integer, minimum: 1 }
+                expectedPageRevision: { type: integer, minimum: 1 }
+                target: { $ref: "#/components/schemas/CanvasSuggestionTarget" }
+                intent: { enum: [concise, buyer-value, qualification, custom] }
+                instructions: { type: string, maxLength: 400 }
+                consent: { const: true }
+      responses:
+        "202":
+          description: Queued or the same request replayed; does not start a second operation.
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: ["private, no-store"] }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CanvasSuggestionResponse" }
+        "400":
+          description: Invalid request or missing idempotency key
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: Valid session and active membership required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: Insufficient role or CSRF rejected
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: Site or page not found in the active organization
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: Source changed, target unavailable, an active candidate exists, idempotency key conflicts, or the site has an unresolved unknown-usage hold (AI_USAGE_PAUSED)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413":
+          description: Request too large
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429":
+          description: API rate limited
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "500":
+          description: Internal error
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /canvas-suggestions/{id}:
+    get:
+      operationId: s38GetCanvasSuggestion
+      summary: Read a private canvas suggestion created by the caller.
+      description: >-
+        Candidates are available only to the original requester with current editor or admin permission.
+        A changed page, site, target or citation hides the candidate and reports SOURCE_CHANGED.
+        Paused is terminal for polling: once the shared unknown-usage allowance is exhausted,
+        the reservation stays uncharged for reconciliation. A new key cannot bypass the hold for
+        this site; there is no manual retry endpoint in this release.
+        No provider metadata, credentials, usage amounts, instructions or raw provider output are returned.
+      security:
+        - cookieAuth: []
+      x-roles: [admin, editor]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[a-f0-9]{24}$' }
+      responses:
+        "200":
+          description: Current status and, if still applicable, validated candidate
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: ["private, no-store"] }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CanvasSuggestionResponse" }
+        "304":
+          description: Not modified for a valid authenticated conditional request.
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: Valid session and active membership required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: Insufficient role
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: Suggestion not found for this caller in this organization
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413":
+          description: Request too large
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429":
+          description: API rate limited
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "500":
+          description: Internal error
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /sites/{id}/agent-runs:
     post:
       operationId: s4postsitesidagentruns
@@ -7329,6 +7675,315 @@ paths:
         - admin
         - editor
         - viewer
+  /pages/{id}/canvas-preview:
+    get:
+      operationId: s38getpagesidcanvaspreview
+      summary: Render the current saved page for the private decision canvas.
+      description: >-
+        Tenant-scoped read, including viewers. Uses the trusted static site renderer, including for
+        legacy pages. HTML has no scripts or enabled inquiry submission. Only rendered text leaves are
+        marked with data-canvas-field: headline, summary, primaryActionLabel (SitePresentation, or
+        renderer defaults when absent), block:<key>:heading or block:<key>:body (SiteBlock; a body
+        can include br), and product:<productId>:pitch. Stable block targets use #block-<key>.
+        Product pitch is opt-in: on a home or category page the product-grid with key
+        s38-canvas-product-grid uses the current page's existing items[].body for a visible product
+        only when it has exactly one matching href (the product detail page path), an unambiguous
+        catalog product ID, and nonblank, intact copy. The same explicit pitch is used in static
+        output without canvas markers; other grids retain the detail-summary fallback.
+        To validate or save edits use POST /pages/{id}/preview-draft or PATCH /pages/{id} as usual.
+      security:
+        - cookieAuth: []
+      x-roles: [admin, editor, viewer]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+      responses:
+        "200":
+          description: Saved-page preview and validation issues. The hash matches the saved page DTO, not the HTML.
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: ["private, no-store"] }
+            X-Robots-Tag:
+              schema: { type: string, enum: ["noindex, nofollow"] }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [success, data]
+                properties:
+                  success: { const: true }
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [html, hash, issues]
+                    properties:
+                      html: { type: string }
+                      hash: { type: string, pattern: '^[a-f0-9]{64}$' }
+                      issues:
+                        type: array
+                        items: { $ref: "#/components/schemas/SiteIssue" }
+        "304":
+          description: Not modified for a valid authenticated conditional request.
+        "400":
+          description: Invalid page ID or request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: Valid current session and membership required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: Page not found in the active organization
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: Page no longer matches the plan or source inputs are too large
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413":
+          description: Request too large
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429":
+          description: API rate limited
+          headers:
+            Retry-After:
+              schema: { type: integer }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "500":
+          description: Internal error
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /pages/{id}/canvas-checkup:
+    get:
+      operationId: s38getpagesidcanvascheckup
+      summary: Read current saved-page buyer checks and a matching existing review.
+      description: >-
+        Tenant-scoped read, including viewers. No model, screenshot, browser, or publishing action is initiated.
+        Checks use current page validation and rendered Canvas fields. A blockKey is a persisted visible key,
+        except that simplify-cta can refer to a redundant final CTA the renderer already suppresses.
+        A current completed review must match page identity, content and revision, site and plan revision,
+        and the existing frozen-source validity check. Its findings omit unavailable or hidden block targets.
+        structuralScore, when available, is the average of the five existing structural review dimensions
+        on a 1–5 scale; it is not a visual or blended score. readiness is a separate, deterministic
+        0–100 checklist: no page validation issues (40), rendered headline up to 72 Unicode code points
+        and 12 whitespace-delimited terms (20), rendered summary (15), valid-looking primary action link
+        with no duplicate final CTA (15), and no missing alt for rendered authored image blocks (10).
+        No live click-through, conversion, approval, or publication outcome is predicted.
+      security:
+        - cookieAuth: []
+      x-roles: [admin, editor, viewer]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[a-f0-9]{24}$' }
+      responses:
+        "200":
+          description: Checks and optional matching report for the returned page and site revisions.
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: ["private, no-store"] }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [success, data]
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [pageRevision, siteRevision, matchedReport, checks, readiness]
+                    properties:
+                      pageRevision: { type: integer, minimum: 1 }
+                      siteRevision: { type: integer, minimum: 1 }
+                      matchedReport:
+                        type: [object, "null"]
+                        additionalProperties: false
+                        required: [reviewMode, structuralScore, findings]
+                        properties:
+                          reviewMode: { enum: [structural, text, visual] }
+                          structuralScore: { type: [number, "null"], minimum: 1, maximum: 5 }
+                          findings:
+                            type: array
+                            maxItems: 12
+                            items:
+                              type: object
+                              additionalProperties: false
+                              required: [blockKey, code, severity, recommendation]
+                              properties:
+                                blockKey: { type: [string, "null"], pattern: '^[a-z][a-z0-9-]{0,59}$' }
+                                code: { type: string }
+                                severity: { enum: [info, warning, error] }
+                                recommendation: { type: string, maxLength: 500 }
+                      checks:
+                        type: array
+                        maxItems: 48
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required: [id, blockKey, code, severity]
+                          properties:
+                            id: { type: string }
+                            blockKey: { type: [string, "null"], pattern: '^[a-z][a-z0-9-]{0,59}$' }
+                            code: { type: string }
+                            severity: { enum: [info, warning, error] }
+                            action: { enum: [simplify-cta, complete-alt] }
+                      readiness: { type: [integer, "null"], minimum: 0, maximum: 100 }
+        "400":
+          description: Invalid page ID or request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: Valid current session and membership required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: Page not found in the active organization
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: Page no longer matches the plan, inputs are too large, or revisions changed during the read
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413":
+          description: Request too large
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429":
+          description: API rate limited; respect Retry-After
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "500":
+          description: Internal error
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    post:
+      operationId: s38postpagesidcanvascheckup
+      summary: Calculate buyer checks for an unsaved draft without saving it.
+      description: >-
+        Requires both current saved revision numbers and an exact PageInput. Uses the GET checklist and trusted
+        Canvas renderer, but checks only this request's local draft. The response never includes a screenshot review
+        or a one-click action. It does not save a revision, change approval, launch a browser, or call AI. Ignore
+        responses from older draft requests even if the saved revision numbers still match.
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      x-roles: [admin, editor]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[a-f0-9]{24}$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [pageRevision, siteRevision, data]
+              properties:
+                pageRevision: { type: integer, minimum: 1 }
+                siteRevision: { type: integer, minimum: 1 }
+                data: { $ref: "#/components/schemas/SitePageInput" }
+      responses:
+        "200":
+          description: Checklist for the submitted draft relative to the specified saved revisions.
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: ["private, no-store"] }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [success, data]
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [pageRevision, siteRevision, matchedReport, checks, readiness]
+                    properties:
+                      pageRevision: { type: integer, minimum: 1 }
+                      siteRevision: { type: integer, minimum: 1 }
+                      matchedReport: { type: object, nullable: true, enum: [null] }
+                      checks:
+                        type: array
+                        maxItems: 48
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required: [id, blockKey, code, severity]
+                          properties:
+                            id: { type: string }
+                            blockKey: { type: [string, "null"], pattern: '^[a-z][a-z0-9-]{0,59}$' }
+                            code: { type: string }
+                            severity: { enum: [info, warning, error] }
+                      readiness: { type: [integer, "null"], minimum: 0, maximum: 100 }
+        "400":
+          description: Invalid page ID, revision, or strict draft payload
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: Valid current session and membership required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: Role, Origin or session-bound CSRF check rejected
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: Page not found in the active organization
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: REVISION_CONFLICT, PAGE_PLAN_CHANGED, or source inputs are too large
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413":
+          description: Request too large
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429":
+          description: API rate limited; respect Retry-After
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "500":
+          description: Internal error
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /sites/{id}/readiness:
     get:
       operationId: s4getsitesidreadiness
@@ -13550,6 +14205,7 @@ components:
             - website
             - globalcrm
             - ai-suggested
+            - demo-fixture
         runId:
           type: string
           pattern: ^[a-f0-9]{24}$
@@ -13614,6 +14270,10 @@ components:
             - "null"
         source:
           $ref: "#/components/schemas/CatalogSource"
+        demoOnly:
+          const: true
+          readOnly: true
+          description: Permanently synthetic candidate, never confirmable as evidence.
         status:
           enum:
             - candidate
@@ -15022,6 +15682,37 @@ components:
         - visualStyle
         - heroLayout
         - designNotes
+    CanvasSuggestionTarget:
+      type: string
+      pattern: '^(headline|summary|primaryActionLabel|block:[a-z][a-z0-9-]{0,59}:(heading|body)|product:[a-f0-9]{24}:pitch)$'
+    CanvasSuggestionResponse:
+      type: object
+      additionalProperties: false
+      required: [success, data]
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          additionalProperties: false
+          required: [id, status, pageId, baseSiteRevision, basePageRevision, target]
+          properties:
+            id: { type: string, pattern: '^[a-f0-9]{24}$' }
+            status: { enum: [queued, running, succeeded, failed, paused] }
+            pageId: { type: string, pattern: '^[a-f0-9]{24}$' }
+            baseSiteRevision: { type: integer, minimum: 1 }
+            basePageRevision: { type: integer, minimum: 1 }
+            target: { $ref: "#/components/schemas/CanvasSuggestionTarget" }
+            result:
+              type: object
+              additionalProperties: false
+              required: [text, refs]
+              properties:
+                text: { type: string, minLength: 1, maxLength: 6000 }
+                refs:
+                  type: array
+                  items: { $ref: "#/components/schemas/SiteFactRef" }
+                  maxItems: 12
+            errorCode: { type: string, pattern: '^[A-Z0-9_]{1,64}$' }
     SitePageInput:
       type: object
       properties:
@@ -15164,6 +15855,9 @@ components:
         - blockKey
         - token
       additionalProperties: false
+    StorefrontTheme:
+      type: string
+      enum: [precision-industrial, editorial-brand, wholesale-catalog]
     Site:
       type: object
       properties:
@@ -15309,6 +16003,15 @@ components:
         autoImages:
           type: boolean
           description: S35 AI illustration opt-in; omitted when off.
+        storefrontTheme:
+          $ref: '#/components/schemas/StorefrontTheme'
+        storefrontRecipe:
+          const: coffee-home-v1
+          description: Optional English homepage recipe; other routes retain their own recipes.
+        demoOnly:
+          const: true
+          readOnly: true
+          description: Permanently private synthetic demonstration. Cannot be approved, built, or published.
       required:
         - id
         - revision

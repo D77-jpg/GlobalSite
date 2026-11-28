@@ -32,7 +32,7 @@ export function safeReturnTo(value: string | null, origin: string) {
     const url = new URL(value, origin);
     return url.origin === origin &&
       (allowed.has(url.pathname) ||
-        /^\/sites\/[a-f0-9]{24}\/(?:inquiry-settings|publishing|preview)$/.test(
+        /^\/sites\/[a-f0-9]{24}\/(?:inquiry-settings|publishing|preview|canvas)\/?$/.test(
           url.pathname,
         ) ||
         /^\/(?:products|sites|pages|inquiries)\/[a-f0-9]{24}$/.test(

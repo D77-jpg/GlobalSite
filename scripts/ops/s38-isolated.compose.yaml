@@ -1,0 +1,168 @@
+# Standalone test stack, deliberately not merged with the root Compose file.
+# Invoke through s38-isolated.mjs so Docker never interpolates the repository .env.
+name: globalsite-s38-e2e
+x-labels: &fixture-labels
+  org.globalsite.s38.owner: ${S38_ISOLATED_OWNER:?run the S38 launcher}
+x-no-proxies: &no-proxies
+  HTTP_PROXY: ""
+  HTTPS_PROXY: ""
+  ALL_PROXY: ""
+  FTP_PROXY: ""
+  NO_PROXY: ""
+  http_proxy: ""
+  https_proxy: ""
+  all_proxy: ""
+  ftp_proxy: ""
+  no_proxy: ""
+x-app: &app
+  image: globalsite-s38-e2e:local
+  pull_policy: never
+  labels: *fixture-labels
+  environment:
+    <<: *no-proxies
+    NODE_ENV: development
+    PORT: "5001"
+    PUBLIC_URL: http://127.0.0.1:5188
+    # The application validates the database name; the replica, network and volumes are S38-only.
+    MONGODB_URI: mongodb://s38-mongo:27138/globalsite?replicaSet=s38rs
+    STORAGE_ROOT: /app/storage
+    STORAGE_DRIVER: local
+    CREDENTIAL_ENCRYPTION_KEY: ${S38_ISOLATED_KEY:?run the S38 launcher}
+    SMTP_HOST: ""
+    SMTP_FROM: S38 Fixture <noreply@example.invalid>
+  volumes:
+    - storage:/app/storage
+  depends_on:
+    mongo:
+      condition: service_healthy
+
+services:
+  mongo:
+    image: mongo:7.0
+    labels: *fixture-labels
+    environment: *no-proxies
+    command:
+      ["mongod", "--replSet", "s38rs", "--port", "27138", "--bind_ip_all"]
+    volumes:
+      - mongo:/data/db
+    tmpfs: /data/configdb
+    networks:
+      default:
+        aliases: [s38-mongo]
+    healthcheck:
+      test:
+        - CMD
+        # mongosh's driver treats an empty proxy env differently from an unset value.
+        - env
+        - -u
+        - HTTP_PROXY
+        - -u
+        - HTTPS_PROXY
+        - -u
+        - ALL_PROXY
+        - -u
+        - FTP_PROXY
+        - -u
+        - NO_PROXY
+        - -u
+        - http_proxy
+        - -u
+        - https_proxy
+        - -u
+        - all_proxy
+        - -u
+        - ftp_proxy
+        - -u
+        - no_proxy
+        - mongosh
+        - --quiet
+        - mongodb://127.0.0.1:27138/admin?directConnection=true&serverSelectionTimeoutMS=2500
+        - --eval
+        - |
+          try { rs.status(); } catch (e) {
+            if (e.codeName !== 'NotYetInitialized') quit(1);
+            rs.initiate({_id: 's38rs', members: [{_id: 0, host: 's38-mongo:27138'}]});
+          }
+          quit(db.hello().isWritablePrimary ? 0 : 1);
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  api:
+    <<: *app
+    build:
+      context: ../..
+      target: s38-fixture
+      labels: *fixture-labels
+    networks:
+      default:
+        aliases: [s38-api]
+    healthcheck:
+      test: &api-ready
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:5001/api/v1/health/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))
+      interval: 3s
+      timeout: 5s
+      retries: 40
+  worker:
+    <<: *app
+    command: ["node", "server/dist/worker.js"]
+  # Docker Desktop cannot publish an internal bridge's port directly. Only
+  # this fixed-target HTTP relay joins a host-facing bridge, not the app/db.
+  ingress:
+    image: globalsite-s38-e2e:local
+    pull_policy: never
+    labels: *fixture-labels
+    environment: *no-proxies
+    networks: [default, ingress]
+    ports: ["127.0.0.1:5188:5001"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      api:
+        condition: service_healthy
+    command:
+      - node
+      - -e
+      - |
+        const http = require('node:http');
+        function headers(input) {
+          const output = { ...input };
+          for (const name of String(input.connection || '').toLowerCase().split(',')) delete output[name.trim()];
+          for (const name of ['connection', 'keep-alive', 'proxy-connection', 'proxy-authenticate', 'proxy-authorization', 'transfer-encoding', 'te', 'trailer', 'upgrade']) delete output[name];
+          return output;
+        }
+        http.createServer((req, res) => {
+          if (!req.url?.startsWith('/') || req.url.startsWith('//')) {
+            res.writeHead(400).end();
+            return;
+          }
+          const target = http.request({ hostname: 's38-api', port: 5001, path: req.url, method: req.method, headers: headers(req.headers), agent: false }, (upstream) => {
+            res.writeHead(upstream.statusCode, headers(upstream.headers));
+            upstream.on('error', () => res.destroy());
+            upstream.pipe(res);
+          });
+          target.on('error', () => { if (res.headersSent) res.destroy(); else res.writeHead(502).end(); });
+          req.on('error', () => target.destroy());
+          res.on('close', () => { if (!res.writableFinished) target.destroy(); });
+          req.pipe(target);
+        }).listen(5001, '0.0.0.0');
+    healthcheck:
+      test: *api-ready
+      interval: 3s
+      timeout: 5s
+      retries: 10
+
+networks:
+  default:
+    internal: true
+    labels: *fixture-labels
+  ingress:
+    labels: *fixture-labels
+volumes:
+  mongo:
+    labels: *fixture-labels
+  storage:
+    labels: *fixture-labels

@@ -136,6 +136,12 @@ export const siteInput = z
   .strict()
   .refine((x) => new Set(x.productIds).size === x.productIds.length);
 export const sitePatch = z.object({ revision, data: siteInput }).strict();
+export const storefrontTheme = z.enum(["precision-industrial", "editorial-brand", "wholesale-catalog"]);
+export const storefrontInput = z.object({
+  revision,
+  theme: storefrontTheme,
+  recipe: z.literal("coffee-home-v1").nullable().optional(),
+}).strict();
 // S35: preview/generation switches. Neither relaxes any approval or publish gate.
 export const siteOptionsInput = z
   .object({

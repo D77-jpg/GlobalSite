@@ -5,6 +5,7 @@ import {
   pageComposition,
   type Snapshot,
 } from "./static-template.service";
+import type { StaticRenderOptions } from "./canvas-render";
 import { assertSiteEditable } from "./publication-lock.service";
 import mongoose from "mongoose";
 import {
@@ -27,6 +28,7 @@ import {
   CONTENT_VALIDATION_VERSION,
   validatePage,
   validationIdentifiers,
+  coffeeProductBindings,
   renderPage,
   isDemoFact,
   type Issue,
@@ -46,6 +48,9 @@ export function siteDto(s: any) {
     ...(s.businessBrief ? { businessBrief: s.businessBrief } : {}),
     // S35: optional flags are omitted when off so existing DTOs/snapshots keep their shape.
     ...(s.demoMode ? { demoMode: true } : {}),
+    ...(s.demoOnly ? { demoOnly: true } : {}),
+    ...(s.storefrontTheme ? { storefrontTheme: s.storefrontTheme } : {}),
+    ...(s.storefrontRecipe ? { storefrontRecipe: s.storefrontRecipe } : {}),
     ...(s.autoImages ? { autoImages: true } : {}),
     name: s.name,
     templateId: s.templateId,
@@ -94,6 +99,7 @@ export async function saveSite(
     if (id) {
       const before = await ownSite(id, session);
       await assertSiteEditable(id, session);
+      ensure(!before.storefrontRecipe || data.language === "en", 400, "STOREFRONT_RECIPE_LANGUAGE");
       if (before.status === "archived" && data.status !== "archived") {
         const cap = plans[(org.plan ?? "trial") as keyof typeof plans].sites;
         ensure(
@@ -339,6 +345,44 @@ export async function demoFactRows(
   ensure(facts.length <= 100, 409, "AGENT_INPUT_TOO_LARGE");
   return facts;
 }
+export async function setStorefront(id: string, input: unknown, actor: string) {
+  const d = v.storefrontInput.parse(input);
+  const site = await mongoose.connection.transaction(async (session) => {
+    const before = await ownSite(id, session);
+    ensure(before.revision === d.revision, 409, "REVISION_CONFLICT");
+    ensure(before.status !== "archived", 409, "SITE_ARCHIVED");
+    const recipe = d.recipe === undefined ? before.storefrontRecipe ?? null : d.recipe;
+    ensure(!recipe || before.language === "en", 400, "STOREFRONT_RECIPE_LANGUAGE");
+    if (before.storefrontTheme === d.theme && (before.storefrontRecipe ?? null) === recipe) return before;
+    await assertSiteEditable(id, session);
+    ensure(!(await AgentRun.exists({ siteId: id, active: true }).session(session)), 409, "STEP_BUSY");
+    const saved = await Site.findOneAndUpdate(
+      { _id: id, revision: d.revision },
+      {
+        $set: { storefrontTheme: d.theme, ...(recipe ? { storefrontRecipe: recipe } : {}) },
+        $inc: { revision: 1 },
+        ...(!recipe ? { $unset: { storefrontRecipe: 1 } } : {}),
+      },
+      { session, new: true },
+    );
+    ensure(saved, 409, "REVISION_CONFLICT");
+    // Increment page revisions as well: in-flight edits and screenshot review cannot silently
+    // refer to the previous look. Saved copy, site map, selected design and history stay intact.
+    await SitePage.updateMany(
+      { siteId: id },
+      {
+        $set: { reviewStatus: "draft" },
+        $unset: { approvedHash: 1, reviewedBy: 1, reviewedAt: 1, reviewReason: 1 },
+        $inc: { revision: 1 },
+      },
+      { session },
+    );
+    await AuditLog.create([{ action: "site.storefront.edited", actorId: actor, targetId: id }], { session });
+    return saved;
+  });
+  return siteDto(site);
+}
+
 export async function setSiteOptions(
   id: string,
   input: unknown,
@@ -350,6 +394,7 @@ export async function setSiteOptions(
     const site = await ownSite(id, session);
     await assertSiteEditable(id, session);
     ensure(site.revision === d.revision, 409, "REVISION_CONFLICT");
+    ensure(!site.demoOnly || d.demoMode !== false, 409, "DEMO_ONLY");
     ensure(
       !(await AgentRun.exists({ siteId: id, active: true }).session(session)),
       409,
@@ -445,11 +490,9 @@ export async function pageView(
       session ?? null,
     ),
     // S36 review fix: model codes in product names / plan titles are identifiers.
-    productNames = (
-      await Product.find({ _id: { $in: site.productIds } })
-        .select("name")
-        .session(session ?? null)
-    ).map((p: any) => p.name);
+    siteProducts = await Product.find({ _id: { $in: site.productIds } })
+      .select("name")
+      .session(session ?? null);
   const node = site.plan?.nodes.find((n: any) => n.key === page.nodeKey),
     issues = validatePage(data, facts, {
       productId: page.productId ? String(page.productId) : null,
@@ -469,15 +512,13 @@ export async function pageView(
         !validateForApproval &&
         page.approvedHash === hash &&
         !page.contentValidationVersion,
-      identifiers: validationIdentifiers(
-        site.name,
-        productNames,
-        site.plan?.nodes,
-      ),
+      identifiers: validationIdentifiers(site.name, siteProducts, site.plan?.nodes),
+      coffeeProducts: coffeeProductBindings(site.plan?.nodes, siteProducts),
     });
-  // S35/S37: demo data (any candidate in demoMode, or ai-suggested candidate)
-  // may be previewed but never approved or published.
+  if (site.demoOnly) issues.push({ code: "DEMO_ONLY", field: "site", blockKey: null, token: "" });
+  // S35/S37: demo data may be previewed but never approved or published.
   if (
+    facts.some((f: any) => f.demoOnly || f.source?.kind === "demo-fixture") ||
     facts.some((f: any) =>
       site.demoMode
         ? isDemoFact(f)
@@ -787,6 +828,7 @@ export async function reviewPage(
     );
     const data = await pageView(page, site, session, approve);
     if (approve) {
+      ensure(!site.demoOnly, 409, "DEMO_ONLY");
       ensure(
         !data.issues.some((i: Issue) => i.code === "DEMO_FACTS_UNCONFIRMED"),
         409,
@@ -844,18 +886,31 @@ export async function reviewPage(
   });
   return pageView(result);
 }
-export async function previewDraft(id: string, input: unknown) {
+export async function previewDraft(
+  id: string,
+  input: unknown,
+  options?: StaticRenderOptions,
+) {
   const data = v.pageInput.parse(input);
   const page = await ownedPage(id);
   const site = await ownSite(String(page.siteId));
   const planned = site.plan?.nodes.find((n: any) => n.key === page.nodeKey);
+  if (options?.canvas)
+    ensure(
+      planned &&
+        planned.path === page.path &&
+        planned.type === page.type &&
+        String(planned.productId ?? "") === String(page.productId ?? ""),
+      409,
+      "PAGE_PLAN_CHANGED",
+    );
   const node = planned ?? {
     key: page.nodeKey,
     path: page.path,
     type: page.type,
     productId: page.productId ? String(page.productId) : null,
   };
-  return preview(id, { site, node, data });
+  return preview(id, { site, node, data }, options);
 }
 export async function batchApprovePages(
   siteId: string,
@@ -881,9 +936,14 @@ export async function batchApprovePages(
   }
   return { approved, skipped };
 }
+export function previewCanvas(id: string) {
+  return preview(id, undefined, { canvas: true });
+}
+
 export async function preview(
   id: string,
   draft?: { site: any; node: any; data: v.PageInput },
+  options?: StaticRenderOptions,
 ) {
   const page = draft ? { siteId: draft.site._id } : await ownedPage(id),
     site = draft?.site ?? (await ownSite(String(page.siteId))),
@@ -908,6 +968,7 @@ export async function preview(
               requireComposition: !!site.designDirection?.composition,
               paths: site.plan.nodes.map((n: any) => n.path),
               allowDemoFacts: !!site.demoMode,
+              coffeeProducts: coffeeProductBindings(site.plan?.nodes, draftRows?.products ?? []),
               identifiers: validationIdentifiers(
                 site.name,
                 draftRows?.products ?? [],
@@ -917,7 +978,7 @@ export async function preview(
           ),
         }
       : await pageView(page, site);
-  if (!site.buyerProfile && !draft)
+  if (!site.buyerProfile && !site.storefrontTheme && !site.storefrontRecipe && !draft && !options?.canvas)
     return {
       html: await withPreviewNotes(renderPage(data, site), site),
       hash: data.hash,
@@ -925,17 +986,27 @@ export async function preview(
     };
   const rows = await sourceRows(site);
   const pages = await SitePage.find({ siteId: site._id });
-  const views = [];
+  const views: Snapshot["pages"] = [];
   for (const row of pages) {
+    const node = site.plan?.nodes.find(
+      (n: any) => n.key === row.nodeKey && n.path === row.path,
+    );
+    if (!node) continue;
     if (
-      !site.plan?.nodes.some(
-        (n: any) => n.key === row.nodeKey && n.path === row.path,
-      )
+      options?.canvas &&
+      (row.type !== node.type ||
+        String(row.productId ?? "") !== String(node.productId ?? ""))
     )
       continue;
+    const rowId = String(row._id);
+    // The canvas current page must be the exact content validated/hashed above.
+    // Avoid combining a hash with a second read of the page's blocks.
+    const content = options?.canvas && !draft && rowId === id
+      ? data
+      : await pageData(row);
     views.push({
-      ...(await pageData(row)),
-      id: String(row._id),
+      ...content,
+      id: rowId,
       path: row.path,
       type: row.type,
       productId: row.productId ? String(row.productId) : null,
@@ -996,7 +1067,10 @@ export async function preview(
     site: siteDto(site),
     pages: views,
     products: rows.products.map(productDto),
-    facts: rows.facts.filter((f: any) => f.status === "confirmed").map(factDto),
+    facts: [
+      ...rows.facts.filter((f: any) => f.status === "confirmed" && !f.demoOnly),
+      ...(site.demoOnly ? await demoFactRows(site) : []),
+    ].map(factDto),
     settings: { canonicalBaseUrl: "https://preview.invalid" },
     assets,
     createdAt: new Date().toISOString(),
@@ -1016,6 +1090,9 @@ export async function preview(
   ensure(current, 409, "PAGE_PLAN_CHANGED");
   // S35/S37: optional scoped rendering pack, only for pages that select it.
   const activePack = pageComposition(snapshot, current)?.pack;
+  const storefrontCss = site.storefrontTheme || site.storefrontRecipe
+    ? "\n" + (await fs.readFile(path.resolve(__dirname, "../../builder/storefront-presets.css"), "utf8"))
+    : "";
   const packCss =
     activePack && ["precision", "atelier", "monolith"].includes(activePack)
       ? "\n" +
@@ -1026,14 +1103,14 @@ export async function preview(
           )
         ).replace(/@font-face\s*\{[^}]+\}/g, "")
       : "";
-  const html = renderStaticPage(snapshot, current)
+  const html = renderStaticPage(snapshot, current, options)
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
     .replace(/<link\b[^>]*>/gi, "")
     .replace(
       "</head>",
       '<meta name="robots" content="noindex,nofollow"><style>' +
         css +
-        packCss +
+        packCss + storefrontCss +
         "</style></head>",
     );
   return {
@@ -1047,7 +1124,7 @@ export async function preview(
 export const DEMO_NOTE =
   "演示内容，未经企业确认 · Demo content, not confirmed by the company";
 async function withPreviewNotes(html: string, site: any) {
-  const demo = !!site.demoMode;
+  const demo = !!site.demoMode || !!site.demoOnly;
   if (!demo && !html.includes('class="concept-note"')) return html;
   const css = (
     await fs.readFile(

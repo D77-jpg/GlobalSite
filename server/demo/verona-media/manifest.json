@@ -1,0 +1,1715 @@
+{
+  "schemaVersion": 1,
+  "rightsCheckedOn": "2026-11-29",
+  "notice": {
+    "en": "Industry reference photographs only. They do not depict Verona models, clients or facilities; they do not establish specifications, manufacturing origin, testing or certification. Photographers and depicted parties do not endorse Verona.",
+    "zh": "照片仅作行业示意，不是 Verona 对应型号、客户或工厂的实拍，不证明产品规格、制造来源、检测或认证；摄影者与画面主体不为 Verona 背书。"
+  },
+  "items": [
+    {
+      "id": "home-hero",
+      "file": "home-hero.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "slot": "home-hero",
+      "match": "industry-reference",
+      "use": {
+        "en": "Home masthead — espresso equipment sector reference.",
+        "zh": "首页首屏：意式咖啡设备的行业参考。"
+      },
+      "alt": {
+        "en": "Stainless espresso machine with a dark control panel and metal milk pitcher",
+        "zh": "带深色面板与金属奶缸的不锈钢意式咖啡机"
+      },
+      "width": 1920,
+      "height": 1080,
+      "bytes": 129900,
+      "sha256": "779b55157b5d6a045017213a2ad42591e73e3790e4563c94f06f192d485ee0f9",
+      "source": {
+        "provider": "WordPress Photo Directory",
+        "title": "WordPress photo 97767858db",
+        "photographer": "Nilo Velez",
+        "photographerUrl": "https://wordpress.org/photos/author/nilovelez/",
+        "page": "https://wordpress.org/photos/photo/97767858db/",
+        "downloadUrl": "https://pd.w.org/2025/01/97767858dbe21e6f5.89479321.jpg",
+        "description": "Close-up of a professional espresso machine, showing the portafilter, steam wand, and a stainless steel milk frothing pitcher. The machine's control panel and temperature gauge are visible on the top.",
+        "width": 6000,
+        "height": 4000,
+        "bytes": 8192000,
+        "mime": "image/jpeg",
+        "sha256": "fd123dd1a84aa301d234a68fe958079d5e82e95f1457b34725c9dc8eb8bea1db"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false
+      },
+      "modifications": {
+        "en": "Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "hero",
+        "framing": [
+          0.48,
+          0.47,
+          1.04
+        ],
+        "saturation": 0.67,
+        "brightness": 0.96,
+        "quality": 84
+      },
+      "visualHashes": {
+        "dHash": "7474746c3c3cb830",
+        "pHash": "29e83f0ac0b5dae2"
+      }
+    },
+    {
+      "id": "scene-cafe",
+      "file": "scene-cafe.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "slot": "scene-cafe",
+      "match": "industry-reference",
+      "use": {
+        "en": "Use-case card — example of a café service setting.",
+        "zh": "客群场景卡：独立咖啡馆服务环境示意。"
+      },
+      "alt": {
+        "en": "A café service counter lined with green plants and warm under-counter lighting",
+        "zh": "咖啡馆的服务台旁摆有绿植，台下泛出暖光"
+      },
+      "width": 1280,
+      "height": 800,
+      "bytes": 139216,
+      "sha256": "d82241c1c0368da26fc9b3da29f23331b69f20555632567b00acaa3c61acebcc",
+      "source": {
+        "provider": "WordPress Photo Directory",
+        "title": "WordPress photo 60467cfbb2",
+        "photographer": "Anil Gurung",
+        "photographerUrl": "https://wordpress.org/photos/author/anil04/",
+        "page": "https://wordpress.org/photos/photo/60467cfbb2/",
+        "downloadUrl": "https://pd.w.org/2025/03/60467cfbb2c7265f9.15356938-rotated.jpeg",
+        "description": "A cozy café interior with a modern design. The image features a counter with a coffee machine, potted plants on either side, and soft overhead lighting",
+        "width": 3024,
+        "height": 4032,
+        "bytes": 1940682,
+        "mime": "image/jpeg",
+        "sha256": "fad68b58d75ecdc90c1cd61ea77d860b481cb0039810174707d9d9eaf5e84930"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false
+      },
+      "modifications": {
+        "en": "Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "scene",
+        "framing": [
+          0.54,
+          0.58,
+          1
+        ],
+        "saturation": 0.77,
+        "brightness": 1.01,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "4747e7e7f3c2f3c3",
+        "pHash": "72098480b0fff976"
+      }
+    },
+    {
+      "id": "scene-hotel",
+      "file": "scene-hotel.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "slot": "scene-hotel",
+      "match": "setting-reference",
+      "use": {
+        "en": "Use-case card — example of a hospitality setting.",
+        "zh": "客群场景卡：酒店接待及餐饮服务环境示意。"
+      },
+      "alt": {
+        "en": "Hotel lobby seating beside a display cabinet and tall windows",
+        "zh": "酒店大堂的座椅靠近陈列柜和高窗"
+      },
+      "width": 1280,
+      "height": 800,
+      "bytes": 118072,
+      "sha256": "d3cb9a20095134d6d01d0179b5fa10f8b9668971246b5fa71e68427c9ef22269",
+      "source": {
+        "provider": "WordPress Photo Directory",
+        "title": "WordPress photo 48693d120e",
+        "photographer": "Yashwardhan Rana",
+        "photographerUrl": "https://wordpress.org/photos/author/yashwardhanrana/",
+        "page": "https://wordpress.org/photos/photo/48693d120e/",
+        "downloadUrl": "https://pd.w.org/2025/12/48693d120e347752.08481427-rotated.jpg",
+        "description": "A scene of a hotel lobby with sunlight pouring in from a large window.",
+        "width": 3000,
+        "height": 4000,
+        "bytes": 1862011,
+        "mime": "image/jpeg",
+        "sha256": "155c8439f7455cd1ab8c03c64de6fa5fed50dfcac735dc119fcb9715ba55f66f"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false
+      },
+      "modifications": {
+        "en": "Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "scene",
+        "framing": [
+          0.52,
+          0.68,
+          1
+        ],
+        "saturation": 0.88,
+        "brightness": 0.99,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "c4868081c9cc8793",
+        "pHash": "3fbd1249e4936898"
+      }
+    },
+    {
+      "id": "scene-chain",
+      "file": "scene-chain.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "slot": "scene-chain",
+      "match": "industry-reference",
+      "use": {
+        "en": "Use-case card — example of a repeatable coffee service counter; not a named chain or customer.",
+        "zh": "客群场景卡：标准化咖啡服务台参考，不指称连锁品牌或客户。"
+      },
+      "alt": {
+        "en": "Self-service coffee station beneath open shelving in a recessed counter",
+        "zh": "内嵌服务台上的自助咖啡机，上方有开放式置物架"
+      },
+      "width": 1280,
+      "height": 800,
+      "bytes": 56882,
+      "sha256": "ec0afe226a8cdf98595df26f57c65022df0dd1b725b333c5993f3a873a784a35",
+      "source": {
+        "provider": "WordPress Photo Directory",
+        "title": "WordPress photo 2486564247",
+        "photographer": "Sharankrishna VP",
+        "photographerUrl": "https://wordpress.org/photos/author/sharankrishna/",
+        "page": "https://wordpress.org/photos/photo/2486564247/",
+        "downloadUrl": "https://pd.w.org/2023/11/2486564247e429408.71312577-1536x1024.jpg",
+        "originalUrl": "https://pd.w.org/2023/11/2486564247e429408.71312577.jpg",
+        "variant": "provider-resized",
+        "description": "Cafteria with coffee machine",
+        "width": 1536,
+        "height": 1024,
+        "bytes": 166824,
+        "mime": "image/jpeg",
+        "sha256": "7d6be15295421a8135d2864e549878f49d530f6f4c2e7ac83b6d675c28001aca"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false
+      },
+      "modifications": {
+        "en": "Provider-published large rendition used as source. Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "源字节为来源页列出的官方大图。方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "scene",
+        "framing": [
+          0.52,
+          0.64,
+          1
+        ],
+        "saturation": 0.61,
+        "brightness": 1.03,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "85b49ca49830243c",
+        "pHash": "2f9f51849591e499"
+      }
+    },
+    {
+      "id": "qc-assembly",
+      "file": "qc-assembly.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "slot": "qc-assembly",
+      "match": "industry-reference",
+      "use": {
+        "en": "Process card — example of equipment workshop activity, not Verona assembly.",
+        "zh": "工序卡：设备工位场景示意，不是 Verona 装配实拍。"
+      },
+      "alt": {
+        "en": "An opened espresso machine with its pipes exposed on a repair bench",
+        "zh": "维修台上打开外壳的意式咖啡机，可见内部管路"
+      },
+      "width": 1280,
+      "height": 800,
+      "bytes": 129912,
+      "sha256": "c332beb90017e4eb6d30a7be8396a79ed299361b98d39073423dfc158ffc0d52",
+      "source": {
+        "provider": "Wikimedia Commons",
+        "title": "A technician works on disassembling an espresso machine.jpg",
+        "photographer": "Nenad Stojković (Shixart1985)",
+        "photographerUrl": "https://commons.wikimedia.org/wiki/User:Shixart1985",
+        "captureDate": "2023-01-28 18:57:06",
+        "page": "https://commons.wikimedia.org/wiki/File:A_technician_works_on_disassembling_an_espresso_machine.jpg",
+        "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/A_technician_works_on_disassembling_an_espresso_machine.jpg/1920px-A_technician_works_on_disassembling_an_espresso_machine.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e9/A_technician_works_on_disassembling_an_espresso_machine.jpg",
+        "variant": "provider-resized",
+        "description": "A technician works on disassembling an espresso machine",
+        "width": 1920,
+        "height": 2876,
+        "bytes": 1045686,
+        "mime": "image/jpeg",
+        "sha256": "6fd13099c0a326ccafb4813689988adcac4723ef0e428413bf974d86141be93a"
+      },
+      "license": {
+        "name": "CC BY 2.0",
+        "url": "https://creativecommons.org/licenses/by/2.0/",
+        "attributionRequired": true
+      },
+      "modifications": {
+        "en": "Provider-published large rendition used as source. Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "源字节为来源页列出的官方大图。方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "scene",
+        "framing": [
+          0.5,
+          0.63,
+          1
+        ],
+        "saturation": 0.65,
+        "brightness": 1.06,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "3a2e6b717986ccc2",
+        "pHash": "1ac39eaff0fc0205"
+      }
+    },
+    {
+      "id": "qc-inspection",
+      "file": "qc-inspection.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "slot": "qc-inspection",
+      "match": "industry-reference",
+      "use": {
+        "en": "Process card — example of an equipment or controls check, not a test or certification record.",
+        "zh": "工序卡：检查设备或界面的场景参考，不是测试或认证记录。"
+      },
+      "alt": {
+        "en": "Backlit controls on a piece of coffee equipment",
+        "zh": "咖啡设备上带背光的操作面板"
+      },
+      "width": 1280,
+      "height": 800,
+      "bytes": 31796,
+      "sha256": "d78900ec706b90b5ae19715649432d28e0864769c5550f2ea0398db7b63c7e66",
+      "source": {
+        "provider": "Wikimedia Commons",
+        "title": "A sleek espresso machine interface is illuminated.jpg",
+        "photographer": "Nenad Stojković (Shixart1985)",
+        "photographerUrl": "https://commons.wikimedia.org/wiki/User:Shixart1985",
+        "captureDate": "2017-09-29 12:45:49",
+        "page": "https://commons.wikimedia.org/wiki/File:A_sleek_espresso_machine_interface_is_illuminated.jpg",
+        "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/A_sleek_espresso_machine_interface_is_illuminated.jpg/1280px-A_sleek_espresso_machine_interface_is_illuminated.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ed/A_sleek_espresso_machine_interface_is_illuminated.jpg",
+        "variant": "provider-resized",
+        "description": "A sleek espresso machine interface is illuminated, showing a temperature of 26°C and the time as 12:46am, indicating readiness for coffee brewing in a cafe setting.",
+        "width": 1280,
+        "height": 854,
+        "bytes": 89504,
+        "mime": "image/jpeg",
+        "sha256": "8d7b712bc94c44be9f66b03aaf2844c1d85a01a5320ffb6cb31c1b69452a57ef"
+      },
+      "license": {
+        "name": "CC BY 2.0",
+        "url": "https://creativecommons.org/licenses/by/2.0/",
+        "attributionRequired": true
+      },
+      "modifications": {
+        "en": "Provider-published large rendition used as source. Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "源字节为来源页列出的官方大图。方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "scene",
+        "framing": [
+          0.54,
+          0.5,
+          1
+        ],
+        "saturation": 0.77,
+        "brightness": 1.03,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "193838686070dc1c",
+        "pHash": "61a58ccc9c1a733b"
+      }
+    },
+    {
+      "id": "qc-packing",
+      "file": "qc-packing.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "slot": "qc-packing",
+      "match": "industry-reference",
+      "use": {
+        "en": "Process card — example of protective packing, not Verona fulfilment.",
+        "zh": "工序卡：防护包装场景参考，不是 Verona 包装或出货实拍。"
+      },
+      "alt": {
+        "en": "Hands holding a parcel next to wood-wool packing material",
+        "zh": "一双手扶着纸箱，旁边是木丝缓冲材料"
+      },
+      "width": 1280,
+      "height": 800,
+      "bytes": 108262,
+      "sha256": "ccbf309429944e463b814759774a233c4ba4106444ea228a4c19e222f0dada9c",
+      "source": {
+        "provider": "Wikimedia Commons",
+        "title": "A fragile item packaged with eco-friendly wood wool.jpg",
+        "photographer": "Meanwell Packaging",
+        "captureDate": "2022-06-27",
+        "page": "https://commons.wikimedia.org/wiki/File:A_fragile_item_packaged_with_eco-friendly_wood_wool.jpg",
+        "upstreamPage": "https://www.flickr.com/photos/195311218@N08/52175590682/",
+        "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/A_fragile_item_packaged_with_eco-friendly_wood_wool.jpg/1280px-A_fragile_item_packaged_with_eco-friendly_wood_wool.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/3/30/A_fragile_item_packaged_with_eco-friendly_wood_wool.jpg",
+        "variant": "provider-resized",
+        "description": "A photograph of a man holding a sealed cardboard parcel with fragile tape stuck to the side. There is a pile of excess wood wool on the table in front of the package. This photo was taken for use on our blog, but we have decided to release it under C",
+        "width": 1280,
+        "height": 853,
+        "bytes": 216514,
+        "mime": "image/jpeg",
+        "sha256": "39ef9fab3c254a23b7642190912b1202a444fb96517f728a80147fdae63fcbb0"
+      },
+      "license": {
+        "name": "CC BY 2.0",
+        "url": "https://creativecommons.org/licenses/by/2.0/",
+        "attributionRequired": true
+      },
+      "modifications": {
+        "en": "Provider-published large rendition used as source. Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "源字节为来源页列出的官方大图。方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "scene",
+        "framing": [
+          0.45,
+          0.79,
+          1
+        ],
+        "saturation": 0.73,
+        "brightness": 1.03,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "8ba3e3032b0d8f83",
+        "pHash": "153d3e8be0aa3835"
+      }
+    },
+    {
+      "id": "arc-one-front",
+      "file": "arc-one-front.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "sku": "arc-one",
+      "slot": "front",
+      "match": "category-reference",
+      "use": {
+        "en": "Product gallery lead image for compact espresso equipment; this slot does not establish a model or matching camera angle.",
+        "zh": "紧凑式意式设备的详情图库首张图；槽位不说明具体型号或同一设备的拍摄角度。"
+      },
+      "alt": {
+        "en": "Compact stainless espresso machine on a wooden counter",
+        "zh": "木质台面上的紧凑型不锈钢意式咖啡机"
+      },
+      "width": 960,
+      "height": 720,
+      "bytes": 64932,
+      "sha256": "95c68cee5c9332d1b53584e9c1ae9a4159542f2194c255b9f5972f02fe5ec655",
+      "source": {
+        "provider": "Wikimedia Commons",
+        "title": "Rocket Appartamento espresso machine.jpg",
+        "photographer": "HungryHuy",
+        "captureDate": "2019-04-30",
+        "page": "https://commons.wikimedia.org/wiki/File:Rocket_Appartamento_espresso_machine.jpg",
+        "upstreamPage": "https://www.flickr.com/photos/142284085@N06/46829295105/",
+        "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Rocket_Appartamento_espresso_machine.jpg/960px-Rocket_Appartamento_espresso_machine.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Rocket_Appartamento_espresso_machine.jpg",
+        "variant": "provider-resized",
+        "description": "You are free to: Share — copy and redistribute the material on your website on the internet in any format. Adapt — remix, transform, and build upon the material for any purpose on the internet, even commercially. However, you must give appropriate credit and provide a link next to the image you use to www.hungryhuy.com and the original post, here: www.hungryhuy.com/how-to-make-espresso/",
+        "width": 960,
+        "height": 1440,
+        "bytes": 165458,
+        "mime": "image/jpeg",
+        "sha256": "53f1dd84045c47dde89a85e9c155b6c19c20d0a5e8e39d1133a2d4cfacbd50c6"
+      },
+      "license": {
+        "name": "CC BY 2.0",
+        "url": "https://creativecommons.org/licenses/by/2.0/",
+        "attributionRequired": true
+      },
+      "modifications": {
+        "en": "Provider-published large rendition used as source. Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "源字节为来源页列出的官方大图。方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "gallery",
+        "framing": [
+          0.53,
+          0.91,
+          1
+        ],
+        "saturation": 0.82,
+        "brightness": 1.02,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "818c989898987414",
+        "pHash": "2f9d52981ee28c63"
+      }
+    },
+    {
+      "id": "arc-one-angle",
+      "file": "arc-one-angle.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "sku": "arc-one",
+      "slot": "angle",
+      "match": "category-reference",
+      "use": {
+        "en": "Product gallery alternate composition for compact espresso equipment; this slot does not establish a model or matching camera angle.",
+        "zh": "紧凑式意式设备的详情图库补充画面；槽位不说明具体型号或同一设备的拍摄角度。"
+      },
+      "alt": {
+        "en": "Oblique view of a compact espresso machine with a cup on its drip tray",
+        "zh": "紧凑型意式咖啡机的斜侧视图，滴水盘上放着咖啡杯"
+      },
+      "width": 1200,
+      "height": 900,
+      "bytes": 108382,
+      "sha256": "3df6fb7aaed57f23f4fe72b298d4a3607ef0810c66b3c96c5b38137e74fbf8e6",
+      "source": {
+        "provider": "Wikimedia Commons",
+        "title": "Espresso La Cimbali 2.JPG",
+        "photographer": "M. Pfeiffer (Gordito1869)",
+        "photographerUrl": "https://commons.wikimedia.org/wiki/User:Gordito1869",
+        "captureDate": "2011-08-20",
+        "page": "https://commons.wikimedia.org/wiki/File:Espresso_La_Cimbali_2.JPG",
+        "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/Espresso_La_Cimbali_2.JPG/1280px-Espresso_La_Cimbali_2.JPG",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/7/75/Espresso_La_Cimbali_2.JPG",
+        "variant": "provider-resized",
+        "description": "Espressomaschine La Cimbali M21 Junior mit Espresso Datum: 20.08.2011 Urheber: M. Pfeiffer alias Benutzer:Gordito1869 Quelle: privates Fotoarchiv des Urhebers",
+        "width": 1280,
+        "height": 960,
+        "bytes": 247319,
+        "mime": "image/jpeg",
+        "sha256": "caabbe30e6b44359930b172eef9cd793f1ac423c9c1133e8a27b3f0210b2e56f"
+      },
+      "license": {
+        "name": "CC BY 3.0",
+        "url": "https://creativecommons.org/licenses/by/3.0/",
+        "attributionRequired": true
+      },
+      "modifications": {
+        "en": "Provider-published large rendition used as source. Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "源字节为来源页列出的官方大图。方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "gallery",
+        "framing": [
+          0.48,
+          0.53,
+          1.04
+        ],
+        "saturation": 0.68,
+        "brightness": 1.02,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "c88ae8e0e8e0f0d8",
+        "pHash": "2d52de91dc24d989"
+      }
+    },
+    {
+      "id": "arc-one-detail",
+      "file": "arc-one-detail.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "sku": "arc-one",
+      "slot": "detail",
+      "match": "category-reference",
+      "use": {
+        "en": "Product gallery detail image for compact espresso equipment; this slot does not establish a model or matching camera angle.",
+        "zh": "紧凑式意式设备的详情图库细节图；槽位不说明具体型号或同一设备的拍摄角度。"
+      },
+      "alt": {
+        "en": "Glass cups under a chrome espresso group",
+        "zh": "镀铬冲煮头下方的玻璃咖啡杯"
+      },
+      "width": 1200,
+      "height": 900,
+      "bytes": 56804,
+      "sha256": "5f9394130667ed8b8d11824b0e989ac8464be128565af6dfdb611f3949358218",
+      "source": {
+        "provider": "Wikimedia Commons",
+        "title": "Espresso coffee pouring from retro espresso machine.jpg",
+        "photographer": "Nenad Stojković (Shixart1985)",
+        "photographerUrl": "https://commons.wikimedia.org/wiki/User:Shixart1985",
+        "captureDate": "2021-08-08 17:00:53",
+        "page": "https://commons.wikimedia.org/wiki/File:Espresso_coffee_pouring_from_retro_espresso_machine.jpg",
+        "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Espresso_coffee_pouring_from_retro_espresso_machine.jpg/1920px-Espresso_coffee_pouring_from_retro_espresso_machine.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/5/52/Espresso_coffee_pouring_from_retro_espresso_machine.jpg",
+        "variant": "provider-resized",
+        "description": "Espresso coffee pouring from retro espresso machine",
+        "width": 1920,
+        "height": 2876,
+        "bytes": 613036,
+        "mime": "image/jpeg",
+        "sha256": "d09746b41eebffeb67fd84b1f5ffcd1cad88e2c2000e63c3717a83d74fe36dfc"
+      },
+      "license": {
+        "name": "CC BY 2.0",
+        "url": "https://creativecommons.org/licenses/by/2.0/",
+        "attributionRequired": true
+      },
+      "modifications": {
+        "en": "Provider-published large rendition used as source. Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "源字节为来源页列出的官方大图。方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "gallery",
+        "framing": [
+          0.49,
+          0.57,
+          1
+        ],
+        "saturation": 0.78,
+        "brightness": 1.01,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "370d173f6d6fec7a",
+        "pHash": "498322f8c3f0f28f"
+      }
+    },
+    {
+      "id": "arc-dual-front",
+      "file": "arc-dual-front.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "sku": "arc-dual",
+      "slot": "front",
+      "match": "category-reference",
+      "use": {
+        "en": "Product gallery lead image for commercial espresso equipment; this slot does not establish a model or matching camera angle.",
+        "zh": "商用意式设备的详情图库首张图；槽位不说明具体型号或同一设备的拍摄角度。"
+      },
+      "alt": {
+        "en": "Polished café espresso machine with controls above the group heads",
+        "zh": "镜面咖啡馆意式咖啡机，冲煮头上方设有控制面板"
+      },
+      "width": 1136,
+      "height": 852,
+      "bytes": 81678,
+      "sha256": "d43e810228043c1670f84119f1ecd3bf26f9b0e925724ed4ddd37e716677e62f",
+      "source": {
+        "provider": "Wikimedia Commons",
+        "title": "Espresso coffee machine in a cafe closeup.jpg",
+        "photographer": "Nenad Stojković (Shixart1985)",
+        "photographerUrl": "https://commons.wikimedia.org/wiki/User:Shixart1985",
+        "captureDate": "2023-06-18 08:18:41",
+        "page": "https://commons.wikimedia.org/wiki/File:Espresso_coffee_machine_in_a_cafe_closeup.jpg",
+        "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Espresso_coffee_machine_in_a_cafe_closeup.jpg/1280px-Espresso_coffee_machine_in_a_cafe_closeup.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Espresso_coffee_machine_in_a_cafe_closeup.jpg",
+        "variant": "provider-resized",
+        "description": "Espresso coffee machine in a cafe closeup",
+        "width": 1280,
+        "height": 854,
+        "bytes": 191016,
+        "mime": "image/jpeg",
+        "sha256": "b215b45b1cf0f8c7ef7b7a170e8d8aa7f54272c1c2aedee69844907e3049f7bc"
+      },
+      "license": {
+        "name": "CC BY 2.0",
+        "url": "https://creativecommons.org/licenses/by/2.0/",
+        "attributionRequired": true
+      },
+      "modifications": {
+        "en": "Provider-published large rendition used as source. Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "源字节为来源页列出的官方大图。方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "gallery",
+        "framing": [
+          0.54,
+          0.59,
+          1
+        ],
+        "saturation": 0.68,
+        "brightness": 1.03,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "2f73373582899114",
+        "pHash": "03b2e88c4bc7c9b3"
+      }
+    },
+    {
+      "id": "arc-dual-angle",
+      "file": "arc-dual-angle.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "sku": "arc-dual",
+      "slot": "angle",
+      "match": "category-reference",
+      "use": {
+        "en": "Product gallery alternate composition for commercial espresso equipment; this slot does not establish a model or matching camera angle.",
+        "zh": "商用意式设备的详情图库补充画面；槽位不说明具体型号或同一设备的拍摄角度。"
+      },
+      "alt": {
+        "en": "Side of a dark-bodied café espresso machine with mugs resting on top",
+        "zh": "深色咖啡馆意式咖啡机的侧面，机顶放着几只杯子"
+      },
+      "width": 1200,
+      "height": 900,
+      "bytes": 63864,
+      "sha256": "9660cfc4bba4a33d67e8d7fcd75b43f832921bc0a700d17b047f7084a6220ef6",
+      "source": {
+        "provider": "WordPress Photo Directory",
+        "title": "WordPress photo 436abfc19d",
+        "photographer": "Rashed Hossain",
+        "photographerUrl": "https://wordpress.org/photos/author/wprashed/",
+        "page": "https://wordpress.org/photos/photo/436abfc19d/",
+        "downloadUrl": "https://pd.w.org/2026/10/436abfc19d07ed41.34587101.jpg",
+        "description": "Close-up indoor shot of a professional espresso machine on a cafe counter, showing its dark metallic body and a grid drip tray, with colorful mugs lined up on top and warm ambient lighting overhead.   ",
+        "width": 3024,
+        "height": 4032,
+        "bytes": 5157714,
+        "mime": "image/jpeg",
+        "sha256": "1a59dbe54bdffdbf49cb36cda6c83628c4a3e1fa074566bafb90b0c91578b99c"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false
+      },
+      "modifications": {
+        "en": "Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "gallery",
+        "framing": [
+          0.53,
+          0.51,
+          1
+        ],
+        "saturation": 0.74,
+        "brightness": 1.01,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "6c74704666e5e1e3",
+        "pHash": "21e9a5cd1a1d0ba7"
+      }
+    },
+    {
+      "id": "arc-dual-detail",
+      "file": "arc-dual-detail.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "sku": "arc-dual",
+      "slot": "detail",
+      "match": "category-reference",
+      "use": {
+        "en": "Product gallery detail image for commercial espresso equipment; this slot does not establish a model or matching camera angle.",
+        "zh": "商用意式设备的详情图库细节图；槽位不说明具体型号或同一设备的拍摄角度。"
+      },
+      "alt": {
+        "en": "Espresso pouring into a paper cup below a portafilter",
+        "zh": "粉碗手柄下方，意式浓缩正在流进纸杯"
+      },
+      "width": 1136,
+      "height": 852,
+      "bytes": 78158,
+      "sha256": "6594218206215cca104771750fd1ead7b01bd9b452514fda707f9d09c81d925c",
+      "source": {
+        "provider": "Wikimedia Commons",
+        "title": "Coffeehouse, coffee shop, or café, IRAN, Mashhad 15.jpg",
+        "photographer": "Mostafameraji",
+        "photographerUrl": "https://commons.wikimedia.org/wiki/User:Mostafameraji",
+        "captureDate": "2019-04-28 11:07:56",
+        "page": "https://commons.wikimedia.org/wiki/File:Coffeehouse,_coffee_shop,_or_caf%C3%A9,_IRAN,_Mashhad_15.jpg",
+        "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Coffeehouse%2C_coffee_shop%2C_or_caf%C3%A9%2C_IRAN%2C_Mashhad_15.jpg/1280px-Coffeehouse%2C_coffee_shop%2C_or_caf%C3%A9%2C_IRAN%2C_Mashhad_15.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e9/Coffeehouse%2C_coffee_shop%2C_or_caf%C3%A9%2C_IRAN%2C_Mashhad_15.jpg",
+        "variant": "provider-resized",
+        "description": "A coffeehouse, coffee shop, or café is an establishment that primarily serves coffee, related coffee drinks (latte, cappuccino, espresso), and – depending on country – other drinks including alcoholic. Some coffeehouses may serve cold drinks such as ",
+        "width": 1280,
+        "height": 853,
+        "bytes": 182216,
+        "mime": "image/jpeg",
+        "sha256": "d358822ad8fd57712cc012aaec07c91047864806e899a25ce00e4a85052d549b"
+      },
+      "license": {
+        "name": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attributionRequired": true
+      },
+      "modifications": {
+        "en": "Provider-published large rendition used as source. Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "源字节为来源页列出的官方大图。方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "gallery",
+        "framing": [
+          0.53,
+          0.55,
+          1
+        ],
+        "saturation": 0.75,
+        "brightness": 1.03,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "61a1e4c3d3336323",
+        "pHash": "35b981b556486a6d"
+      }
+    },
+    {
+      "id": "arc-trio-front",
+      "file": "arc-trio-front.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "sku": "arc-trio",
+      "slot": "front",
+      "match": "category-reference",
+      "use": {
+        "en": "Product gallery lead image for café espresso equipment; this slot does not establish a model or matching camera angle.",
+        "zh": "咖啡馆用意式设备的详情图库首张图；槽位不说明具体型号或同一设备的拍摄角度。"
+      },
+      "alt": {
+        "en": "Wide commercial espresso machine below a row of ceramic cups",
+        "zh": "成排陶瓷杯下方的宽台面商用意式咖啡机"
+      },
+      "width": 1128,
+      "height": 846,
+      "bytes": 89946,
+      "sha256": "f521ee9167938cf870fb9adf96a8675751c8181b301259d83892095e99078a89",
+      "source": {
+        "provider": "Wikimedia Commons",
+        "title": "Industrial coffee machine (Unsplash).jpg",
+        "photographer": "Jordan Whitt",
+        "photographerUrl": "https://unsplash.com/@jwwhitt",
+        "captureDate": "2015-01-22",
+        "page": "https://commons.wikimedia.org/wiki/File:Industrial_coffee_machine_(Unsplash).jpg",
+        "upstreamPage": "https://unsplash.com/photos/nBoPjadlesc",
+        "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Industrial_coffee_machine_%28Unsplash%29.jpg/1280px-Industrial_coffee_machine_%28Unsplash%29.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/8/84/Industrial_coffee_machine_%28Unsplash%29.jpg",
+        "variant": "provider-resized",
+        "description": "Jordan Whitt 2015-01-22",
+        "width": 1280,
+        "height": 848,
+        "bytes": 195557,
+        "mime": "image/jpeg",
+        "sha256": "441c99ae4e8551ea023bb6074f74476e8a390e7a7b3a638b5f553275a3daaf10"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false
+      },
+      "modifications": {
+        "en": "Provider-published large rendition used as source. Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "源字节为来源页列出的官方大图。方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "gallery",
+        "framing": [
+          0.57,
+          0.48,
+          1
+        ],
+        "saturation": 0.74,
+        "brightness": 1.06,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "072b4db0a42b2ac2",
+        "pHash": "13441ec17b2e793a"
+      }
+    },
+    {
+      "id": "arc-trio-angle",
+      "file": "arc-trio-angle.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "sku": "arc-trio",
+      "slot": "angle",
+      "match": "category-reference",
+      "use": {
+        "en": "Product gallery alternate composition for café espresso equipment; this slot does not establish a model or matching camera angle.",
+        "zh": "咖啡馆用意式设备的详情图库补充画面；槽位不说明具体型号或同一设备的拍摄角度。"
+      },
+      "alt": {
+        "en": "Oblique view along the working side of a café espresso station",
+        "zh": "沿咖啡馆意式设备操作一侧拍摄的斜侧视图"
+      },
+      "width": 1200,
+      "height": 900,
+      "bytes": 124552,
+      "sha256": "eb114e5f0063d09423b0bc8b26722b3c4f21b10e26e14b916b7528afc7722b99",
+      "source": {
+        "provider": "WordPress Photo Directory",
+        "title": "WordPress photo 89167cba34",
+        "photographer": "Jayson Gumanid",
+        "photographerUrl": "https://wordpress.org/photos/author/jaygumanid/",
+        "page": "https://wordpress.org/photos/photo/89167cba34/",
+        "downloadUrl": "https://pd.w.org/2025/03/89167cba34a40cab2.44816739.jpg",
+        "description": "A close-up of a professional espresso machine with a portafilter resting on the drip tray. In the background are shelves with coffee-making equipment and accessories. The setting appears to be a cozy and well-equipped coffee bar.",
+        "width": 3072,
+        "height": 4096,
+        "bytes": 3832533,
+        "mime": "image/jpeg",
+        "sha256": "d51cc4f0a6e2e4b9c5925af53c784e0738db5f84438bb18f0d7f1d30c604c00c"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false
+      },
+      "modifications": {
+        "en": "Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "gallery",
+        "framing": [
+          0.51,
+          0.56,
+          1
+        ],
+        "saturation": 0.72,
+        "brightness": 1.09,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "2a29189c9a0a6232",
+        "pHash": "4e6d30180bb3adce"
+      }
+    },
+    {
+      "id": "arc-trio-detail",
+      "file": "arc-trio-detail.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "sku": "arc-trio",
+      "slot": "detail",
+      "match": "category-reference",
+      "use": {
+        "en": "Product gallery detail image for café espresso equipment; this slot does not establish a model or matching camera angle.",
+        "zh": "咖啡馆用意式设备的详情图库细节图；槽位不说明具体型号或同一设备的拍摄角度。"
+      },
+      "alt": {
+        "en": "Droplets falling from a café machine spout above the drip tray",
+        "zh": "咖啡机出水嘴落下的水滴，下方是滴水盘"
+      },
+      "width": 1200,
+      "height": 900,
+      "bytes": 109210,
+      "sha256": "02b994109d68eaad6512de4d97a4fb719dff9936e3849c38dd3303d405e16e1d",
+      "source": {
+        "provider": "Wikimedia Commons",
+        "title": "Espresso machine dispensing coffee droplets.jpg",
+        "photographer": "Nenad Stojković (Shixart1985)",
+        "photographerUrl": "https://commons.wikimedia.org/wiki/User:Shixart1985",
+        "captureDate": "2023-02-07 16:42:37",
+        "page": "https://commons.wikimedia.org/wiki/File:Espresso_machine_dispensing_coffee_droplets.jpg",
+        "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Espresso_machine_dispensing_coffee_droplets.jpg/1920px-Espresso_machine_dispensing_coffee_droplets.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Espresso_machine_dispensing_coffee_droplets.jpg",
+        "variant": "provider-resized",
+        "description": "A sleek espresso machine pours fresh coffee droplets into a cup. The kitchen is quiet and inviting, perfect for a morning routine.",
+        "width": 1920,
+        "height": 2876,
+        "bytes": 1468883,
+        "mime": "image/jpeg",
+        "sha256": "d37994d18ba9d62f16d8abd70d42b13df7be76146fe61d68226bca68831f7155"
+      },
+      "license": {
+        "name": "CC BY 2.0",
+        "url": "https://creativecommons.org/licenses/by/2.0/",
+        "attributionRequired": true
+      },
+      "modifications": {
+        "en": "Provider-published large rendition used as source. Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "源字节为来源页列出的官方大图。方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "gallery",
+        "framing": [
+          0.5,
+          0.61,
+          1
+        ],
+        "saturation": 0.78,
+        "brightness": 1.12,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "4d4c4fccca4e93f2",
+        "pHash": "78d8080dff73e206"
+      }
+    },
+    {
+      "id": "serein-64-front",
+      "file": "serein-64-front.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "sku": "serein-64",
+      "slot": "front",
+      "match": "category-reference",
+      "use": {
+        "en": "Product gallery lead image for grinding equipment; this slot does not establish a model or matching camera angle.",
+        "zh": "研磨设备的详情图库首张图；槽位不说明具体型号或同一设备的拍摄角度。"
+      },
+      "alt": {
+        "en": "Coffee grinder with a clear bean hopper and a lit control panel",
+        "zh": "带透明豆仓和发光控制面板的咖啡磨豆机"
+      },
+      "width": 1200,
+      "height": 900,
+      "bytes": 103790,
+      "sha256": "5497976d35450652594ded825034a352ef082231f2e962cb53f5ccb88907722a",
+      "source": {
+        "provider": "Wikimedia Commons",
+        "title": "Coffee grinder positioned in a cafe with freshly roasted beans ready for brewing.jpg",
+        "photographer": "Nenad Stojković (Shixart1985)",
+        "photographerUrl": "https://commons.wikimedia.org/wiki/User:Shixart1985",
+        "captureDate": "2023-06-18 08:18:47",
+        "page": "https://commons.wikimedia.org/wiki/File:Coffee_grinder_positioned_in_a_cafe_with_freshly_roasted_beans_ready_for_brewing.jpg",
+        "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Coffee_grinder_positioned_in_a_cafe_with_freshly_roasted_beans_ready_for_brewing.jpg/1920px-Coffee_grinder_positioned_in_a_cafe_with_freshly_roasted_beans_ready_for_brewing.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a4/Coffee_grinder_positioned_in_a_cafe_with_freshly_roasted_beans_ready_for_brewing.jpg",
+        "variant": "provider-resized",
+        "description": "A coffee grinder sits on the counter of a cozy cafe. Fresh coffee beans are loaded into the grinder, ready to be ground for brewing the perfect cup of coffee in the morning.",
+        "width": 1920,
+        "height": 2876,
+        "bytes": 1119848,
+        "mime": "image/jpeg",
+        "sha256": "56a42a5692da54e409bac2bb130f7b26c532e56023838acd5403bdef4f9f95a5"
+      },
+      "license": {
+        "name": "CC BY 2.0",
+        "url": "https://creativecommons.org/licenses/by/2.0/",
+        "attributionRequired": true
+      },
+      "modifications": {
+        "en": "Provider-published large rendition used as source. Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "源字节为来源页列出的官方大图。方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "gallery",
+        "framing": [
+          0.45,
+          0.57,
+          1
+        ],
+        "saturation": 0.73,
+        "brightness": 1.07,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "f2b36508cdb8a3a9",
+        "pHash": "25e2f628587869d9"
+      }
+    },
+    {
+      "id": "serein-64-angle",
+      "file": "serein-64-angle.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "sku": "serein-64",
+      "slot": "angle",
+      "match": "category-reference",
+      "use": {
+        "en": "Product gallery alternate composition for grinding equipment; this slot does not establish a model or matching camera angle.",
+        "zh": "研磨设备的详情图库补充画面；槽位不说明具体型号或同一设备的拍摄角度。"
+      },
+      "alt": {
+        "en": "Coffee grinders with hoppers on a softly lit counter",
+        "zh": "柔光照亮的台面上摆着带豆仓的咖啡磨豆机"
+      },
+      "width": 1136,
+      "height": 852,
+      "bytes": 87504,
+      "sha256": "f67d537a049c3741f968e44f6240df6a3f0142fc360133a41af95a4c6c99414a",
+      "source": {
+        "provider": "Wikimedia Commons",
+        "title": "Coffee machine grinding beans (Unsplash).jpg",
+        "photographer": "Crew",
+        "photographerUrl": "https://unsplash.com/@crew",
+        "captureDate": "2016-04-29",
+        "page": "https://commons.wikimedia.org/wiki/File:Coffee_machine_grinding_beans_(Unsplash).jpg",
+        "upstreamPage": "https://unsplash.com/photos/0cpACSYMnCo",
+        "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Coffee_machine_grinding_beans_%28Unsplash%29.jpg/1280px-Coffee_machine_grinding_beans_%28Unsplash%29.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/7/70/Coffee_machine_grinding_beans_%28Unsplash%29.jpg",
+        "variant": "provider-resized",
+        "description": "Crew, Montréal, Canada",
+        "width": 1280,
+        "height": 852,
+        "bytes": 176659,
+        "mime": "image/jpeg",
+        "sha256": "e7d43e43b8648aec2884843e8a1da1bcbe980139672e2bacf282324a39d5afe9"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false
+      },
+      "modifications": {
+        "en": "Provider-published large rendition used as source. Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "源字节为来源页列出的官方大图。方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "gallery",
+        "framing": [
+          0.49,
+          0.47,
+          1
+        ],
+        "saturation": 0.73,
+        "brightness": 1.04,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "014703ca908cccac",
+        "pHash": "2992a12b2efc86a7"
+      }
+    },
+    {
+      "id": "serein-64-detail",
+      "file": "serein-64-detail.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "sku": "serein-64",
+      "slot": "detail",
+      "match": "category-reference",
+      "use": {
+        "en": "Product gallery detail image for grinding equipment; this slot does not establish a model or matching camera angle.",
+        "zh": "研磨设备的详情图库细节图；槽位不说明具体型号或同一设备的拍摄角度。"
+      },
+      "alt": {
+        "en": "Tapered transparent grinder hopper with coffee beans at its base",
+        "zh": "锥形透明磨豆机豆仓，底部可见咖啡豆"
+      },
+      "width": 1200,
+      "height": 900,
+      "bytes": 109686,
+      "sha256": "c7ccc664603be1a20df881b5daa0b852c90d07a7679c600e24cb78644dabe32f",
+      "source": {
+        "provider": "WordPress Photo Directory",
+        "title": "WordPress photo 83168dba78",
+        "photographer": "Abishkaar Chettri",
+        "photographerUrl": "https://wordpress.org/photos/author/abishkaarchettri/",
+        "page": "https://wordpress.org/photos/photo/83168dba78/",
+        "downloadUrl": "https://pd.w.org/2025/09/83168dba78f879cb5.84628665-rotated.jpeg",
+        "description": "A close-up view of a coffee grinder with a transparent hopper filled with coffee beans.",
+        "width": 3024,
+        "height": 4032,
+        "bytes": 1592549,
+        "mime": "image/jpeg",
+        "sha256": "efc3ab096b0d8861be73b5bdf80c3441f8b45002630e9eee1539cff9f7938f55"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false
+      },
+      "modifications": {
+        "en": "Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "gallery",
+        "framing": [
+          0.51,
+          0.54,
+          1
+        ],
+        "saturation": 0.74,
+        "brightness": 1.04,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "6ecccc53c1c0c88c",
+        "pHash": "1c5948b8d1726b37"
+      }
+    },
+    {
+      "id": "serein-83-front",
+      "file": "serein-83-front.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "sku": "serein-83",
+      "slot": "front",
+      "match": "category-reference",
+      "use": {
+        "en": "Product gallery lead image for coffee grinding equipment; this slot does not establish a model or matching camera angle.",
+        "zh": "咖啡研磨设备的详情图库首张图；槽位不说明具体型号或同一设备的拍摄角度。"
+      },
+      "alt": {
+        "en": "Commercial coffee grinders standing on a stainless worktop",
+        "zh": "不锈钢工作台上摆着商用咖啡磨豆机"
+      },
+      "width": 1200,
+      "height": 900,
+      "bytes": 94928,
+      "sha256": "e7dff4edd4f5ad89a6610e5cf295492c6ce6e3d4b73093508369b6c10d9fdc32",
+      "source": {
+        "provider": "Wikimedia Commons",
+        "title": "La Cimbali Köln Mühlen 1.JPG",
+        "photographer": "M. Pfeiffer (Gordito1869)",
+        "photographerUrl": "https://commons.wikimedia.org/wiki/User:Gordito1869",
+        "captureDate": "2011-08-26",
+        "page": "https://commons.wikimedia.org/wiki/File:La_Cimbali_K%C3%B6ln_M%C3%BChlen_1.JPG",
+        "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/La_Cimbali_K%C3%B6ln_M%C3%BChlen_1.JPG/1280px-La_Cimbali_K%C3%B6ln_M%C3%BChlen_1.JPG",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ed/La_Cimbali_K%C3%B6ln_M%C3%BChlen_1.JPG",
+        "variant": "provider-resized",
+        "description": "\"La Cimbali\" - professionelle Kaffeemühlen Datum: 26.08.2011 Urheber: M. Pfeiffer alias Benutzer:Gordito1869 Quelle: privates Fotoarchiv des Urhebers",
+        "width": 1280,
+        "height": 960,
+        "bytes": 224981,
+        "mime": "image/jpeg",
+        "sha256": "9e5699e5200c792b628ed91df4328fdb498b707122e741ab1491064da12709b3"
+      },
+      "license": {
+        "name": "CC BY 3.0",
+        "url": "https://creativecommons.org/licenses/by/3.0/",
+        "attributionRequired": true
+      },
+      "modifications": {
+        "en": "Provider-published large rendition used as source. Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "源字节为来源页列出的官方大图。方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "gallery",
+        "framing": [
+          0.82,
+          0.56,
+          1.03
+        ],
+        "saturation": 0.67,
+        "brightness": 1.02,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "38686c7c786959d9",
+        "pHash": "64eb87a5c6c49985"
+      }
+    },
+    {
+      "id": "serein-83-angle",
+      "file": "serein-83-angle.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "sku": "serein-83",
+      "slot": "angle",
+      "match": "category-reference",
+      "use": {
+        "en": "Product gallery alternate composition for coffee grinding equipment; this slot does not establish a model or matching camera angle.",
+        "zh": "咖啡研磨设备的详情图库补充画面；槽位不说明具体型号或同一设备的拍摄角度。"
+      },
+      "alt": {
+        "en": "Side view of a bean hopper beside coffee equipment in a warmly lit café",
+        "zh": "暖光咖啡馆里从侧面看到的豆仓及旁边的咖啡设备"
+      },
+      "width": 1136,
+      "height": 852,
+      "bytes": 61022,
+      "sha256": "c77b9f96aefa70a6ad9fb88a4c85b96980dcf6b343dbc2c8076459cb8baa4bf1",
+      "source": {
+        "provider": "Wikimedia Commons",
+        "title": "Coffee grinder with freshly roasted beans in an artisan cafe setting.jpg",
+        "photographer": "Nenad Stojković (Shixart1985)",
+        "photographerUrl": "https://commons.wikimedia.org/wiki/User:Shixart1985",
+        "captureDate": "2023-06-18 08:50:43",
+        "page": "https://commons.wikimedia.org/wiki/File:Coffee_grinder_with_freshly_roasted_beans_in_an_artisan_cafe_setting.jpg",
+        "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Coffee_grinder_with_freshly_roasted_beans_in_an_artisan_cafe_setting.jpg/1280px-Coffee_grinder_with_freshly_roasted_beans_in_an_artisan_cafe_setting.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/3/39/Coffee_grinder_with_freshly_roasted_beans_in_an_artisan_cafe_setting.jpg",
+        "variant": "provider-resized",
+        "description": "A coffee grinder sits prominently in an artisan cafe, showcasing a container filled with freshly roasted beans. The warm atmosphere invites customers looking for high-quality brews.",
+        "width": 1280,
+        "height": 854,
+        "bytes": 164425,
+        "mime": "image/jpeg",
+        "sha256": "b6def4ed38e390d6a9ebbb196ea829ce21bf0ab159647b446ef186014e39c423"
+      },
+      "license": {
+        "name": "CC BY 2.0",
+        "url": "https://creativecommons.org/licenses/by/2.0/",
+        "attributionRequired": true
+      },
+      "modifications": {
+        "en": "Provider-published large rendition used as source. Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "源字节为来源页列出的官方大图。方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "gallery",
+        "framing": [
+          0.49,
+          0.57,
+          1
+        ],
+        "saturation": 0.72,
+        "brightness": 1.02,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "1a5a5b437139cdeb",
+        "pHash": "00827f27179a97d6"
+      }
+    },
+    {
+      "id": "serein-83-detail",
+      "file": "serein-83-detail.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "sku": "serein-83",
+      "slot": "detail",
+      "match": "category-reference",
+      "use": {
+        "en": "Product gallery detail image for coffee grinding equipment; this slot does not establish a model or matching camera angle.",
+        "zh": "咖啡研磨设备的详情图库细节图；槽位不说明具体型号或同一设备的拍摄角度。"
+      },
+      "alt": {
+        "en": "Roasted coffee beans behind the clear wall of a grinder hopper",
+        "zh": "透过磨豆机透明豆仓可见烘焙后的咖啡豆"
+      },
+      "width": 1200,
+      "height": 900,
+      "bytes": 33390,
+      "sha256": "53a58e8b73dc4c3eabc430a650a7d0f95e4cb392d3b71bf62e7467c25e2d44f1",
+      "source": {
+        "provider": "WordPress Photo Directory",
+        "title": "WordPress photo 14468c297e",
+        "photographer": "Manjil Aryal",
+        "photographerUrl": "https://wordpress.org/photos/author/manjil2008/",
+        "page": "https://wordpress.org/photos/photo/14468c297e/",
+        "downloadUrl": "https://pd.w.org/2025/09/14468c297e4382e98.31369365-rotated.jpeg",
+        "description": "A close-up image of a coffee grinder filled with dark roasted coffee beans, housed in a transparent container. ",
+        "width": 4284,
+        "height": 5712,
+        "bytes": 1789025,
+        "mime": "image/jpeg",
+        "sha256": "2cfd48e6aceb97993cba5931001ecb6d8207720788f1bd6e3779127cf4fe6216"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false
+      },
+      "modifications": {
+        "en": "Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "gallery",
+        "framing": [
+          0.52,
+          0.64,
+          1.06
+        ],
+        "saturation": 0.78,
+        "brightness": 0.99,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "3273f369e9e0f0b0",
+        "pHash": "2f900b3d84cf0bf1"
+      }
+    },
+    {
+      "id": "frame-filter-front",
+      "file": "frame-filter-front.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "sku": "frame-filter",
+      "slot": "front",
+      "match": "category-reference",
+      "use": {
+        "en": "Product gallery lead image for water filtration hardware; this slot does not establish a model or matching camera angle.",
+        "zh": "滤水设备及组件的详情图库首张图；槽位不说明具体型号或同一设备的拍摄角度。"
+      },
+      "alt": {
+        "en": "White water-filtration unit with a simple enclosed housing",
+        "zh": "带简洁封闭外壳的白色滤水设备"
+      },
+      "width": 960,
+      "height": 720,
+      "bytes": 10842,
+      "sha256": "a756aa090dee3e867b47f9e1c9180173293c66ddb4c485cd7368f5160dc2ae7e",
+      "source": {
+        "provider": "Wikimedia Commons",
+        "title": "Фильтр для воды с обратным осмосом.jpg",
+        "photographer": "Anuar Baikidzhanov",
+        "captureDate": "2026-05-09",
+        "page": "https://commons.wikimedia.org/wiki/File:%D0%A4%D0%B8%D0%BB%D1%8C%D1%82%D1%80_%D0%B4%D0%BB%D1%8F_%D0%B2%D0%BE%D0%B4%D1%8B_%D1%81_%D0%BE%D0%B1%D1%80%D0%B0%D1%82%D0%BD%D1%8B%D0%BC_%D0%BE%D1%81%D0%BC%D0%BE%D1%81%D0%BE%D0%BC.jpg",
+        "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/%D0%A4%D0%B8%D0%BB%D1%8C%D1%82%D1%80_%D0%B4%D0%BB%D1%8F_%D0%B2%D0%BE%D0%B4%D1%8B_%D1%81_%D0%BE%D0%B1%D1%80%D0%B0%D1%82%D0%BD%D1%8B%D0%BC_%D0%BE%D1%81%D0%BC%D0%BE%D1%81%D0%BE%D0%BC.jpg/960px-%D0%A4%D0%B8%D0%BB%D1%8C%D1%82%D1%80_%D0%B4%D0%BB%D1%8F_%D0%B2%D0%BE%D0%B4%D1%8B_%D1%81_%D0%BE%D0%B1%D1%80%D0%B0%D1%82%D0%BD%D1%8B%D0%BC_%D0%BE%D1%81%D0%BC%D0%BE%D1%81%D0%BE%D0%BC.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5a/%D0%A4%D0%B8%D0%BB%D1%8C%D1%82%D1%80_%D0%B4%D0%BB%D1%8F_%D0%B2%D0%BE%D0%B4%D1%8B_%D1%81_%D0%BE%D0%B1%D1%80%D0%B0%D1%82%D0%BD%D1%8B%D0%BC_%D0%BE%D1%81%D0%BC%D0%BE%D1%81%D0%BE%D0%BC.jpg",
+        "variant": "provider-resized",
+        "description": "Русский",
+        "width": 960,
+        "height": 1280,
+        "bytes": 59809,
+        "mime": "image/jpeg",
+        "sha256": "36e40926b318839522f944021f9b54a390de76bb374e54396cb29b08e40136c7"
+      },
+      "license": {
+        "name": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "attributionRequired": true
+      },
+      "modifications": {
+        "en": "Provider-published large rendition used as source. Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "源字节为来源页列出的官方大图。方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "gallery",
+        "framing": [
+          0.49,
+          0.64,
+          1
+        ],
+        "saturation": 0.63,
+        "brightness": 1.03,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "8b132f2f2f2f2f0e",
+        "pHash": "43b41f1e3c387878"
+      }
+    },
+    {
+      "id": "frame-filter-angle",
+      "file": "frame-filter-angle.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "sku": "frame-filter",
+      "slot": "angle",
+      "match": "category-reference",
+      "use": {
+        "en": "Product gallery alternate composition for water filtration hardware; this slot does not establish a model or matching camera angle.",
+        "zh": "滤水设备及组件的详情图库补充画面；槽位不说明具体型号或同一设备的拍摄角度。"
+      },
+      "alt": {
+        "en": "Connected water-filter housings and narrow tubing on a timber surface",
+        "zh": "木质表面上连接在一起的滤水器外壳与细管"
+      },
+      "width": 1200,
+      "height": 900,
+      "bytes": 60848,
+      "sha256": "7d5649204cbaf4f649fdd701b24a350b2a40650cae81d27e8548f1b5f73dac97",
+      "source": {
+        "provider": "Wikimedia Commons",
+        "title": "Auqa osmosis.jpeg",
+        "photographer": "Andy king50",
+        "photographerUrl": "https://commons.wikimedia.org/wiki/User:Andy_king50",
+        "captureDate": "2007-07-20",
+        "page": "https://commons.wikimedia.org/wiki/File:Auqa_osmosis.jpeg",
+        "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Auqa_osmosis.jpeg/1280px-Auqa_osmosis.jpeg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/9/93/Auqa_osmosis.jpeg",
+        "variant": "provider-resized",
+        "description": "reverse osmosis device for aquarium water treatment",
+        "width": 1280,
+        "height": 960,
+        "bytes": 194119,
+        "mime": "image/jpeg",
+        "sha256": "c48e22ab0ef140192b9d1c3e76cd723bb21b5929ea85daf0abb76ba3929007db"
+      },
+      "license": {
+        "name": "Public domain",
+        "url": "https://commons.wikimedia.org/wiki/File:Auqa_osmosis.jpeg",
+        "attributionRequired": false
+      },
+      "modifications": {
+        "en": "Provider-published large rendition used as source. Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "源字节为来源页列出的官方大图。方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "gallery",
+        "framing": [
+          0.51,
+          0.48,
+          1
+        ],
+        "saturation": 0.69,
+        "brightness": 1,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "00333756331a2303",
+        "pHash": "02f33f2c29584de3"
+      }
+    },
+    {
+      "id": "frame-filter-detail",
+      "file": "frame-filter-detail.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "sku": "frame-filter",
+      "slot": "detail",
+      "match": "category-reference",
+      "use": {
+        "en": "Product gallery detail image for water filtration hardware; this slot does not establish a model or matching camera angle.",
+        "zh": "滤水设备及组件的详情图库细节图；槽位不说明具体型号或同一设备的拍摄角度。"
+      },
+      "alt": {
+        "en": "Hands pulling back layers of a spiral water-filter membrane",
+        "zh": "双手翻开卷式滤水膜的层状材料"
+      },
+      "width": 1200,
+      "height": 900,
+      "bytes": 96150,
+      "sha256": "a2e7f99ccc81978c8398ee2634b14a19ca102d243965aebc50d0f4c94d2ee570",
+      "source": {
+        "provider": "Wikimedia Commons",
+        "title": "Reverse osmosis membrane element layers.jpg",
+        "photographer": "David Shankbone",
+        "photographerUrl": "https://en.wikipedia.org/wiki/en:David_Shankbone",
+        "captureDate": "2009-03",
+        "page": "https://commons.wikimedia.org/wiki/File:Reverse_osmosis_membrane_element_layers.jpg",
+        "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Reverse_osmosis_membrane_element_layers.jpg/1280px-Reverse_osmosis_membrane_element_layers.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Reverse_osmosis_membrane_element_layers.jpg",
+        "variant": "provider-resized",
+        "description": "Reverse osmosis membrane element layers at the Jacob Blaustein Institutes for Desert Research in The Negev desert.",
+        "width": 1280,
+        "height": 1054,
+        "bytes": 268504,
+        "mime": "image/jpeg",
+        "sha256": "2e9f5a5511c316e639de3d842eb2d816775d5e65cff8fe46340a50e72e1e00bb"
+      },
+      "license": {
+        "name": "CC BY 3.0",
+        "url": "https://creativecommons.org/licenses/by/3.0/",
+        "attributionRequired": true
+      },
+      "modifications": {
+        "en": "Provider-published large rendition used as source. Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "源字节为来源页列出的官方大图。方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "gallery",
+        "framing": [
+          0.47,
+          0.55,
+          1.02
+        ],
+        "saturation": 0.61,
+        "brightness": 1.02,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "942d4d8f8d6dcd85",
+        "pHash": "596626e71719e00f"
+      }
+    },
+    {
+      "id": "rail-kit-front",
+      "file": "rail-kit-front.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "sku": "rail-kit",
+      "slot": "front",
+      "match": "category-reference",
+      "use": {
+        "en": "Product gallery lead image for bar tools and equipment accessories; this slot does not establish a model or matching camera angle.",
+        "zh": "吧台工具与设备配件的详情图库首张图；槽位不说明具体型号或同一设备的拍摄角度。"
+      },
+      "alt": {
+        "en": "Espresso tools laid out beside a metal pitcher and loose beans",
+        "zh": "意式咖啡工具平铺在金属奶缸和散落的咖啡豆旁"
+      },
+      "width": 836,
+      "height": 627,
+      "bytes": 60472,
+      "sha256": "65ea6cd760f47f3b030c37d2b1c39b9d725297340d83aab399b7f2c4e3df642b",
+      "source": {
+        "provider": "Wikimedia Commons",
+        "title": "Espresso Coffee Gear.jpg",
+        "photographer": "TheHolyCessna553",
+        "captureDate": "2025-02-06 21:15:05",
+        "page": "https://commons.wikimedia.org/wiki/File:Espresso_Coffee_Gear.jpg",
+        "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Espresso_Coffee_Gear.jpg/960px-Espresso_Coffee_Gear.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/2/28/Espresso_Coffee_Gear.jpg",
+        "variant": "provider-resized",
+        "description": "Espresso equipment including a portafilter, portafiler basket, milk pitcher (creamer), milk thermometer, WDT, OCD, espresso tamper, tamping mat, portable weighing scale, coffee beaker and scattered coffee beans for decoration.",
+        "width": 960,
+        "height": 627,
+        "bytes": 118786,
+        "mime": "image/jpeg",
+        "sha256": "d875e26c79f1589636ad3bb341c88a8575f09109aa3fe8a50b5a3e7697e6491d"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false
+      },
+      "modifications": {
+        "en": "Provider-published large rendition used as source. Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "源字节为来源页列出的官方大图。方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "gallery",
+        "framing": [
+          0.51,
+          0.54,
+          1
+        ],
+        "saturation": 0.78,
+        "brightness": 0.97,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "9eb4b9998ca6b2b0",
+        "pHash": "2f45c09afcb6498c"
+      }
+    },
+    {
+      "id": "rail-kit-angle",
+      "file": "rail-kit-angle.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "sku": "rail-kit",
+      "slot": "angle",
+      "match": "category-reference",
+      "use": {
+        "en": "Product gallery alternate composition for bar tools and equipment accessories; this slot does not establish a model or matching camera angle.",
+        "zh": "吧台工具与设备配件的详情图库补充画面；槽位不说明具体型号或同一设备的拍摄角度。"
+      },
+      "alt": {
+        "en": "Metal spanners hanging on a workshop tool board",
+        "zh": "悬挂在维修间工具墙板上的金属扳手"
+      },
+      "width": 1200,
+      "height": 900,
+      "bytes": 147078,
+      "sha256": "73e6d27a87b97dde2fca877cd5b24ebca83372a7cac8af612dd34f8ca8fd1fe1",
+      "source": {
+        "provider": "WordPress Photo Directory",
+        "title": "WordPress photo 395634db9b",
+        "photographer": "Jennifer Bourn",
+        "photographerUrl": "https://wordpress.org/photos/author/jenniferbourn/",
+        "page": "https://wordpress.org/photos/photo/395634db9b/",
+        "downloadUrl": "https://pd.w.org/2022/10/395634db9be8f96f4.31461546.jpg",
+        "description": "Train Mechanic Wrenches And Tools",
+        "width": 4032,
+        "height": 2957,
+        "bytes": 6288727,
+        "mime": "image/jpeg",
+        "sha256": "c770b0a0595e5c44bff11301f9874cb6fbc5e40262fa5ce0d8eea11f92a19afc"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false
+      },
+      "modifications": {
+        "en": "Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "gallery",
+        "framing": [
+          0.63,
+          0.57,
+          1
+        ],
+        "saturation": 0.65,
+        "brightness": 1.01,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "02436161858189c3",
+        "pHash": "14a00e0f7bcc33dd"
+      }
+    },
+    {
+      "id": "rail-kit-detail",
+      "file": "rail-kit-detail.webp",
+      "kind": "photograph",
+      "illustrative": true,
+      "sku": "rail-kit",
+      "slot": "detail",
+      "match": "category-reference",
+      "use": {
+        "en": "Product gallery detail image for bar tools and equipment accessories; this slot does not establish a model or matching camera angle.",
+        "zh": "吧台工具与设备配件的详情图库细节图；槽位不说明具体型号或同一设备的拍摄角度。"
+      },
+      "alt": {
+        "en": "Close view of a metal portafilter filled with ground coffee",
+        "zh": "装有咖啡粉的金属粉碗手柄特写"
+      },
+      "width": 1136,
+      "height": 852,
+      "bytes": 83966,
+      "sha256": "8c5c290e75d7f032172c484a7e57a12cb748ab4e87d5aba5fc35a8095a311500",
+      "source": {
+        "provider": "Wikimedia Commons",
+        "title": "Coffee-424763.jpg",
+        "photographer": "Michal Jarmoluk",
+        "photographerUrl": "https://pixabay.com/en/users/jarmoluk-143740/",
+        "captureDate": "2014-02-11",
+        "page": "https://commons.wikimedia.org/wiki/File:Coffee-424763.jpg",
+        "upstreamPage": "https://pixabay.com/en/coffee-coffee-maker-restaurant-cafe-424763/",
+        "downloadUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Coffee-424763.jpg/1280px-Coffee-424763.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Coffee-424763.jpg",
+        "variant": "provider-resized",
+        "description": "Coffee",
+        "width": 1280,
+        "height": 853,
+        "bytes": 184428,
+        "mime": "image/jpeg",
+        "sha256": "5cbdb73a46281c3e7aa175a37c3b2770cf99bfe105ae185290099960530edcfd"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false
+      },
+      "modifications": {
+        "en": "Provider-published large rendition used as source. Oriented, cropped to fit, color graded, resized and encoded as WebP; embedded metadata stripped.",
+        "zh": "源字节为来源页列出的官方大图。方向归正，构图裁切，统一色调，缩放并编码为 WebP；已去除内嵌元数据。"
+      },
+      "processing": {
+        "preset": "gallery",
+        "framing": [
+          0.52,
+          0.56,
+          1
+        ],
+        "saturation": 0.84,
+        "brightness": 1.03,
+        "quality": 81
+      },
+      "visualHashes": {
+        "dHash": "0f39313165660c19",
+        "pHash": "21e51e1a1d6b6639"
+      }
+    }
+  ]
+}

@@ -198,6 +198,7 @@ export async function callSiteAgent(
   operationId: string,
   save: (r: AgentResult) => Promise<void>,
   images: { label: string; data: string }[] = [],
+  beforeSend?: () => Promise<void>,
 ): Promise<AgentResult> {
   // S36: platform service when configured, otherwise the organization's own
   // provider (non-production or ALLOW_ORG_AI_KEYS). Billing stays on the org.
@@ -256,14 +257,14 @@ export async function callSiteAgent(
   // Reasoning models share this cap with their complete structured page output.
   const maxTokens = fullPageTask
     ? 32768
-    : task === "rewrite"
-      ? 8192
-      : task === "review"
-        ? 16384
-        : task === "research"
-          ? taskInput?.site?.buyerProfile
-            ? 16384
-            : 6144
+    : task === "review"
+      ? 16384
+      : task === "research"
+        ? taskInput?.site?.buyerProfile
+          ? 16384
+          : 6144
+        : task === "canvas-suggestion"
+          ? 4096 // One plain-text leaf, not a full page or image.
           : 8192;
   // UTF-8 bytes bound message tokens; max_tokens already counts output tokens,
   // including reasoning. Add envelope headroom instead of multiplying tokens by bytes.
@@ -324,8 +325,19 @@ export async function callSiteAgent(
   try {
     const authHeader = "Bearer " + provider.apiKey();
     const endpoint = url.href.replace(/\/$/, "") + "/chat/completions";
-    const send = (schemaMode: boolean, streaming: boolean) =>
-      aiFetch(endpoint, {
+    const send = async (schemaMode: boolean, streaming: boolean) => {
+      if (beforeSend) {
+        try {
+          await beforeSend();
+        } catch (error) {
+          // No request for this attempt can start after a recalled authority
+          // or lease. A schema/stream fallback, if any, follows a rejected 400.
+          await settle("ai_tokens", operationId, 0);
+          known = true;
+          throw error;
+        }
+      }
+      return aiFetch(endpoint, {
         method: "POST",
         redirect: "error",
         // Full-page JSON generation & review share AI_FULL_PAGE_TIMEOUT_MS
@@ -338,6 +350,7 @@ export async function callSiteAgent(
         },
         body: JSON.stringify(makeRequestBody(schemaMode, streaming)),
       });
+    };
     let activeSchema = useStrictSchema;
     let activeStream = useStream;
     let response = await send(activeSchema, activeStream);

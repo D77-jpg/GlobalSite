@@ -139,6 +139,8 @@ export const extraction = z
     consent: z.literal(true),
   })
   .strict();
+export const canvasExtraction = z.object({ consent: z.literal(true) }).strict();
+export const canvasExtractionKey = z.uuid();
 export const websiteInput = z
   .object({
     url: z.string().trim().min(1).max(1200),

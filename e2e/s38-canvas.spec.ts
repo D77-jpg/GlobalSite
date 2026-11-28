@@ -1,0 +1,200 @@
+import { expect, test } from "@playwright/test";
+import { seedS38Canvas } from "./helpers/s38-fixture";
+
+const enabled = process.env.S38_E2E_ISOLATED === "1";
+
+test("S38 canvas: same document local editing, revision save, conflict and real page switching", async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  test.skip(
+    !enabled,
+    "Run with the isolated S38 launcher; never seed a user's workspace.",
+  );
+  test.setTimeout(90000);
+  const { siteId, productId, homePage, productPage } = await seedS38Canvas({
+    page,
+    request,
+  });
+  const root = `/sites/${siteId}/canvas`;
+  await page.goto(`${root}?page=${homePage.id}`);
+  const toolbar = page.locator(".decision-toolbar");
+  const surface = page.locator('iframe[title="网站画布"]');
+  const canvas = page.frameLocator('iframe[title="网站画布"]');
+  const headline = canvas.locator('[data-canvas-field="headline"]');
+  const pitch = canvas.locator(
+    `[data-canvas-field="product:${productId}:pitch"]`,
+  );
+  await expect(headline).toHaveText(homePage.presentation.headline);
+  await expect(canvas.locator("body")).toHaveClass(/pack-precision/);
+  await expect(surface).toHaveAttribute("sandbox", "allow-same-origin");
+  await expect(
+    page.locator(".decision-toolbar + .decision-stage"),
+  ).toBeVisible();
+  expect(
+    await toolbar.evaluate((el) => el.getBoundingClientRect().height),
+  ).toBe(48);
+  expect(await surface.evaluate((el) => el.getBoundingClientRect().width)).toBe(
+    1440,
+  );
+  expect(
+    await surface.evaluate(
+      (node) =>
+        (node as HTMLIFrameElement).contentDocument?.querySelectorAll("script")
+          .length,
+    ),
+  ).toBe(0);
+  await page.getByRole("button", { name: "打开菜单" }).click();
+  await expect(
+    page.getByRole("navigation", { name: "工作区导航" }).getByRole("button"),
+  ).toHaveCount(4);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "打开菜单" })).toBeFocused();
+
+  const documentHandle = await surface.evaluateHandle(
+    (node) => (node as HTMLIFrameElement).contentDocument,
+  );
+  const beforeSection = await canvas.locator(".hero").elementHandle();
+  const priorPitch = (await pitch.textContent())?.trim();
+  await headline.focus();
+  await page.keyboard.press("Enter");
+  const dialog = canvas.getByRole("dialog", { name: "首屏标题" });
+  const field = dialog.getByLabel("新文案");
+  await expect(field).toBeFocused();
+  await field.fill("Find the right espresso machine for your counter");
+  await dialog.getByRole("button", { name: "应用到草稿" }).click();
+  await expect(headline).toHaveText(
+    "Find the right espresso machine for your counter",
+  );
+  await expect(headline).toBeFocused();
+  expect(
+    await surface.evaluate(
+      (node, prior) => (node as HTMLIFrameElement).contentDocument === prior,
+      documentHandle,
+    ),
+  ).toBe(true);
+  await expect(pitch).toHaveText(priorPitch ?? "");
+  expect(
+    await beforeSection?.evaluate(
+      (el) => el === el.ownerDocument.querySelector(".hero"),
+    ),
+  ).toBe(true);
+  const unsaved = (
+    await (await page.request.get(`/api/v1/pages/${homePage.id}`)).json()
+  ).data;
+  expect(unsaved.revision).toBe(homePage.revision);
+  expect(unsaved.presentation.headline).toBe(homePage.presentation.headline);
+  const checked = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      response.url().endsWith("/canvas-checkup"),
+  );
+  await page.getByRole("button", { name: "买家体检" }).click();
+  expect((await checked).status()).toBe(200);
+  const panel = page.getByRole("region", { name: "买家体检结果" });
+  await expect(panel).toContainText(/\d+\/100/);
+  await expect(panel).toContainText("未保存草稿的结构检查");
+  await page.getByRole("button", { name: "关闭体检" }).click();
+
+  await pitch.click();
+  const cardDialog = canvas.getByRole("dialog", { name: "产品卡卖点" });
+  await cardDialog
+    .getByLabel("新文案")
+    .fill(
+      "Compare the counter depth and power supply before specifying your next café.",
+    );
+  await cardDialog.getByRole("button", { name: "应用到草稿" }).click();
+  await expect(pitch).toContainText("Compare the counter depth");
+  await page.getByRole("button", { name: "撤销", exact: true }).click();
+  await expect(pitch).toHaveText(priorPitch ?? "");
+  await pitch.click();
+  await cardDialog
+    .getByLabel("新文案")
+    .fill(
+      "Compare the counter depth and power supply before specifying your next café.",
+    );
+  await cardDialog.getByRole("button", { name: "应用到草稿" }).click();
+  const saved = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PATCH" &&
+      new URL(response.url()).pathname.endsWith(`/pages/${homePage.id}`),
+  );
+  await page.getByRole("button", { name: "保存草稿" }).click();
+  const savedReply = await saved;
+  expect(savedReply.status()).toBe(200);
+  const persisted = (await savedReply.json()).data;
+  expect(persisted.revision).toBe(homePage.revision + 1);
+  await expect(page.getByText("草稿已保存")).toBeVisible();
+  expect(
+    await surface.evaluate(
+      (node, prior) => (node as HTMLIFrameElement).contentDocument === prior,
+      documentHandle,
+    ),
+  ).toBe(true);
+
+  const switcher = page.getByLabel("页面切换");
+  await switcher.selectOption(productPage.id);
+  await expect(headline).toHaveText(productPage.presentation.headline);
+  await expect(page).toHaveURL(new RegExp(`page=${productPage.id}$`));
+  await switcher.selectOption(homePage.id);
+  await expect(pitch).toContainText("Compare the counter depth");
+  await expect(headline).toHaveText(persisted.presentation.headline);
+
+  // A second operator using the same authenticated fixture advances the server revision.
+  const csrf = (await page.context().cookies()).find(
+    (cookie) => cookie.name === "gs_csrf",
+  )?.value;
+  expect(Boolean(csrf)).toBe(true);
+  const { title, metaDescription, presentation, refs, blocks } = persisted;
+  const serverEdit = "A newer headline from another tab";
+  const concurrent = await page.request.patch(`/api/v1/pages/${homePage.id}`, {
+    headers: { Origin: baseURL ?? "", "X-CSRF-Token": csrf ?? "" },
+    data: {
+      revision: persisted.revision,
+      data: {
+        title,
+        metaDescription,
+        presentation: { ...presentation, headline: serverEdit },
+        refs,
+        blocks,
+      },
+    },
+  });
+  expect(concurrent.status()).toBe(200);
+  const localEdit = "Keep the unsaved headline from this tab";
+  await headline.click();
+  await field.fill(localEdit);
+  await dialog.getByRole("button", { name: "应用到草稿" }).click();
+  const rejected = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PATCH" &&
+      new URL(response.url()).pathname.endsWith(`/pages/${homePage.id}`),
+  );
+  await page.getByRole("button", { name: "保存草稿" }).click();
+  expect((await rejected).status()).toBe(409);
+  await expect(page.getByRole("alert")).toContainText("本地修改仍在");
+  await expect(headline).toHaveText(localEdit);
+  const current = (
+    await (await page.request.get(`/api/v1/pages/${homePage.id}`)).json()
+  ).data;
+  expect(current.presentation.headline).toBe(serverEdit);
+
+  for (const width of [375, 390, 768]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(surface).toBeVisible();
+    expect(
+      await page
+        .locator(".decision-toolbar")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+    expect(
+      await surface.evaluate((node) => {
+        const root = (node as HTMLIFrameElement).contentDocument
+          ?.documentElement;
+        return Boolean(root && root.scrollWidth <= root.clientWidth + 1);
+      }),
+    ).toBe(true);
+  }
+  await documentHandle.dispose();
+});

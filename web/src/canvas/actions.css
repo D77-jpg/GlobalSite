@@ -1,0 +1,158 @@
+/* Decision canvas panels; not loaded inside the storefront. */
+.decision-score {
+  font:
+    650 11px/1 system-ui,
+    sans-serif;
+  color: #c8f1e6;
+}
+.decision-theme-panel,
+.decision-capsule-panel {
+  border: 1px solid #4c586b;
+  border-radius: 13px;
+  background: #222a38;
+  color: #f8f7ff;
+  box-shadow: 0 12px 36px #10142070;
+  padding: 11px;
+}
+.decision-theme-panel {
+  position: fixed;
+  z-index: 4;
+  inset-inline-start: max(12px, calc(50vw - 139px));
+  top: 55px;
+  width: min(278px, calc(100vw - 24px));
+  display: grid;
+  gap: 7px;
+}
+.decision-theme-panel header,
+.decision-capsule-panel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.decision-theme-panel button[data-style] {
+  justify-content: flex-start;
+  min-height: 40px;
+}
+.decision-theme-panel button[data-style][aria-pressed="true"] {
+  border-color: #b9abff;
+  background: #373054;
+}
+.decision-theme-panel button[data-style]::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid #bdc8e899;
+}
+.decision-theme-panel button[data-style="precision-industrial"]::before {
+  background: linear-gradient(150deg, #18232f 50%, #8ed3ef 50%);
+}
+.decision-theme-panel button[data-style="editorial-brand"]::before {
+  background: linear-gradient(150deg, #fcf7ef 50%, #774735 50%);
+}
+.decision-theme-panel button[data-style="wholesale-catalog"]::before {
+  background: linear-gradient(150deg, #fcfdff 50%, #164fbb 50%);
+}
+.decision-theme-panel p {
+  color: var(--decision-muted);
+  font-size: 12px;
+}
+.decision-recipe {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0;
+  font-size: 12px;
+  min-width: 0;
+}
+.decision-recipe select {
+  max-width: 100%;
+}
+.decision-check-run {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  margin-block-start: 8px;
+}
+.decision-check-run label,
+.decision-capsule-file label {
+  display: flex;
+  align-items: start;
+  gap: 7px;
+  font-size: 12px;
+}
+.decision-check li button {
+  min-height: 26px;
+  margin-inline-start: 4px;
+  margin-block: 2px;
+}
+.decision-capsule {
+  position: fixed;
+  z-index: 3;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(470px, calc(100vw - 24px));
+  pointer-events: none;
+}
+.decision-canvas[data-demo="true"] .decision-capsule {
+  bottom: 65px;
+}
+.decision-capsule > * {
+  pointer-events: auto;
+}
+.decision-capsule-bar {
+  width: max-content;
+  margin-inline: auto;
+  background: #242c3b;
+  border: 1px solid #62718b;
+  border-radius: 24px;
+  padding: 3px;
+  display: flex;
+  gap: 3px;
+  box-shadow: 0 7px 32px #13192da0;
+}
+.decision-capsule .decision-capsule-bar button {
+  border-radius: 18px;
+}
+.decision-capsule-panel {
+  margin-block-end: 7px;
+  padding: 12px;
+}
+.decision-capsule-panel form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  margin-block: 8px;
+}
+.decision-capsule-panel input:not([type="checkbox"]) {
+  min-width: 0;
+  background: #151d2b;
+  color: #fbf9ff;
+  border: 1px solid #626b80;
+  border-radius: 8px;
+  padding: 5px 8px;
+}
+.decision-capsule-panel p,
+.decision-capsule-file {
+  color: #d8dcea;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.decision-capsule-file {
+  margin-block: 7px;
+  padding: 8px;
+  border: 1px dashed #626b80;
+  border-radius: 8px;
+}
+.decision-capsule-file p {
+  margin-block: 4px;
+}
+.decision-capsule-file button {
+  margin-block-start: 7px;
+}
+@media (max-width: 630px) {
+  .decision-score {
+    display: none;
+  }
+}

@@ -41,7 +41,12 @@ import {
   importDto,
   csv,
 } from "../services/product-import.service";
-import { queueExtraction, runDto } from "../services/catalog-run.service";
+import {
+  queueCanvasExtraction,
+  queueExtraction,
+  runDto,
+} from "../services/catalog-run.service";
+import { canvasExtractionCapabilities } from "../services/fact-ai.service";
 import {
   publicAsset,
   readAsset,
@@ -276,6 +281,25 @@ router.delete(
   wrap(async (req, res) => {
     await removeAsset(id(req));
     ok(res, { deleted: true });
+  }),
+);
+router.get(
+  "/facts/extraction-capabilities",
+  wrap(async (_req, res) => ok(res, await canvasExtractionCapabilities())),
+);
+router.post(
+  "/assets/:id/canvas-extraction",
+  edit,
+  wrap(async (req, res) => {
+    v.canvasExtraction.parse(req.body);
+    const requestId = v.canvasExtractionKey.parse(
+      req.headers["idempotency-key"],
+    );
+    ok(
+      res,
+      await queueCanvasExtraction(id(req), req.auth!.userId, requestId),
+      202,
+    );
   }),
 );
 router.post(

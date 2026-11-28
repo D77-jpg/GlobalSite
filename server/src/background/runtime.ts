@@ -2,6 +2,10 @@ import { processCrmTask } from "../services/crm-worker.service";
 import { processInquiryTask } from "../services/inquiry-worker.service";
 import { processPublishing } from "../services/publishing.service";
 import { processSiteAgent } from "../services/site-agents.service";
+import {
+  CANVAS_SUGGESTION_KIND,
+  processCanvasSuggestion,
+} from "../services/canvas-suggestion.service";
 import mongoose from "mongoose";
 import { fenceTask } from "../services/product-import.service";
 import { WebsiteError } from "../services/website/public-web";
@@ -39,6 +43,7 @@ const HEAVY_LANE_FILTER = {
     { kind: "site.agent" },
     { kind: "site.build" },
     { kind: "site.deploy" },
+    { kind: CANVAS_SUGGESTION_KIND },
     { kind: /^catalog\./ },
   ],
 };
@@ -149,6 +154,11 @@ export async function tick(lane?: TaskLane): Promise<boolean> {
       if (["site.build", "site.deploy"].includes(task.kind)) {
         const outcome = await processPublishing(task);
         await finishTask(task, outcome.status, outcome.error);
+        return;
+      }
+      if (task.kind === CANVAS_SUGGESTION_KIND) {
+        const outcome = await processCanvasSuggestion(task);
+        await finishTask(task, outcome.status, outcome.error, outcome.delayMs);
         return;
       }
       if (task.kind === "site.agent") {

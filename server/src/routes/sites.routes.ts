@@ -24,6 +24,7 @@ import {
   selectLogo,
 } from "../services/site-media.service";
 import { standaloneWordmarkSvg } from "../services/brand-mark.service";
+import { canvasCheckup } from "../services/canvas-checkup.service";
 const r = Router(),
   edit = requireRole("admin", "editor"),
   admin = requireRole("admin");
@@ -83,6 +84,11 @@ r.patch(
     const d = v.sitePatch.parse(req.body);
     ok(res, await sites.saveSite(d.data, actor(req), id(req), d.revision));
   }),
+);
+r.patch(
+  "/sites/:id/storefront",
+  admin,
+  wrap(async (req, res) => ok(res, await sites.setStorefront(id(req), req.body, actor(req)))),
 );
 // S35: demo preview mode / AI illustration switches (admin; gates unchanged).
 r.patch(
@@ -488,6 +494,31 @@ r.post(
 r.get(
   "/pages/:id/preview",
   wrap(async (req, res) => ok(res, await sites.preview(id(req)))),
+);
+r.get(
+  "/pages/:id/canvas-preview",
+  wrap(async (req, res) => {
+    res.set({
+      "Cache-Control": "private, no-store",
+      "X-Robots-Tag": "noindex, nofollow",
+    });
+    return ok(res, await sites.previewCanvas(id(req)));
+  }),
+);
+r.get(
+  "/pages/:id/canvas-checkup",
+  wrap(async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    return ok(res, await canvasCheckup(id(req)));
+  }),
+);
+r.post(
+  "/pages/:id/canvas-checkup",
+  edit,
+  wrap(async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    return ok(res, await canvasCheckup(id(req), req.body, "draft"));
+  }),
 );
 r.get(
   "/sites/:id/readiness",

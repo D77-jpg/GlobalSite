@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import mongoose from "mongoose";
 import sharp from "sharp";
 import {
@@ -13,7 +14,11 @@ import { authorizeActor } from "./catalog-authority";
 import { readAsset } from "./storage.service";
 import { productDto, factDto } from "./catalog.service";
 import { fenceTask } from "./product-import.service";
-import { extractEvidence, type ExtractionResult } from "./fact-ai.service";
+import {
+  extractEvidence,
+  requireCanvasExtractionProvider,
+  type ExtractionResult,
+} from "./fact-ai.service";
 import { settle } from "./usage.service";
 import { ensure } from "../errors";
 export function runDto(r: any) {
@@ -42,69 +47,139 @@ export function runDto(r: any) {
       : {}),
   };
 }
-export async function queueExtraction(
+function canvasUsesImage(mime: unknown) {
+  ensure(
+    mime === "application/pdf" ||
+      mime === "image/png" ||
+      mime === "image/jpeg" ||
+      mime === "image/webp",
+    400,
+    "FILE_INVALID",
+  );
+  return mime !== "application/pdf";
+}
+
+const canvasRequestPrefix = "canvas-extraction:";
+export function queueCanvasExtraction(
+  id: string,
+  actorId: string,
+  requestId: string,
+) {
+  return queue(
+    "asset",
+    id,
+    actorId,
+    `${canvasRequestPrefix}${actorId}:${requestId.toLowerCase()}`,
+  );
+}
+
+export function queueExtraction(
   kind: "product" | "asset",
   id: string,
   actorId: string,
 ) {
-  let run: any;
-  await mongoose.connection.transaction(async (session) => {
-    const source =
-      kind === "product"
-        ? await Product.findOne({
-            _id: id,
-            status: { $ne: "archived" },
-          }).session(session)
-        : await Asset.findOne({ _id: id, status: "ready" }).session(session);
-    ensure(source, 404, "NOT_FOUND");
+  return queue(kind, id, actorId);
+}
+
+async function queue(
+  kind: "product" | "asset",
+  id: string,
+  actorId: string,
+  requestKey?: string,
+) {
+  // The actor-scoped request key is unique per organization. Compare the source
+  // before returning a previous run, even when its asset has since been removed.
+  function replay(prior: { source?: { id?: string; kind?: string } }) {
     ensure(
-      !("generatedConcept" in source && source.generatedConcept),
-      400,
-      "CONCEPT_NOT_EVIDENCE",
+      prior.source?.kind === "asset" && prior.source.id === id,
+      409,
+      "IDEMPOTENCY_CONFLICT",
     );
-    [run] = await AgentRun.create(
-      [
-        {
+    return runDto(prior);
+  }
+  try {
+    return await mongoose.connection.transaction(async (session) => {
+      if (requestKey) {
+        await authorizeActor(actorId, session);
+        const prior = await AgentRun.findOne({
+          requestKey,
           kind: "facts.extract",
-          actorId,
-          source: {
-            kind,
-            id,
-            revision: source.revision,
-            sha256: source.sha256,
+        }).session(session);
+        if (prior) return replay(prior);
+      }
+      const source =
+        kind === "product"
+          ? await Product.findOne({
+              _id: id,
+              status: { $ne: "archived" },
+            }).session(session)
+          : await Asset.findOne({ _id: id, status: "ready" }).session(session);
+      ensure(source, 404, "NOT_FOUND");
+      ensure(
+        !("generatedConcept" in source && source.generatedConcept),
+        400,
+        "CONCEPT_NOT_EVIDENCE",
+      );
+      if (requestKey)
+        await requireCanvasExtractionProvider(canvasUsesImage(source.mime));
+      const [run] = await AgentRun.create(
+        [
+          {
+            kind: "facts.extract",
+            actorId,
+            ...(requestKey ? { requestKey } : {}),
+            source: {
+              kind,
+              id,
+              revision: source.revision,
+              sha256: source.sha256,
+            },
           },
-        },
-      ],
-      { session },
-    );
-    if (kind === "asset")
-      await Asset.updateOne(
-        { _id: id, status: "ready" },
-        { $inc: { referenceVersion: 1 } },
+        ],
         { session },
       );
-    await Task.create(
-      [
-        {
-          kind: "catalog.extract",
-          operationId: "extract:" + run._id,
-          payload: { runId: String(run._id) } as any,
-        },
-      ],
-      { session },
-    );
-    await AuditLog.create(
-      [
-        {
-          action: "facts.extraction.queued",
-          actorId,
-          targetId: String(run._id),
-        },
-      ],
-      { session },
-    );
-  });
-  return runDto(run);
+      if (kind === "asset")
+        await Asset.updateOne(
+          { _id: id, status: "ready" },
+          { $inc: { referenceVersion: 1 } },
+          { session },
+        );
+      await Task.create(
+        [
+          {
+            kind: "catalog.extract",
+            operationId: "extract:" + run._id,
+            payload: { runId: String(run._id) } as any,
+          },
+        ],
+        { session },
+      );
+      await AuditLog.create(
+        [
+          {
+            action: "facts.extraction.queued",
+            actorId,
+            targetId: String(run._id),
+          },
+        ],
+        { session },
+      );
+      return runDto(run);
+    });
+  } catch (error) {
+    // Concurrent first submissions for different assets can contend on the
+    // request key without contending on each other's asset lock.
+    if (
+      !requestKey ||
+      !(error instanceof mongoose.mongo.MongoServerError) ||
+      error.code !== 11000
+    )
+      throw error;
+    await authorizeActor(actorId);
+    const prior = await AgentRun.findOne({ requestKey, kind: "facts.extract" });
+    if (!prior) throw error;
+    return replay(prior);
+  }
 }
 export async function processExtraction(
   task: any,
@@ -123,6 +198,24 @@ export async function processExtraction(
     );
   });
   const source = run.source;
+  const actorId = String(run.actorId);
+  const canvas =
+    typeof run.requestKey === "string" &&
+    run.requestKey.startsWith(canvasRequestPrefix);
+  if (canvas) ensure(source.kind === "asset", 409, "SOURCE_CHANGED");
+  const checkCanvasSource = async (session: mongoose.ClientSession) => {
+    await authorizeActor(actorId, session);
+    ensure(
+      await Asset.exists({
+        _id: source.id,
+        status: "ready",
+        sha256: source.sha256,
+        generatedConcept: { $ne: true },
+      }).session(session),
+      409,
+      "SOURCE_CHANGED",
+    );
+  };
   let text = "",
     imageData: string | undefined;
   if (source.kind === "product") {
@@ -135,6 +228,15 @@ export async function processExtraction(
   } else {
     const { asset, body } = await readAsset(source.id);
     ensure(asset.sha256 === source.sha256, 409, "SOURCE_CHANGED");
+    if (canvas) {
+      ensure(!asset.generatedConcept, 400, "CONCEPT_NOT_EVIDENCE");
+      canvasUsesImage(asset.mime);
+      ensure(
+        createHash("sha256").update(body).digest("hex") === source.sha256,
+        409,
+        "SOURCE_CHANGED",
+      );
+    }
     if (asset.mime === "application/pdf") {
       const { PDFParse } = await import("pdf-parse");
       const parser = new PDFParse({ data: new Uint8Array(body), verbosity: 0 });
@@ -164,6 +266,12 @@ export async function processExtraction(
   }
   let result = run.pendingResult as ExtractionResult | undefined;
   if (!result) {
+    if (canvas)
+      // Parsing and image normalization can outlive a role or lease change.
+      await mongoose.connection.transaction(async (session) => {
+        await fenceTask(task, session);
+        await checkCanvasSource(session);
+      });
     result = await extractor(
       text,
       imageData,
@@ -178,31 +286,28 @@ export async function processExtraction(
           );
         });
       },
+      canvas,
     );
   } else await settle("ai_tokens", "extract:" + run._id, result.tokens);
   await mongoose.connection.transaction(async (session) => {
     await fenceTask(task, session);
-    await authorizeActor(String(run.actorId), session);
-    if (source.kind === "product")
-      ensure(
-        await Product.exists({
-          _id: source.id,
-          revision: source.revision,
-          status: { $ne: "archived" },
-        }).session(session),
-        409,
-        "SOURCE_CHANGED",
-      );
-    else
-      ensure(
-        await Asset.exists({
-          _id: source.id,
-          status: "ready",
-          sha256: source.sha256,
-        }).session(session),
-        409,
-        "SOURCE_CHANGED",
-      );
+    if (canvas) await checkCanvasSource(session);
+    else {
+      await authorizeActor(actorId, session);
+      const current =
+        source.kind === "product"
+          ? Product.exists({
+              _id: source.id,
+              revision: source.revision,
+              status: { $ne: "archived" },
+            })
+          : Asset.exists({
+              _id: source.id,
+              status: "ready",
+              sha256: source.sha256,
+            });
+      ensure(await current.session(session), 409, "SOURCE_CHANGED");
+    }
     const ids: any[] = [];
     if (!result!.errorCode)
       for (const [itemIndex, item] of result!.items.entries()) {

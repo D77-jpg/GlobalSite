@@ -6,7 +6,13 @@ import { compositionBrief } from "../site-composition.service";
 import { validatePage } from "../page-validation.service";
 import { procurementCoverage, sectionRecipes } from "../b2b-planning.service";
 import { measuredFindings } from "../site-review.service";
-import { outputSchemas, snapshotIdentifiers } from "./validation";
+import { coffeeHomePrompt } from "../coffee-home-prompt";
+import {
+  isCoffeeUnit,
+  outputSchemas,
+  snapshotCoffeeProducts,
+  snapshotIdentifiers,
+} from "./validation";
 import { imageAvailability, reviewBrowserMetrics } from "./quality-baseline";
 import type { AgentRunDoc, AgentStepUnit } from "./types";
 
@@ -22,6 +28,7 @@ type ExamplePageShape = {
 };
 
 export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
+  if (isCoffeeUnit(run, unit)) return coffeeHomePrompt(run, unit);
   const s = run.inputSnapshot;
   const site = s.site;
 
@@ -33,7 +40,8 @@ export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
       headline: "A clear, subject-specific headline",
       summary: "A short, visitor-focused introduction.",
       primaryActionLabel: "Explore the collection",
-      inquiryHeading: "Optional: buyer-specific inquiry heading for this business",
+      inquiryHeading:
+        "Optional: buyer-specific inquiry heading for this business",
       inquiryLead:
         "Optional: what to include in a request and what the buyer receives back.",
       visualStyle: "organic",
@@ -141,7 +149,9 @@ export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
       const proposal = shape.proposal as Record<string, unknown>;
       const detail = proposal.detail as { page: ExamplePageShape } | undefined;
       shape.page =
-        unit.pageKind === "home" ? proposal.page : detail?.page ?? proposal.page;
+        unit.pageKind === "home"
+          ? proposal.page
+          : (detail?.page ?? proposal.page);
       shape.label = proposal.label;
       shape.rationale = proposal.rationale;
       delete shape.proposal;
@@ -361,6 +371,7 @@ export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
             paths: (site.plan?.nodes ?? []).map((n) => n.path),
             allowDemoFacts: !!site.demoMode,
             identifiers: snapshotIdentifiers(run),
+            coffeeProducts: snapshotCoffeeProducts(run),
           }),
         }
       : {}),
@@ -398,11 +409,13 @@ export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
               label: d.label,
               rationale: d.rationale,
               presentation: d.page.presentation,
-              sections: d.page.blocks.map((b: v.PageInput["blocks"][number]) => ({
-                key: b.key,
-                type: b.type,
-                design: b.design,
-              })),
+              sections: d.page.blocks.map(
+                (b: v.PageInput["blocks"][number]) => ({
+                  key: b.key,
+                  type: b.type,
+                  design: b.design,
+                }),
+              ),
               detail: d.detail
                 ? {
                     nodeKey: d.detail.nodeKey,
@@ -428,6 +441,7 @@ export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
                 paths: (site.plan?.nodes ?? []).map((n) => n.path),
                 allowDemoFacts: !!site.demoMode,
                 identifiers: snapshotIdentifiers(run),
+                coffeeProducts: snapshotCoffeeProducts(run),
               }),
               detail: d.detail
                 ? validatePage(d.detail.page, s.facts, {
@@ -440,6 +454,7 @@ export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
                     paths: (site.plan?.nodes ?? []).map((n) => n.path),
                     allowDemoFacts: !!site.demoMode,
                     identifiers: snapshotIdentifiers(run),
+                    coffeeProducts: snapshotCoffeeProducts(run),
                   })
                 : [],
             })),
@@ -492,6 +507,7 @@ export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
             paths: (site.plan?.nodes ?? []).map((n) => n.path),
             allowDemoFacts: !!site.demoMode,
             identifiers: snapshotIdentifiers(run),
+            coffeeProducts: snapshotCoffeeProducts(run),
           }),
         }
       : {}),

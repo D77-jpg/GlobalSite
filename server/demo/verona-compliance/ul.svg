@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 264" width="480" height="264" role="img" aria-labelledby="tile-title tile-desc">
+  <title id="tile-title">UL topic — reference only, not certified</title>
+  <desc id="tile-desc">An original abstract electrical diagram. No official mark, testing, listing, or certification is shown or claimed.</desc>
+  <rect x="1" y="1" width="478" height="262" fill="#fff" stroke="#171717" stroke-width="2"/>
+  <path d="M28 49h424" fill="none" stroke="#b0b0b0"/>
+  <g fill="#171717" font-family="system-ui, sans-serif">
+    <text x="28" y="32" font-size="13" font-weight="700" letter-spacing="1.3">VERONA DEMO / REFERENCE ARTWORK</text>
+    <text x="452" y="32" text-anchor="end" font-size="13" font-weight="600">02 / 04</text>
+    <text x="28" y="119" font-size="40" font-weight="700">UL topic</text>
+    <text x="28" y="155" font-size="17">Electrical product safety</text>
+    <text x="28" y="182" font-size="14" fill="#545454">No product testing or listing is represented.</text>
+  </g>
+  <g fill="none" stroke="#303030" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M346 99h18l6-10 8 20 9-20 9 20 8-20 6 10h28"/>
+    <path d="M350 119h17l10 10h24l10-10h25M350 79h16m55 0h15"/>
+    <path d="M346 94v10m92-10v10M346 119h4m86 0h4"/>
+  </g>
+  <path d="M2 209h476v53H2z" fill="#171717"/>
+  <text x="28" y="242" fill="#fff" font-family="system-ui, sans-serif" font-size="19" font-weight="750" letter-spacing=".35">REFERENCE ONLY / NOT CERTIFIED</text>
+</svg>

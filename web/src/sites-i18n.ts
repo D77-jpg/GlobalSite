@@ -267,6 +267,10 @@ export const siteMessages = {
   pack: ["风格包", "Style pack"],
   packNone: ["无", "None"],
   packPrecision: ["precision（设备 / 机械）", "precision (equipment / machinery)"],
+  DEMO_ONLY: ["私有演示内容不能批准、构建或发布。", "Private demonstration content cannot be approved, built or published."],
+  DEMO_ENRICHMENT_LIMIT: ["已达到本期模拟资料补全上限。", "The demo enrichment limit has been reached."],
+  S38_DEMO_ISOLATION_REQUIRED: ["只能在隔离的咖啡设备样站补全模拟资料。", "Synthetic data enrichment is available only in the isolated coffee fixture."],
+  STOREFRONT_RECIPE_LANGUAGE: ["商用咖啡设备配方目前仅支持英文站。", "The coffee equipment recipe currently supports English sites only."],
   DEMO_FACTS_UNCONFIRMED: [
     "含未确认的演示数据：演示内容未经企业确认，不能批准或发布。",
     "Contains unconfirmed demo data. Demo content is not confirmed by the company and cannot be approved or published.",

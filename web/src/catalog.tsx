@@ -1836,7 +1836,8 @@ export function FactsPage({ locale, role }: Props) {
   const confirmedFacts = allLoaded.filter((f) => f.status === "confirmed");
   const confirmedCount = confirmedFacts.length;
   const candidates: Item[] = allLoaded.filter((f) => f.status === "candidate");
-  const activeSelected = candidates.filter((f) => selectedIds.includes(f.id));
+  const confirmable = candidates.filter((f) => !f.demoOnly);
+  const activeSelected = confirmable.filter((f) => selectedIds.includes(f.id));
   const credibilityPct = allLoaded.length
     ? Math.round((confirmedCount / allLoaded.length) * 100)
     : 0;
@@ -2084,16 +2085,16 @@ export function FactsPage({ locale, role }: Props) {
             </section>
           </div>
 
-          {role === "admin" && candidates.length > 0 && (
+          {role === "admin" && confirmable.length > 0 && (
             <div className="studio-batch-bar">
               <div className="catalog-actions">
                 <button
                   type="button"
                   className="secondary"
                   disabled={a.busy}
-                  onClick={() => setSelectedIds(candidates.map((f) => f.id))}
+                  onClick={() => setSelectedIds(confirmable.map((f) => f.id))}
                 >
-                  {t("selectAllCandidates")} ({candidates.length})
+                  {t("selectAllCandidates")} ({confirmable.length})
                 </button>
                 {activeSelected.length > 0 && (
                   <button
@@ -2159,7 +2160,7 @@ export function FactsPage({ locale, role }: Props) {
                       <tr key={f.id}>
                         {role === "admin" && (
                           <td className="gs-facts-check-col">
-                            {f.status === "candidate" ? (
+                            {f.status === "candidate" && !f.demoOnly ? (
                               <input
                                 type="checkbox"
                                 aria-label={t("select") + " " + f.type}
@@ -2180,6 +2181,7 @@ export function FactsPage({ locale, role }: Props) {
                           {f.source?.kind === "ai-suggested" && (
                             <span className="gs-chip">{t("ai-suggested")}</span>
                           )}
+                          {f.demoOnly && <span className="gs-chip">{zh ? "演示资料 · 不可确认" : "Demo only · Cannot be confirmed"}</span>}
                           <small>
                             {t(f.subjectType)} · v{f.revision}
                           </small>
@@ -2203,7 +2205,7 @@ export function FactsPage({ locale, role }: Props) {
                         </td>
                         <td className="gs-facts-actions-col">
                           <div className="gs-facts-row-btns">
-                            {role === "admin" && f.status !== "confirmed" && (
+                            {role === "admin" && !f.demoOnly && f.status !== "confirmed" && (
                               <button
                                 type="button"
                                 className="gs-btn gs-btn-sm gs-btn-primary"
@@ -2237,7 +2239,7 @@ export function FactsPage({ locale, role }: Props) {
                                 {t("reject")}
                               </button>
                             )}
-                            {role !== "viewer" && (
+                            {role !== "viewer" && !f.demoOnly && (
                               <button
                                 type="button"
                                 className="gs-btn gs-btn-sm"

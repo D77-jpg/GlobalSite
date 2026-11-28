@@ -22,6 +22,10 @@ import {
 } from "../../site-review.service";
 import { referenceResearch } from "../../site-reference.service";
 import { resolveTextProvider } from "../../ai-provider-resolve";
+import {
+  assertCoffeeAssetVersions,
+  coffeeUsedAssets,
+} from "../../coffee-home-assets";
 import { procurementCoverage } from "../../b2b-planning.service";
 import {
   assertSnapshot,
@@ -32,7 +36,9 @@ import {
 } from "../runtime";
 import {
   extractFailedBlockKeys,
+  isCoffeeUnit,
   normalizeNullableAxes,
+  prepareCoffeePage,
   prepareDesignPage,
   repairDraftPage,
   validateGeneratedComposition,
@@ -79,12 +85,14 @@ export async function processSiteAgent(
       await assertSnapshot(run);
       await authorizeActor(String(run.actorId));
       let unit = run.steps[index];
+      const coffee = isCoffeeUnit(run, unit);
       let result = unit.pendingResult as AgentResult | undefined;
       let operationId = unit.operationId;
 
       if (
         !result &&
         !unit.operationId &&
+        !coffee &&
         unit.pageKind &&
         (unit.repairCandidateCipher || unit.candidateCipher)
       ) {
@@ -245,7 +253,8 @@ export async function processSiteAgent(
         const images =
           run.step === "review" && unit.visualInput && unit.capture
             ? await reviewImages(unit.capture.artifactKey)
-            : ["design", "content", "refine", "rewrite"].includes(run.step) &&
+            : !coffee &&
+                ["design", "content", "refine", "rewrite"].includes(run.step) &&
                 config?.supportsVision
               ? await assetImages(
                   run.inputSnapshot.products
@@ -368,8 +377,9 @@ export async function processSiteAgent(
         await settle("ai_tokens", operationId!, result.tokens);
       }
 
-      // S35 stage B: optional illustration fill (opt-in, never fails the unit).
-      if (!result.errorCode) {
+      // Recipe home units only select frozen photos/illustrations. Other pages
+      // retain S35's opt-in generated image fill with its existing billing.
+      if (!result.errorCode && !coffee) {
         const current = await ownRun(runId);
         result = await fillUnitImages(current, index, result, task);
       }
@@ -378,12 +388,25 @@ export async function processSiteAgent(
         const fresh = await ownRun(String(run._id));
         let u = fresh.steps[index];
         if (!u.afterCapture) {
-          const outObj = normalizeNullableAxes(result.output) as
-            | { page?: unknown }
-            | null
-            | undefined;
-          let page = v.pageInput.parse(outObj?.page);
-          if (fresh.inputSnapshot.site.designDirection && page.presentation) {
+          const outObj = coffee
+            ? null
+            : (normalizeNullableAxes(result.output) as
+                | { page?: unknown }
+                | null
+                | undefined);
+          let page = coffee
+            ? prepareCoffeePage(fresh, u, result.output)
+            : v.pageInput.parse(outObj?.page);
+          if (coffee)
+            await assertCoffeeAssetVersions(
+              fresh.inputSnapshot.coffeeAssets ?? [],
+              coffeeUsedAssets(page, fresh.inputSnapshot.facts),
+            );
+          if (
+            !coffee &&
+            fresh.inputSnapshot.site.designDirection &&
+            page.presentation
+          ) {
             const direction = fresh.inputSnapshot.site.designDirection;
             page.presentation = {
               ...page.presentation,
@@ -401,7 +424,7 @@ export async function processSiteAgent(
                 : {}),
             };
           }
-          page = repairDraftPage(fresh, u, page);
+          if (!coffee) page = repairDraftPage(fresh, u, page);
           validateGeneratedComposition(fresh, page, u.node!.type);
           if (!u.afterCaptureKey) {
             const key = randomUUID();
@@ -473,7 +496,9 @@ export async function processSiteAgent(
       // known outcome and keeps the previous pause-and-settle behaviour.
       const unknown = code === "AI_USAGE_UNKNOWN";
       const unknownReason = unknown
-        ? (usageUnknownReasonOf(error) ?? unit?.usageUnknownReason ?? "unrecorded")
+        ? (usageUnknownReasonOf(error) ??
+          unit?.usageUnknownReason ??
+          "unrecorded")
         : undefined;
       const absorption =
         unknownReason && unit && !unit.pendingResult && unit.operationId
@@ -533,6 +558,7 @@ export async function processSiteAgent(
             ? {
                 pendingResult: undefined,
                 ...(fresh.step === "design" &&
+                !isCoffeeUnit(fresh, unit) &&
                 unit.pageKind &&
                 v.designPageOutput.safeParse(
                   normalizeNullableAxes(unit.pendingResult?.output),

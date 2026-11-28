@@ -1,6 +1,18 @@
 import { compositionIssues } from "./site-composition.service";
 import type { PageInput } from "../validators/sites.validator";
 import { productSections } from "../validators/sites.validator";
+import { COFFEE_SPEC_LABELS, coffeeSpecValue, type CoffeeSpecKey } from "./coffee-home-facts";
+export function coffeeProductBindings(
+  nodes: ReadonlyArray<{ type?: string; path: string; productId?: unknown }> | undefined,
+  products: ReadonlyArray<{ _id?: unknown; id?: string; name: string }>,
+) {
+  return products.flatMap((p) => {
+    const id = String(p._id ?? p.id ?? "");
+    const matching = (nodes ?? []).filter((n) => n.type === "product" && String(n.productId ?? "") === id);
+    return id && matching.length === 1 ? [{ id, name: p.name, path: matching[0].path }] : [];
+  });
+}
+
 export type Issue = {
   code: string;
   field: string;
@@ -272,6 +284,7 @@ export type ValidationFact = {
   value?: unknown;
   unit?: unknown;
   source?: { kind?: string } | null;
+  demoOnly?: boolean;
 };
 // S37 §1.1: in demo mode, any candidate fact (AI-suggested or manually entered)
 // is citable in previews and readiness prompts. Real candidate status is kept;
@@ -320,6 +333,8 @@ export function validatePage(
     allowDemoFacts?: boolean;
     /** S36: product names, site name and plan titles (model codes are not claims). */
     identifiers?: string[];
+    /** Explicit frozen model/route bindings for the curated coffee grid. */
+    coffeeProducts?: ReadonlyArray<{ name: string; id: string; path: string }>;
     /** Preserve the copy rules of an unchanged approval made before this revision. */
     legacyCopyRules?: boolean;
   },
@@ -330,7 +345,8 @@ export function validatePage(
     identifiers = identifierKeys(legacy ? [] : (context.identifiers ?? []));
   const citable = (f: ValidationFact | null | undefined) =>
     !!f &&
-    (f.status === "confirmed" || (!!context.allowDemoFacts && isDemoFact(f)));
+    ((f.status === "confirmed" && !f.demoOnly && f.source?.kind !== "demo-fixture") ||
+      (!!context.allowDemoFacts && isDemoFact(f)));
   const hasBuyerCopy =
     data.presentation?.inquiryHeading || data.presentation?.inquiryLead;
   // S36 review fix: designed pages (composition) also get the buyer-copy check;
@@ -647,7 +663,25 @@ export function validatePage(
     }
     if (b.type === "comparison" && !b.table)
       add("SPEC_TABLE_REQUIRED", "blocks." + b.key, b.key);
-    if (b.table)
+    if (b.table?.columns.join("|") === "Model|Specification|Value" && b.type === "product-grid" && b.key === "s38-canvas-product-grid") {
+      // A displayed label must match a single literal from this SKU's own cited facts.
+      // Generic numeric matching across the entire grid would allow facts to leak between models.
+      const seen = new Set<string>();
+      for (const [i, [name, label, value]] of b.table.rows.entries()) {
+        const matches = context.coffeeProducts?.filter((product) => product.name === name) ?? [];
+        const product = matches.length === 1 ? matches[0] : undefined;
+        const items = product ? (b.items ?? []).filter((item) => item.href === product.path) : [];
+        const spec = (Object.keys(COFFEE_SPEC_LABELS) as CoffeeSpecKey[]).find((k) => COFFEE_SPEC_LABELS[k] === label);
+        const supported = product && items.length === 1 && spec && items[0].refs.some((ref) => {
+          const f = factMap.get(ref.factId);
+          return citable(f) && f?.revision === ref.revision && f.subjectType === "product" &&
+            String(f.subjectId) === product.id && coffeeSpecValue(spec, f) === value;
+        });
+        const key = name + "\0" + label;
+        if (!supported || seen.has(key)) add("UNSOURCED_DETAIL", `blocks.${b.key}.table.${i + 1}`, b.key);
+        seen.add(key);
+      }
+    } else if (b.table)
       for (const [row, i] of [...[b.table.columns], ...b.table.rows].map(
         (r, i) => [r, i] as const,
       ))

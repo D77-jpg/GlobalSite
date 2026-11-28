@@ -8,7 +8,7 @@ COPY server server
 COPY web web
 RUN npm run build && npm prune --omit=dev --ignore-scripts
 
-FROM node:22.23.4-bookworm-slim
+FROM node:22.23.4-bookworm-slim AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
@@ -24,3 +24,10 @@ RUN mkdir -p /app/storage && chown node:node /app/storage
 USER node
 EXPOSE 5001
 CMD ["node","server/dist/index.js"]
+
+# Packaging of private licensed demonstration media is for the isolated stack only.
+FROM runtime AS s38-fixture
+COPY server/demo/verona-media ./server/demo/verona-media
+COPY server/demo/verona-compliance ./server/demo/verona-compliance
+
+FROM runtime AS production

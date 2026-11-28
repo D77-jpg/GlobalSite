@@ -22,11 +22,20 @@ import { factDto, productDto, sha } from "../../catalog.service";
 import { assertSiteEditable } from "../../publication-lock.service";
 import { siteSkillProfile } from "../../site-skill-profile";
 import {
+  coffeeProductBindings,
   validatePage,
   validationIdentifiers,
 } from "../../page-validation.service";
 import { queueAutoLogo } from "../../site-media.service";
 import { absorbUnknownUsage } from "../../usage.service";
+import {
+  assertCoffeeAssetVersions,
+  coffeePageAssets,
+  coffeeUsedAssets,
+  freezeCoffeeAssets,
+} from "../../coffee-home-assets";
+import { coffeeProducts, usesCoffeeHome } from "../../coffee-home.service";
+import { COFFEE_HOME_RECIPE } from "../../coffee-home-schema";
 import {
   agentDto,
   assertSnapshot,
@@ -36,6 +45,7 @@ import {
   terminal,
 } from "../runtime";
 import type {
+  AgentInputSnapshot,
   AgentPlanNode,
   AgentRunDoc,
   AgentStepUnit,
@@ -150,8 +160,8 @@ export async function queueAgent(
       409,
       "SOURCE_CHANGED",
     );
-    // S35 stage C: demo mode freezes ai-suggested candidates as citable input
-    // (their candidate status is kept). Off: confirmed facts only, as before.
+    // Tenant and site subject filters apply to all candidates, regardless of
+    // origin. Candidate status is preserved and never enabled outside demo mode.
     const demoRows = site.demoMode ? await demoFactRows(site, session) : [];
     if (
       ["design", "content", "rewrite", "review", "refine"].includes(data.step)
@@ -164,6 +174,8 @@ export async function queueAgent(
       ensure(site.designDirection, 409, "DESIGN_REQUIRED");
     const pages = await SitePage.find({ siteId }).session(session);
     const units: Partial<AgentStepUnit>[] = [];
+    const frozenSite = siteDto(site);
+    const coffeeHome = planNodes.find((n) => usesCoffeeHome(frozenSite, n));
 
     if (["content", "review", "refine"].includes(data.step)) {
       const nodes = planNodes.filter(
@@ -209,6 +221,9 @@ export async function queueAgent(
         units.push({
           key: n.key,
           node: n,
+          ...(coffeeHome?.key === n.key && data.step !== "review"
+            ? { outputRecipe: COFFEE_HOME_RECIPE }
+            : {}),
           expectedRevision: page?.revision ?? 0,
           ...(draft ? { draft } : {}),
           ...(review ? { review, beforeCapture } : {}),
@@ -237,19 +252,29 @@ export async function queueAgent(
       const node = planNodes.find((n) => n.type === "home");
       ensure(node, 409, "PLAN_INVALID");
       const homeNode = node!;
-      const previousDesign = site.plan?.strategy
-        ? ((await AgentRun.findOne({
-            siteId,
-            step: "design",
-            status: "succeeded",
-          })
-            .sort({ _id: -1 })
-            .session(session)) as unknown as AgentRunDoc | null)
-        : null;
+      const previousDesign =
+        site.plan?.strategy || coffeeHome
+          ? ((await AgentRun.findOne({
+              siteId,
+              step: "design",
+              status: "succeeded",
+            })
+              .sort({ _id: -1 })
+              .session(session)) as unknown as AgentRunDoc | null)
+          : null;
       const representative =
-        planNodes.find((n) => n.type === "product") ??
+        planNodes.find(
+          (n) =>
+            n.type === "product" &&
+            (!coffeeHome ||
+              planNodes.filter(
+                (item) =>
+                  item.type === "product" && item.productId === n.productId,
+              ).length === 1),
+        ) ??
         planNodes.find((n) => n.type === "solution") ??
         planNodes.find((n) => n.type !== "home");
+      const paired = !!(site.plan?.strategy || coffeeHome);
       const designUnit: Partial<AgentStepUnit> = {
         key: "design",
         ...(previousDesign
@@ -258,14 +283,14 @@ export async function queueAgent(
         node: homeNode,
         expectedRevision:
           pages.find((p) => p.nodeKey === homeNode.key)?.revision ?? 0,
-        detailNode: site.plan?.strategy ? representative : undefined,
-        detailRevision: site.plan?.strategy
+        detailNode: paired ? representative : undefined,
+        detailRevision: paired
           ? (pages.find((p) => p.nodeKey === representative?.key)?.revision ??
             0)
           : undefined,
         instructions: data.instructions ?? "",
       };
-      if (site.plan?.strategy) {
+      if (paired) {
         ensure(designUnit.detailNode, 409, "PLAN_INVALID");
         for (const directionKey of ["primary", "alternate"] as const)
           for (const pageKind of ["home", "detail"] as const)
@@ -274,6 +299,9 @@ export async function queueAgent(
               key: directionKey + "-" + pageKind,
               directionKey,
               pageKind,
+              ...(coffeeHome && pageKind === "home"
+                ? { outputRecipe: COFFEE_HOME_RECIPE }
+                : {}),
               node: pageKind === "home" ? node : designUnit.detailNode,
               expectedRevision:
                 pageKind === "home"
@@ -284,6 +312,43 @@ export async function queueAgent(
     } else {
       units.push({ key: data.step });
     }
+
+    const frozenProducts = rows.products.map(productDto);
+    const frozenFacts: AgentInputSnapshot["facts"] = [
+      ...rows.facts,
+      ...demoRows,
+    ].map((f) => ({
+      ...factDto(f),
+      ...(f.demoOnly ? { demoOnly: true } : {}),
+    }));
+    const coffee = units.some((u) => u.outputRecipe === COFFEE_HOME_RECIPE);
+    if (coffee)
+      ensure(
+        coffeeProducts({ site: frozenSite, products: frozenProducts }).length >
+          0,
+        409,
+        "PLAN_INVALID",
+      );
+    const coffeeDraft =
+      coffee && coffeeHome
+        ? pages.find((p) => p.nodeKey === coffeeHome.key && p.path === "/")
+        : undefined;
+    const coffeeAssets = coffee
+      ? await freezeCoffeeAssets(
+          {
+            products: frozenProducts,
+            previousImages: coffeeDraft
+              ? coffeePageAssets(await pageData(coffeeDraft, session))
+              : [],
+            evidenceIds: frozenFacts.flatMap((f) =>
+              f.source?.kind === "asset" && f.source.refId
+                ? [f.source.refId]
+                : [],
+            ),
+          },
+          session,
+        )
+      : undefined;
 
     if (data.reuseRunId) {
       const prior = await ownRun(data.reuseRunId, session);
@@ -301,6 +366,7 @@ export async function queueAgent(
         const original = prior.steps.find(
           (u) =>
             u.directionKey === unit.directionKey &&
+            u.outputRecipe === unit.outputRecipe &&
             (!u.pageKind || u.pageKind === unit.pageKind) &&
             u.status === "succeeded",
         );
@@ -309,6 +375,8 @@ export async function queueAgent(
             (u) =>
               u.directionKey === unit.directionKey &&
               u.pageKind === unit.pageKind &&
+              !unit.outputRecipe &&
+              !u.outputRecipe &&
               u.candidateCipher,
           );
           if (failed) {
@@ -348,6 +416,31 @@ export async function queueAgent(
                     ? origOut.proposal!.page
                     : origOut.proposal!.detail!.page,
               };
+          if (unit.outputRecipe) {
+            ensure(
+              prior.inputSnapshot.coffeeAssets && coffeeAssets,
+              409,
+              "SOURCE_CHANGED",
+            );
+            const used = coffeeUsedAssets(
+              value.page,
+              prior.inputSnapshot.facts,
+            );
+            await assertCoffeeAssetVersions(
+              prior.inputSnapshot.coffeeAssets,
+              used,
+              session,
+            );
+            // Carry still-current used assets into the new bounded snapshot, even
+            // if newer uploads moved them out of the default selection window.
+            for (const id of used) {
+              const previous = prior.inputSnapshot.coffeeAssets.find(
+                (a) => a.id === id,
+              )!;
+              if (!coffeeAssets.some((a) => a.id === id))
+                coffeeAssets.push(previous);
+            }
+          }
           unit.reusedPageOutput = value;
         } else {
           unit.reusedProposal = v.directionOutput.parse(
@@ -387,9 +480,10 @@ export async function queueAgent(
     const snapshot = {
       pages: frozenPages,
       skillProfile: siteSkillProfile(),
-      site: siteDto(site),
-      products: rows.products.map(productDto),
-      facts: [...rows.facts, ...demoRows].map(factDto),
+      site: frozenSite,
+      products: frozenProducts,
+      facts: frozenFacts,
+      ...(coffeeAssets ? { coffeeAssets } : {}),
       pendingTypes: pending.map((p) => ({
         type: p.type,
         subjectId: p.subjectId ? String(p.subjectId) : null,
@@ -432,6 +526,9 @@ export async function queueAgent(
                   node: u.node ?? null,
                   facts: snapshot.facts,
                   products: snapshot.products,
+                  ...(u.outputRecipe
+                    ? { outputRecipe: u.outputRecipe, coffeeAssets }
+                    : {}),
                 }),
               ),
             },
@@ -467,7 +564,8 @@ export async function queueAgent(
       { session },
     );
     // S35 B2: one automatic logo run for opted-in sites without a logo.
-    if (data.step === "design") await queueAutoLogo(site, actorId, session);
+    if (data.step === "design" && !coffee)
+      await queueAutoLogo(site, actorId, session);
   });
   return agentDto(result);
 }
@@ -574,6 +672,10 @@ export async function acceptQualityReview(id: string, actor: string) {
             site.name,
             run.inputSnapshot.products,
             site.plan?.nodes,
+          ),
+          coffeeProducts: coffeeProductBindings(
+            site.plan?.nodes,
+            run.inputSnapshot.products,
           ),
         }).length,
         409,
