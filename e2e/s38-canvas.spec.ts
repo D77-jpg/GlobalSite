@@ -57,10 +57,17 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
   );
   const beforeSection = await canvas.locator(".hero").elementHandle();
   const priorPitch = (await pitch.textContent())?.trim();
+  await expect(headline).toHaveAttribute("tabindex", "0");
   await headline.focus();
+  await expect(headline).toBeFocused();
   await page.keyboard.press("Enter");
   const dialog = canvas.getByRole("dialog", { name: "首屏标题" });
   const field = dialog.getByLabel("新文案");
+  await expect(field).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(headline).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(field).toBeFocused();
   await field.fill("Find the right espresso machine for your counter");
   await dialog.getByRole("button", { name: "应用到草稿" }).click();

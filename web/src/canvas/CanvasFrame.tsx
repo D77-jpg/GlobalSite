@@ -65,28 +65,6 @@ function Editor({
     target.kind === "image" ? target.current.id : "",
   );
   const [showAi, setShowAi] = useState(Boolean(initialInstruction));
-  const firstField = useRef<
-    HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null
-  >(null);
-  useLayoutEffect(() => {
-    const input = firstField.current;
-    const doc = input?.ownerDocument;
-    const view = doc?.defaultView;
-    if (!input || !doc || !view) return;
-    input.focus({ preventScroll: true });
-    // A native iframe event and the parent React commit can restore focus to the
-    // trigger in the same frame. Retry only there or on the iframe body, never
-    // after the user has interacted with another input or left the iframe.
-    const check = view.requestAnimationFrame(() => {
-      const focused = doc.activeElement;
-      if (input.isConnected && (focused === doc.body || focused?.classList.contains("gs-canvas-anchor"))) {
-        const host = view.frameElement;
-        if (host && (host.ownerDocument.activeElement === host || host.ownerDocument.activeElement === host.ownerDocument.body))
-          input.focus({ preventScroll: true });
-      }
-    });
-    return () => view.cancelAnimationFrame(check);
-  }, []);
   const submit = () => {
     if (target.kind === "text") {
       if (!target.required || text.trim()) apply(text.trim());
@@ -133,9 +111,7 @@ function Editor({
           <select
             value={assetId}
             onChange={(event) => setAssetId(event.target.value)}
-            ref={(el) => {
-              firstField.current = el;
-            }}
+            data-canvas-editor-focus
           >
             {!assets.some((a) => a.id === target.current.id) && (
               <option value={target.current.id}>
@@ -164,9 +140,7 @@ function Editor({
             maxLength={target.limit}
             value={text}
             onChange={(event) => setText(event.target.value)}
-            ref={(el) => {
-              firstField.current = el;
-            }}
+            data-canvas-editor-focus
             required={target.required}
           />
         ) : (
@@ -174,13 +148,7 @@ function Editor({
             maxLength={target.kind === "text" ? target.limit : 200}
             value={text}
             onChange={(event) => setText(event.target.value)}
-            ref={
-              target.kind === "text"
-                ? (el) => {
-                    firstField.current = el;
-                  }
-                : undefined
-            }
+            data-canvas-editor-focus={target.kind === "text" || undefined}
             required={target.kind === "text" && target.required}
           />
         )}
@@ -442,10 +410,18 @@ export function CanvasFrame({
   }, [document, draft, baseDraft, pages, assets]);
 
   useLayoutEffect(() => {
-    if (!selection) return;
-    selection.element.classList.add("gs-canvas-anchor");
-    return () => selection.element.classList.remove("gs-canvas-anchor");
-  }, [selection]);
+    if (!document || !canEdit || !selection) return;
+    const { element } = selection;
+    element.classList.add("gs-canvas-anchor");
+    // The editor portal is already mounted. Establish its CSS anchor first so
+    // the browser can focus a laid-out control, including on keyboard open.
+    document
+      .querySelector<HTMLElement>(
+        ".gs-canvas-edit-popover [data-canvas-editor-focus]",
+      )
+      ?.focus({ preventScroll: true });
+    return () => element.classList.remove("gs-canvas-anchor");
+  }, [document, canEdit, selection]);
 
   useLayoutEffect(() => {
     if (!document || !command || !canEdit) return;
@@ -479,16 +455,8 @@ export function CanvasFrame({
       })
     : [];
   const close = () => {
+    selection?.element.focus({ preventScroll: true });
     setSelection(null);
-    const element = selection?.element;
-    if (element) {
-      const document = element.ownerDocument;
-      // Give React time to remove the focused editor before restoring its trigger.
-      document.defaultView?.requestAnimationFrame(() => {
-        const focus = document.activeElement;
-        if (element.isConnected && (!focus || focus === document.body || focus.closest(".gs-canvas-edit-popover"))) element.focus({ preventScroll: true });
-      });
-    }
   };
   return (
     <div className="decision-stage" data-viewport={viewport}>
