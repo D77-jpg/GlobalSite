@@ -359,6 +359,11 @@ test("S38 full Verona canvas is legible on desktop, tablet and mobile", async ({
     for (const width of [1440, 768, 390, 375]) {
       await page.setViewportSize({ width, height: width < 768 ? 844 : 1000 });
       expect(await viewportFit(), `${theme} ${width}px`).toBe(true);
+      if (width <= 630) {
+        const canvasBottom = await surface.evaluate((element) => element.getBoundingClientRect().bottom);
+        const capsuleTop = await page.locator(".decision-capsule").evaluate((element) => element.getBoundingClientRect().top);
+        expect(capsuleTop).toBeGreaterThanOrEqual(canvasBottom - 1);
+      }
       if (width === 1440 || width === 390)
         await page.screenshot({
           path: info.outputPath(`home-${theme}-${width}.png`),

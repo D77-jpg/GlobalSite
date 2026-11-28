@@ -155,4 +155,30 @@
   .decision-score {
     display: none;
   }
+  /* The collapsed assistant must not cover a storefront CTA or the demo notice. */
+  .decision-canvas:has(> .decision-capsule) {
+    grid-template-rows: 48px minmax(0, 1fr) 34px;
+  }
+  .decision-canvas > .decision-capsule,
+  .decision-canvas[data-demo="true"] > .decision-capsule {
+    position: relative;
+    grid-row: 3;
+    justify-self: center;
+    left: auto;
+    bottom: auto;
+    transform: none;
+  }
+  .decision-capsule-panel {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    max-height: min(58dvh, 380px);
+    overflow: auto;
+  }
+  .decision-capsule .decision-capsule-bar {
+    padding: 1px;
+  }
+  .decision-capsule .decision-capsule-bar button {
+    min-height: 27px;
+  }
 }

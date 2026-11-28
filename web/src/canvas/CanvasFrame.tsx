@@ -68,7 +68,25 @@ function Editor({
   const firstField = useRef<
     HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null
   >(null);
-  useLayoutEffect(() => firstField.current?.focus({ preventScroll: true }), []);
+  useLayoutEffect(() => {
+    const input = firstField.current;
+    const doc = input?.ownerDocument;
+    const view = doc?.defaultView;
+    if (!input || !doc || !view) return;
+    input.focus({ preventScroll: true });
+    // A native iframe event and the parent React commit can restore focus to the
+    // trigger in the same frame. Retry only there or on the iframe body, never
+    // after the user has interacted with another input or left the iframe.
+    const check = view.requestAnimationFrame(() => {
+      const focused = doc.activeElement;
+      if (input.isConnected && (focused === doc.body || focused?.classList.contains("gs-canvas-anchor"))) {
+        const host = view.frameElement;
+        if (host && (host.ownerDocument.activeElement === host || host.ownerDocument.activeElement === host.ownerDocument.body))
+          input.focus({ preventScroll: true });
+      }
+    });
+    return () => view.cancelAnimationFrame(check);
+  }, []);
   const submit = () => {
     if (target.kind === "text") {
       if (!target.required || text.trim()) apply(text.trim());
@@ -462,7 +480,15 @@ export function CanvasFrame({
     : [];
   const close = () => {
     setSelection(null);
-    selection?.element.focus({ preventScroll: true });
+    const element = selection?.element;
+    if (element) {
+      const document = element.ownerDocument;
+      // Give React time to remove the focused editor before restoring its trigger.
+      document.defaultView?.requestAnimationFrame(() => {
+        const focus = document.activeElement;
+        if (element.isConnected && (!focus || focus === document.body || focus.closest(".gs-canvas-edit-popover"))) element.focus({ preventScroll: true });
+      });
+    }
   };
   return (
     <div className="decision-stage" data-viewport={viewport}>
