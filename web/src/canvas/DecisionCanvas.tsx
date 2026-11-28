@@ -137,7 +137,6 @@ function CanvasWorkspace({
   const [history, setHistory] = useState<Draft[]>([]);
   const [drawer, setDrawer] = useState(false);
   const drawerRef = useRef<HTMLDialogElement>(null);
-  const menuTrigger = useRef<HTMLButtonElement>(null);
   const frameSequence = useRef(0);
   const saveLease = useRef(false);
   const selection = query.get("page");
@@ -616,7 +615,6 @@ function CanvasWorkspace({
           <button
             className="decision-icon"
             type="button"
-            ref={menuTrigger}
             aria-label={copy("打开菜单", "Open menu")}
             onClick={() => setDrawer(true)}
           >
@@ -1089,8 +1087,8 @@ function CanvasWorkspace({
         className="decision-drawer"
         aria-label={copy("工作区菜单", "Workspace menu")}
         onClose={() => {
+          // The native modal already restored focus before dispatching close.
           setDrawer(false);
-          menuTrigger.current?.focus();
         }}
         onClick={(e) => {
           if (e.target === e.currentTarget) setDrawer(false);

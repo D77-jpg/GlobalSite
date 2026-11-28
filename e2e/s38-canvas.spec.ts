@@ -49,8 +49,29 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
   await expect(
     page.getByRole("navigation", { name: "工作区导航" }).getByRole("button"),
   ).toHaveCount(4);
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "打开菜单" })).toBeFocused();
+  await expect(headline).toHaveAttribute("tabindex", "0");
+  const closeFocus = await surface.evaluate(async (node) => {
+    const frame = node as HTMLIFrameElement;
+    const doc = frame.ownerDocument;
+    const drawer = doc.querySelector<HTMLDialogElement>(
+      ".decision-drawer[open]",
+    );
+    const opener = doc.querySelector(".decision-toolbar-start button");
+    const field = frame.contentDocument?.querySelector<HTMLElement>(
+      '[data-canvas-field="headline"]',
+    );
+    if (!drawer || !opener || !field)
+      throw Error("Canvas focus targets missing");
+    const closed = new Promise<void>((resolve) => {
+      drawer.addEventListener("close", () => resolve(), { once: true });
+    });
+    drawer.close();
+    const restoredOpener = doc.activeElement === opener;
+    field.focus(); // Move on before the asynchronous close event is delivered.
+    await closed;
+    return { restoredOpener, keptCanvasFocus: doc.activeElement === frame };
+  });
+  expect(closeFocus).toEqual({ restoredOpener: true, keptCanvasFocus: true });
 
   const documentHandle = await surface.evaluateHandle(
     (node) => (node as HTMLIFrameElement).contentDocument,
@@ -59,6 +80,7 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
   const priorPitch = (await pitch.textContent())?.trim();
   await expect(headline).toHaveAttribute("tabindex", "0");
   await headline.focus();
+  await expect(surface).toBeFocused();
   await expect(headline).toBeFocused();
   await page.keyboard.press("Enter");
   const dialog = canvas.getByRole("dialog", { name: "首屏标题" });
