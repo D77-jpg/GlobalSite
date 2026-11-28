@@ -4,6 +4,13 @@ import * as v from "../../validators/sites.validator";
 import { resolveAgentPage } from "../section-design.service";
 import { compositionIssues } from "../site-composition.service";
 import {
+  assembleCoffeeHome,
+  coffeeBlocks,
+  usesCoffeeHome,
+} from "../coffee-home.service";
+import { COFFEE_HOME_RECIPE } from "../coffee-home-schema";
+import {
+  coffeeProductBindings,
   validatePage,
   validationIdentifiers,
 } from "../page-validation.service";
@@ -99,7 +106,8 @@ export function normalizeNullableAxes(input: unknown, depth = 0): unknown {
   const presentation = out.presentation;
   if (isRecord(presentation)) {
     const p: Record<string, unknown> = { ...presentation };
-    for (const k of NULLABLE_PRESENTATION_FIELDS) if (p[k] === null) delete p[k];
+    for (const k of NULLABLE_PRESENTATION_FIELDS)
+      if (p[k] === null) delete p[k];
     if (isRecord(p.composition)) {
       const c: Record<string, unknown> = { ...p.composition };
       for (const k of NULLABLE_COMPOSITION_AXES) if (c[k] === null) delete c[k];
@@ -118,6 +126,34 @@ export function normalizeNullableAxes(input: unknown, depth = 0): unknown {
 export function snapshotIdentifiers(run: AgentRunDoc): string[] {
   const s = run.inputSnapshot;
   return validationIdentifiers(s.site.name, s.products, s.site.plan?.nodes);
+}
+
+export function snapshotCoffeeProducts(run: AgentRunDoc) {
+  const { site, products } = run.inputSnapshot;
+  return coffeeProductBindings(site.plan?.nodes, products);
+}
+
+export function isCoffeeUnit(run: AgentRunDoc, unit: AgentStepUnit): boolean {
+  return (
+    unit.outputRecipe === COFFEE_HOME_RECIPE &&
+    ["design", "content", "refine"].includes(run.step) &&
+    usesCoffeeHome(run.inputSnapshot.site, unit.node)
+  );
+}
+
+export function prepareCoffeePage(
+  run: AgentRunDoc,
+  unit: AgentStepUnit,
+  input: unknown,
+): v.PageInput {
+  ensure(isCoffeeUnit(run, unit), 409, "SOURCE_CHANGED");
+  return assembleCoffeeHome(
+    input,
+    run.inputSnapshot,
+    run.step === "design"
+      ? { direction: unit.directionKey }
+      : { selectedDirection: run.inputSnapshot.site.designDirection },
+  );
 }
 
 type PageContext = Parameters<typeof validatePage>[2];
@@ -171,6 +207,7 @@ export function repairDraftPage(
     language: site.language,
     allowDemoFacts: !!site.demoMode,
     identifiers: snapshotIdentifiers(run),
+    coffeeProducts: snapshotCoffeeProducts(run),
   };
   // The image pass still needs the proposed layout so it can fill its slots.
   // Validate and capture the final draft with the same layout fallback as design.
@@ -249,13 +286,23 @@ export function toStrictOpenAiJsonSchema(
   schema: unknown,
 ): Record<string, unknown> {
   if (!schema || typeof schema !== "object" || Array.isArray(schema)) {
-    return { type: "object", properties: {}, required: [], additionalProperties: false };
+    return {
+      type: "object",
+      properties: {},
+      required: [],
+      additionalProperties: false,
+    };
   }
   const src = schema as Record<string, unknown>;
   const out: Record<string, unknown> = {};
   for (const [k, val] of Object.entries(src)) {
     if (UNSUPPORTED_STRICT_KEYWORDS.has(k) || k === "required") continue;
-    if (k === "properties" && val && typeof val === "object" && !Array.isArray(val)) {
+    if (
+      k === "properties" &&
+      val &&
+      typeof val === "object" &&
+      !Array.isArray(val)
+    ) {
       const origReq = new Set(
         Array.isArray(src.required) ? src.required.map(String) : [],
       );
@@ -291,7 +338,8 @@ export function toStrictOpenAiJsonSchema(
   }
   if (out.type === "object") {
     if (!out.properties) out.properties = {};
-    if (!out.required) out.required = Object.keys(out.properties as Record<string, unknown>);
+    if (!out.required)
+      out.required = Object.keys(out.properties as Record<string, unknown>);
     out.additionalProperties = false;
   }
   return out;
@@ -425,6 +473,39 @@ export function validationFeedback(error: unknown): AgentValidationFeedback[] {
     "summary",
     "primaryActionLabel",
     "designNotes",
+    "schemaVersion",
+    "pageType",
+    "language",
+    "themeId",
+    "seo",
+    "hero",
+    "categoryLabel",
+    "primaryAction",
+    "target",
+    "secondaryActionLabel",
+    "image",
+    "variant",
+    "trustBar",
+    "kind",
+    "fact",
+    "documentAssetId",
+    "productMatrix",
+    "cards",
+    "pitch",
+    "specs",
+    "applications",
+    "scene",
+    "buyerGuidance",
+    "productIds",
+    "factoryQc",
+    "stage",
+    "oemProcess",
+    "mode",
+    "steps",
+    "faqRfq",
+    "topic",
+    "inquiry",
+    "lead",
   ]);
   // Only validator field names and limits, never model values/messages.
   return error.issues.slice(0, 12).map((issue) => {
@@ -500,11 +581,22 @@ export function prepareDesignPage(
   unit: AgentStepUnit,
   input: unknown,
 ) {
-  const d = v.designPageOutput.parse(normalizeNullableAxes(input));
+  const coffee = isCoffeeUnit(run, unit);
+  const d = coffee
+    ? v.designPageOutput.parse({
+        label:
+          unit.directionKey === "alternate"
+            ? "Alternative equipment selection"
+            : "Coffee equipment selection",
+        rationale:
+          "A dedicated commercial coffee homepage organized around equipment fit, operating context and a trade inquiry.",
+        page: prepareCoffeePage(run, unit, input),
+      })
+    : v.designPageOutput.parse(normalizeNullableAxes(input));
   const site = run.inputSnapshot.site;
   const node = unit.node;
   ensure(node, 409, "PLAN_INVALID");
-  d.page = resolveAgentPage(d.page);
+  if (!coffee) d.page = resolveAgentPage(d.page);
   const pageContext = {
     type: node.type,
     productId: node.productId,
@@ -515,8 +607,11 @@ export function prepareDesignPage(
     language: site.language,
     allowDemoFacts: !!site.demoMode,
     identifiers: snapshotIdentifiers(run),
+    coffeeProducts: snapshotCoffeeProducts(run),
   };
-  d.page = repairGeneratedPage(run, d.page, pageContext);
+  // Strict slot validation must not be weakened by automatic ref-completion
+  // or claim rewrites. Detail and pre-S38 runs still use the legacy repair.
+  if (!coffee) d.page = repairGeneratedPage(run, d.page, pageContext);
   validateGeneratedComposition(run, d.page, node.type);
   ensure(
     d.page.blocks.every((b) => !!b.design),
@@ -553,9 +648,15 @@ export function prepareDesignPage(
     const primaryStep = run.steps.find(
       (u) => u.directionKey === "primary" && u.pageKind === "home",
     );
-    const a = (primaryStep?.output as { page: v.PageInput }).page;
-    const compA = a.presentation?.composition as Record<string, unknown> | undefined;
-    const compB = d.page.presentation?.composition as Record<string, unknown> | undefined;
+    const a = (primaryStep?.output as { page?: v.PageInput } | null | undefined)
+      ?.page;
+    ensure(a, 502, "AI_OUTPUT_INVALID");
+    const compA = a.presentation?.composition as
+      | Record<string, unknown>
+      | undefined;
+    const compB = d.page.presentation?.composition as
+      | Record<string, unknown>
+      | undefined;
     const axes = ["typography", "navigation", "productLayout"] as const;
     const differences =
       axes.filter((k) => compA?.[k] !== compB?.[k]).length +
@@ -564,7 +665,13 @@ export function prepareDesignPage(
       JSON.stringify(
         p.blocks.map((b) => [b.type, b.design?.frame, b.design?.ratio]),
       );
-    if (differences < 2 || rhythm(a) === rhythm(d.page))
+    const previousGrid = a.blocks.find((b) => b.key === coffeeBlocks.products);
+    const nextGrid = d.page.blocks.find((b) => b.key === coffeeBlocks.products);
+    if (
+      differences < 2 ||
+      rhythm(a) === rhythm(d.page) ||
+      (coffee && previousGrid?.layout === nextGrid?.layout)
+    )
       throw new z.ZodError([
         {
           code: "custom",

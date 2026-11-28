@@ -129,6 +129,10 @@ export function SitesPage({ locale, role }: Props) {
                 />
               </div>
               <div className="studio-site-links">
+                <Link to={"/sites/" + s.id + "/canvas"}>
+                  <Layers3 size={15} aria-hidden="true" />
+                  {locale === "zh" ? "打开画布" : "Open canvas"}
+                </Link>
                 <Link to={"/sites/" + s.id + "?tab=runs"}>
                   <Activity size={15} />
                   {t("runs")}
@@ -329,6 +333,9 @@ export function SiteWorkspace({ locale, role }: Props) {
         }
         action={
           <div className="gs-row">
+            <Link className="gs-btn gs-btn-sm" to={"/sites/" + id + "/canvas"}>
+              {zh ? "打开画布" : "Open canvas"}
+            </Link>
             <Link className="gs-btn gs-btn-sm" to={"/sites/" + id + "/publishing"}>
               {t("buildPublish")}
             </Link>

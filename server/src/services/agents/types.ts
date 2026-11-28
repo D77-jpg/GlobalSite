@@ -3,9 +3,12 @@ import type { z } from "zod";
 import type { AgentResult } from "../site-agent-provider.service";
 import type { UsageUnknownReason } from "../ai-usage-unknown";
 import type * as v from "../../validators/sites.validator";
+import type { CoffeeTheme } from "../coffee-home-schema";
 
 export type Block = z.infer<typeof v.block>;
-export type DesignDirection = z.infer<typeof v.designOutput>["directions"][number];
+export type DesignDirection = z.infer<
+  typeof v.designOutput
+>["directions"][number];
 export type PageInput = v.PageInput;
 export type Plan = v.Plan;
 
@@ -71,8 +74,22 @@ export type AgentSnapshotFact = {
   unit?: string | null;
   status: string;
   revision: number;
-  /** S35 stage C: only `kind` is read (ai-suggested demo candidates). */
-  source?: { kind?: string; refId?: string } | null;
+  demoOnly?: boolean;
+  source?: {
+    kind?: string;
+    refId?: string;
+    sha256?: string;
+    quote?: string;
+  } | null;
+};
+
+/** Bounded recipe inputs; only public-eligible asset IDs/roles enter the model prompt. */
+export type AgentSnapshotAsset = {
+  id: string;
+  mime: string;
+  sha256: string;
+  concept: boolean;
+  productIds: string[];
 };
 
 export type AgentSnapshotProduct = {
@@ -125,8 +142,11 @@ export type AgentSnapshotSite = {
   revision: number;
   planRevision: number;
   planConfirmed?: boolean;
-  /** S35 stage C: demo preview mode (ai-suggested candidates citable). */
+  /** Demo preview mode, with citable candidates retaining their original status. */
   demoMode?: boolean;
+  storefrontTheme?: CoffeeTheme | null;
+  storefrontRecipe?: "coffee-home-v1" | null;
+  demoOnly?: boolean;
   /** S35 stage B: AI illustration fill for missing images (opt-in). */
   autoImages?: boolean;
   logoId?: string | null;
@@ -142,6 +162,7 @@ export type AgentInputSnapshot = {
   site: AgentSnapshotSite;
   products: AgentSnapshotProduct[];
   facts: AgentSnapshotFact[];
+  coffeeAssets?: AgentSnapshotAsset[];
   pendingTypes: Array<{ type: string; subjectId: string | null }>;
 };
 
@@ -152,6 +173,7 @@ export type AgentStepUnit = {
   node?: AgentPlanNode;
   directionKey?: "primary" | "alternate";
   pageKind?: "home" | "detail";
+  outputRecipe?: "coffee-home-v1";
   detailNode?: AgentPlanNode;
   expectedRevision?: number;
   detailRevision?: number;

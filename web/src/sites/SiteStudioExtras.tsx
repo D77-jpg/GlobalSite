@@ -16,8 +16,8 @@ export function DemoModeBanner({ site, locale }: { site: Row; locale: Locale }) 
     <p className="notice warning" role="status">
       {text(
         zh,
-        "演示模式已开启：页面可引用 AI 建议事实，演示内容未经企业确认，仅供预览，不能公开发布。",
-        "Demo mode is on: pages may cite AI-suggested facts. Demo content is not confirmed by the company, is for preview only and cannot be published.",
+        site.demoOnly ? "隔离演示：此站及模拟资料永久只供私有预览，不能确认、构建或发布。" : "演示模式已开启：页面可引用候选事实。演示内容未经企业确认，仅供预览，不能公开发布。",
+        site.demoOnly ? "Isolated demo: this site and its synthetic data remain private and cannot be approved, built or published." : "Demo mode is on: pages may cite candidate facts. Unconfirmed demo content is for preview only and cannot be published.",
       )}
     </p>
   );
@@ -61,6 +61,7 @@ export function SiteAiOptions({
           <input
             type="checkbox"
             checked={!!site.demoMode}
+            disabled={!!site.demoOnly}
             onChange={(e) => save({ demoMode: e.target.checked })}
           />
           {text(zh, "演示模式", "Demo mode")}
@@ -94,12 +95,12 @@ export function SiteAiOptions({
       <Notice t={t} error={a.error} saved={a.saved} />
       {role !== "viewer" && (
         <div className="gs-stack-sm">
-          <h3>{text(zh, "AI 建议事实", "AI fact suggestions")}</h3>
+          <h3>{site.demoOnly && site.storefrontRecipe ? text(zh, "补全模拟企业资料", "Enrich the fictional profile") : text(zh, "AI 建议事实", "AI fact suggestions")}</h3>
           <p className="muted">
             {text(
               zh,
-              "一次 AI 调用（计入 AI 额度）为缺失的数据带、参数、保修、产能、出口国家、客户案例等提出建议值，全部作为待确认候选写入事实库。",
-              "One AI call (billed to your AI quota) proposes values for missing metrics, specifications, warranty, capacity, export countries and customer stories. All are stored as unconfirmed candidates in the fact library.",
+              site.demoOnly ? "为本样站已有机型补充缺失的演示参数和采购情境，结果永久仅用于演示，不会创建认证或客户评价。使用 AI 会计入额度。" : "一次 AI 调用（计入 AI 额度）为缺失的数据带、参数、保修、产能、出口国家、客户案例等提出建议值，全部作为待确认候选写入事实库。",
+              site.demoOnly ? "Fills gaps in the existing fictional catalogue and buying scenarios. Additions are demo-only and never include certifications or testimonials. AI use counts against the allowance." : "One AI call (billed to your AI quota) proposes values for missing metrics, specifications, warranty, capacity, export countries and customer stories. All are stored as unconfirmed candidates in the fact library.",
             )}
           </p>
           <label className="catalog-check">
@@ -139,8 +140,8 @@ export function SiteAiOptions({
               {run.data.status === "complete"
                 ? text(
                     zh,
-                    "已生成 " + run.data.resultIds.length + " 条建议，请在事实库确认、修改或拒绝。",
-                    run.data.resultIds.length + " suggestions added. Confirm, edit or reject them in the fact library.",
+                    site.demoOnly ? `已生成 ${run.data.resultIds.length} 条模拟建议，仅供私有演示。` : "已生成 " + run.data.resultIds.length + " 条建议，请在事实库确认、修改或拒绝。",
+                    site.demoOnly ? `${run.data.resultIds.length} synthetic suggestions are available for private preview only.` : run.data.resultIds.length + " suggestions added. Confirm, edit or reject them in the fact library.",
                   )
                 : run.data.status === "failed"
                   ? t(run.data.errorCode ?? "failedGeneric")

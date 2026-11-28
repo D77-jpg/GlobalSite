@@ -39,7 +39,10 @@ export async function fenceRun(
   );
 }
 
-export function candidatePurpose(run: AgentRunDoc, unit: AgentStepUnit): string {
+export function candidatePurpose(
+  run: AgentRunDoc,
+  unit: AgentStepUnit,
+): string {
   return (
     "site-candidate:" +
     String(run.organizationId) +
@@ -180,21 +183,44 @@ export async function assertSnapshot(
     409,
     "SOURCE_CHANGED",
   );
-  // S35 stage C: demo snapshots also freeze ai-suggested candidates. Turning
-  // demo mode on or off, or reviewing such a fact, invalidates the snapshot.
+  // S37: every candidate keeps its real status and is usable only when this
+  // exact site is in demo mode. Tenant plugins still constrain every re-read.
   ensure(
-    !!site.demoMode === !!snapshot.site.demoMode,
+    !!site.demoMode === !!snapshot.site.demoMode &&
+      !!site.demoOnly === !!snapshot.site.demoOnly &&
+      (site.storefrontRecipe ?? null) ===
+        (snapshot.site.storefrontRecipe ?? null) &&
+      (site.storefrontTheme ?? null) ===
+        (snapshot.site.storefrontTheme ?? null),
     409,
     "SOURCE_CHANGED",
   );
   const facts = snapshot.facts.filter((f) => f.status === "confirmed");
-  const demoFacts = snapshot.facts.filter((f) => f.status !== "confirmed");
+  const demoFacts = snapshot.facts.filter((f) => f.status === "candidate");
+  const productIds = site.productIds.map(String);
+  ensure(
+    facts.length + demoFacts.length === snapshot.facts.length &&
+      snapshot.facts.every((f) =>
+        f.subjectType === "organization"
+          ? f.subjectId === null
+          : f.subjectType === "product" &&
+            productIds.includes(f.subjectId ?? ""),
+      ),
+    409,
+    "SOURCE_CHANGED",
+  );
+  const frozen = (f: (typeof snapshot.facts)[number]) => ({
+    _id: f.id,
+    revision: f.revision,
+    subjectType: f.subjectType,
+    subjectId: f.subjectId,
+  });
   const products = snapshot.products;
   if (facts.length)
     ensure(
       (await FactSheet.countDocuments({
         status: "confirmed",
-        $or: facts.map((f) => ({ _id: f.id, revision: f.revision })),
+        $or: facts.map(frozen),
       }).session(session ?? null)) === facts.length,
       409,
       "SOURCE_CHANGED",
@@ -204,8 +230,7 @@ export async function assertSnapshot(
       !!snapshot.site.demoMode &&
         (await FactSheet.countDocuments({
           status: "candidate",
-          "source.kind": "ai-suggested",
-          $or: demoFacts.map((f) => ({ _id: f.id, revision: f.revision })),
+          $or: demoFacts.map(frozen),
         }).session(session ?? null)) === demoFacts.length,
       409,
       "SOURCE_CHANGED",
@@ -214,6 +239,7 @@ export async function assertSnapshot(
     ensure(
       (await Product.countDocuments({
         status: { $ne: "archived" },
+        crmSourceStatus: { $nin: ["archived", "withdrawn"] },
         $or: products.map((p) => ({ _id: p.id, revision: p.revision })),
       }).session(session ?? null)) === products.length,
       409,

@@ -86,6 +86,7 @@ export async function buildStatic(
   readImage = readAsset,
   mode: "release" | "review" = "release",
 ) {
+  ensure(!snapshot.site.demoOnly || mode === "review", 409, "DEMO_ONLY");
   const parent = path.resolve(config.storage, ".builds"),
     root = path.join(parent, randomUUID());
   await fs.mkdir(path.join(root, "src/pages"), { recursive: true });
@@ -103,16 +104,22 @@ export async function buildStatic(
         snapshot.settings?.seoAnalytics?.ogImageAssetId,
         ...(snapshot.products ?? []).flatMap((p) => p.assetIds.slice(0, 2)),
         ...snapshot.pages.flatMap((p) => [
-          ...p.blocks
-            .filter((b) => !!b.assetId)
-            .map((b) => b.assetId),
-          ...p.blocks.flatMap((b) =>
-            (b.items ?? []).map((i) => i.assetId),
-          ),
+          ...p.blocks.filter((b) => !!b.assetId).map((b) => b.assetId),
+          ...p.blocks.flatMap((b) => (b.items ?? []).map((i) => i.assetId)),
         ]),
       ].filter((id): id is string => typeof id === "string" && !!id),
     );
     const assets: Snapshot["assets"] = {};
+    const storefrontHeroIds = new Set(
+      snapshot.site.storefrontRecipe === "coffee-home-v1"
+        ? snapshot.pages.flatMap((p) =>
+            p.blocks
+              .filter((b) => b.type === "image" && b.assetId)
+              .slice(0, 1)
+              .map((b) => b.assetId),
+          )
+        : [],
+    );
     for (const id of images) {
       let a;
       try {
@@ -143,22 +150,58 @@ export async function buildStatic(
         createHash("sha256").update(data.data).digest("hex").slice(0, 24) +
         ".webp";
       await fs.writeFile(path.join(root, "public", key), data.data);
+      const responsive: NonNullable<Snapshot["assets"][string]["responsive"]> =
+        [];
+      if (storefrontHeroIds.has(id))
+        for (const width of [480, 768]) {
+          if (width >= data.info.width * 0.93) continue;
+          const resized = await sharp(a.body)
+            .resize({ width, withoutEnlargement: true })
+            .webp({ quality: 76 })
+            .toBuffer();
+          const name =
+            "assets/" +
+            createHash("sha256").update(resized).digest("hex").slice(0, 24) +
+            "-hero-" +
+            width +
+            ".webp";
+          await fs.writeFile(path.join(root, "public", name), resized);
+          responsive.push({ width, path: "/" + name });
+        }
       assets[id] = {
         path: "/" + key,
         width: data.info.width,
         height: data.info.height,
+        ...(responsive.length ? { responsive } : {}),
         // S35: generated illustrations are labelled on render.
         ...(a.asset?.generatedConcept ? { concept: true } : {}),
       };
     }
-    snapshot = { ...snapshot, assets };
+    snapshot = {
+      ...snapshot,
+      assets,
+      ...(snapshot.site.demoOnly
+        ? {
+            inquiry: { enabled: false },
+            settings: { canonicalBaseUrl: "https://preview.invalid" },
+          }
+        : {}),
+    };
+    const reviewOnly = snapshot.site.demoOnly;
+    const noIndex = (html: string) =>
+      reviewOnly
+        ? html.replace(
+            "</head>",
+            '<meta name="robots" content="noindex,nofollow"></head>',
+          )
+        : html;
     const pages = snapshot.pages.map((p) => ({
       slug: p.path === "/" ? undefined : p.path.replace(/^\/|\/$/g, ""),
       html: renderStaticPage(snapshot, p),
     }));
     pages.push({
       slug: privacyPath(snapshot).replace(/^\//, ""),
-      html: renderPrivacy(snapshot),
+      html: noIndex(renderPrivacy(snapshot)),
     });
     await fs.copyFile(
       path.join(builder, "inquiry.js"),
@@ -191,7 +234,9 @@ export async function buildStatic(
     // so sites without composition.pack keep a byte-identical stylesheet.
     const ALLOWED_PACK_FILES = ["precision", "atelier", "monolith"] as const;
     const activePacks = ALLOWED_PACK_FILES.filter((packName) =>
-      snapshot.pages.some((p) => pageComposition(snapshot, p)?.pack === packName),
+      snapshot.pages.some(
+        (p) => pageComposition(snapshot, p)?.pack === packName,
+      ),
     );
     let packCss = "";
     for (const packName of activePacks) {
@@ -211,6 +256,15 @@ export async function buildStatic(
         await fs.readFile(path.join(builder, "composition.css"), "utf8"),
       ) +
       packCss +
+      (pages.some((p) => p.html.includes(" storefront-themed"))
+        ? "\n" +
+          compactCss(
+            await fs.readFile(
+              path.join(builder, "storefront-presets.css"),
+              "utf8",
+            ),
+          )
+        : "") +
       // S35: scoped "Illustrative" label rules, only when a page shows one.
       (pages.some((p) => p.html.includes('class="concept-note"'))
         ? "\n" +
@@ -250,46 +304,53 @@ export async function buildStatic(
     await fs.writeFile(
       path.join(root, "public/sitemap.xml"),
       '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-        urls.map((u) => "<url><loc>" + e(u) + "</loc></url>").join("") +
+        (reviewOnly
+          ? ""
+          : urls.map((u) => "<url><loc>" + e(u) + "</loc></url>").join("")) +
         "</urlset>",
     );
     await fs.writeFile(
       path.join(root, "public/robots.txt"),
-      [
-        "User-agent: *",
-        "Allow: /",
-        ...[
-          "GPTBot",
-          "OAI-SearchBot",
-          "PerplexityBot",
-          "Google-Extended",
-        ].flatMap((a) => ["", "User-agent: " + a, "Allow: /"]),
-        "",
-        "Sitemap: " +
-          new URL("/sitemap.xml", snapshot.settings.canonicalBaseUrl).href,
-        "",
-      ].join("\n"),
+      (reviewOnly
+        ? ["User-agent: *", "Disallow: /", ""]
+        : [
+            "User-agent: *",
+            "Allow: /",
+            ...[
+              "GPTBot",
+              "OAI-SearchBot",
+              "PerplexityBot",
+              "Google-Extended",
+            ].flatMap((a) => ["", "User-agent: " + a, "Allow: /"]),
+            "",
+            "Sitemap: " +
+              new URL("/sitemap.xml", snapshot.settings.canonicalBaseUrl).href,
+            "",
+          ]
+      ).join("\n"),
     );
     await fs.writeFile(
       path.join(root, "public/llms.txt"),
-      "# " +
-        snapshot.site.name +
-        "\n\n" +
-        snapshot.pages
-          .map(
-            (p, i) =>
-              "- [" +
-              p.title.replace(/[\r\n[\]]/g, " ") +
-              "](" +
-              urls[i] +
-              "): " +
-              (p.metaDescription ?? "").replace(/[\r\n]/g, " "),
-          )
-          .join("\n"),
+      reviewOnly
+        ? "Private review only.\n"
+        : "# " +
+            snapshot.site.name +
+            "\n\n" +
+            snapshot.pages
+              .map(
+                (p, i) =>
+                  "- [" +
+                  p.title.replace(/[\r\n[\]]/g, " ") +
+                  "](" +
+                  urls[i] +
+                  "): " +
+                  (p.metaDescription ?? "").replace(/[\r\n]/g, " "),
+              )
+              .join("\n"),
     );
     await fs.writeFile(
       path.join(root, "public/catalogue.html"),
-      catalogueHtml(snapshot),
+      noIndex(catalogueHtml(snapshot)),
     );
     const redirects = snapshot.settings?.seoAnalytics?.redirects ?? [];
     if (Array.isArray(redirects) && redirects.length) {

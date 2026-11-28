@@ -411,6 +411,7 @@ export const catalogMessages = {
     "The website does not allow automated reading of this path.",
   ],
   "ai-suggested": ["AI 建议", "AI suggestion"],
+  "demo-fixture": ["私有演示资料", "Private demonstration"],
   aiSuggestedFilter: ["AI 建议", "AI suggestions"],
   aiSuggestedHint: [
     "AI 建议事实为待确认候选，仅在站点开启演示模式时可用于预览；确认前不能用于批准或发布。",

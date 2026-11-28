@@ -34,7 +34,7 @@ import {
   savePage,
 } from "./sites.service";
 import { sha } from "./catalog.service";
-import { validatePage, validationIdentifiers } from "./page-validation.service";
+import { coffeeProductBindings, validatePage, validationIdentifiers } from "./page-validation.service";
 import { reserve, settle } from "./usage.service";
 import { readAsset, readArtifact, storeArtifact } from "./storage.service";
 import { encrypt, decrypt } from "./credential-crypto";
@@ -391,6 +391,7 @@ async function inspect(id: string, session?: mongoose.ClientSession) {
   const cfg = await PublishingSettings.findOne({ siteId: id }).session(
     session ?? null,
   );
+  if (site.demoOnly) add("DEMO_ONLY");
   if (!cfg?.canonicalBaseUrl) add("CANONICAL_REQUIRED");
   if (!siteDto(site).planConfirmed) add("PLAN_NOT_CONFIRMED");
   if (site.status === "archived") add("SITE_ARCHIVED");
@@ -578,6 +579,7 @@ function requestKey(value: string) {
   return value;
 }
 export async function queueBuild(id: string, key: string, actor: string) {
+  ensure(!(await ownSite(id)).demoOnly, 409, "DEMO_ONLY");
   const operationId = "build:" + requestKey(key),
     requestHash = sha(id),
     old = await SiteVersion.findOne({ operationId });
@@ -677,6 +679,7 @@ export async function validVersion(
   commercial = false,
 ) {
   const s = v.snapshot as Snapshot;
+  ensure(!s.site.demoOnly, 409, "DEMO_ONLY");
   const available = await Product.countDocuments({
     _id: { $in: s.site.productIds ?? [] },
     status: { $ne: "archived" },
@@ -720,6 +723,7 @@ export async function validVersion(
         legacyCopyRules: !p.contentValidationVersion,
         // S36 review fix: identifiers come from the frozen version snapshot
         // (product names, site name, plan titles), so the gate is deterministic.
+        coffeeProducts: coffeeProductBindings(s.pages, s.products ?? []),
         identifiers: validationIdentifiers(
           s.site.name,
           s.products ?? [],

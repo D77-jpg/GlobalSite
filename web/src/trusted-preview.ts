@@ -3,6 +3,7 @@ import composition from "../../server/builder/composition.css?url";
 import precision from "../../server/builder/pack-precision.css?url";
 import atelier from "../../server/builder/pack-atelier.css?url";
 import monolith from "../../server/builder/pack-monolith.css?url";
+import storefrontPresets from "../../server/builder/storefront-presets.css?url";
 // S35: scoped "Illustrative" image labels and the private demo-content banner.
 import notes from "../../server/builder/concept.css?url";
 // Only developer-owned bundled styles; no model CSS/JS or relaxed parent CSP.
@@ -26,6 +27,8 @@ export function trustedPreview(html: string) {
       monolith +
       '"><link rel="stylesheet" href="' +
       notes +
+      '"><link rel="stylesheet" href="' +
+      storefrontPresets +
       '"></head>',
   );
 }

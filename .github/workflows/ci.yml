@@ -63,15 +63,25 @@ jobs:
       - run: docker compose up -d --build --wait --wait-timeout 120
       - run: npm run test:e2e
       - run: npm run test:quality
+      - name: Run the isolated S38 canvas and catalogue regression
+        run: |
+          node scripts/ops/s38-isolated.mjs build
+          node scripts/ops/s38-isolated.mjs up
+          node scripts/ops/s38-isolated.mjs test
+      - name: Check all three S38 storefront themes
+        run: node scripts/ops/s38-quality.mjs --no-screenshots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: browser-previews
           path: |
-            test-results/*.png
+            test-results/**/*.png
             test-results/s5-*-lighthouse.html
             test-results/s5-*-lighthouse.json
             test-results/s5-quality-summary.json
+            test-results/s38-quality/**/report.json
           if-no-files-found: ignore
+      - run: node scripts/ops/s38-isolated.mjs down
+        if: always()
       - run: docker compose down
         if: always()

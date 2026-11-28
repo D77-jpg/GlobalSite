@@ -92,7 +92,8 @@ export async function saveInquirySettings(
   );
   ensure(!data.enabled || data.privacyReviewed, 400, "PRIVACY_REVIEW_REQUIRED");
   await mongoose.connection.transaction(async (session) => {
-    await ownSite(siteId, session);
+    const site = await ownSite(siteId, session);
+    ensure(!site.demoOnly, 409, "DEMO_ONLY");
     const old = await settingsRow(siteId, session);
     ensure((old?.revision ?? 0) === data.revision, 409, "REVISION_CONFLICT");
     ensure(

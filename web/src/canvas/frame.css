@@ -1,0 +1,231 @@
+/* Private, script-free canvas affordances. Never bundled by the storefront builder. */
+.gs-canvas-preview {
+  --canvas-active: #7364f5;
+  --canvas-highlight: #9c92ff;
+}
+
+.gs-canvas-preview .gs-canvas-editable {
+  cursor: pointer;
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+}
+
+.gs-canvas-preview .gs-canvas-editable:hover,
+.gs-canvas-preview .gs-canvas-editable:focus-visible,
+.gs-canvas-preview .gs-canvas-anchor {
+  outline: 2px solid var(--canvas-highlight);
+  outline-offset: 4px;
+}
+
+.gs-canvas-preview .gs-canvas-anchor {
+  anchor-name: --gs-current-edit;
+}
+
+.gs-canvas-preview .gs-canvas-edit-popover {
+  position: fixed;
+  inset-inline-end: 18px;
+  bottom: 18px;
+  z-index: 1000;
+  box-sizing: border-box;
+  width: min(354px, calc(100% - 36px));
+  border: 1px solid #d8d7e5;
+  border-radius: 14px;
+  background: #fcfcff;
+  padding: 13px;
+  color: #171528;
+  box-shadow: 0 12px 46px #0b08194a;
+  font:
+    500 14px/1.4 system-ui,
+    sans-serif;
+  text-align: start;
+}
+
+@supports (position-area: block-end) {
+  @media (min-width: 560px) {
+    .gs-canvas-preview .gs-canvas-edit-popover {
+      inset: auto;
+      position-anchor: --gs-current-edit;
+      position-area: block-end span-inline-end;
+      position-try-fallbacks:
+        flip-block,
+        flip-inline,
+        flip-block flip-inline;
+      margin: 10px;
+    }
+  }
+}
+
+.gs-canvas-edit-popover header,
+.gs-canvas-edit-popover footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: none;
+  padding: 0;
+  color: inherit;
+  border: 0;
+  position: static;
+}
+
+.gs-canvas-edit-popover footer {
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.gs-canvas-edit-popover label {
+  display: grid;
+  gap: 4px;
+  margin-block: 8px;
+  font-size: 12px;
+}
+
+.gs-canvas-edit-popover input,
+.gs-canvas-edit-popover textarea,
+.gs-canvas-edit-popover select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  background: #f4f3fa;
+  color: #171528;
+  border: 1px solid #d8d7e5;
+  border-radius: 8px;
+  padding: 9px;
+  font: inherit;
+  font-size: 14px;
+}
+
+.gs-canvas-edit-popover textarea {
+  resize: vertical;
+  max-height: 35dvh;
+}
+
+.gs-canvas-edit-popover button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 7px;
+  min-height: 32px;
+  min-width: 32px;
+  background: #edebf7;
+  color: #302666;
+  padding: 5px 9px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.gs-canvas-edit-popover button:focus-visible,
+.gs-canvas-edit-popover input:focus-visible,
+.gs-canvas-edit-popover textarea:focus-visible,
+.gs-canvas-edit-popover select:focus-visible {
+  outline: 2px solid #5642d1;
+  outline-offset: 2px;
+}
+
+.gs-canvas-edit-popover .gs-canvas-edit-apply {
+  background: #4932bc;
+  color: white;
+}
+
+.gs-canvas-edit-popover button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.gs-canvas-edit-popover {
+  max-height: min(78dvh, 600px);
+  overflow-y: auto;
+}
+.gs-canvas-ai-toggle {
+  margin-block: 7px;
+}
+.gs-suggestion {
+  margin-block-start: 8px;
+  background: #f5f3fb;
+  padding: 8px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.gs-suggestion .gs-suggestion-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.gs-suggestion-presets button[aria-pressed="true"] {
+  background: #4932bc;
+  color: white;
+}
+.gs-suggestion .gs-suggestion-consent {
+  display: flex;
+  align-items: flex-start;
+}
+.gs-suggestion .gs-suggestion-consent input {
+  flex: 0 0 15px;
+  width: 15px;
+}
+.gs-suggestion-result {
+  border-top: 1px solid #ddd7ee;
+  margin-block-start: 8px;
+  padding-block-start: 6px;
+}
+.gs-suggestion p {
+  color: #312950;
+  font: inherit;
+  margin: 5px 0;
+}
+.gs-canvas-preview :is(main section, [id^="block-"]):has(> .gs-canvas-pin) {
+  position: relative;
+}
+.gs-canvas-pin {
+  position: absolute;
+  z-index: 9;
+  inset-inline-end: 12px;
+  inset-block-start: 9px;
+  text-align: start;
+  color: #3a1827;
+  font:
+    500 13px/1.4 system-ui,
+    sans-serif;
+}
+.gs-canvas-pin ~ .gs-canvas-pin {
+  inset-inline-end: 52px;
+}
+.gs-canvas-pin-trigger {
+  padding: 0;
+  border: 2px solid #fff0f4;
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  background: #a72553;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 3px 14px #25132180;
+}
+.gs-canvas-pin-bubble {
+  position: absolute;
+  inset-inline-end: 0;
+  margin-top: 5px;
+  width: min(260px, 67vw);
+  padding: 10px;
+  border: 1px solid #da9ab0;
+  border-radius: 9px;
+  background: #fff7fa;
+  box-shadow: 0 5px 20px #2513216b;
+}
+.gs-canvas-pin-bubble p {
+  color: #3a1827;
+  font: inherit;
+  margin: 0;
+}
+.gs-canvas-pin-bubble button {
+  margin-top: 5px;
+  font: inherit;
+  color: #fff;
+  background: #92224c;
+  border: 0;
+  border-radius: 6px;
+  padding: 5px 8px;
+  cursor: pointer;
+}

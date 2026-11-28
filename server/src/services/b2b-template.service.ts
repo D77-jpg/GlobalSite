@@ -1,6 +1,13 @@
 import { sectionClasses } from "./section-design.service";
 import { getStorefrontCopy } from "./storefront-i18n.service";
 import { intactSentences } from "./copy-integrity";
+import { isCoffeeStorefront, storefrontPresets, themeFor } from "./storefront-presets";
+import { COFFEE_SPEC_LABELS, coffeeSpecValue, type CoffeeSpecKey } from "./coffee-home-facts";
+import {
+  canvasBlockId,
+  canvasField,
+  type StaticRenderOptions,
+} from "./canvas-render";
 import type {
   Snapshot,
   SnapshotBlock,
@@ -218,6 +225,8 @@ export function cardSpecs(
 }
 const packOf = (s: Snapshot, p?: SnapshotPage | null): string | undefined => {
   const home = s.pages.find((v) => v.path === "/");
+  const theme = themeFor(s.site);
+  if (theme) return (storefrontPresets[theme] as { pack?: string }).pack;
   const comp = (s.site.designDirection?.composition ??
     home?.presentation?.composition ??
     p?.presentation?.composition) as { pack?: string } | undefined;
@@ -279,7 +288,7 @@ const ILLUSTRATIVE: Record<string, string> = {
 export function conceptNote(s: Snapshot, id?: string | null) {
   return id && s.assets[id]?.concept
     ? '<small class="concept-note">' +
-        e(ILLUSTRATIVE[s.site.language ?? "en"] ?? ILLUSTRATIVE.en) +
+        e(s.site.demoOnly ? (s.site.language === "zh" ? "行业示意图" : "Industry reference photo") : ILLUSTRATIVE[s.site.language ?? "en"] ?? ILLUSTRATIVE.en) +
         "</small>"
     : "";
 }
@@ -345,17 +354,76 @@ export function productGuide(s: Snapshot, p: SnapshotPage) {
   );
 }
 
+// Explicit page-local opt-in uses an existing stable block key, so no schema,
+// approval or snapshot change is needed. Resolve the same copy for preview and
+// builds, and only mark it editable when there is exactly one saved source.
+const CANVAS_PITCH_GRID_KEY = "s38-canvas-product-grid";
+
+function productPitch(
+  s: Snapshot,
+  source: SnapshotBlock,
+  products: SnapshotPage[],
+  detail: SnapshotPage,
+) {
+  const id = detail.productId;
+  if (
+    !id ||
+    !s.products?.some((p) => p.id === id) ||
+    products.some((p) => p !== detail && p.productId === id)
+  )
+    return null;
+  const matches = (source.items ?? []).filter((item) => item.href === detail.path);
+  const body = matches.length === 1 ? matches[0].body : "";
+  return body.trim() && !pendingDetail(body) && intactSentences(body) === body
+    ? { id, body }
+    : null;
+}
+
+function coffeeCardSpecs(s: Snapshot, block: SnapshotBlock, detail: SnapshotPage) {
+  const product = s.products?.find((row) => row.id === detail.productId);
+  const item = block.items?.find((row) => row.href === detail.path);
+  const table = block.table;
+  if (!product || !item || !table || table.columns.join("|") !== "Model|Specification|Value") return [];
+  const seen = new Set<string>();
+  return table.rows.flatMap(([name, label, value]) => {
+    if (name !== product.name || seen.has(label)) return [];
+    const key = (Object.keys(COFFEE_SPEC_LABELS) as CoffeeSpecKey[]).find((k) => COFFEE_SPEC_LABELS[k] === label);
+    if (!key || !(item.refs ?? []).some((ref) => s.facts.some((fact) =>
+      (fact.id ?? String(fact._id ?? "")) === ref.factId && fact.revision === ref.revision &&
+      fact.subjectType === "product" && String(fact.subjectId) === product.id &&
+      (fact.status === undefined || fact.status === "confirmed" || (s.site.demoOnly && fact.status === "candidate")) &&
+      coffeeSpecValue(key, fact) === value
+    ))) return [];
+    seen.add(label);
+    return [{ label, value }];
+  }).slice(0, 4);
+}
+
 export function productCards(
   s: Snapshot,
   p: SnapshotPage,
-  heading?: string,
-  body = "",
-  design?: unknown,
-  selection?: string[],
-  itemAssets?: Record<string, string>,
+  source?: SnapshotBlock,
+  options?: StaticRenderOptions,
 ) {
   const copy = getStorefrontCopy(s.site.language);
-  const resolvedHeading = heading || copy.exploreRangeHeading;
+  const resolvedHeading = source?.heading || copy.exploreRangeHeading;
+  const coffee = isCoffeeStorefront(s.site);
+  const body = source?.body ?? "";
+  const design = source?.design;
+  const items = source?.items ?? [];
+  const selection = design
+    ? items.map((i) => i.href).filter(
+        (href): href is string => typeof href === "string" && href.startsWith("/"),
+      )
+    : undefined;
+  const itemAssets = Object.fromEntries(
+    items
+      .filter(
+        (i): i is SnapshotBlockItem & { href: string; assetId: string } =>
+          typeof i.href === "string" && typeof i.assetId === "string",
+      )
+      .map((i) => [i.href, i.assetId]),
+  );
   const products = s.pages.filter((v) => v.type === "product"),
     categories = s.pages.filter((v) => v.type === "category");
   const selected =
@@ -371,6 +439,18 @@ export function productCards(
         .filter((v): v is SnapshotPage => !!v)
     : available;
   if (!rows.length) return "";
+  const categoryFor = (entry: SnapshotPage) => coffee
+    ? categories.filter((c) => entry.path.startsWith(c.path.replace(/\/$/, "") + "/"))
+      .reduce<SnapshotPage | undefined>((best, c) => !best || best.path.length < c.path.length ? c : best, undefined)
+    : categories.find((c) => entry.path.startsWith(c.path.replace(/\/$/, "") + "/"));
+  const facets = coffee
+    ? categories.filter((c) => rows.some((row) => categoryFor(row)?.path === c.path))
+    : categories;
+  const pitchSource =
+    (p.type === "home" || p.type === "category") &&
+    source?.key === CANVAS_PITCH_GRID_KEY
+      ? source
+      : null;
   const lineSheet =
     p.type === "home" &&
     !s.site.designDirection?.composition &&
@@ -380,15 +460,26 @@ export function productCards(
     '<section class="b2b-section catalog-section' +
     (lineSheet ? " line-sheet" : "") +
     sectionClasses(design) +
-    '" id="collection"><div class="section-heading"><div><p class="section-kicker">' +
+    '" id="collection"><div class="section-heading"' +
+    (source ? canvasBlockId(options, source.key) : "") +
+    '><div><p class="section-kicker">' +
     e(copy.productRangeKicker) +
-    "</p><h2>" +
+    "</p><h2" +
+    (source ? canvasField(options, `block:${source.key}:heading`) : "") +
+    ">" +
     e(resolvedHeading) +
     "</h2>" +
-    (body && !pendingDetail(body) ? "<p>" + e(body) + "</p>" : "") +
-    '</div><a class="text-link" href="/catalogue.html" download>' +
-    e(copy.downloadCatalogue) +
-    '</a></div><div class="catalog-tools" data-catalog-tools hidden><label>' +
+    (body && !pendingDetail(body)
+      ? "<p" +
+        (source ? canvasField(options, `block:${source.key}:body`) : "") +
+        ">" + e(body) + "</p>"
+      : "") +
+    '</div>' +
+    (s.site.demoOnly
+      ? (p.path !== "/products" && categories.some((c) => c.path === "/products")
+        ? '<a class="text-link" href="/products">' + e(copy.viewFullCatalogue) + '</a>' : '')
+      : '<a class="text-link" href="/catalogue.html" download>' + e(copy.downloadCatalogue) + '</a>') +
+    '</div><div class="catalog-tools" data-catalog-tools hidden><label>' +
     e(copy.findProduct) +
     '<input type="search" data-product-search placeholder="' +
     e(copy.searchPlaceholder) +
@@ -397,7 +488,7 @@ export function productCards(
     '<select data-category-filter><option value="">' +
     e(copy.allCategories) +
     "</option>" +
-    categories
+    facets
       .map(
         (c) =>
           '<option value="' +
@@ -410,12 +501,11 @@ export function productCards(
     '</select></label><p role="status" data-filter-status></p></div><div class="product-grid">' +
     rows
       .map((v) => {
-        const category = categories.find((c) =>
-          v.path.startsWith(c.path.replace(/\/$/, "") + "/"),
-        );
+        const category = categoryFor(v);
         const cardTitle =
           v.presentation?.navigationLabel ?? v.title.split("|")[0].trim();
-        const specs = cardSpecs(
+        const curatedSpecs = coffee && pitchSource ? coffeeCardSpecs(s, pitchSource, v) : [];
+        const specs = curatedSpecs.length ? curatedSpecs : cardSpecs(
           v,
           [
             cardTitle,
@@ -424,7 +514,8 @@ export function productCards(
           ],
           !!packOf(s, p),
         );
-        const summary = cardSummary(v);
+        const pitch = pitchSource ? productPitch(s, pitchSource, products, v) : null;
+        const summary = pitch?.body ?? cardSummary(v);
         return (
           '<article class="product-card" data-product-card data-category="' +
           e(category?.path ?? "") +
@@ -445,7 +536,11 @@ export function productCards(
           '">' +
           e(cardTitle) +
           "</a></h3>" +
-          (summary ? "<p>" + e(summary) + "</p>" : "") +
+          (summary
+            ? "<p" +
+              (pitch ? canvasField(options, `product:${pitch.id}:pitch`) : "") +
+              ">" + e(summary) + "</p>"
+            : "") +
           (specs.length
             ? '<dl class="card-specs">' +
               specs
@@ -482,35 +577,12 @@ export function renderB2BBlock(
   s: Snapshot,
   p: SnapshotPage | undefined,
   b: SnapshotBlock,
+  options?: StaticRenderOptions,
 ): string | null {
   if (["text", "image", "specs", "faq"].includes(b.type)) return null;
   const copy = getStorefrontCopy(s.site.language);
   if (b.type === "product-grid")
-    return p
-      ? productCards(
-          s,
-          p,
-          b.heading,
-          b.body,
-          b.design,
-          b.design
-            ? (b.items ?? [])
-                .map((i) => i.href)
-                .filter(
-                  (href): href is string =>
-                    typeof href === "string" && href.startsWith("/"),
-                )
-            : undefined,
-          Object.fromEntries(
-            (b.items ?? [])
-              .filter(
-                (i): i is SnapshotBlockItem & { href: string; assetId: string } =>
-                  typeof i.href === "string" && typeof i.assetId === "string",
-              )
-              .map((i) => [i.href, i.assetId]),
-          ),
-        )
-      : "";
+    return p ? productCards(s, p, b, options) : "";
   const a = b.assetId ? s.assets[b.assetId] : null,
     items = (b.items ?? []).filter((i) => !pendingDetail(i.body));
   const picture = (id: string, alt: string) =>
@@ -528,11 +600,15 @@ export function renderB2BBlock(
       : "";
   const heading =
     '<div class="section-intro"><p class="section-kicker">' +
-    e(copy.blockKickers[b.type] ?? "") +
-    "</p><h2>" +
+    e(s.site.demoOnly && b.type === "metrics" ? "Demo figures" : s.site.demoOnly && b.type === "evidence" ? "Illustrative workflow" : copy.blockKickers[b.type] ?? "") +
+    "</p><h2" +
+    canvasField(options, `block:${b.key}:heading`) +
+    ">" +
     e(b.heading) +
     "</h2>" +
-    (b.body && !pendingDetail(b.body) ? "<p>" + e(b.body) + "</p>" : "") +
+    (b.body && !pendingDetail(b.body)
+      ? "<p" + canvasField(options, `block:${b.key}:body`) + ">" + e(b.body) + "</p>"
+      : "") +
     "</div>";
   let content = "";
   if (b.type === "category-grid") {

@@ -220,3 +220,9 @@
 - 询盘垃圾识别与测试连接路径统一接入 S35 `absorbUnknownUsage`，隐私模板须保留平台托管 AI 脱敏处理说明（zh/en）；长任务流式读取（`AI_STREAM_LONG_TASKS`）、审查抽样（`REVIEW_SAMPLE_THRESHOLD`）与自动配图受限并发（`AUTO_IMAGE_CONCURRENCY`）必须保留原 `operationId`、租约围栏与 `reserve/settle` 语义。
 - 非英文页面（全部 8 种语言）与英文页面共用内部审核措辞、FAQ 直接回答与截断型号保护；`BuyerReadiness.enrichmentGaps` 仅作为资料补全引导，不改变发布门禁。
 - 运维基础：Worker 异常须经 `error-monitor.service.ts` 脱敏上报（仅事件码/任务类型/原因码，严禁敏感数据），任务与 AI 指标经 `metrics.service.ts` 记录；MongoDB 与持久卷备份/演练使用 `scripts/ops/backup.mjs` 与 `scripts/ops/restore.mjs`（首次启动 `db.ts` 登记 `s35-s36-v1` 迁移账本）。
+
+## S38 全屏拍板画布与咖啡设备样站
+- 见 docs/design/S38-全屏拍板画布与咖啡设备样站.md。私有画布、Worker 截图及公开构建共用可信渲染；iframe 只许 allow-same-origin，不加脚本、表单、外链导航或内联样式。预览不改数据库；局部补丁只写允许节点与同组织资产，保存继续使用页面修订号与审批撤回。
+- 单字段 AI 候选绑定当前站点、页面、事实修订、操作者、同意及幂等键。应用候选和快捷修复只改可撤销草稿。胶囊解析使用独立同意契约，图片提取需要视觉能力。买家就绪度采用确定性结构评分，临时草稿只读重算，截图审查仅匹配当前保存稿及冻结快照。
+- 三套主题由站点选定并进入构建冻结，改主题撤旧批准/接受但保留文案和结构。coffee-home-v1 只在显式启用的英文首页 Agent 生效，类型/证据/内容深度/CTA 门禁不得放松，规格按相同型号和事实修订精确渲染。
+- 合成样站及事实的 demoOnly 永远不可经业务接口移除、不可确认/构建/发布、不可启用真实询盘。示意图库不是工厂/型号或认证证据，保留逐图授权记录，参考 SVG 不得冒用官方标识。只通过 `scripts/ops/s38-isolated.mjs` 的独立 Compose/镜像/卷验证与导入，不触碰现有 globalsite/CRM 数据，不用真实服务密钥。

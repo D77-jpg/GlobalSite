@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { requireTextProvider } from "./ai-provider-resolve";
+import {
+  requireTextProvider,
+  resolveTextProvider,
+} from "./ai-provider-resolve";
 import { aiBase, aiFetch } from "./ai-target";
 import { reserve, settle } from "./usage.service";
 import { ensure, AppError } from "../errors";
@@ -32,14 +35,29 @@ export interface ExtractionResult {
   rejectedCount: number;
   errorCode?: string;
 }
+export async function canvasExtractionCapabilities() {
+  const provider = await resolveTextProvider();
+  return { pdf: !!provider, image: provider?.supportsVision === true };
+}
+
+export async function requireCanvasExtractionProvider(image: boolean) {
+  const provider = await requireTextProvider();
+  ensure(!image || provider.supportsVision, 409, "AI_VISION_REQUIRED");
+  return provider;
+}
+
 export async function extractEvidence(
   text: string,
   imageData: string | undefined,
   operationId: string,
   save: (result: ExtractionResult) => Promise<void>,
+  canvas = false,
 ) {
-  // S36: platform service or (non-production / ALLOW_ORG_AI_KEYS) org provider.
-  const provider = await requireTextProvider();
+  // Use the same resolved provider for the capability check and outbound call.
+  // A Worker must recheck here even if the API accepted the consent earlier.
+  const provider = canvas
+    ? await requireCanvasExtractionProvider(!!imageData)
+    : await requireTextProvider();
   const url = await aiBase(provider.baseUrl);
   const budget =
     Buffer.byteLength(text, "utf8") + 8192 + (imageData ? 8192 : 0);
@@ -111,8 +129,10 @@ export async function extractEvidence(
       parsed = output.safeParse(null);
     }
     const original = parsed.success ? parsed.data.facts : [];
-    const items = original.filter(
-      (f) => imageData || (text.includes(f.quote) && f.quote.includes(f.value)),
+    const items = original.filter((f) =>
+      imageData
+        ? !canvas || f.quote.includes(f.value)
+        : text.includes(f.quote) && f.quote.includes(f.value),
     );
     const result: ExtractionResult = {
       items,

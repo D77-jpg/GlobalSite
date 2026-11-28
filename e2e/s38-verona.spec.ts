@@ -1,0 +1,392 @@
+import { expect, test, type Page, type Response } from "@playwright/test";
+import sharp from "sharp";
+
+const enabled =
+  process.env.S38_E2E_ISOLATED === "1" &&
+  process.env.E2E_BASE_URL === "http://127.0.0.1:5188";
+const skus = [
+  "arc-one",
+  "arc-dual",
+  "arc-trio",
+  "serein-64",
+  "serein-83",
+  "frame-filter",
+  "rail-kit",
+];
+type Receipt = {
+  siteId: string;
+  pages: Record<string, string>;
+  products: Record<string, string>;
+};
+const origin = "http://127.0.0.1:5188";
+
+async function fixture(page: Page) {
+  const receipt = JSON.parse(process.env.S38_DEMO_RECEIPT ?? "{}") as Receipt;
+  if (!enabled || !/^[a-f0-9]{24}$/.test(receipt.siteId ?? ""))
+    throw new Error("S38 synthetic fixture was not provided");
+  const email = process.env.S38_DEMO_EMAIL ?? "";
+  const password = process.env.S38_DEMO_PASSWORD ?? "";
+  const login = () =>
+    page.request.post(`${origin}/api/v1/auth/login`, {
+      headers: { Origin: origin },
+      data: { email, password },
+      maxRedirects: 0,
+    });
+  let result = await login();
+  if (result.status() === 429) {
+    const wait = Math.max(
+      1000,
+      Math.min(60_000, Number(result.headers()["retry-after"] || "60") * 1000),
+    );
+    await result.dispose();
+    test.setTimeout(test.info().timeout + wait + 10000);
+    await page.waitForTimeout(wait);
+    result = await login();
+  }
+  expect(result.status(), "synthetic isolation login").toBe(200);
+  await result.dispose();
+  return receipt;
+}
+
+async function respectBrowserLimit(
+  page: Page,
+  action: () => Promise<Response>,
+) {
+  let response = await action();
+  if (response.status() === 429) {
+    const wait = Math.max(
+      1000,
+      Math.min(
+        60_000,
+        Number((await response.headerValue("retry-after")) || "60") * 1000,
+      ),
+    );
+    test.setTimeout(test.info().timeout + wait + 10000);
+    await page.waitForTimeout(wait);
+    response = await action();
+  }
+  return response;
+}
+
+async function requirePhotos(page: Page) {
+  const canvas = page.frameLocator("iframe[title='网站画布']");
+  await expect(canvas.locator("h1")).toBeVisible();
+  const decoded = await page.locator("iframe").evaluate(async (node) => {
+    const doc = (node as HTMLIFrameElement).contentDocument;
+    if (!doc) return [];
+    const images = Array.from(doc.images).filter(
+      (image) =>
+        image.closest("main") &&
+        image.getAttribute("src")?.startsWith("/api/v1/assets/"),
+    );
+    for (const image of images) image.loading = "eager";
+    return Promise.all(
+      images.map(async (image) => {
+        try {
+          await image.decode();
+          return Boolean(image.naturalWidth && image.alt);
+        } catch {
+          return false;
+        }
+      }),
+    );
+  });
+  expect(decoded.length).toBeGreaterThan(0);
+  expect(decoded).not.toContain(false);
+}
+
+test("S38 Verona: seven sections, seven real products, distinct gallery and enquiry is private", async ({
+  page,
+}) => {
+  test.skip(!enabled, "Requires the dedicated S38 fixture launcher");
+  test.setTimeout(120000);
+  const receipt = await fixture(page);
+  const url = `/sites/${receipt.siteId}/canvas`;
+  await page.goto(url);
+  let outside = 0;
+  page.on("request", (request) => {
+    if (
+      request.url().startsWith("http") &&
+      new URL(request.url()).origin !== origin
+    )
+      outside++;
+  });
+  const frame = page.frameLocator("iframe[title='网站画布']");
+  await expect(frame.locator("body")).toHaveClass(
+    /storefront-precision-industrial/,
+  );
+  await expect(frame.locator(".hero")).toBeVisible();
+  for (const selector of [
+    "#block-s38-coffee-trust-metrics",
+    "#collection",
+    "#block-s38-coffee-applications",
+    "#block-s38-coffee-factory-qc",
+    "#block-s38-coffee-oem-process",
+    "#block-s38-coffee-faq",
+    "#inquiry",
+  ])
+    await expect(frame.locator(selector)).toBeAttached();
+  await expect(frame.locator("#block-s38-coffee-trust-metrics")).toContainText(
+    /demo figures/i,
+  );
+  await expect(frame.locator("form[data-gs-inquiry]")).toHaveAttribute(
+    "data-endpoint",
+    "",
+  );
+  await expect(frame.locator("[data-inquiry-fields]")).toHaveAttribute(
+    "disabled",
+    "",
+  );
+  await expect(page.getByRole("button", { name: "发布上线" })).toHaveCount(0);
+  await requirePhotos(page);
+
+  await page.getByLabel("页面切换").selectOption(receipt.pages.products);
+  await expect(
+    frame.locator("#collection [data-product-card]:visible"),
+  ).toHaveCount(7);
+  const category = frame.locator("[data-category-filter]");
+  const options = await category
+    .locator("option")
+    .evaluateAll((nodes) =>
+      nodes.map((node) => (node as HTMLOptionElement).value),
+    );
+  expect(options).toEqual(
+    expect.arrayContaining([
+      "/products/machines",
+      "/products/grinders",
+      "/products/accessories",
+    ]),
+  );
+  for (const [value, count] of [
+    ["/products/machines", 3],
+    ["/products/grinders", 2],
+    ["/products/accessories", 2],
+  ] as const) {
+    await category.selectOption(value);
+    await expect(
+      frame.locator("#collection [data-product-card]:visible"),
+    ).toHaveCount(count);
+  }
+  await category.selectOption("");
+  await frame.locator("[data-product-search]").fill("serein");
+  await expect(
+    frame.locator("#collection [data-product-card]:visible"),
+  ).toHaveCount(2);
+
+  const gallerySources = new Set<string>();
+  for (const sku of skus) {
+    await page.getByLabel("页面切换").selectOption(receipt.pages[sku]);
+    await expect(page).toHaveURL(new RegExp(`page=${receipt.pages[sku]}$`));
+    await expect(frame.locator("#block-specs tbody tr")).toHaveCount(11);
+    const gallery = frame.locator(
+      "#block-product-gallery [data-lightbox-trigger]",
+    );
+    await expect(gallery).toHaveCount(3);
+    for (const source of await gallery.evaluateAll((nodes) =>
+      nodes.map((node) => (node as HTMLElement).dataset.lightboxSrc ?? ""),
+    ))
+      gallerySources.add(source);
+    if (sku === skus[0]) {
+      await gallery.first().click();
+      const dialog = frame.locator("[data-lightbox][open]");
+      await expect(dialog).toBeVisible();
+      const image = dialog.locator("img");
+      const first = await image.getAttribute("src");
+      await dialog.locator("[data-lightbox-next]").click();
+      await expect(image).not.toHaveAttribute("src", first ?? "");
+      await dialog.locator("[data-lightbox-close]").click();
+      await expect(dialog).toHaveCount(0);
+    }
+    await requirePhotos(page);
+  }
+  expect(gallerySources.size).toBe(21);
+  expect(outside).toBe(0);
+  const csrf =
+    (await page.context().cookies()).find((c) => c.name === "gs_csrf")?.value ??
+    "";
+  const headers = { Origin: origin, "X-CSRF-Token": csrf };
+  const pageRow = (
+    await (await page.request.get(`/api/v1/pages/${receipt.pages.home}`)).json()
+  ).data;
+  expect(
+    (
+      await page.request.post(`/api/v1/pages/${receipt.pages.home}/approve`, {
+        headers,
+        data: { revision: pageRow.revision },
+      })
+    ).status(),
+  ).toBe(409);
+  expect(
+    (
+      await page.request.post(`/api/v1/sites/${receipt.siteId}/builds`, {
+        headers: { ...headers, "Idempotency-Key": crypto.randomUUID() },
+        data: {},
+      })
+    ).status(),
+  ).toBe(409);
+});
+
+test("S38 canvas: three themes persist across pages; checks and file upload are real", async ({
+  page,
+}) => {
+  test.skip(!enabled, "Requires the dedicated S38 fixture launcher");
+  test.setTimeout(120000);
+  const receipt = await fixture(page);
+  const url = `/sites/${receipt.siteId}/canvas`;
+  await page.goto(url);
+  const frame = page.frameLocator("iframe[title='网站画布']");
+  await expect(frame.locator("body")).toHaveClass(
+    /storefront-precision-industrial/,
+  );
+  const handle = await page
+    .locator("iframe")
+    .evaluateHandle((node) => (node as HTMLIFrameElement).contentDocument);
+  for (const [label, value] of [
+    ["欧美精品", "editorial-brand"],
+    ["批发目录", "wholesale-catalog"],
+    ["德系工业", "precision-industrial"],
+  ] as const) {
+    await page.getByRole("button", { name: "风格切换" }).click();
+    await page.getByRole("button", { name: label, exact: true }).click();
+    await expect(frame.locator("body")).toHaveClass(
+      new RegExp(`storefront-${value}`),
+    );
+    expect(
+      await page
+        .locator("iframe")
+        .evaluate(
+          (node, prior) =>
+            (node as HTMLIFrameElement).contentDocument === prior,
+          handle,
+        ),
+    ).toBe(true);
+    const reply = await respectBrowserLimit(page, async () => {
+      const response = page.waitForResponse(
+        (item) =>
+          item.request().method() === "PATCH" &&
+          item.url().endsWith("/storefront"),
+      );
+      await page.getByRole("button", { name: "应用到全站" }).click();
+      return response;
+    });
+    expect(reply.status()).toBe(200);
+    await expect(page.getByRole("region", { name: "站点主题" })).toHaveCount(0);
+    const site = (
+      await (await page.request.get(`/api/v1/sites/${receipt.siteId}`)).json()
+    ).data;
+    expect(site.storefrontTheme).toBe(value);
+    const detail = (
+      await (
+        await page.request.get(
+          `/api/v1/pages/${receipt.pages[skus[0]]}/canvas-preview`,
+        )
+      ).json()
+    ).data;
+    expect(detail.html).toContain(`storefront-${value}`);
+  }
+  await handle.dispose();
+  await page.getByRole("button", { name: "买家体检" }).click();
+  const checks = page.getByRole("region", { name: "买家体检结果" });
+  await expect(checks).toContainText(/\d+\/100/);
+  await expect(checks).toContainText("不是转化率");
+  await page.getByRole("button", { name: "关闭体检" }).click();
+
+  await page.locator(".decision-capsule input[type=file]").setInputFiles({
+    name: "atlas-fixture.png",
+    mimeType: "image/png",
+    buffer: await sharp({
+      create: { width: 120, height: 90, channels: 3, background: "#3a5b6e" },
+    })
+      .png()
+      .toBuffer(),
+  });
+  await expect(page.getByText("暂无提取能力，可先只上传。")).toBeVisible();
+  const upload = await respectBrowserLimit(page, async () => {
+    const reply = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        response.url().endsWith("/api/v1/assets"),
+    );
+    await page.getByRole("button", { name: "仅上传" }).click();
+    return reply;
+  });
+  expect(upload.status()).toBe(201);
+  await expect(page.getByText("已保存到资料库。")).toBeVisible();
+});
+
+test("S38 full Verona canvas is legible on desktop, tablet and mobile", async ({
+  page,
+}, info) => {
+  test.skip(!enabled, "Requires the dedicated S38 fixture launcher");
+  test.setTimeout(120000);
+  const receipt = await fixture(page);
+  await page.goto(`/sites/${receipt.siteId}/canvas?page=${receipt.pages.home}`);
+  const surface = page.locator("iframe[title='网站画布']");
+  const frame = page.frameLocator("iframe[title='网站画布']");
+  const viewportFit = () =>
+    surface.evaluate((node) => {
+      const doc = (node as HTMLIFrameElement).contentDocument;
+      if (!doc) return false;
+      const root = doc.documentElement;
+      const text = doc.querySelector(".hero h1");
+      const box = text?.getBoundingClientRect();
+      return (
+        root.scrollWidth <= root.clientWidth + 1 &&
+        Boolean(
+          box &&
+            box.width > 80 &&
+            box.height > 22 &&
+            box.right <= root.clientWidth + 1 &&
+            box.left >= -1,
+        )
+      );
+    });
+  await expect(frame.locator(".hero img")).toBeVisible();
+  await frame
+    .locator(".hero img")
+    .evaluate((element) => (element as HTMLImageElement).decode());
+  for (const [label, theme] of [
+    ["德系工业", "precision-industrial"],
+    ["欧美精品", "editorial-brand"],
+    ["批发目录", "wholesale-catalog"],
+  ] as const) {
+    await page.getByRole("button", { name: "风格切换" }).click();
+    await page.getByRole("button", { name: label, exact: true }).click();
+    await page.getByRole("button", { name: "关闭主题" }).click();
+    await expect(frame.locator("body")).toHaveClass(
+      new RegExp(`storefront-${theme}`),
+    );
+    for (const width of [1440, 768, 390, 375]) {
+      await page.setViewportSize({ width, height: width < 768 ? 844 : 1000 });
+      expect(await viewportFit(), `${theme} ${width}px`).toBe(true);
+      if (width <= 630) {
+        const canvasBottom = await surface.evaluate((element) => element.getBoundingClientRect().bottom);
+        const capsuleTop = await page.locator(".decision-capsule").evaluate((element) => element.getBoundingClientRect().top);
+        expect(capsuleTop).toBeGreaterThanOrEqual(canvasBottom - 1);
+      }
+      if (width === 1440 || width === 390)
+        await page.screenshot({
+          path: info.outputPath(`home-${theme}-${width}.png`),
+          animations: "disabled",
+        });
+    }
+  }
+  await page.getByRole("button", { name: "风格切换" }).click();
+  await page.getByRole("button", { name: "德系工业", exact: true }).click();
+  await page.getByRole("button", { name: "关闭主题" }).click();
+  await page.getByLabel("页面切换").selectOption(receipt.pages["arc-trio"]);
+  await expect(frame.locator("#block-specs tbody tr")).toHaveCount(11);
+  for (const width of [1440, 768, 390, 375]) {
+    await page.setViewportSize({ width, height: width < 768 ? 844 : 1000 });
+    expect(await viewportFit(), `product ${width}px`).toBe(true);
+    if (width === 1440 || width === 390) {
+      await frame
+        .locator(".hero img")
+        .evaluate((element) => (element as HTMLImageElement).decode());
+      await page.screenshot({
+        path: info.outputPath(`product-industrial-${width}.png`),
+        animations: "disabled",
+      });
+    }
+  }
+});

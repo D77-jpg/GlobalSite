@@ -237,7 +237,21 @@ test("catalog mobile: usable source review and upload/import layout without hori
   await page
     .getByLabel("原文或确认依据", { exact: true })
     .fill("Capacity 100 units");
-  await page.getByRole("button", { name: "保存", exact: true }).click();
+  const submitFact = async () => {
+    const result = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/v1/facts");
+    await page.getByRole("button", { name: "保存", exact: true }).click();
+    return result;
+  };
+  let savedFact = await submitFact();
+  if (savedFact.status() === 429) {
+    // Other CI browser cases share the normal API bucket. Retry only if asked by the server.
+    const delay = Number(await savedFact.headerValue("retry-after"));
+    expect(delay).toBeGreaterThan(0);
+    test.setTimeout(test.info().timeout + delay * 1000 + 5000);
+    await page.waitForTimeout(delay * 1000);
+    savedFact = await submitFact();
+  }
+  expect(savedFact.status()).toBe(201);
   await expect(page.locator(".gs-facts-table")).toContainText("100 units");
   await page.screenshot({
     path: "test-results/s3-facts-mobile.png",

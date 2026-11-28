@@ -1,7 +1,8 @@
 # GlobalSite 演进与阶段归档（CHANGELOG）
 
-本文档归档 GlobalSite 从 S2 基础底座到 S33 质量与体验优化的核心里程碑；最新协作约束与运行门禁以 [AGENTS.md](../AGENTS.md) 为准。
+本文档归档 GlobalSite 的核心里程碑。最新协作约束与运行门禁见 [AGENTS.md](../AGENTS.md)。
 
+- **S38 全屏拍板画布与 B2B 样站**。新增同一画布内的局部编辑、带修订保护的草稿保存和买家体检。工业、精品品牌和批发目录主题可应用到全站。私有 Verona 样站含 14 页、7 款合成产品及 28 张有来源记录的行业参考图。见 [S38 实施与验收](<design/S38-全屏拍板画布与咖啡设备样站.md>)。
 - **S33（Agent 质量、模块化重构与一键出站）**：拆分 `site-agents.service.ts` 至 `server/src/services/agents/**` 并开启核心链路 `no-explicit-any: error`；新增 `AgentAiProvider` 可选 `outputMode (json_object / json_schema)` + HTTP 400 无重复计费回退、按任务模型路由 `taskModels`、可选 `temperatureByTask` 与解析修复诊断；对齐 S32 视觉导演与生图光影；前端拆分 `web/src/sites.tsx` 至 `web/src/sites/**` 并清理 276 条历史冗余 CSS；新增 `/sites/new` 一键出站快速通道与 4 行业回归基准。详见 [S33 优化说明](design/S33-%E4%BC%98%E5%8C%96%E8%AF%B4%E6%98%8E.md)。
 - **S32（多风格旗舰独立站渲染引擎）**：本地离线打包 4 套 SIL OFL 1.1 旗舰字体（`Cormorant Garamond`、`Plus Jakarta Sans`、`Space Grotesk`、`JetBrains Mono`），升级 9 套 WCAG AA 行业配色（含真暗黑 `obsidian`）、4 种首屏构图、无重叠 Cookie/询价栏与首屏字体预加载性能优化（移动端 Lighthouse 94–98 / SEO 100）。详见 [S32 设计](design/S32-%E6%97%97%E8%88%B0%E7%8B%AC%E7%AB%8B%E7%AB%99%E6%B8%B2%E6%9F%93%E5%BC%95%E6%93%8E.md)。
 - **S29–S31（Velvet Obsidian 外贸视觉策略工作室）**：暗/亮双主题工作台、五屏重构（视觉策略工作室、结构蓝图画布、三栏页面精修、16:10 产品资产库、品牌知识事实库），严守 `style-src 'self'` CSP。详见 [S29](design/S29-%E6%9A%97%E9%BB%91%E6%97%97%E8%88%B0UI%E8%AE%BE%E8%AE%A1%E7%B3%BB%E7%BB%9F.md)、[S30](design/S30-%E5%A4%96%E8%B4%B8%E5%B7%A5%E4%BD%9C%E5%8F%B0%E4%BA%A7%E5%93%81%E9%87%8D%E6%9E%84.md)。

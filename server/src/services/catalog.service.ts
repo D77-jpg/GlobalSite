@@ -51,6 +51,7 @@ export function factDto(f: any) {
     value: f.value,
     unit: f.unit ?? null,
     source: f.source,
+    ...(f.demoOnly ? { demoOnly: true } : {}),
     status: f.status,
     revision: f.revision,
     reviewedBy: f.reviewedBy ? String(f.reviewedBy) : null,
@@ -254,6 +255,7 @@ export async function saveFact(
         session,
       );
       ensure(current, 409, "REVISION_CONFLICT");
+      ensure(!current.demoOnly && current.source?.kind !== "demo-fixture", 409, "DEMO_ONLY");
       await assertFactsEditable([String(current._id)], session);
       const before = factDto(current);
       result = await FactSheet.findOneAndUpdate(
@@ -327,6 +329,7 @@ export async function transitionFact(
     ensure(current, 409, "REVISION_CONFLICT");
     await assertFactsEditable([String(current._id)], session);
     if (status === "confirmed") {
+      ensure(!current.demoOnly && current.source?.kind !== "demo-fixture", 409, "DEMO_ONLY");
       if (
         ["product", "asset", "manual", "globalcrm"].includes(
           current.source.kind,

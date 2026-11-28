@@ -351,6 +351,7 @@ export const FactSheet = entity<any>(
     value: { type: String, required: true },
     unit: String,
     source: { type: Schema.Types.Mixed, required: true },
+    demoOnly: { type: Boolean, immutable: true },
     status: {
       type: String,
       enum: ["candidate", "confirmed", "rejected"],
@@ -481,6 +482,10 @@ export const Site = entity<any>(
     businessBrief: String,
     // S35: demo preview mode, AI illustration opt-in and private logo brief.
     demoMode: { type: Boolean, default: false },
+    // Permanently private fixture; no public request accepts this field.
+    demoOnly: { type: Boolean, immutable: true },
+    storefrontTheme: { type: String, enum: ["precision-industrial", "editorial-brand", "wholesale-catalog"] },
+    storefrontRecipe: { type: String, enum: ["coffee-home-v1"] },
     autoImages: { type: Boolean, default: false },
     logoDesign: Schema.Types.Mixed,
     templateId: String,

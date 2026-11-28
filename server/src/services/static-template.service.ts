@@ -16,7 +16,13 @@ import {
   redundantSpecKeys,
 } from "./b2b-template.service";
 import { intactSentences } from "./copy-integrity";
+import {
+  canvasBlockId,
+  canvasField,
+  type StaticRenderOptions,
+} from "./canvas-render";
 import { wordmarkSvg } from "./brand-mark.service";
+import { isCoffeeStorefront, storefrontPresets, themeFor } from "./storefront-presets";
 import {
   renderInquiry,
   renderConsent,
@@ -104,6 +110,9 @@ export type SnapshotSite = {
   name: string;
   templateId?: string;
   language?: string;
+  storefrontTheme?: string | null;
+  storefrontRecipe?: string | null;
+  demoOnly?: boolean;
   brandColor?: string;
   logoId?: string | null;
   productIds?: string[];
@@ -166,7 +175,7 @@ export type Snapshot = {
   assets: Record<
     string,
     // concept: S35 generated illustration (labelled "Illustrative" on render).
-    { path: string; width: number; height: number; mime?: string; concept?: boolean }
+    { path: string; width: number; height: number; mime?: string; concept?: boolean; responsive?: Array<{ path: string; width: number }> }
   >;
   createdAt: string;
   inquiry?: SnapshotInquiry;
@@ -178,8 +187,10 @@ export const templateVersion = "b2b-site-v8";
 // private preview only bundle an optional rendering pack when a page actually uses it.
 export function pageComposition(s: Snapshot, p?: SnapshotPage | null) {
   const home = s.pages.find((v) => v.path === "/");
+  const theme = themeFor(s.site);
   const parsed = compositionSchema.safeParse(
-    s.site.designDirection?.composition ??
+    (theme ? storefrontPresets[theme] : undefined) ??
+      s.site.designDirection?.composition ??
       home?.presentation?.composition ??
       p?.presentation?.composition,
   );
@@ -193,12 +204,14 @@ function image(
   alt: string,
   hero = false,
   note = true,
+  marker = "",
 ) {
   const a = s.assets[id];
   if (!a) return "";
   return (
     '<img src="' +
     e(a.path) +
+    (hero && a.responsive?.length ? '" srcset="' + e([...a.responsive, { path: a.path, width: a.width }].map((entry) => entry.path + " " + entry.width + "w").join(", ")) + '" sizes="(max-width: 600px) 100vw, (max-width: 980px) 70vw, 100vw' : "") +
     '" alt="' +
     e(alt) +
     '" width="' +
@@ -207,7 +220,7 @@ function image(
     a.height +
     '" ' +
     (hero ? 'fetchpriority="high"' : 'loading="lazy"') +
-    ' decoding="async">' +
+    ' decoding="async"' + marker + '>' +
     (note ? conceptNote(s, id) : "")
   );
 }
@@ -347,12 +360,17 @@ const plainHeading = (x: unknown) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
-function section(s: Snapshot, b: SnapshotBlock, p?: SnapshotPage) {
-  const rich = renderB2BBlock(s, p, b);
+function section(
+  s: Snapshot,
+  b: SnapshotBlock,
+  p: SnapshotPage,
+  options?: StaticRenderOptions,
+) {
+  const rich = renderB2BBlock(s, p, b, options);
   if (rich !== null) return rich;
   const copy = getStorefrontCopy(s.site.language);
   let html = "";
-  if (b.type === "image" && b.assetId) html = image(s, b.assetId, b.alt ?? "");
+  if (b.type === "image" && b.assetId) html = image(s, b.assetId, b.alt ?? "", false, true, canvasField(options, `block:${b.key}:image`));
   else if (b.type === "specs" && b.table) {
     // S35 acceptance fix: buying-note columns/cells and Model/Name rows that
     // repeat this page's product title are not part of the public table.
@@ -388,14 +406,22 @@ function section(s: Snapshot, b: SnapshotBlock, p?: SnapshotPage) {
           "</details>",
       )
       .join("");
-  } else html = "<p>" + e(b.body).replace(/\n/g, "<br>") + "</p>";
+  } else
+    html =
+      "<p" +
+      canvasField(options, `block:${b.key}:body`) +
+      ">" +
+      e(b.body).replace(/\n/g, "<br>") +
+      "</p>";
   return (
     '<section class="section section-' +
     e(b.key) +
     sectionClasses(b.design) +
     '" id="block-' +
     e(b.key) +
-    '"><h2>' +
+    '"><h2' +
+    canvasField(options, `block:${b.key}:heading`) +
+    ">" +
     e(b.heading || copy.detailsHeading) +
     "</h2>" +
     html +
@@ -406,7 +432,7 @@ function section(s: Snapshot, b: SnapshotBlock, p?: SnapshotPage) {
 function fact(s: Snapshot, type: string) {
   const val = s.facts.find(
     (f) =>
-      f.subjectType === "organization" &&
+      f.subjectType === "organization" && f.status !== "candidate" &&
       (f.type === type ||
         f.type === "company." + type ||
         (type === "foundedYear" && f.type === "company.founded")),
@@ -414,7 +440,11 @@ function fact(s: Snapshot, type: string) {
   return val != null ? String(val) : undefined;
 }
 
-export function renderStaticPage(s: Snapshot, p: SnapshotPage) {
+export function renderStaticPage(
+  s: Snapshot,
+  p: SnapshotPage,
+  options?: StaticRenderOptions,
+) {
   const copy = getStorefrontCopy(s.site.language);
   const canonical = new URL(
     p.path.endsWith("/") ? p.path : p.path + "/",
@@ -510,12 +540,10 @@ export function renderStaticPage(s: Snapshot, p: SnapshotPage) {
     layout =
       presentation.heroLayout ??
       (firstImage || fallbackVisual ? "split" : "stacked");
-  const parsedComposition = compositionSchema.safeParse(
-    s.site.designDirection?.composition ??
-      home?.presentation?.composition ??
-      presentation.composition,
-  );
-  const composition = parsedComposition.success ? parsedComposition.data : null;
+  const composition = pageComposition(s, p);
+  const theme = themeFor(s.site);
+  const coffee = isCoffeeStorefront(s.site);
+  const privateDemo = !!s.site.demoOnly;
   const cleanTitle = (v: SnapshotPage) => String(v.title).split(/[|—–]/)[0].trim();
   const label = (v: SnapshotPage) =>
     v.presentation?.navigationLabel ??
@@ -544,7 +572,10 @@ export function renderStaticPage(s: Snapshot, p: SnapshotPage) {
     "<span>" +
     e(text) +
     "</span></a>";
-  const catalogueLink = link("/catalogue.html", copy.viewFullCatalogue);
+  const catalogueRoot = coffee ? categories.find((entry) => entry.path === "/products") : undefined;
+  const catalogueLink = privateDemo
+    ? (catalogueRoot ? link(catalogueRoot.path, copy.viewFullCatalogue) : "")
+    : link("/catalogue.html", copy.viewFullCatalogue);
   const ranges = categories.length > 1 ? categories : products;
   const rangeLinks = ranges
     .slice(0, 6)
@@ -662,7 +693,7 @@ export function renderStaticPage(s: Snapshot, p: SnapshotPage) {
       ? catalogueLink + destinations
       : legacyLinks;
 
-  const catalog = s.pages.find((v) => v.type === "category");
+  const catalog = catalogueRoot ?? s.pages.find((v) => v.type === "category");
   const collectionHref =
     p.path === "/" && p.blocks.some((b) => b.type === "category-grid")
       ? "#block-" + p.blocks.find((b) => b.type === "category-grid")!.key
@@ -770,7 +801,7 @@ export function renderStaticPage(s: Snapshot, p: SnapshotPage) {
         .join("") +
       "</ul></details></section>"
     : "";
-  const inquiryHtml = renderInquiry(s, p);
+  const inquiryHtml = renderInquiry(s, p, { compact: coffee });
   // S36 review fix: rendering-pack pages merge short purchasing sections, drop
   // spec tables repeating the first one and tighten low-word sections.
   const pack = !!composition?.pack;
@@ -786,7 +817,7 @@ export function renderStaticPage(s: Snapshot, p: SnapshotPage) {
     .filter((b) => b !== firstImage && !pending(b) && !terms.includes(b))
     .map((b) => {
       if (redundant.has(b.key)) return { block: b, html: "" };
-      const html = section(s, b, p);
+      const html = section(s, b, p, options);
       return {
         block: b,
         html:
@@ -805,9 +836,13 @@ export function renderStaticPage(s: Snapshot, p: SnapshotPage) {
           (b) =>
             '<div id="block-' +
             e(b.key) +
-            '"><dt>' +
+            '"><dt' +
+            canvasField(options, `block:${b.key}:heading`) +
+            ">" +
             e(b.heading || copy.detailsHeading) +
-            "</dt><dd>" +
+            "</dt><dd" +
+            canvasField(options, `block:${b.key}:body`) +
+            ">" +
             e(b.body).replace(/\n/g, "<br>") +
             "</dd></div>",
         )
@@ -888,21 +923,27 @@ export function renderStaticPage(s: Snapshot, p: SnapshotPage) {
         e(p.type === "home" ? s.site.name : label(p)) +
         "</p>"
       : "") +
-    "<h1>" +
+    "<h1" +
+    canvasField(options, "headline") +
+    ">" +
     e(heading) +
-    '</h1><p class="hero-lead">' +
+    '</h1><p class="hero-lead"' +
+    canvasField(options, "summary") +
+    ">" +
     e(lead) +
     '</p><div class="hero-actions"><a class="cta" href="' +
     e(
       presentation.primaryActionTarget === "inquiry"
         ? "#inquiry"
         : presentation.primaryActionTarget === "catalogue"
-          ? "/catalogue.html"
+          ? (privateDemo ? catalogueRoot?.path ?? "#collection" : "/catalogue.html")
           : p.type === "home" || p.type === "category"
             ? collectionHref
             : "#inquiry",
     ) +
-    '">' +
+    '"' +
+    canvasField(options, "primaryActionLabel") +
+    ">" +
     e(
       presentation.primaryActionLabel ??
         (p.type === "home" || p.type === "category"
@@ -928,8 +969,10 @@ export function renderStaticPage(s: Snapshot, p: SnapshotPage) {
         : "") +
     "</div></div>" +
     (firstImage && firstImage.assetId
-      ? '<figure class="hero-visual">' +
-        image(s, firstImage.assetId, firstImage.alt ?? "", true) +
+      ? '<figure class="hero-visual"' +
+        canvasBlockId(options, firstImage.key) +
+        ">" +
+        image(s, firstImage.assetId, firstImage.alt ?? "", true, true, canvasField(options, `block:${firstImage.key}:image`)) +
         "</figure>"
       : fallbackVisual
         ? '<figure class="hero-visual">' +
@@ -1030,7 +1073,8 @@ export function renderStaticPage(s: Snapshot, p: SnapshotPage) {
     e(copy.lang) +
     '" dir="' +
     e(copy.dir) +
-    '"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' +
+    '"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+    (privateDemo ? '<meta name="robots" content="noindex,nofollow">' : '') + '<title>' +
     e(p.title) +
     '</title><meta name="description" content="' +
     e(p.metaDescription) +
@@ -1066,9 +1110,9 @@ export function renderStaticPage(s: Snapshot, p: SnapshotPage) {
     fontPreload +
     '<link rel="stylesheet" href="/assets/site.css"><script src="/assets/inquiry.js" defer></script><style>:root{--brand:' +
     brandColor +
-    '}</style><script type="application/ld+json">' +
-    json(schema) +
-    '</script></head><body' +
+    '}</style>' +
+    (privateDemo ? "" : '<script type="application/ld+json">' + json(schema) + '</script>') +
+    '</head><body' +
     (seo.ga4MeasurementId
       ? ' data-ga4-id="' + e(seo.ga4MeasurementId) + '"'
       : "") +
@@ -1097,6 +1141,8 @@ export function renderStaticPage(s: Snapshot, p: SnapshotPage) {
         )
       : "") +
     compositionClasses +
+    (theme ? " storefront-themed storefront-" + theme : "") +
+    (coffee ? " coffee-storefront" : "") +
     " style-" +
     e(style) +
     '"><a class="skip" href="#main">' +

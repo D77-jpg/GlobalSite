@@ -72,9 +72,12 @@ export function AgentWorkbench({
     cursorKey = trail[trail.length - 1];
   const runs = useAgentRuns(site ? site.id : null, cursorKey);
   const context = useLoad(site ? base : null);
-  const taskState = runs.data?.items
-    .map((r: { id: string; status: string }) => r.id + ":" + r.status)
-    .join("|");
+  // Loading and a site with no runs share the same task state. The first
+  // empty response should leave any site-context error available for retry.
+  const taskState =
+    runs.data?.items
+      .map((r: { id: string; status: string }) => r.id + ":" + r.status)
+      .join("|") ?? "";
   useEffect(() => {
     context.reload();
   }, [taskState]);

@@ -1,0 +1,323 @@
+/* Workspace chrome only. The iframe uses storefront styles at 1:1. */
+.decision-canvas {
+  --decision-toolbar: #161b24;
+  --decision-button: #202833;
+  --decision-line: #364251;
+  --decision-text: #f4f6fa;
+  --decision-muted: #abb8c7;
+  --decision-accent: #6c5af1;
+  display: grid;
+  grid-template-rows: 48px minmax(0, 1fr);
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  color: var(--decision-text);
+  background: #1b222d;
+}
+
+.decision-canvas .decision-toolbar {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+  padding-inline: 13px;
+  gap: 10px;
+  border-bottom: 1px solid var(--decision-line);
+  background: var(--decision-toolbar);
+}
+
+.decision-toolbar-start,
+.decision-toolbar-center,
+.decision-toolbar-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.decision-toolbar-end {
+  justify-content: flex-end;
+}
+
+.decision-canvas button,
+.decision-canvas select {
+  font:
+    550 12px/1.2 system-ui,
+    sans-serif;
+  min-height: 34px;
+  color: var(--decision-text);
+  background: var(--decision-button);
+  padding: 0 9px;
+  border: 1px solid var(--decision-line);
+  border-radius: 7px;
+}
+
+.decision-canvas button {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.decision-canvas button:not(:disabled):hover {
+  border-color: #9287f8;
+}
+.decision-canvas :is(button, select, a):focus-visible {
+  outline: 2px solid #a79bff;
+  outline-offset: 2px;
+}
+.decision-canvas button:disabled {
+  opacity: 0.54;
+  cursor: not-allowed;
+}
+.decision-canvas .decision-icon {
+  width: 34px;
+  padding: 0;
+  flex: 0 0 auto;
+}
+.decision-canvas .decision-publish {
+  background: #4837b2;
+  border-color: #7768d7;
+}
+.decision-canvas .decision-save:not(:disabled) {
+  background: #194542;
+  border-color: #34716e;
+}
+.decision-toolbar button[aria-pressed="true"] {
+  background: #492f40;
+  border-color: #b06c95;
+}
+
+.decision-site-name {
+  min-width: 0;
+  max-width: 164px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--decision-muted);
+  font:
+    650 11px/1.2 system-ui,
+    sans-serif;
+  letter-spacing: 0.035em;
+}
+
+.decision-switcher {
+  position: relative;
+  min-width: 0;
+  max-width: min(230px, 100%);
+  margin: 0;
+}
+.decision-switcher select {
+  width: 100%;
+  padding-inline-end: 23px;
+  appearance: none;
+  text-overflow: ellipsis;
+}
+.decision-switcher > svg {
+  pointer-events: none;
+  position: absolute;
+  inset-inline-end: 7px;
+  top: 11px;
+  color: var(--decision-muted);
+}
+.decision-switcher option {
+  background: #202833;
+  color: #fff;
+}
+
+.decision-demo,
+.decision-theme {
+  font:
+    650 10px/1 system-ui,
+    sans-serif;
+  white-space: nowrap;
+  color: #b8c5d3;
+  padding: 6px 7px;
+  border: 1px solid var(--decision-line);
+  border-radius: 20px;
+}
+.decision-demo {
+  color: #f9d598;
+  border-color: #765837;
+}
+
+.decision-stage {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+}
+.decision-stage iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #f5f4ef;
+}
+.decision-stage[data-viewport="mobile"] {
+  background: radial-gradient(ellipse at 50% 20%, #2b3544, #10161f);
+}
+.decision-stage[data-viewport="mobile"] iframe {
+  width: min(390px, 100%);
+}
+
+.decision-empty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 20px;
+  text-align: center;
+}
+.decision-empty p {
+  margin: 0;
+  color: var(--decision-text);
+}
+.decision-empty a {
+  color: #bcb2ff;
+}
+
+.decision-feedback,
+.decision-check {
+  position: fixed;
+  z-index: 4;
+  color: #f8f7ff;
+  background: #222a38;
+  border: 1px solid #4c586b;
+  border-radius: 12px;
+  box-shadow: 0 12px 36px #10142063;
+}
+.decision-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  inset-inline-end: 12px;
+  bottom: 12px;
+  max-width: min(420px, calc(100vw - 24px));
+  padding: 10px;
+  font-size: 13px;
+}
+.decision-feedback[role="alert"] {
+  border-color: #bd7495;
+}
+.decision-check {
+  inset-inline-end: 12px;
+  top: 55px;
+  width: min(330px, calc(100vw - 24px));
+  max-height: calc(100dvh - 75px);
+  overflow: auto;
+  padding: 12px;
+}
+.decision-check > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.decision-check h2 {
+  color: inherit;
+  margin: 0;
+  font-size: 15px;
+}
+.decision-check p,
+.decision-check li {
+  color: var(--decision-text);
+  font-size: 13px;
+}
+.decision-check ul {
+  padding-inline-start: 18px;
+}
+
+.decision-canvas .decision-drawer {
+  inset: 0 auto 0 0;
+  margin: 0;
+  max-width: min(290px, 88vw);
+  max-height: 100dvh;
+  height: 100dvh;
+  padding: 0;
+  border: 0;
+  border-inline-end: 1px solid var(--decision-line);
+  border-radius: 0;
+  background: var(--decision-toolbar);
+  color: var(--decision-text);
+  box-shadow: 8px 0 36px #0e131d69;
+}
+.decision-canvas .decision-drawer::backdrop {
+  background: #0b112875;
+}
+.decision-drawer-content {
+  width: min(290px, 88vw);
+  padding: 17px;
+}
+.decision-drawer-content header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.decision-drawer-content p {
+  color: var(--decision-muted);
+}
+.decision-drawer-content nav {
+  display: grid;
+  gap: 6px;
+}
+.decision-drawer-content nav button {
+  justify-content: flex-start;
+  min-height: 42px;
+}
+.decision-drawer-back {
+  margin-top: 16px;
+}
+
+.decision-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 840px) {
+  .decision-site-name {
+    display: none;
+  }
+}
+@media (max-width: 630px) {
+  .decision-canvas .decision-toolbar {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .decision-toolbar-start,
+  .decision-toolbar-center,
+  .decision-toolbar-end {
+    gap: 3px;
+  }
+  .decision-canvas .decision-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .decision-toolbar button span,
+  .decision-theme {
+    display: none;
+  }
+  .decision-toolbar button {
+    padding-inline: 7px;
+  }
+  .decision-canvas .decision-icon {
+    width: 32px;
+  }
+}
+@media (max-width: 370px) {
+  .decision-demo {
+    display: none;
+  }
+}

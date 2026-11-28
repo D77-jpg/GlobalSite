@@ -8,14 +8,21 @@ import { pinAssets } from "../../catalog.service";
 import { authorizeActor } from "../../catalog-authority";
 import { validatePage } from "../../page-validation.service";
 import { measuredFindings } from "../../site-review.service";
+import {
+  assertCoffeeAssetVersions,
+  coffeeUsedAssets,
+} from "../../coffee-home-assets";
 import type { AgentResult } from "../../site-agent-provider.service";
 import { assertSnapshot, fenceRun, ownRun } from "../runtime";
 import {
   allowedInterview,
+  isCoffeeUnit,
   normalizeNullableAxes,
+  prepareCoffeePage,
   prepareDesignPage,
   repairDraftPage,
   reviewOutput,
+  snapshotCoffeeProducts,
   snapshotIdentifiers,
   validateGeneratedComposition,
 } from "../validation";
@@ -41,6 +48,13 @@ export async function applyUnit(
     const unit = r.steps[index];
     if (unit.status === "succeeded") return;
     ensure(!result.errorCode, 502, result.errorCode ?? "AI_OUTPUT_INVALID");
+    const coffee = isCoffeeUnit(r, unit);
+    const checkCoffeeAssets = (page: v.PageInput) =>
+      assertCoffeeAssetVersions(
+        r.inputSnapshot.coffeeAssets ?? [],
+        coffeeUsedAssets(page, r.inputSnapshot.facts),
+        session,
+      );
     let output: unknown = result.output;
 
     if (r.step === "interview") {
@@ -111,6 +125,7 @@ export async function applyUnit(
         paths: (site.plan?.nodes ?? []).map((n: { path: string }) => n.path),
         allowDemoFacts: !!r.inputSnapshot.site.demoMode,
         identifiers: snapshotIdentifiers(r),
+        coffeeProducts: snapshotCoffeeProducts(r),
       });
       if (validation.length) {
         const details = validation
@@ -166,6 +181,7 @@ export async function applyUnit(
     } else if (r.step === "design") {
       if (unit.pageKind) {
         const d = prepareDesignPage(r, unit, output);
+        if (coffee) await checkCoffeeAssets(d.page);
         await pinAssets(
           d.page.blocks
             .flatMap((b) => [
@@ -197,8 +213,7 @@ export async function applyUnit(
                   return u.key !== unit.key && Boolean(uo?.proposal);
                 })
                 .map(
-                  (u) =>
-                    (u.output as { proposal: DesignDirection }).proposal,
+                  (u) => (u.output as { proposal: DesignDirection }).proposal,
                 ),
               single,
             ]
@@ -222,9 +237,7 @@ export async function applyUnit(
           const axes = ["typography", "navigation", "productLayout"] as const;
           const differences =
             axes.filter((k) => compA?.[k] !== compB?.[k]).length +
-            (a.presentation?.heroLayout !== b.presentation?.heroLayout
-              ? 1
-              : 0);
+            (a.presentation?.heroLayout !== b.presentation?.heroLayout ? 1 : 0);
           if (differences < 2)
             throw new z.ZodError([
               {
@@ -289,6 +302,7 @@ export async function applyUnit(
                 language: site.language,
                 allowDemoFacts: !!r.inputSnapshot.site.demoMode,
                 identifiers: snapshotIdentifiers(r),
+                coffeeProducts: snapshotCoffeeProducts(r),
               });
               if (problems.length)
                 throw new z.ZodError(
@@ -374,7 +388,10 @@ export async function applyUnit(
       output = d;
     } else {
       let data: v.PageInput;
-      if (r.step === "rewrite") {
+      if (coffee) {
+        data = prepareCoffeePage(r, unit, output);
+        await checkCoffeeAssets(data);
+      } else if (r.step === "rewrite") {
         const rawOut = output as { block?: unknown } | null | undefined;
         const b = v.block.parse(rawOut?.block);
         ensure(
@@ -394,7 +411,7 @@ export async function applyUnit(
           | undefined;
         data = v.pageInput.parse(rawOut?.page);
       }
-      if (site.designDirection && data.presentation) {
+      if (!coffee && site.designDirection && data.presentation) {
         data.presentation = {
           ...data.presentation,
           visualStyle: site.designDirection.visualStyle,
@@ -405,7 +422,7 @@ export async function applyUnit(
         };
       }
       // S35: same deterministic FAQ / unsupported-claim repair as proposals.
-      if (r.step === "content" || r.step === "refine")
+      if (!coffee && (r.step === "content" || r.step === "refine"))
         data = repairDraftPage(r, unit, data);
       if (r.step !== "rewrite")
         validateGeneratedComposition(r, data, unit.node!.type);

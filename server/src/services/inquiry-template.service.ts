@@ -19,7 +19,7 @@ export function inquiryHeadingText(s: Snapshot, p?: SnapshotPage | null): string
     getStorefrontCopy(s.site.language).inquiryHeading
   );
 }
-export function renderInquiry(s: Snapshot, p: SnapshotPage) {
+export function renderInquiry(s: Snapshot, p: SnapshotPage, { compact = false }: { compact?: boolean } = {}) {
   const copy = getStorefrontCopy(s.site.language);
   const c = s.inquiry ?? {},
     products = s.pages.filter((v) => v.type === "product" && v.productId),
@@ -49,14 +49,20 @@ export function renderInquiry(s: Snapshot, p: SnapshotPage) {
     e(c.privacyVersion ?? "") +
     '" enctype="multipart/form-data"><div data-form-status role="status" aria-live="polite"></div><div data-form-error role="alert" tabindex="-1" hidden></div><fieldset data-inquiry-fields disabled><legend>' +
     e(copy.yourInquiry) +
-    '</legend><div class="fields"><label>' +
-    e(copy.fieldName) +
-    ' <span aria-hidden="true">*</span><input type="text" name="name" autocomplete="name" maxlength="100" required></label><label>' +
-    e(copy.fieldCompany) +
-    '<input type="text" name="company" autocomplete="organization" maxlength="160"></label><label>' +
-    e(copy.fieldEmail) +
-    ' <span aria-hidden="true">*</span><input type="email" name="email" autocomplete="email" maxlength="200" required></label><label>' +
-    e(copy.fieldCountry) +
+    '</legend>' +
+    (compact ? '<div class="fields inquiry-core"><label>' + e(copy.fieldName) +
+      ' <span aria-hidden="true">*</span><input type="text" name="name" autocomplete="name" maxlength="100" required></label><label>' +
+      e(copy.fieldEmail) + ' <span aria-hidden="true">*</span><input type="email" name="email" autocomplete="email" maxlength="200" required></label></div><label>' +
+      e(copy.fieldMessage) + ' <span aria-hidden="true">*</span><textarea name="message" maxlength="8000" required></textarea></label>' +
+      '<details class="inquiry-options"><summary>' + e(s.site.language === "zh" ? "补充采购资料（可选）" : "Add purchasing details (optional)") + '</summary>' : '') +
+    '<div class="fields">' +
+    (compact ? '' : '<label>' + e(copy.fieldName) +
+    ' <span aria-hidden="true">*</span><input type="text" name="name" autocomplete="name" maxlength="100" required></label>') +
+    '<label>' + e(copy.fieldCompany) +
+    '<input type="text" name="company" autocomplete="organization" maxlength="160"></label>' +
+    (compact ? '' : '<label>' + e(copy.fieldEmail) +
+    ' <span aria-hidden="true">*</span><input type="email" name="email" autocomplete="email" maxlength="200" required></label>') +
+    '<label>' + e(copy.fieldCountry) +
     '<input type="text" name="country" autocomplete="country-name" maxlength="80"></label><label>' +
     e(copy.fieldPhone) +
     '<input type="tel" name="phone" autocomplete="tel" maxlength="80"></label><label>' +
@@ -80,13 +86,12 @@ export function renderInquiry(s: Snapshot, p: SnapshotPage) {
           .join("") +
         "</fieldset>"
       : "") +
-    "<label>" +
-    e(copy.fieldMessage) +
-    ' <span aria-hidden="true">*</span><textarea name="message" maxlength="8000" required></textarea></label><label>' +
-    e(copy.fieldAttachments) +
+    (compact ? '' : '<label>' + e(copy.fieldMessage) +
+      ' <span aria-hidden="true">*</span><textarea name="message" maxlength="8000" required></textarea></label>') +
+    '<label>' + e(copy.fieldAttachments) +
     '<input type="file" name="attachments" accept="image/jpeg,image/png,image/webp,application/pdf" multiple></label><p class="form-hint">' +
     e(copy.attachmentsHint) +
-    '</p><label class="gs-honeypot" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label><label class="consent-line"><input type="checkbox" name="privacyConsent" required>' +
+    '</p>' + (compact ? '</details>' : '') + '<label class="gs-honeypot" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label><label class="consent-line"><input type="checkbox" name="privacyConsent" required>' +
     e(copy.privacyConsentPrefix) +
     '<a href="' +
     e(c.privacyPath ?? "/privacy-policy") +
