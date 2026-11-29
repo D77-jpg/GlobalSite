@@ -76,8 +76,10 @@ function Editor({
     }
   };
   // The preview never gets allow-forms; even editor input uses parent-controlled buttons.
+  // Generic div classes only: storefront CSS styles bare header/footer/section
+  // element selectors inside this iframe, which would restyle the popover.
   return (
-    <section
+    <div
       className="gs-canvas-edit-popover"
       role="dialog"
       aria-label={title}
@@ -95,7 +97,7 @@ function Editor({
         }
       }}
     >
-      <header>
+      <div className="gs-canvas-edit-head">
         <strong>{title}</strong>
         <button
           type="button"
@@ -104,7 +106,7 @@ function Editor({
         >
           <X size={16} aria-hidden="true" />
         </button>
-      </header>
+      </div>
       {target.kind === "image" && (
         <label>
           {zh ? "资料库图片" : "Library image"}
@@ -173,7 +175,7 @@ function Editor({
           )}
         </div>
       )}
-      <footer>
+      <div className="gs-canvas-edit-foot">
         <button
           className="gs-canvas-edit-apply"
           type="button"
@@ -183,8 +185,8 @@ function Editor({
           <Check size={15} aria-hidden="true" />
           {zh ? "应用到草稿" : "Apply to draft"}
         </button>
-      </footer>
-    </section>
+      </div>
+    </div>
   );
 }
 

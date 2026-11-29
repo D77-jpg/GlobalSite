@@ -17,6 +17,13 @@
   text-transform: uppercase;
   pointer-events: none;
 }
+/* Card containers render the image first and copy below it; pin the note to
+   the image edge (card top) so it can never overlap the copy. */
+:where(.feature-grid > article, .process-grid > li):where(:has(> .concept-note))
+  > .concept-note {
+  inset-block-start: 0.6rem;
+  inset-block-end: auto;
+}
 [dir="rtl"] .concept-note {
   right: auto;
   left: 0.6rem;

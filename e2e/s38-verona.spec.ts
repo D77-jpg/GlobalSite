@@ -140,6 +140,32 @@ test("S38 Verona: seven sections, seven real products, distinct gallery and enqu
   await expect(page.getByRole("button", { name: "发布上线" })).toHaveCount(0);
   await requirePhotos(page);
 
+  // Reference-photo badges sit on the image edge of each card; they must never
+  // intersect the copy rendered below the image (S38 acceptance regression).
+  const badgeOverlaps = await frame
+    .locator("main .concept-note")
+    .evaluateAll((notes) =>
+      notes.flatMap((note) => {
+        const card = note.closest("article, li");
+        if (!card) return [];
+        const nr = note.getBoundingClientRect();
+        const hit = [...card.querySelectorAll("h3, p, a")]
+          .filter((el) => !el.contains(note))
+          .map((el) => el.getBoundingClientRect())
+          .filter(
+            (r) =>
+              !(
+                nr.right <= r.left ||
+                r.right <= nr.left ||
+                nr.bottom <= r.top ||
+                r.bottom <= nr.top
+              ),
+          );
+        return hit.length ? [card.querySelector("h3")?.textContent ?? ""] : [];
+      }),
+    );
+  expect(badgeOverlaps).toEqual([]);
+
   await page.getByLabel("页面切换").selectOption(receipt.pages.products);
   await expect(
     frame.locator("#collection [data-product-card]:visible"),

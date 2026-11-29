@@ -55,8 +55,13 @@
   }
 }
 
-.gs-canvas-edit-popover header,
-.gs-canvas-edit-popover footer {
+/* Prefixed with .gs-canvas-preview so storefront packs cannot outweigh these
+   rules even if a later stylesheet adds element selectors for the same parts. */
+.gs-canvas-preview
+  :is(
+    .gs-canvas-edit-popover .gs-canvas-edit-head,
+    .gs-canvas-edit-popover .gs-canvas-edit-foot
+  ) {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -68,7 +73,7 @@
   position: static;
 }
 
-.gs-canvas-edit-popover footer {
+.gs-canvas-preview .gs-canvas-edit-popover .gs-canvas-edit-foot {
   justify-content: flex-end;
   margin-top: 10px;
 }
@@ -124,9 +129,10 @@
   outline-offset: 2px;
 }
 
-.gs-canvas-edit-popover .gs-canvas-edit-apply {
+.gs-canvas-preview .gs-canvas-edit-popover .gs-canvas-edit-apply {
   background: #4932bc;
   color: white;
+  white-space: nowrap;
 }
 
 .gs-canvas-edit-popover button:disabled {
