@@ -188,3 +188,7 @@ UI 不暴露实现细节的原则不变；文案改动覆盖 `web/src/workspace-
 ## 10. 非目标
 
 - 不做自由对话式 agent 界面；不做跨组织运营后台（S36 约束）；不做模板市场或第三方皮肤生态；不在本阶段改动公开询盘网关与 CRM 契约。
+
+## 11. 实施记录
+
+- **S39a 第一步（2026-11-29）**：空态开张场景与倒料抽屉 v1 已实施。`pages.length === 0` 时画布渲染 `OpeningScene`（开张卡 + 三步丝带，状态由 `opening.ts` 纯函数从真实产品数/页面数推导，断言于 `web/tests/s39-opening.test.ts` 与隔离栈 `e2e/s39-opening.spec.ts`——断言空 iframe 数为 0、图片通道真实上传、无产品时丝带不伪造推进）；`IntakeDrawer` 四通道全部复用既有端点（`POST /assets`、`POST /products/imports`、资产+`POST /facts/extractions`（显式同意+能力探测）、`POST /website-reads`），零新增采集通道，无新增 OpenAPI 变更。隔离栈默认规格过滤器扩为 `s3[89]-`。方案 A 已获用户拍板采纳；S39b 编排层未实施。

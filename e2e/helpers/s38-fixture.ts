@@ -70,7 +70,11 @@ async function api<T>(
   }
 }
 
-async function login(page: Page, request: APIRequestContext) {
+// Registers a fresh organization owner, verifies the dev-mail address and
+// signs in through page.request so the browser session shares the cookies.
+// Exported for S39 specs that need an empty organization (trial caps at one
+// site, so specs wanting extra sites must use their own org).
+export async function login(page: Page, request: APIRequestContext) {
   const email = `s38-${randomBytes(12).toString("hex")}@example.invalid`;
   const password = `Fixture-${randomBytes(20).toString("hex")}`;
   const registration = await api<{ devReceipt?: string }>(

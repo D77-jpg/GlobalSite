@@ -24,6 +24,7 @@ import { siteMessages } from "../sites-i18n";
 import { CanvasFrame, type CanvasAsset, type Viewport } from "./CanvasFrame";
 import { ActionCapsule } from "./CanvasActions";
 import { checkupLabel, type Checkup, type FrameCheckupItem } from "./checkup";
+import { OpeningScene } from "./OpeningScene";
 import { isTheme, themeChoices, type Theme } from "./themes";
 import {
   pageDraft,
@@ -44,6 +45,7 @@ type Site = {
   language?: string;
   status: string;
   revision: number;
+  productIds?: string[];
 };
 type LoadedPage = {
   page: PageRow;
@@ -182,6 +184,19 @@ function CanvasWorkspace({
       live = false;
     };
   }, [id, role]);
+
+  // S39a: after an intake channel succeeds, refresh the real counters the
+  // opening ribbon derives from (products, assets). Never fabricates state.
+  const refreshWorkspace = () => {
+    void api<Site>("/sites/" + id)
+      .then(setSite)
+      .catch(() => undefined);
+    if (role !== "viewer") {
+      void api<{ items: CanvasAsset[] }>("/assets?kind=image&limit=100")
+        .then((result) => setAssets(result.items))
+        .catch(() => undefined);
+    }
+  };
 
   useEffect(() => {
     if (!pageId) return;
@@ -784,16 +799,19 @@ function CanvasWorkspace({
           {status ? (
             <p role="alert">{fallbackError(status, zh)}</p>
           ) : pages?.length === 0 ? (
-            <p>
-              {copy(
-                "还没有页面。先在建站流程中创建页面。",
-                "No pages yet. Create one in the site workspace.",
-              )}
-            </p>
+            <OpeningScene
+              id={id}
+              zh={zh}
+              canEdit={canEdit}
+              siteName={site?.name}
+              products={site?.productIds?.length ?? 0}
+              pages={0}
+              onIntakeDone={refreshWorkspace}
+            />
           ) : (
             <p role="status">{copy("正在打开画布…", "Opening the canvas…")}</p>
           )}
-          {status || pages?.length === 0 ? (
+          {status ? (
             <Link to={site ? "/sites/" + id : "/sites"}>
               {copy("返回建站", "Back to sites")}
             </Link>

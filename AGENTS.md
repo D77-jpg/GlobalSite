@@ -228,6 +228,7 @@
 - 画布 chrome（编辑弹层、胶囊、红点）只允许带类 div/span，不得使用会被店铺 CSS 元素选择器命中的语义元素（header/footer/section）；frame.css 防御规则保持 `.gs-canvas-preview` 前缀。入队任何 Agent 任务必须带 `Idempotency-Key`（含画布审查）。示意图角标在图文混排卡片上锚图片边缘，不得与正文相交；e2e 保持弹层计算样式、审查入队 202 与角标-文本不相交断言。
 - 合成样站及事实的 demoOnly 永远不可经业务接口移除、不可确认/构建/发布、不可启用真实询盘。示意图库不是工厂/型号或认证证据，保留逐图授权记录，参考 SVG 不得冒用官方标识。只通过 `scripts/ops/s38-isolated.mjs` 的独立 Compose/镜像/卷验证与导入，不触碰现有 globalsite/CRM 数据，不用真实服务密钥。
 
-## S39 SOHO 店面与整站流水线（提案，未实施）
+## S39 SOHO 店面与整站流水线（提案；S39a 第一步已实施）
 - 见 `docs/design/S39-SOHO店面与整站流水线提案.md`。定位转变：店面（画布）为默认界面，工作室降级为"资料与设置"仓库，能力与权限零删减。实施时约束：先更新 `foundation.openapi.yaml`；空态画布不渲染空 iframe，三步丝带（交底料→出方案→拍板上线）只用真实状态；倒料抽屉复用 S3/S18/S38/J1 既有端点（旧站 `/website-reads` 与参考站 `referenceUrls` 不混用，视觉能力经 `extraction-capabilities` 动态探测）；整站流水线只产出可信画布预览与审查报告，不得提前触发或放宽 `site.build`/demoMode 门禁，S23 试点门禁默认两段式保留（或经 §9 显式授权修订），单站仍串行执行并复查发起人 Membership；检查单与倒料确认保持 `admin` 限定与 S26 修订锁；文案 zh/en 同步且遵守 S36 托管约束（无 Token/服务商/模型名）。
-- benchmark→skill 管线严格区分自动静态采集（沿用 S8–S11/S23 单任务最多 3 站、robots/固定 IPv4/无脚本/无 Cookie，不存原文）与人工离线视觉归类，禁止对外部竞品站运行脚本或 Lighthouse；`brand-site.md` 保持 ≤15000 字节不新增内容，新规则写入 `packs/*.md` 并过 375/RTL/非拉丁与 `test:quality` 回归。开放问题见提案第 9 节，定稿前不动代码。
+- 已实施（S39a 第一步）：`web/src/canvas/opening.ts` 丝带状态纯函数 + `OpeningScene` 开张场景（`pages.length===0` 时不渲染空 iframe）+ `IntakeDrawer` 四通道倒料（图片 `POST /assets`、Excel `POST /products/imports`、PDF 资产+`/facts/extractions` 显式同意、旧站 `POST /website-reads`），零新增采集通道；隔离栈 `s38-isolated.mjs` 默认规格过滤器为 `s3[89]-`。
+- benchmark→skill 管线严格区分自动静态采集（沿用 S8–S11/S23 单任务最多 3 站、robots/固定 IPv4/无脚本/无 Cookie，不存原文）与人工离线视觉归类，禁止对外部竞品站运行脚本或 Lighthouse；`brand-site.md` 保持 ≤15000 字节不新增内容，新规则写入 `packs/*.md` 并过 375/RTL/非拉丁与 `test:quality` 回归。整站流水线编排（S39b）与 benchmark 管线（S39c）未实施，开放问题见提案第 9 节。
