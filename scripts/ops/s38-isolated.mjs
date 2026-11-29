@@ -239,7 +239,7 @@ function playwrightArgs(raw) {
         "Supported test options: --all, --grep PATTERN, --grep-invert PATTERN, --list.",
       );
   }
-  return [...(all ? [] : ["s38-.*\\.spec\\.ts$"]), ...filters];
+  return [...(all ? [] : ["s3[89]-.*\\.spec\\.ts$"]), ...filters];
 }
 
 async function checkApi(compose) {
