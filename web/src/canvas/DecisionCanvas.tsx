@@ -508,6 +508,7 @@ function CanvasWorkspace({
         `/sites/${id}/agent-runs`,
         "POST",
         { step: "review", pageKey: page.page.nodeKey, consent: true },
+        { "Idempotency-Key": crypto.randomUUID() },
       );
       setActiveReview({ ...job, pageId: page.page.id });
     } catch (error) {

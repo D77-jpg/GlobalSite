@@ -86,6 +86,30 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
   const dialog = canvas.getByRole("dialog", { name: "首屏标题" });
   const field = dialog.getByLabel("新文案");
   await expect(field).toBeFocused();
+  // Storefront pack CSS must never restyle the editor popover chrome: the
+  // apply row keeps its own background, a horizontal button and stays on screen.
+  const popover = await surface.evaluate((node) => {
+    const doc = (node as HTMLIFrameElement).contentDocument;
+    const foot = doc?.querySelector<HTMLElement>(".gs-canvas-edit-foot");
+    const apply = doc?.querySelector<HTMLElement>(".gs-canvas-edit-apply");
+    if (!foot || !apply) throw Error("Editor popover chrome missing");
+    const box = apply.getBoundingClientRect();
+    return {
+      footBackground: getComputedStyle(foot).backgroundColor,
+      footDisplay: getComputedStyle(foot).display,
+      applyWidth: Math.round(box.width),
+      applyHeight: Math.round(box.height),
+      applyBottom: Math.round(box.bottom),
+      frameHeight: doc?.defaultView?.innerHeight ?? 0,
+      whiteSpace: getComputedStyle(apply).whiteSpace,
+    };
+  });
+  expect(popover.footBackground).toBe("rgba(0, 0, 0, 0)");
+  expect(popover.footDisplay).toBe("flex");
+  expect(popover.applyWidth).toBeGreaterThan(90);
+  expect(popover.applyHeight).toBeLessThan(60);
+  expect(popover.applyBottom).toBeLessThanOrEqual(popover.frameHeight);
+  expect(popover.whiteSpace).toBe("nowrap");
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(headline).toBeFocused();
@@ -161,6 +185,26 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
       documentHandle,
     ),
   ).toBe(true);
+
+  // The canvas review request reuses the standard worker queue, which requires
+  // an idempotency key; a bare POST would fail with IDEMPOTENCY_REQUIRED.
+  const queued = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      response.url().endsWith("/agent-runs"),
+  );
+  await page.getByRole("button", { name: "买家体检" }).click();
+  const savedPanel = page.getByRole("region", { name: "买家体检结果" });
+  await expect(savedPanel).toContainText(/\d+\/100/);
+  await savedPanel
+    .getByLabel(/同意发起当前页审查/)
+    .check();
+  await savedPanel.getByRole("button", { name: "发起截图审查" }).click();
+  const queuedReply = await queued;
+  expect(queuedReply.status()).toBe(202);
+  await expect(
+    savedPanel.getByRole("button", { name: /审查中…|发起截图审查/ }),
+  ).toBeVisible();
 
   const switcher = page.getByLabel("页面切换");
   await switcher.selectOption(productPage.id);
