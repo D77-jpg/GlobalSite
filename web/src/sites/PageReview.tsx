@@ -319,7 +319,6 @@ function PageEditor({
           <Link
             className="gs-refine-back"
             to={"/sites/" + page.siteId + "?tab=planning"}
-            aria-label={t("sites")}
           >
             <ArrowLeft size={15} aria-hidden="true" />
             <span>{zh ? "返回蓝图" : "Blueprint"}</span>

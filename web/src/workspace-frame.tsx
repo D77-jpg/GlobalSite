@@ -380,7 +380,12 @@ export function WorkspaceFrame({
 
   const sidebar = (
     <>
-      <Link to="/workspace" className="brand" onClick={() => setPopup(null)}>
+      <Link
+        to="/workspace"
+        className="brand"
+        aria-label="GlobalSite"
+        onClick={() => setPopup(null)}
+      >
         <span className="brand-icon">
           <Globe2 size={16} />
         </span>
