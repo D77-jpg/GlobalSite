@@ -240,21 +240,21 @@ test("product homepage: public, bilingual, responsive and compatible with strict
   expect(failures).toEqual([]);
 });
 
-test("product theme: login keeps the homepage blue in dark and light modes", async ({
+test("product theme: login uses neutral surfaces and blue actions in both modes", async ({
   page,
 }) => {
   await page.goto("/login");
   const submit = page.locator(".auth-form button.primary");
   const form = page.locator(".auth-main");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(submit).toHaveCSS("background-color", "rgb(21, 84, 255)");
+  await expect(submit).toHaveCSS("background-color", "rgb(36, 99, 255)");
   await expect(submit).toHaveCSS("background-image", "none");
   await expect(submit).toHaveCSS("color", "rgb(255, 255, 255)");
-  await expect(form).toHaveCSS("background-color", "rgb(6, 16, 30)");
+  await expect(form).toHaveCSS("background-color", "rgb(19, 19, 19)");
   await page.locator(".theme-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect(submit).toHaveCSS("background-color", "rgb(21, 84, 255)");
-  await expect(form).toHaveCSS("background-color", "rgb(244, 247, 252)");
+  await expect(submit).toHaveCSS("background-color", "rgb(36, 99, 255)");
+  await expect(form).toHaveCSS("background-color", "rgb(245, 245, 245)");
   for (const width of [375, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(submit).toBeVisible();
@@ -266,7 +266,7 @@ test("product theme: login keeps the homepage blue in dark and light modes", asy
     });
   }
   await page.locator(".theme-toggle").click();
-  await expect(form).toHaveCSS("background-color", "rgb(6, 16, 30)");
+  await expect(form).toHaveCSS("background-color", "rgb(19, 19, 19)");
 });
 
 test("product homepage: workspace and canvas retain authentication and safe return targets", async ({

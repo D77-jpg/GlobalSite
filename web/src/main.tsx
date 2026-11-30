@@ -49,7 +49,9 @@ const PageReview = lazy(() =>
   import("./sites").then((m) => ({ default: m.PageReview })),
 );
 const DecisionCanvas = lazy(() =>
-  import("./canvas/DecisionCanvas").then((m) => ({ default: m.DecisionCanvas })),
+  import("./canvas/DecisionCanvas").then((m) => ({
+    default: m.DecisionCanvas,
+  })),
 );
 const ProductsPage = lazy(() =>
   import("./catalog").then((m) => ({ default: m.ProductsPage })),
@@ -128,6 +130,8 @@ import "./canvas/decision-canvas.css";
 import "./canvas/actions.css";
 import "./product-home.css";
 import "./ui/product-theme.css";
+import "./ui/charcoal-workspace.css";
+import "./ui/page-editor-layout.css";
 type Theme = "dark" | "light";
 const ThemeCtx = createContext<{
   theme: Theme;
@@ -1165,7 +1169,10 @@ function UsagePage() {
                     </h2>
                     <p>
                       {t("imagesUsedOf")
-                        .replace("{used}", fmt(row.consumed + row.reserved, key))
+                        .replace(
+                          "{used}",
+                          fmt(row.consumed + row.reserved, key),
+                        )
                         .replace("{limit}", fmt(data.limits[key], key))}
                     </p>
                     <progress max={100} value={percent} aria-label={t(key)} />
@@ -1214,12 +1221,48 @@ function UsagePage() {
   );
 }
 const AI_PRESETS = [
-  { id: "openai", label: "OpenAI", baseUrl: "https://api.openai.com/v1", model: "gpt-4.1", vision: "gpt-4.1" },
-  { id: "deepseek", label: "DeepSeek", baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat", vision: "" },
-  { id: "openrouter", label: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1", model: "anthropic/claude-sonnet-4", vision: "anthropic/claude-sonnet-4" },
-  { id: "gemini", label: "Google Gemini", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.5-pro", vision: "gemini-2.5-flash" },
-  { id: "dashscope", label: "DashScope", baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-max", vision: "qwen-vl-max" },
-  { id: "siliconflow", label: "SiliconFlow", baseUrl: "https://api.siliconflow.cn/v1", model: "deepseek-ai/DeepSeek-V3", vision: "Qwen/Qwen2.5-VL-72B-Instruct" },
+  {
+    id: "openai",
+    label: "OpenAI",
+    baseUrl: "https://api.openai.com/v1",
+    model: "gpt-4.1",
+    vision: "gpt-4.1",
+  },
+  {
+    id: "deepseek",
+    label: "DeepSeek",
+    baseUrl: "https://api.deepseek.com/v1",
+    model: "deepseek-chat",
+    vision: "",
+  },
+  {
+    id: "openrouter",
+    label: "OpenRouter",
+    baseUrl: "https://openrouter.ai/api/v1",
+    model: "anthropic/claude-sonnet-4",
+    vision: "anthropic/claude-sonnet-4",
+  },
+  {
+    id: "gemini",
+    label: "Google Gemini",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+    model: "gemini-2.5-pro",
+    vision: "gemini-2.5-flash",
+  },
+  {
+    id: "dashscope",
+    label: "DashScope",
+    baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    model: "qwen-max",
+    vision: "qwen-vl-max",
+  },
+  {
+    id: "siliconflow",
+    label: "SiliconFlow",
+    baseUrl: "https://api.siliconflow.cn/v1",
+    model: "deepseek-ai/DeepSeek-V3",
+    vision: "Qwen/Qwen2.5-VL-72B-Instruct",
+  },
 ] as const;
 const AI_TASK_ROUTES = [
   { key: "research", label: "taskResearch" },
@@ -1420,8 +1463,12 @@ function AiPage() {
                     )
                   }
                 >
-                  <option value="json_object">{t("outputModeJsonObject")}</option>
-                  <option value="json_schema">{t("outputModeJsonSchema")}</option>
+                  <option value="json_object">
+                    {t("outputModeJsonObject")}
+                  </option>
+                  <option value="json_schema">
+                    {t("outputModeJsonSchema")}
+                  </option>
                 </select>
                 <small>{t("outputModeHint")}</small>
               </div>
@@ -1598,164 +1645,167 @@ function WorkspaceRoutes({ me }: { me: Me }) {
     >
       <Suspense fallback={<p role="status">{t("loading")}</p>}>
         <Routes>
-        <Route path="workspace" element={<Overview org={org} />} />
-        <Route
-          path="agent"
-          element={<AgentWorkbench locale={locale} role={me.role} />}
-        />
-        <Route
-          path="crm"
-          element={
-            <SettingsShell locale={locale} role={me.role}>
-              <CrmConnectionPage locale={locale} role={me.role} />
-            </SettingsShell>
-          }
-        />
-        <Route
-          path="inquiries"
-          element={<InquiriesPage locale={locale} role={me.role} />}
-        />
-        <Route
-          path="inquiries/:id"
-          element={<InquiryDetailPage locale={locale} role={me.role} />}
-        />
-        <Route
-          path="sites/:id/inquiry-settings"
-          element={<InquirySettingsPage locale={locale} role={me.role} />}
-        />
-        <Route
-          path="sites/new"
-          element={<SiteCreation locale={locale} role={me.role} />}
-        />
-        <Route
-          path="sites"
-          element={<SitesPage locale={locale} role={me.role} />}
-        />
-        <Route
-          path="sites/:id"
-          element={<SiteWorkspace locale={locale} role={me.role} />}
-        />
-        <Route
-          path="sites/:id/preview"
-          element={<LatestSitePreview locale={locale} />}
-        />
-        <Route
-          path="sites/:id/publishing"
-          element={<PublishPage locale={locale} role={me.role} />}
-        />
-        <Route
-          path="pages/:id"
-          element={<PageReview locale={locale} role={me.role} />}
-        />
-        <Route
-          path="knowledge"
-          element={<Navigate to="/products" replace />}
-        />
-        <Route
-          path="products"
-          element={
-            <KnowledgeShell locale={locale} role={me.role}>
-              <ProductsPage locale={locale} role={me.role} />
-            </KnowledgeShell>
-          }
-        />
-        <Route
-          path="products/new"
-          element={
-            <KnowledgeShell locale={locale} role={me.role}>
-              <ProductEditor locale={locale} role={me.role} />
-            </KnowledgeShell>
-          }
-        />
-        <Route
-          path="products/imports"
-          element={
-            <KnowledgeShell locale={locale} role={me.role}>
-              <ImportPage locale={locale} role={me.role} />
-            </KnowledgeShell>
-          }
-        />
-        <Route
-          path="products/:id"
-          element={
-            <KnowledgeShell locale={locale} role={me.role}>
-              <ProductEditor locale={locale} role={me.role} />
-            </KnowledgeShell>
-          }
-        />
-        <Route
-          path="assets"
-          element={
-            <KnowledgeShell locale={locale} role={me.role}>
-              <AssetsPage locale={locale} role={me.role} />
-            </KnowledgeShell>
-          }
-        />
-        <Route
-          path="facts"
-          element={
-            <KnowledgeShell locale={locale} role={me.role}>
-              <FactsPage locale={locale} role={me.role} />
-            </KnowledgeShell>
-          }
-        />
-        <Route
-          path="website-reads"
-          element={
-            <KnowledgeShell locale={locale} role={me.role}>
-              <WebsitePage locale={locale} role={me.role} />
-            </KnowledgeShell>
-          }
-        />
-        <Route
-          path="settings"
-          element={
-            <Navigate to={me.role === "admin" ? "/ai" : "/organization"} replace />
-          }
-        />
-        <Route
-          path="organization"
-          element={
-            <SettingsShell locale={locale} role={me.role}>
-              <OrganizationPage org={org} />
-            </SettingsShell>
-          }
-        />
-        <Route
-          path="members"
-          element={
-            <SettingsShell locale={locale} role={me.role}>
-              <MembersPage />
-            </SettingsShell>
-          }
-        />
-        <Route
-          path="security"
-          element={
-            <SettingsShell locale={locale} role={me.role}>
-              <SecurityPage />
-            </SettingsShell>
-          }
-        />
-        <Route
-          path="usage"
-          element={
-            <SettingsShell locale={locale} role={me.role}>
-              <UsagePage />
-            </SettingsShell>
-          }
-        />
-        <Route
-          path="ai"
-          element={
-            <SettingsShell locale={locale} role={me.role}>
-              <AiPage />
-            </SettingsShell>
-          }
-        />
-        <Route path="accept-invitation" element={<AcceptInvite />} />
-        <Route path="*" element={<Navigate to="/workspace" replace />} />
-      </Routes>
+          <Route path="workspace" element={<Overview org={org} />} />
+          <Route
+            path="agent"
+            element={<AgentWorkbench locale={locale} role={me.role} />}
+          />
+          <Route
+            path="crm"
+            element={
+              <SettingsShell locale={locale} role={me.role}>
+                <CrmConnectionPage locale={locale} role={me.role} />
+              </SettingsShell>
+            }
+          />
+          <Route
+            path="inquiries"
+            element={<InquiriesPage locale={locale} role={me.role} />}
+          />
+          <Route
+            path="inquiries/:id"
+            element={<InquiryDetailPage locale={locale} role={me.role} />}
+          />
+          <Route
+            path="sites/:id/inquiry-settings"
+            element={<InquirySettingsPage locale={locale} role={me.role} />}
+          />
+          <Route
+            path="sites/new"
+            element={<SiteCreation locale={locale} role={me.role} />}
+          />
+          <Route
+            path="sites"
+            element={<SitesPage locale={locale} role={me.role} />}
+          />
+          <Route
+            path="sites/:id"
+            element={<SiteWorkspace locale={locale} role={me.role} />}
+          />
+          <Route
+            path="sites/:id/preview"
+            element={<LatestSitePreview locale={locale} />}
+          />
+          <Route
+            path="sites/:id/publishing"
+            element={<PublishPage locale={locale} role={me.role} />}
+          />
+          <Route
+            path="pages/:id"
+            element={<PageReview locale={locale} role={me.role} />}
+          />
+          <Route
+            path="knowledge"
+            element={<Navigate to="/products" replace />}
+          />
+          <Route
+            path="products"
+            element={
+              <KnowledgeShell locale={locale} role={me.role}>
+                <ProductsPage locale={locale} role={me.role} />
+              </KnowledgeShell>
+            }
+          />
+          <Route
+            path="products/new"
+            element={
+              <KnowledgeShell locale={locale} role={me.role}>
+                <ProductEditor locale={locale} role={me.role} />
+              </KnowledgeShell>
+            }
+          />
+          <Route
+            path="products/imports"
+            element={
+              <KnowledgeShell locale={locale} role={me.role}>
+                <ImportPage locale={locale} role={me.role} />
+              </KnowledgeShell>
+            }
+          />
+          <Route
+            path="products/:id"
+            element={
+              <KnowledgeShell locale={locale} role={me.role}>
+                <ProductEditor locale={locale} role={me.role} />
+              </KnowledgeShell>
+            }
+          />
+          <Route
+            path="assets"
+            element={
+              <KnowledgeShell locale={locale} role={me.role}>
+                <AssetsPage locale={locale} role={me.role} />
+              </KnowledgeShell>
+            }
+          />
+          <Route
+            path="facts"
+            element={
+              <KnowledgeShell locale={locale} role={me.role}>
+                <FactsPage locale={locale} role={me.role} />
+              </KnowledgeShell>
+            }
+          />
+          <Route
+            path="website-reads"
+            element={
+              <KnowledgeShell locale={locale} role={me.role}>
+                <WebsitePage locale={locale} role={me.role} />
+              </KnowledgeShell>
+            }
+          />
+          <Route
+            path="settings"
+            element={
+              <Navigate
+                to={me.role === "admin" ? "/ai" : "/organization"}
+                replace
+              />
+            }
+          />
+          <Route
+            path="organization"
+            element={
+              <SettingsShell locale={locale} role={me.role}>
+                <OrganizationPage org={org} />
+              </SettingsShell>
+            }
+          />
+          <Route
+            path="members"
+            element={
+              <SettingsShell locale={locale} role={me.role}>
+                <MembersPage />
+              </SettingsShell>
+            }
+          />
+          <Route
+            path="security"
+            element={
+              <SettingsShell locale={locale} role={me.role}>
+                <SecurityPage />
+              </SettingsShell>
+            }
+          />
+          <Route
+            path="usage"
+            element={
+              <SettingsShell locale={locale} role={me.role}>
+                <UsagePage />
+              </SettingsShell>
+            }
+          />
+          <Route
+            path="ai"
+            element={
+              <SettingsShell locale={locale} role={me.role}>
+                <AiPage />
+              </SettingsShell>
+            }
+          />
+          <Route path="accept-invitation" element={<AcceptInvite />} />
+          <Route path="*" element={<Navigate to="/workspace" replace />} />
+        </Routes>
       </Suspense>
     </WorkspaceFrame>
   );
@@ -1765,7 +1815,9 @@ function App() {
     localStorage.getItem("globalsite_locale") === "en" ? "en" : "zh",
   );
   const [theme, setThemeState] = useState<Theme>(
-    localStorage.getItem("globalsite_studio_theme") === "light" ? "light" : "dark",
+    localStorage.getItem("globalsite_studio_theme") === "light"
+      ? "light"
+      : "dark",
   );
   const setLocale = (next: Locale) => {
     setLocaleState(next);
@@ -1785,7 +1837,7 @@ function App() {
     document.documentElement.dataset.theme = theme;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta)
-      meta.setAttribute("content", theme === "dark" ? "#06101e" : "#f4f7fc");
+      meta.setAttribute("content", theme === "dark" ? "#131313" : "#f5f5f5");
   }, [theme]);
   return (
     <ThemeCtx.Provider value={{ theme, toggleTheme }}>
@@ -1797,7 +1849,9 @@ function App() {
             <Route
               path="/"
               element={
-                <Suspense fallback={<p role="status">{messages[locale].loading}</p>}>
+                <Suspense
+                  fallback={<p role="status">{messages[locale].loading}</p>}
+                >
                   <ProductHome locale={locale} setLocale={setLocale} />
                 </Suspense>
               }
@@ -1805,7 +1859,10 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/verify-email" element={<Verify />} />
-            <Route path="/resend-verification" element={<ResendVerification />} />
+            <Route
+              path="/resend-verification"
+              element={<ResendVerification />}
+            />
             <Route path="/forgot-password" element={<PasswordPage />} />
             <Route path="/reset-password" element={<PasswordPage reset />} />
             <Route path="/*" element={<Workspace />} />

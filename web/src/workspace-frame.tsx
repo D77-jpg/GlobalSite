@@ -184,9 +184,11 @@ export function WorkspaceFrame({
   const [navPreference, setNavPreference] = useState<boolean | null>(null);
   const collapsed =
     navPreference ??
-    (location.pathname === "/agent" || location.pathname.startsWith("/pages/"));
+    (location.pathname === "/agent" ||
+      location.pathname.startsWith("/pages/") ||
+      Boolean(routeSite));
 
-  // Bilingual 2-line luxury studio sidebar matching all 5 reference views.
+  // Navigation follows the selected language; detailed routes remain in Ctrl K.
   const navItems = useMemo<Item[]>(() => {
     const tab = new URLSearchParams(location.search).get("tab") ?? "guide";
     const sitePath = (nextTab: string) =>
@@ -236,7 +238,10 @@ export function WorkspaceFrame({
         label: c.products,
         sublabel: c.productsSub,
         icon: Boxes,
-        match: (p) => p.startsWith("/assets") || p.startsWith("/products") || p === "/knowledge",
+        match: (p) =>
+          p.startsWith("/assets") ||
+          p.startsWith("/products") ||
+          p === "/knowledge",
       },
       {
         path: "/facts",
@@ -268,9 +273,14 @@ export function WorkspaceFrame({
       sublabel: c.teamSub,
       icon: Users,
       match: (p) =>
-        ["/organization", "/members", "/usage", "/security", "/crm", "/settings"].some(
-          (prefix) => p.startsWith(prefix),
-        ),
+        [
+          "/organization",
+          "/members",
+          "/usage",
+          "/security",
+          "/crm",
+          "/settings",
+        ].some((prefix) => p.startsWith(prefix)),
     });
     return base;
   }, [c, role, location.pathname, location.search, currentSiteId]);
@@ -403,12 +413,11 @@ export function WorkspaceFrame({
               const next = event.target.value;
               rememberSite(next);
               const tab = new URLSearchParams(location.search).get("tab");
-              const keep =
-                location.pathname.startsWith("/pages/")
-                  ? "pages"
-                  : tab === "planning" || tab === "pages"
-                    ? tab
-                    : "guide";
+              const keep = location.pathname.startsWith("/pages/")
+                ? "pages"
+                : tab === "planning" || tab === "pages"
+                  ? tab
+                  : "guide";
               navigate(`/sites/${next}?tab=${keep}`);
               setPopup(null);
             }}
@@ -426,10 +435,11 @@ export function WorkspaceFrame({
       )}
       <nav aria-label={t("workspace")}>
         <div className="ws-group">
-          {navItems.map(({ path, icon: Icon, label, sublabel, match }) => (
+          {navItems.map(({ path, icon: Icon, label, match }) => (
             <NavLink
               key={label}
               to={path}
+              aria-label={label}
               title={label}
               end={path === "/workspace"}
               className={() => (match?.(location.pathname) ? "active" : "")}
@@ -438,7 +448,6 @@ export function WorkspaceFrame({
               <Icon size={17} aria-hidden="true" />
               <span className="nav-item-text">
                 <span className="nav-item-label">{label}</span>
-                <span className="nav-item-sub">{sublabel}</span>
               </span>
             </NavLink>
           ))}
@@ -508,7 +517,12 @@ export function WorkspaceFrame({
           </button>
           <div className="breadcrumb" aria-label={activeNav.label}>
             <strong>{activeNav.label}</strong>
-            <span className="breadcrumb-en">{activeNav.sublabel}</span>
+            {currentSiteId &&
+              (routeSite || location.pathname.startsWith("/pages/")) && (
+                <span className="breadcrumb-project">
+                  {sites.find((site) => site.id === currentSiteId)?.name}
+                </span>
+              )}
           </div>
           <div className="topbar-right">
             <button

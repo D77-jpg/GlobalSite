@@ -8,7 +8,7 @@
 .decision-theme-panel,
 .decision-capsule-panel {
   border: 1px solid var(--decision-line);
-  border-radius: 13px;
+  border-radius: 9px;
   background: var(--ui-surface);
   color: var(--decision-text);
   box-shadow: var(--ui-shadow-md);
@@ -36,7 +36,8 @@
 }
 .decision-theme-panel button[data-style][aria-pressed="true"] {
   border-color: var(--ui-accent-border);
-  background: var(--ui-accent-soft);
+  background: var(--ui-surface-hover);
+  box-shadow: inset 2px 0 var(--decision-accent);
 }
 .decision-theme-panel button[data-style]::before {
   content: "";
@@ -106,14 +107,19 @@
   margin-inline: auto;
   background: var(--decision-toolbar);
   border: 1px solid var(--decision-line);
-  border-radius: 24px;
-  padding: 3px;
+  border-radius: 9px;
+  padding: 4px;
   display: flex;
   gap: 3px;
   box-shadow: var(--ui-shadow-md);
 }
 .decision-capsule .decision-capsule-bar button {
-  border-radius: 18px;
+  border-radius: 6px;
+  background: transparent;
+  border-color: transparent;
+}
+.decision-capsule .decision-capsule-bar button[aria-expanded="true"] {
+  background: var(--ui-surface-hover);
 }
 .decision-capsule-panel {
   margin-block-end: 7px;
@@ -180,5 +186,19 @@
   }
   .decision-capsule .decision-capsule-bar button {
     min-height: 27px;
+  }
+}
+@media (pointer: coarse) {
+  .decision-canvas .decision-capsule-bar button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+@media (pointer: coarse) and (max-width: 630px) {
+  .decision-canvas:has(> .decision-capsule) {
+    grid-template-rows: 96px minmax(0, 1fr) 50px;
+  }
+  .decision-theme-panel {
+    top: 103px;
   }
 }

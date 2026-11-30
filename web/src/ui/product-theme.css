@@ -1,6 +1,6 @@
-/* Product homepage, authentication and workspace share the same brand family.
-   Loaded once after the legacy component layers. Storefront iframe documents
-   keep their own independent styles and selected site theme. */
+/* Public homepage keeps its navy brand artwork. Product workspaces use neutral
+   charcoal/gray surfaces and blue actions. Loaded once after component layers;
+   storefront iframe documents retain their independent site styles. */
 :root {
   --product-navy: #06101e;
   --product-navy-soft: #081425;
@@ -14,7 +14,7 @@
 :root,
 :root[data-theme="dark"],
 :root[data-theme="light"] {
-  --brand: var(--product-blue);
+  --brand: var(--ui-accent);
   --accent: var(--ui-accent);
   --text: var(--ui-text);
   --border: var(--ui-border);
@@ -34,18 +34,11 @@
   font-family: inherit;
 }
 
-/* Match the homepage's plain navy backdrop rather than the former
-   architectural photography and amethyst highlights. */
+/* The sign-in surface belongs to the product, not the public hero artwork. */
 .auth-page .auth-story {
-  background:
-    radial-gradient(
-      ellipse at 90% 90%,
-      rgba(21, 84, 255, 0.24),
-      transparent 60%
-    ),
-    linear-gradient(135deg, var(--product-navy), var(--product-navy-soft));
-  color: #f5f8ff;
-  border-color: rgba(192, 205, 224, 0.15);
+  background: #171717;
+  color: #ededed;
+  border-color: #303030;
 }
 
 .auth-page .auth-main {
@@ -53,7 +46,7 @@
 }
 
 .auth-page .auth-story .brand-icon {
-  background: var(--product-blue);
+  background: var(--ui-accent);
   color: #fff;
 }
 
@@ -61,36 +54,28 @@
 .auth-page .story-lead,
 .auth-page .auth-workflow li,
 .auth-page .story-footer {
-  color: #c0cde0;
+  color: #c4c4c4;
 }
 
 .auth-page .story-content h2,
 .auth-page .auth-workflow li::before {
-  color: #a0aec2;
+  color: #a2a2a2;
 }
 
 .auth-page .auth-story .eyebrow {
-  border-color: rgba(56, 129, 255, 0.35);
-  background: rgba(21, 84, 255, 0.12);
-  color: #b9d2ff;
+  border-color: #414141;
+  background: #242424;
+  color: #c4c4c4;
 }
 
 .product-shell .gs-studio-masthead,
 :root[data-theme="light"] .product-shell .gs-studio-masthead {
-  background:
-    radial-gradient(ellipse at 100% 0, var(--ui-accent-soft), transparent 65%),
-    var(--ui-surface);
+  background: var(--ui-surface);
 }
 
 .product-shell .gs-preview-mock {
-  background:
-    radial-gradient(
-      ellipse at 100% 0,
-      rgba(56, 129, 255, 0.24),
-      transparent 70%
-    ),
-    var(--product-navy-soft);
-  color: #f5f8ff;
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
 }
 
 .product-shell .gs-masthead-meter,
@@ -99,10 +84,7 @@
 }
 
 .product-shell .gs-refine-stage {
-  background:
-    radial-gradient(circle, var(--ui-accent-border) 1px, transparent 1px),
-    var(--ui-well);
-  background-size: 18px 18px;
+  background: var(--ui-bg);
 }
 
 .product-shell .gs-dam-center .asset-thumbnail {
@@ -110,17 +92,16 @@
 }
 
 .product-shell .gs-dam-center .asset-type {
-  background: rgba(8, 20, 37, 0.9);
-  color: #f5f8ff;
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
 }
 
-/* Selected controls use the brand blue; success, warning and error
-   tokens retain their distinct meanings. */
+/* Selection is gray with a small blue marker. Semantic statuses stay distinct. */
 .product-shell .sidebar nav a.active,
 .product-shell .gs-visual-tabs button.is-active {
-  box-shadow:
-    inset 3px 0 var(--ui-accent),
-    var(--ui-specular);
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
+  box-shadow: inset 2px 0 var(--ui-accent);
 }
 
 .product-shell .gs-inline-en,
@@ -130,15 +111,15 @@
 }
 
 .product-shell .gs-ai-orb {
-  box-shadow:
-    inset -2px -3px 6px rgba(6, 16, 30, 0.55),
-    0 0 18px -2px rgba(21, 84, 255, 0.3);
+  background: var(--ui-surface-2);
+  border: 1px solid var(--ui-border-strong);
+  box-shadow: none;
 }
 
 .decision-canvas :is(button, select, input, textarea):focus-visible,
 :is(.auth-page, .product-shell)
   :is(a, button, input, select, textarea):focus-visible {
-  outline: 2px solid var(--product-blue-bright);
+  outline: 2px solid var(--ui-accent-bright);
   outline-offset: 3px;
 }
 

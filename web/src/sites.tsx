@@ -2,6 +2,7 @@ import { rememberSite } from "./current-site";
 import { RunList } from "./agent-tasks";
 export { RunList } from "./agent-tasks";
 import { SiteCopilot } from "./site-copilot";
+import { SiteCanvasWorkspace } from "./site-canvas-workspace";
 import {
   LaunchWorkflowDock,
   SiteBlueprintCanvas,
@@ -282,8 +283,8 @@ export function SiteWorkspace({ locale, role }: Props) {
       tabs: ["pages"],
       done:
         (site.plan?.nodes?.length ?? 0) > 0 &&
-        (pages.data?.items?.filter((p: Row) => p.status === "approved").length ??
-          0) === (site.plan?.nodes?.length ?? 0),
+        (pages.data?.items?.filter((p: Row) => p.status === "approved")
+          .length ?? 0) === (site.plan?.nodes?.length ?? 0),
     },
     {
       key: "launch",
@@ -295,9 +296,9 @@ export function SiteWorkspace({ locale, role }: Props) {
   ];
   const activeGroup =
     stageGroups.find((g) => g.tabs.includes(tab)) ?? stageGroups[0];
-  const isThreeCol = tab === "guide" || tab === "planning";
+  const isThreeCol = tab === "planning";
   const visualTabs = [
-    { key: "guide", icon: Network, zh: "网站蓝图", en: "Site Blueprint" },
+    { key: "guide", icon: Network, zh: "画布预览", en: "Canvas preview" },
     { key: "planning", icon: Layers3, zh: "页面结构", en: "Page Architecture" },
     { key: "pages", icon: FileText, zh: "内容创意", en: "Content & Copy" },
     { key: "design", icon: Palette, zh: "视觉风格", en: "Visual Style" },
@@ -321,7 +322,9 @@ export function SiteWorkspace({ locale, role }: Props) {
               ? "网站视觉策略工作室"
               : "Visual Strategy Studio"
         }
-        enTitle={tab === "planning" ? "Site Architecture" : "Visual Strategy Studio"}
+        enTitle={
+          tab === "planning" ? "Site Architecture" : "Visual Strategy Studio"
+        }
         subtitle={
           tab === "planning"
             ? zh
@@ -336,7 +339,10 @@ export function SiteWorkspace({ locale, role }: Props) {
             <Link className="gs-btn gs-btn-sm" to={"/sites/" + id + "/canvas"}>
               {zh ? "打开画布" : "Open canvas"}
             </Link>
-            <Link className="gs-btn gs-btn-sm" to={"/sites/" + id + "/publishing"}>
+            <Link
+              className="gs-btn gs-btn-sm"
+              to={"/sites/" + id + "/publishing"}
+            >
               {t("buildPublish")}
             </Link>
             <Link
@@ -358,14 +364,14 @@ export function SiteWorkspace({ locale, role }: Props) {
       <DemoModeBanner site={site} locale={locale} />
       <div
         className={
-          tab === "runs"
+          tab === "runs" || tab === "guide"
             ? "gs-stack"
             : isThreeCol
               ? "gs-studio-3col"
               : "gs-studio-body"
         }
       >
-        {tab !== "runs" && (
+        {tab !== "runs" && tab !== "guide" && (
           <SiteCopilot
             site={site}
             pages={pages.data?.items}
@@ -393,24 +399,31 @@ export function SiteWorkspace({ locale, role }: Props) {
                   <Icon size={15} aria-hidden="true" />
                   <span>
                     <strong>{zh ? zLabel : eLabel}</strong>
-                    <small>{zh ? eLabel : zLabel}</small>
                   </span>
                 </button>
               ))}
             </nav>
             <div className="gs-visual-sublinks">
-              {(["business", "interview", "quality", "runs", "settings"] as const).map(
-                (k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    className={"gs-sublink-pill" + (tab === k ? " is-active" : "")}
-                    onClick={() => setTab(k)}
-                  >
-                    {t(k)}
-                  </button>
-                ),
-              )}
+              {(
+                [
+                  "business",
+                  "interview",
+                  "quality",
+                  "runs",
+                  "settings",
+                ] as const
+              ).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={
+                    "gs-sublink-pill" + (tab === k ? " is-active" : "")
+                  }
+                  onClick={() => setTab(k)}
+                >
+                  {t(k)}
+                </button>
+              ))}
             </div>
           </div>
           {!["guide", "runs", "planning"].includes(tab) && (
@@ -462,17 +475,16 @@ export function SiteWorkspace({ locale, role }: Props) {
             </div>
           )}
 
-          {canEdit &&
-            ["interview", "pages", "quality"].includes(tab) && (
-              <label className="catalog-check sites-consent">
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  onChange={(e) => setConsent(e.target.checked)}
-                />
-                {t("consent")}
-              </label>
-            )}
+          {canEdit && ["interview", "pages", "quality"].includes(tab) && (
+            <label className="catalog-check sites-consent">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+              />
+              {t("consent")}
+            </label>
+          )}
           <Notice
             t={t}
             error={
@@ -486,20 +498,25 @@ export function SiteWorkspace({ locale, role }: Props) {
           />
           {tab === "guide" && (
             <>
-              <SiteBlueprintCanvas
-                key={site.id + "-strategy"}
+              <SiteCanvasWorkspace
+                key={site.id}
                 site={site}
                 pages={pages.data?.items}
+                runs={runs.data?.items}
                 locale={locale}
-                mode="strategy"
-                directions={directions}
-                selectedDirection={site.designDirection?.key}
-                assets={siteAssets.data?.items ?? []}
-                onSelectTab={setTab}
-                onFocus={setFocusPageId}
+                canEdit={canEdit}
+                busy={a.busy}
+                onQueue={(step, instructions) =>
+                  a.run(() => queue(step, undefined, instructions))
+                }
+                onNavigateTab={setTab}
               />
               <details className="gs-studio-fold">
-                <summary>{zh ? "展开完整分步建站清单" : "Expand step-by-step build checklist"}</summary>
+                <summary>
+                  {zh
+                    ? "展开完整分步建站清单"
+                    : "Expand step-by-step build checklist"}
+                </summary>
                 <SiteGuide
                   site={site}
                   sources={sources.data}
@@ -570,22 +587,20 @@ export function SiteWorkspace({ locale, role }: Props) {
               <div className="gs-stack">
                 <details className="gs-studio-fold">
                   <summary>
-                    {zh
-                      ? "编辑栏目、路径与策略字段"
-                      : "Edit sitemap fields"}
+                    {zh ? "编辑栏目、路径与策略字段" : "Edit sitemap fields"}
                   </summary>
-                <PlanEditor
-                  key={site.planRevision}
-                  site={site}
-                  products={sources.data?.products ?? []}
-                  t={t}
-                  role={role}
-                  done={(r) => {
-                    load.set(r);
-                    pages.reload();
-                    ready.reload();
-                  }}
-                />
+                  <PlanEditor
+                    key={site.planRevision}
+                    site={site}
+                    products={sources.data?.products ?? []}
+                    t={t}
+                    role={role}
+                    done={(r) => {
+                      load.set(r);
+                      pages.reload();
+                      ready.reload();
+                    }}
+                  />
                 </details>
                 <aside className="studio-planner-rail gs-plan-tools">
                   <div className="studio-rail-heading">

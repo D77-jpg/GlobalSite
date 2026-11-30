@@ -65,8 +65,8 @@ test("workspace navigation, agent handoff and responsive screens", async ({
       return Math.min(...ratios);
     });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(sidebar).toHaveCSS("background-color", "rgb(8, 20, 37)");
-  await expect(primaryAction).toHaveCSS("background-color", "rgb(21, 84, 255)");
+  await expect(sidebar).toHaveCSS("background-color", "rgb(25, 25, 25)");
+  await expect(primaryAction).toHaveCSS("background-color", "rgb(36, 99, 255)");
   await expect(primaryAction).toHaveCSS("background-image", "none");
   await expect(primaryAction).toHaveCSS("color", "rgb(255, 255, 255)");
   await expect
@@ -76,8 +76,8 @@ test("workspace navigation, agent handoff and responsive screens", async ({
     .toBeGreaterThanOrEqual(4.5);
   await page.locator(".theme-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect(sidebar).toHaveCSS("background-color", "rgb(237, 243, 255)");
-  await expect(primaryAction).toHaveCSS("background-color", "rgb(21, 84, 255)");
+  await expect(sidebar).toHaveCSS("background-color", "rgb(247, 247, 247)");
+  await expect(primaryAction).toHaveCSS("background-color", "rgb(36, 99, 255)");
   await expect
     .poll(selectedTextContrast, {
       message: "light selected navigation contrast",
@@ -90,7 +90,7 @@ test("workspace navigation, agent handoff and responsive screens", async ({
     path: "test-results/product-theme-workspace-light.png",
   });
   await page.locator(".theme-toggle").click();
-  await expect(sidebar).toHaveCSS("background-color", "rgb(8, 20, 37)");
+  await expect(sidebar).toHaveCSS("background-color", "rgb(25, 25, 25)");
   expect(
     await page.evaluate(() => localStorage.getItem("globalsite_studio_theme")),
   ).toBe("dark");

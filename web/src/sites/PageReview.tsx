@@ -4,6 +4,13 @@ import {
   ArrowLeft,
   Check,
   Layers,
+  File,
+  Maximize2,
+  Minimize2,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
   Monitor,
   Plus,
   Redo2,
@@ -77,9 +84,19 @@ function PageEditor({
       future: [],
     }),
     [dirty, setDirty] = useState(false),
+    [leftPane, setLeftPane] = useState<"pages" | "layers">("pages"),
+    [rightPane, setRightPane] = useState<"properties" | "agent">("properties"),
+    [editorArea, setEditorArea] = useState<"pages" | "canvas" | "inspector">(
+      "canvas",
+    ),
+    [leftOpen, setLeftOpen] = useState(true),
+    [rightOpen, setRightOpen] = useState(true),
+    [focusPreview, setFocusPreview] = useState(false),
     [preview, setPreview] = useState(""),
     [splitOpen, setSplitOpen] = useState(true),
-    [viewport, setViewport] = useState<"desktop" | "tablet" | "mobile">("desktop"),
+    [viewport, setViewport] = useState<"desktop" | "tablet" | "mobile">(() =>
+      window.matchMedia("(max-width: 600px)").matches ? "mobile" : "desktop",
+    ),
     [liveHtml, setLiveHtml] = useState(""),
     [liveIssues, setLiveIssues] = useState<Row[] | null>(null),
     [previewSyncing, setPreviewSyncing] = useState(false),
@@ -88,9 +105,9 @@ function PageEditor({
     [editingBlock, setEditingBlock] = useState<string>(
       page.blocks[0]?.key ?? "",
     ),
-    [inspector, setInspector] = useState<"content" | "style" | "seo" | "review">(
-      "content",
-    ),
+    [inspector, setInspector] = useState<
+      "content" | "style" | "seo" | "review"
+    >("content"),
     siblings = useLoad("/sites/" + page.siteId + "/pages"),
     [shotBrief, setShotBrief] = useState(
       [
@@ -155,7 +172,8 @@ function PageEditor({
           if (!active) return;
           void api("/pages/" + page.id + "/preview")
             .then((fallback) => {
-              if (active && fallback?.html) setLiveHtml((prev) => prev || fallback.html);
+              if (active && fallback?.html)
+                setLiveHtml((prev) => prev || fallback.html);
             })
             .catch(() => undefined);
         })
@@ -196,11 +214,7 @@ function PageEditor({
     setDirty(true);
   };
   const moveBlock = (fromIndex: number, toIndex: number) => {
-    if (
-      fromIndex === toIndex ||
-      toIndex < 0 ||
-      toIndex >= data.blocks.length
-    )
+    if (fromIndex === toIndex || toIndex < 0 || toIndex >= data.blocks.length)
       return;
     const next = [...data.blocks];
     const [item] = next.splice(fromIndex, 1);
@@ -228,9 +242,21 @@ function PageEditor({
     ? editingBlock
     : data.blocks[0]?.key;
   const locked = a.busy || !!(job && run.data?.active);
+  const targetBlock = data.blocks.find(
+    (block: Row) => block.key === selectedBlock,
+  );
+  const showInspector = (next: typeof inspector) => {
+    setInspector(next);
+    setRightPane("properties");
+    setEditorArea("inspector");
+    setRightOpen(true);
+    setFocusPreview(false);
+  };
   const zh = locale === "zh";
   const pageDisplayName =
-    data.presentation?.navigationLabel || page.presentation?.navigationLabel || page.title;
+    data.presentation?.navigationLabel ||
+    page.presentation?.navigationLabel ||
+    page.title;
   const aiPresets = [
     {
       title: zh ? "优化首屏主标题与价值主张" : "Sharpen hero headline & value",
@@ -244,7 +270,9 @@ function PageEditor({
     },
     {
       title: zh ? "强化询盘引导与采购路径" : "Strengthen B2B inquiry guidance",
-      sub: zh ? "清晰指引样本、规格核对与报价请求" : "Clarify sample & RFQ conversion",
+      sub: zh
+        ? "清晰指引样本、规格核对与报价请求"
+        : "Clarify sample & RFQ conversion",
       prompt: t("rewriteChipGuidance"),
     },
   ];
@@ -259,7 +287,7 @@ function PageEditor({
   const addNewBlock = () => {
     const key = "section-" + crypto.randomUUID().slice(0, 8);
     setEditingBlock(key);
-    setInspector("content");
+    showInspector("content");
     update({
       blocks: [
         ...data.blocks,
@@ -278,7 +306,13 @@ function PageEditor({
     });
   };
   return (
-    <div className="catalog gs-refine-shell">
+    <div
+      className="catalog gs-refine-shell"
+      data-editor-area={editorArea}
+      data-left-open={leftOpen && !focusPreview}
+      data-right-open={rightOpen && !focusPreview}
+      data-preview-focus={focusPreview}
+    >
       {/* Screen 3: Framer / Webflow Dedicated Top Editor Bar */}
       <header className="gs-refine-bar">
         <div className="gs-refine-bar-left">
@@ -290,15 +324,92 @@ function PageEditor({
             <ArrowLeft size={15} aria-hidden="true" />
             <span>{zh ? "返回蓝图" : "Blueprint"}</span>
           </Link>
-          <span className="gs-refine-sep" aria-hidden="true">/</span>
+          <span className="gs-refine-sep" aria-hidden="true">
+            /
+          </span>
           <div className="gs-refine-crumbs">
             <strong>{zh ? "页面精修" : t("editPage")}</strong>
-            <em className="gs-inline-en">Page Refinement</em>
             <span className="gs-refine-path">{page.path}</span>
           </div>
           <Badge status={page.status} t={t} />
         </div>
         <div className="gs-refine-bar-right">
+          <div className="gs-refine-panel-controls">
+            <button
+              type="button"
+              className="gs-icon-btn"
+              aria-label={
+                zh
+                  ? leftOpen && !focusPreview
+                    ? "收起页面栏"
+                    : "展开页面栏"
+                  : leftOpen && !focusPreview
+                    ? "Collapse pages"
+                    : "Expand pages"
+              }
+              aria-expanded={leftOpen && !focusPreview}
+              aria-controls="gs-editor-left"
+              onClick={() => {
+                setLeftOpen(!(leftOpen && !focusPreview));
+                setFocusPreview(false);
+              }}
+            >
+              {leftOpen && !focusPreview ? (
+                <PanelLeftClose size={15} aria-hidden="true" />
+              ) : (
+                <PanelLeftOpen size={15} aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
+              className="gs-icon-btn"
+              aria-label={
+                zh
+                  ? rightOpen && !focusPreview
+                    ? "收起属性栏"
+                    : "展开属性栏"
+                  : rightOpen && !focusPreview
+                    ? "Collapse inspector"
+                    : "Expand inspector"
+              }
+              aria-expanded={rightOpen && !focusPreview}
+              aria-controls="gs-editor-inspector"
+              onClick={() => {
+                setRightOpen(!(rightOpen && !focusPreview));
+                setFocusPreview(false);
+              }}
+            >
+              {rightOpen && !focusPreview ? (
+                <PanelRightClose size={15} aria-hidden="true" />
+              ) : (
+                <PanelRightOpen size={15} aria-hidden="true" />
+              )}
+            </button>
+          </div>
+          <button
+            type="button"
+            className="gs-icon-btn gs-refine-focus"
+            aria-label={
+              zh
+                ? focusPreview
+                  ? "返回编辑"
+                  : "专注预览"
+                : focusPreview
+                  ? "Back to editing"
+                  : "Focus preview"
+            }
+            aria-pressed={focusPreview}
+            onClick={() => {
+              setFocusPreview(!focusPreview);
+              setEditorArea("canvas");
+            }}
+          >
+            {focusPreview ? (
+              <Minimize2 size={15} aria-hidden="true" />
+            ) : (
+              <Maximize2 size={15} aria-hidden="true" />
+            )}
+          </button>
           {draftChanges.length > 0 && (
             <span className="gs-badge gs-badge-warn">
               {t("unsavedChanges")} ({draftChanges.length})
@@ -367,7 +478,7 @@ function PageEditor({
             <button
               type="button"
               className="gs-btn gs-btn-sm gs-btn-primary"
-              onClick={() => setInspector("review")}
+              onClick={() => showInspector("review")}
             >
               {t("pageReview")}
             </button>
@@ -409,68 +520,97 @@ function PageEditor({
         </details>
       )}
 
-      {/* 3-Pane Framer Studio: Left AI+Layers | Center Live Hero Canvas | Right Properties */}
+      <nav
+        className="gs-refine-area-switch"
+        aria-label={zh ? "编辑工作区" : "Editor regions"}
+      >
+        {(
+          [
+            ["pages", zh ? "页面与图层" : "Pages & layers"],
+            ["canvas", zh ? "画布" : "Canvas"],
+            ["inspector", zh ? "Agent / 属性" : "Agent / Properties"],
+          ] as const
+        ).map(([area, label]) => (
+          <button
+            key={area}
+            type="button"
+            aria-pressed={editorArea === area}
+            onClick={() => {
+              setEditorArea(area);
+              if (area !== "canvas") setFocusPreview(false);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      {/* Site pages and layers | real page preview | properties or constrained AI task */}
       <div className="gs-refine-3pane">
-        {/* LEFT PANE: AI Suggestions + Layer Tree */}
-        <aside className="gs-refine-left">
-          <section className="gs-card gs-refine-ai">
-            <div className="gs-row-between">
-              <h2 className="gs-mini-title">
-                <Sparkles size={14} aria-hidden="true" />
-                {zh ? "AI 页面优化建议" : "AI Suggestions"}
-              </h2>
-              <span className="gs-badge gs-badge-accent">
-                {displayedIssues.length > 0 ? displayedIssues.length : aiPresets.length}
-              </span>
+        {/* Page directory and the current draft's layer tree. */}
+        <aside
+          className="gs-refine-left"
+          id="gs-editor-left"
+          aria-label={zh ? "页面与图层" : "Pages and layers"}
+        >
+          <div
+            className="gs-refine-panel-tabs"
+            role="group"
+            aria-label={zh ? "页面面板" : "Page panel"}
+          >
+            <button
+              type="button"
+              aria-pressed={leftPane === "pages"}
+              aria-controls="gs-editor-pages"
+              onClick={() => setLeftPane("pages")}
+            >
+              {zh ? "页面" : "Pages"}
+            </button>
+            <button
+              type="button"
+              aria-pressed={leftPane === "layers"}
+              aria-controls="editor-blocks"
+              onClick={() => setLeftPane("layers")}
+            >
+              {zh ? "图层" : "Layers"}
+            </button>
+          </div>
+          <nav
+            id="gs-editor-pages"
+            className="gs-refine-page-list"
+            aria-label={zh ? "本站页面" : "Site pages"}
+            hidden={leftPane !== "pages"}
+          >
+            <div className="gs-refine-list-label">
+              {zh ? "网站页面" : "Website pages"}
+              <span>{siblings.data?.items?.length ?? ""}</span>
             </div>
-            <div className="gs-refine-ai-list">
-              {displayedIssues.length > 0
-                ? displayedIssues.slice(0, 4).map((issue: Row, idx: number) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      className="gs-refine-ai-item is-issue"
-                      onClick={() => {
-                        if (issue.blockKey) setEditingBlock(issue.blockKey);
-                        setInspector("content");
-                      }}
-                    >
-                      <span className="gs-refine-ai-dot" aria-hidden="true" />
-                      <div>
-                        <strong>{issue.blockKey || t("metaFields")}</strong>
-                        <small>
-                          {t(issue.code in siteMessages ? issue.code : "AGENT_FAILED")}
-                          {issue.excerpt ? " · " + issue.excerpt : ""}
-                        </small>
-                      </div>
-                    </button>
-                  ))
-                : aiPresets.map((preset, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      className={
-                        "gs-refine-ai-item" +
-                        (instructions === preset.prompt ? " is-active" : "")
-                      }
-                      onClick={() => {
-                        setInstructions(preset.prompt);
-                        setInspector("content");
-                      }}
-                    >
-                      <span className="gs-refine-ai-dot" aria-hidden="true" />
-                      <div>
-                        <strong>{preset.title}</strong>
-                        <small>{preset.sub}</small>
-                      </div>
-                    </button>
-                  ))}
-            </div>
-          </section>
+            {(siblings.data?.items ?? []).map((item: Row) => (
+              <Link
+                key={item.id}
+                to={"/pages/" + item.id}
+                aria-current={item.id === page.id ? "page" : undefined}
+                title={item.presentation?.navigationLabel || item.title}
+              >
+                <File size={14} aria-hidden="true" />
+                <span>{item.presentation?.navigationLabel || item.title}</span>
+              </Link>
+            ))}
+            {siblings.error && <Notice t={t} error={siblings.error} />}
+            <button
+              type="button"
+              className="gs-refine-show-layers"
+              onClick={() => setLeftPane("layers")}
+            >
+              <Layers size={14} aria-hidden="true" />
+              {zh ? "查看当前页图层" : "Current page layers"}
+            </button>
+          </nav>
 
           <nav
             id="editor-blocks"
             className="gs-card gs-refine-layers"
+            hidden={leftPane !== "layers"}
             aria-label={t("blockEditor")}
           >
             <div className="gs-row-between">
@@ -496,19 +636,23 @@ function PageEditor({
               <button
                 type="button"
                 className={
-                  "gs-layer-row is-hero" + (inspector === "style" ? " is-active" : "")
+                  "gs-layer-row is-hero" +
+                  (inspector === "style" ? " is-active" : "")
                 }
-                onClick={() => setInspector("style")}
+                onClick={() => showInspector("style")}
               >
                 <span className="gs-layer-idx">H</span>
                 <span className="gs-layer-meta">
-                  <strong>{zh ? "Hero 首屏与展示" : "Hero & Presentation"}</strong>
+                  <strong>{zh ? "首屏与展示" : "Hero & presentation"}</strong>
                   <small>{data.presentation?.heroLayout ?? "split"}</small>
                 </span>
               </button>
               {data.blocks.map((b: Row, i: number) => {
-                const hasIssue = displayedIssues.some((v: Row) => v.blockKey === b.key);
-                const isSelected = b.key === selectedBlock && inspector === "content";
+                const hasIssue = displayedIssues.some(
+                  (v: Row) => v.blockKey === b.key,
+                );
+                const isSelected =
+                  b.key === selectedBlock && inspector === "content";
                 return (
                   <div
                     key={b.key}
@@ -522,7 +666,9 @@ function PageEditor({
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={() => {
                       if (!dragKey || dragKey === b.key) return;
-                      const from = data.blocks.findIndex((x: Row) => x.key === dragKey);
+                      const from = data.blocks.findIndex(
+                        (x: Row) => x.key === dragKey,
+                      );
                       if (from >= 0) moveBlock(from, i);
                       setDragKey(null);
                     }}
@@ -534,7 +680,7 @@ function PageEditor({
                       aria-pressed={b.key === selectedBlock}
                       onClick={() => {
                         setEditingBlock(b.key);
-                        setInspector("content");
+                        showInspector("content");
                       }}
                     >
                       <span className="gs-layer-idx">{i + 1}</span>
@@ -543,7 +689,10 @@ function PageEditor({
                         <small>{t(b.type)}</small>
                       </span>
                       {hasIssue && (
-                        <span className="gs-layer-issue-dot" title={t("needsEvidence")} />
+                        <span
+                          className="gs-layer-issue-dot"
+                          title={t("needsEvidence")}
+                        />
                       )}
                     </button>
                     {canEdit && (
@@ -590,43 +739,20 @@ function PageEditor({
         </aside>
 
         {/* CENTER HERO LIVE CANVAS */}
-        <section
-          className="gs-refine-canvas-col"
-          aria-label={t("livePreview")}
-        >
+        <section className="gs-refine-canvas-col" aria-label={t("livePreview")}>
           <div className="gs-refine-canvas-bar">
             <div className="gs-refine-page-tab">
-              <span className="gs-dot gs-dot-ok" aria-hidden="true" />
               <strong>{pageDisplayName}</strong>
               <small>{page.path}</small>
             </div>
-            <div className="gs-refine-vp-group" role="group" aria-label={t("livePreview")}>
-              {(
-                [
-                  ["desktop", Monitor, "1440 px"],
-                  ["tablet", Tablet, "768 px"],
-                  ["mobile", Smartphone, "390 px"],
-                ] as const
-              ).map(([mode, Icon, px]) => (
-                <button
-                  key={mode}
-                  type="button"
-                  aria-pressed={viewport === mode}
-                  title={px}
-                  onClick={() => setViewport(mode)}
-                >
-                  <Icon size={13} aria-hidden="true" />
-                  <span>{px}</span>
-                </button>
-              ))}
-            </div>
+
             <div className="gs-refine-canvas-actions">
               <span className="gs-refine-sync">
                 {previewSyncing
                   ? t("previewSyncing")
                   : zh
-                    ? "实时渲染"
-                    : "Live synced"}
+                    ? "页面预览"
+                    : "Page preview"}
               </span>
               <button
                 type="button"
@@ -646,12 +772,14 @@ function PageEditor({
 
           <div className={"gs-refine-stage is-" + viewport}>
             {liveHtml ? (
-              <iframe
-                title={t("livePreview")}
-                sandbox="allow-same-origin"
-                srcDoc={trustedPreview(liveHtml)}
-                className={"gs-refine-iframe is-" + viewport}
-              />
+              <div className={"gs-refine-frame is-" + viewport}>
+                <iframe
+                  title={t("livePreview")}
+                  sandbox="allow-same-origin"
+                  srcDoc={trustedPreview(liveHtml)}
+                  className={"gs-refine-iframe is-" + viewport}
+                />
+              </div>
             ) : (
               <div className="gs-refine-stage-loading" role="status">
                 <Sparkles size={20} aria-hidden="true" />
@@ -659,27 +787,81 @@ function PageEditor({
               </div>
             )}
           </div>
+          <div className="gs-refine-preview-tools">
+            <div
+              className="gs-refine-vp-group"
+              role="group"
+              aria-label={t("livePreview")}
+            >
+              {(
+                [
+                  ["desktop", Monitor, zh ? "桌面" : "Desktop"],
+                  ["tablet", Tablet, zh ? "平板" : "Tablet"],
+                  ["mobile", Smartphone, zh ? "手机" : "Mobile"],
+                ] as const
+              ).map(([mode, Icon, px]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={viewport === mode}
+                  title={px}
+                  aria-label={px}
+                  onClick={() => setViewport(mode)}
+                >
+                  <Icon size={13} aria-hidden="true" />
+                  <span>{px}</span>
+                </button>
+              ))}
+            </div>
+          </div>
         </section>
 
         {/* RIGHT PANE: Properties Inspector (Content / Style / SEO / Review) */}
-        <aside className="gs-card gs-refine-inspector">
-          <div className="gs-row-between">
-            <h2 className="gs-mini-title">
-              {zh ? "属性设置" : "Properties"}
-            </h2>
-            <span className="gs-refine-rev">rev {page.revision}</span>
+        <aside
+          className="gs-card gs-refine-inspector"
+          id="gs-editor-inspector"
+          aria-label={zh ? "Agent 与属性" : "Agent and properties"}
+        >
+          <div
+            className="gs-refine-panel-tabs"
+            role="group"
+            aria-label={zh ? "右侧面板" : "Inspector panel"}
+          >
+            <button
+              type="button"
+              aria-pressed={rightPane === "properties"}
+              aria-controls="gs-editor-properties"
+              onClick={() => setRightPane("properties")}
+            >
+              {zh ? "属性" : "Properties"}
+            </button>
+            {canEdit && (
+              <button
+                type="button"
+                aria-pressed={rightPane === "agent"}
+                aria-controls="gs-editor-agent"
+                onClick={() => setRightPane("agent")}
+              >
+                Agent
+              </button>
+            )}
+            <span className="gs-refine-rev">
+              {zh ? "修订 " : "rev "}
+              {page.revision}
+            </span>
           </div>
           <div
             className="gs-refine-tabs"
+            hidden={rightPane !== "properties"}
             role="tablist"
             aria-label={t("blockEditor")}
           >
             {(
               [
-                ["content", zh ? "内容" : t("blockEditor")],
-                ["style", zh ? "样式" : t("brandPresentation")],
+                ["content", zh ? "内容" : "Content"],
+                ["style", zh ? "样式" : "Style"],
                 ["seo", "SEO"],
-                ["review", zh ? "审核" : t("pageReview")],
+                ["review", zh ? "审核" : "Review"],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -687,14 +869,18 @@ function PageEditor({
                 type="button"
                 role="tab"
                 aria-selected={inspector === key}
-                onClick={() => setInspector(key)}
+                onClick={() => showInspector(key)}
               >
                 {label}
               </button>
             ))}
           </div>
 
-          <div className="gs-refine-inspector-body">
+          <div
+            className="gs-refine-inspector-body"
+            id="gs-editor-properties"
+            hidden={rightPane !== "properties"}
+          >
             <IssueList issues={displayedIssues} t={t} />
             {dirty && <p className="notice">{t("saveBefore")}</p>}
 
@@ -722,7 +908,9 @@ function PageEditor({
                             {
                               subject: shotBrief,
                               composition:
-                                page.type === "product" ? "still-life" : "campaign",
+                                page.type === "product"
+                                  ? "still-life"
+                                  : "campaign",
                             },
                             { "Idempotency-Key": crypto.randomUUID() },
                           );
@@ -753,14 +941,16 @@ function PageEditor({
                               const alt =
                                 "Concept illustration for " +
                                 String(
-                                  data.presentation?.navigationLabel || data.title,
+                                  data.presentation?.navigationLabel ||
+                                    data.title,
                                 ).slice(0, 140);
                               const next =
                                 imageIndex < 0
                                   ? [
                                       {
                                         key:
-                                          "visual-" + crypto.randomUUID().slice(0, 8),
+                                          "visual-" +
+                                          crypto.randomUUID().slice(0, 8),
                                         type: "image",
                                         heading: "",
                                         body: "",
@@ -774,7 +964,12 @@ function PageEditor({
                                     ]
                                   : data.blocks.map((b: Row, i: number) =>
                                       i === imageIndex
-                                        ? { ...b, assetId: candidate, alt, refs: [] }
+                                        ? {
+                                            ...b,
+                                            assetId: candidate,
+                                            alt,
+                                            refs: [],
+                                          }
                                         : b,
                                     );
                               update({ blocks: next });
@@ -815,7 +1010,9 @@ function PageEditor({
                     rows={3}
                     maxLength={200}
                     value={data.metaDescription}
-                    onChange={(e) => update({ metaDescription: e.target.value })}
+                    onChange={(e) =>
+                      update({ metaDescription: e.target.value })
+                    }
                   />
                 </label>
               </div>
@@ -914,7 +1111,9 @@ function PageEditor({
                     <label>
                       {t("primaryActionTarget")}
                       <select
-                        value={data.presentation.primaryActionTarget ?? "collection"}
+                        value={
+                          data.presentation.primaryActionTarget ?? "collection"
+                        }
                         onChange={(e) =>
                           update({
                             presentation: {
@@ -1020,13 +1219,17 @@ function PageEditor({
                           })
                         }
                       >
-                        {["sans", "editorial", "technical", "luxury", "geometric"].map(
-                          (v) => (
-                            <option key={v} value={v}>
-                              {v}
-                            </option>
-                          ),
-                        )}
+                        {[
+                          "sans",
+                          "editorial",
+                          "technical",
+                          "luxury",
+                          "geometric",
+                        ].map((v) => (
+                          <option key={v} value={v}>
+                            {v}
+                          </option>
+                        ))}
                       </select>
                     </label>
                     <label>
@@ -1055,7 +1258,9 @@ function PageEditor({
                     <label>
                       {t("headerStyle")}
                       <select
-                        value={data.presentation.composition.headerStyle ?? "classic"}
+                        value={
+                          data.presentation.composition.headerStyle ?? "classic"
+                        }
                         onChange={(e) =>
                           update({
                             presentation: {
@@ -1138,7 +1343,8 @@ function PageEditor({
                             ? "Home"
                             : page.title.split("|")[0].trim().slice(0, 24),
                         headline: page.title.split("|")[0].trim().slice(0, 100),
-                        summary: page.metaDescription || "Explore the collection.",
+                        summary:
+                          page.metaDescription || "Explore the collection.",
                         primaryActionLabel: "Explore collection",
                         visualStyle: "organic",
                         heroLayout: "split",
@@ -1180,7 +1386,10 @@ function PageEditor({
                                 b.key.slice(0, 48) +
                                 "-" +
                                 crypto.randomUUID().slice(0, 6);
-                              const clone = { ...structuredClone(b), key: copyKey };
+                              const clone = {
+                                ...structuredClone(b),
+                                key: copyKey,
+                              };
                               const next = [...data.blocks];
                               next.splice(index + 1, 0, clone);
                               setEditingBlock(copyKey);
@@ -1207,7 +1416,9 @@ function PageEditor({
                       )}
                     </div>
                     <IssueList
-                      issues={page.issues.filter((i: Row) => i.blockKey === b.key)}
+                      issues={page.issues.filter(
+                        (i: Row) => i.blockKey === b.key,
+                      )}
                       t={t}
                     />
                     <fieldset disabled={!canEdit || locked}>
@@ -1290,7 +1501,10 @@ function PageEditor({
                             <input
                               value={b.table.columns.join(", ")}
                               onChange={(e) => {
-                                const columns = split(e.target.value).slice(0, 10);
+                                const columns = split(e.target.value).slice(
+                                  0,
+                                  10,
+                                );
                                 blockUpdate(b.key, {
                                   table: {
                                     columns,
@@ -1306,9 +1520,11 @@ function PageEditor({
                             <table>
                               <thead>
                                 <tr>
-                                  {b.table.columns.map((c: string, i: number) => (
-                                    <th key={i}>{c}</th>
-                                  ))}
+                                  {b.table.columns.map(
+                                    (c: string, i: number) => (
+                                      <th key={i}>{c}</th>
+                                    ),
+                                  )}
                                   <th>{t("remove")}</th>
                                 </tr>
                               </thead>
@@ -1331,7 +1547,10 @@ function PageEditor({
                                                   (r: string[], k: number) =>
                                                     k === i
                                                       ? r.map(
-                                                          (c: string, l: number) =>
+                                                          (
+                                                            c: string,
+                                                            l: number,
+                                                          ) =>
                                                             j === l
                                                               ? e.target.value
                                                               : c,
@@ -1419,8 +1638,10 @@ function PageEditor({
                                   />
                                   <small>
                                     {
-                                      f.answer.trim().split(/\s+/).filter(Boolean)
-                                        .length
+                                      f.answer
+                                        .trim()
+                                        .split(/\s+/)
+                                        .filter(Boolean).length
                                     }{" "}
                                     {t("words")}
                                   </small>
@@ -1513,13 +1734,17 @@ function PageEditor({
                                   blockUpdate(b.key, { layout: e.target.value })
                                 }
                               >
-                                {["cards", "split", "reverse", "band", "compact"].map(
-                                  (v) => (
-                                    <option key={v} value={v}>
-                                      {t(v)}
-                                    </option>
-                                  ),
-                                )}
+                                {[
+                                  "cards",
+                                  "split",
+                                  "reverse",
+                                  "band",
+                                  "compact",
+                                ].map((v) => (
+                                  <option key={v} value={v}>
+                                    {t(v)}
+                                  </option>
+                                ))}
                               </select>
                             </label>
                             <label>
@@ -1565,7 +1790,9 @@ function PageEditor({
                                   <textarea
                                     maxLength={1200}
                                     value={item.body}
-                                    onChange={(e) => change({ body: e.target.value })}
+                                    onChange={(e) =>
+                                      change({ body: e.target.value })
+                                    }
                                   />
                                 </label>
                                 <label>
@@ -1582,7 +1809,9 @@ function PageEditor({
                                   <select
                                     value={item.assetId ?? ""}
                                     onChange={(e) =>
-                                      change({ assetId: e.target.value || null })
+                                      change({
+                                        assetId: e.target.value || null,
+                                      })
                                     }
                                   >
                                     <option value="">{t("none")}</option>
@@ -1604,7 +1833,9 @@ function PageEditor({
                                   <input
                                     maxLength={200}
                                     value={item.alt}
-                                    onChange={(e) => change({ alt: e.target.value })}
+                                    onChange={(e) =>
+                                      change({ alt: e.target.value })
+                                    }
                                   />
                                 </label>
                                 <RefPicker
@@ -1661,107 +1892,8 @@ function PageEditor({
                         disabled={!canEdit || locked}
                       />
                     </fieldset>
-                    {canEdit && (
-                      <div className="studio-rewrite-box">
-                        <strong>{t("aiBlockRewrite")}</strong>
-                        <div className="studio-chips">
-                          {[
-                            t("rewriteChipConcise"),
-                            t("rewriteChipValue"),
-                            t("rewriteChipGuidance"),
-                          ].map((chip) => (
-                            <button
-                              key={chip}
-                              type="button"
-                              className="secondary"
-                              disabled={locked}
-                              onClick={() => setInstructions(chip)}
-                            >
-                              {chip}
-                            </button>
-                          ))}
-                        </div>
-                        <label>
-                          {t("rewriteInstructions")}
-                          <input
-                            maxLength={1000}
-                            value={instructions}
-                            onChange={(e) => setInstructions(e.target.value)}
-                          />
-                        </label>
-                        <label className="catalog-check">
-                          <input
-                            type="checkbox"
-                            checked={consent}
-                            onChange={(e) => setConsent(e.target.checked)}
-                          />
-                          {t("consent")}
-                        </label>
-                        <button
-                          type="button"
-                          className="gs-btn gs-btn-sm gs-btn-primary"
-                          disabled={locked || !consent}
-                          onClick={() =>
-                            void a.run(async () => {
-                              if (dirty) {
-                                await api("/pages/" + page.id, "PATCH", {
-                                  revision: page.revision,
-                                  data,
-                                });
-                                setDirty(false);
-                              }
-                              const r = await api(
-                                "/sites/" + page.siteId + "/agent-runs",
-                                "POST",
-                                {
-                                  step: "rewrite",
-                                  consent: true,
-                                  pageId: page.id,
-                                  blockKey: b.key,
-                                  instructions,
-                                },
-                                { "Idempotency-Key": crypto.randomUUID() },
-                              );
-                              setJob(r.id);
-                            })
-                          }
-                        >
-                          <Sparkles size={13} aria-hidden="true" />
-                          {dirty ? t("saveAndRewrite") : t("rewrite")}
-                        </button>
-                      </div>
-                    )}
                   </section>
                 ),
-            )}
-
-            {job && (
-              <section className="catalog-panel">
-                <Badge status={run.data?.status ?? "queued"} t={t} />
-                {run.data?.errorCode && (
-                  <p className="notice error">
-                    {t(
-                      run.data.errorCode in siteMessages
-                        ? run.data.errorCode
-                        : "AGENT_FAILED",
-                    )}
-                  </p>
-                )}
-                {run.data?.active && (
-                  <button
-                    disabled={a.busy}
-                    className="secondary"
-                    onClick={() =>
-                      void a.run(async () => {
-                        await api("/agent-runs/" + job + "/cancel", "POST");
-                        run.reload();
-                      })
-                    }
-                  >
-                    {t("cancel")}
-                  </button>
-                )}
-              </section>
             )}
 
             <section
@@ -1776,14 +1908,19 @@ function PageEditor({
                   disabled={dirty || a.busy}
                   onClick={() =>
                     void a.run(async () =>
-                      setPreview((await api("/pages/" + page.id + "/preview")).html),
+                      setPreview(
+                        (await api("/pages/" + page.id + "/preview")).html,
+                      ),
                     )
                   }
                 >
                   {t("preview")}
                 </button>
                 {preview && (
-                  <button className="secondary" onClick={() => setMobile(!mobile)}>
+                  <button
+                    className="secondary"
+                    onClick={() => setMobile(!mobile)}
+                  >
                     {t(mobile ? "desktop" : "mobile")}
                   </button>
                 )}
@@ -1844,26 +1981,208 @@ function PageEditor({
               )}
             </section>
           </div>
+          {canEdit && (
+            <div
+              className="gs-refine-agent-body"
+              id="gs-editor-agent"
+              hidden={rightPane !== "agent"}
+            >
+              <div className="gs-refine-agent-context">
+                <Sparkles size={16} aria-hidden="true" />
+                <div>
+                  <strong>{zh ? "页面优化" : "Page refinement"}</strong>
+                  <span>
+                    {targetBlock?.heading ||
+                      (targetBlock
+                        ? t(targetBlock.type)
+                        : zh
+                          ? "请先添加内容区块"
+                          : "Add a content block to start")}
+                  </span>
+                </div>
+              </div>
+              <section className="gs-card gs-refine-ai">
+                <div className="gs-row-between">
+                  <h2 className="gs-mini-title">
+                    <Sparkles size={14} aria-hidden="true" />
+                    {zh ? "页面优化建议" : "AI Suggestions"}
+                  </h2>
+                  <span className="gs-badge gs-badge-accent">
+                    {displayedIssues.length > 0
+                      ? displayedIssues.length
+                      : aiPresets.length}
+                  </span>
+                </div>
+                <div className="gs-refine-ai-list">
+                  {displayedIssues.length > 0
+                    ? displayedIssues
+                        .slice(0, 4)
+                        .map((issue: Row, idx: number) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            className="gs-refine-ai-item is-issue"
+                            onClick={() => {
+                              if (issue.blockKey)
+                                setEditingBlock(issue.blockKey);
+                              showInspector("content");
+                            }}
+                          >
+                            <span
+                              className="gs-refine-ai-dot"
+                              aria-hidden="true"
+                            />
+                            <div>
+                              <strong>
+                                {issue.blockKey || t("metaFields")}
+                              </strong>
+                              <small>
+                                {t(
+                                  issue.code in siteMessages
+                                    ? issue.code
+                                    : "AGENT_FAILED",
+                                )}
+                                {issue.excerpt ? " · " + issue.excerpt : ""}
+                              </small>
+                            </div>
+                          </button>
+                        ))
+                    : aiPresets.map((preset, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          className={
+                            "gs-refine-ai-item" +
+                            (instructions === preset.prompt ? " is-active" : "")
+                          }
+                          onClick={() => {
+                            setInstructions(preset.prompt);
+                          }}
+                        >
+                          <span
+                            className="gs-refine-ai-dot"
+                            aria-hidden="true"
+                          />
+                          <div>
+                            <strong>{preset.title}</strong>
+                            <small>{preset.sub}</small>
+                          </div>
+                        </button>
+                      ))}
+                </div>
+              </section>
+              {canEdit && targetBlock && (
+                <div className="studio-rewrite-box">
+                  <strong>{t("aiBlockRewrite")}</strong>
+                  <div className="studio-chips">
+                    {[
+                      t("rewriteChipConcise"),
+                      t("rewriteChipValue"),
+                      t("rewriteChipGuidance"),
+                    ].map((chip) => (
+                      <button
+                        key={chip}
+                        type="button"
+                        className="secondary"
+                        disabled={locked}
+                        onClick={() => setInstructions(chip)}
+                      >
+                        {chip}
+                      </button>
+                    ))}
+                  </div>
+                  <label>
+                    {t("rewriteInstructions")}
+                    <input
+                      maxLength={1000}
+                      value={instructions}
+                      onChange={(e) => setInstructions(e.target.value)}
+                    />
+                  </label>
+                  <label className="catalog-check">
+                    <input
+                      type="checkbox"
+                      checked={consent}
+                      onChange={(e) => setConsent(e.target.checked)}
+                    />
+                    {t("consent")}
+                  </label>
+                  <button
+                    type="button"
+                    className="gs-btn gs-btn-sm gs-btn-primary"
+                    disabled={locked || !consent}
+                    onClick={() =>
+                      void a.run(async () => {
+                        if (dirty) {
+                          await api("/pages/" + page.id, "PATCH", {
+                            revision: page.revision,
+                            data,
+                          });
+                          setDirty(false);
+                        }
+                        const r = await api(
+                          "/sites/" + page.siteId + "/agent-runs",
+                          "POST",
+                          {
+                            step: "rewrite",
+                            consent: true,
+                            pageId: page.id,
+                            blockKey: targetBlock.key,
+                            instructions,
+                          },
+                          { "Idempotency-Key": crypto.randomUUID() },
+                        );
+                        setJob(r.id);
+                      })
+                    }
+                  >
+                    <Sparkles size={13} aria-hidden="true" />
+                    {dirty ? t("saveAndRewrite") : t("rewrite")}
+                  </button>
+                </div>
+              )}
+              {job && (
+                <section className="catalog-panel">
+                  <Badge status={run.data?.status ?? "queued"} t={t} />
+                  {run.data?.errorCode && (
+                    <p className="notice error">
+                      {t(
+                        run.data.errorCode in siteMessages
+                          ? run.data.errorCode
+                          : "AGENT_FAILED",
+                      )}
+                    </p>
+                  )}
+                  {run.data?.active && (
+                    <button
+                      disabled={a.busy}
+                      className="secondary"
+                      onClick={() =>
+                        void a.run(async () => {
+                          await api("/agent-runs/" + job + "/cancel", "POST");
+                          run.reload();
+                        })
+                      }
+                    >
+                      {t("cancel")}
+                    </button>
+                  )}
+                </section>
+              )}
+            </div>
+          )}
         </aside>
       </div>
 
       {/* Bottom Sticky Sibling Page Switcher Dock (Ref Image 3) */}
       <footer className="gs-refine-dock" aria-label={t("pages")}>
         <span className="gs-refine-dock-label">
-          {zh ? "页面切换" : "Pages"}
+          {zh ? "当前页面" : "Current page"}
         </span>
-        <nav className="gs-refine-dock-pills">
-          {(siblings.data?.items ?? []).map((item: Row) => (
-            <Link
-              key={item.id}
-              to={"/pages/" + item.id}
-              className={"gs-refine-dock-pill" + (item.id === page.id ? " is-active" : "")}
-              aria-current={item.id === page.id ? "page" : undefined}
-            >
-              {item.presentation?.navigationLabel || item.title}
-            </Link>
-          ))}
-        </nav>
+        <span className="gs-refine-footer-name">
+          {pageDisplayName}
+          <span>{page.path}</span>
+        </span>
         <Link
           className="gs-btn gs-btn-sm"
           to={"/sites/" + page.siteId + "?tab=planning"}
@@ -1875,4 +2194,3 @@ function PageEditor({
     </div>
   );
 }
-

@@ -70,7 +70,7 @@ const usage = `Usage: node scripts/ops/s38-isolated.mjs COMMAND
   ps          Show only the isolated project's services
   logs        Show only the isolated project's recent service logs
   test [--all] [--grep PATTERN] [--grep-invert PATTERN] [--list]
-              Run S38 Playwright specs (or all local specs with --all)
+              Run isolated canvas/workspace specs (or all local specs with --all)
   seed        Seed a new private sample with standalone S38_DEMO_EMAIL / S38_DEMO_PASSWORD
   down        Remove only this stack's containers/network; keep all data and images
 Playwright origin: ${baseURL} (Mongo uses project DNS, no host Mongo port)
@@ -239,7 +239,7 @@ function playwrightArgs(raw) {
         "Supported test options: --all, --grep PATTERN, --grep-invert PATTERN, --list.",
       );
   }
-  return [...(all ? [] : ["s3[89]-.*\\.spec\\.ts$"]), ...filters];
+  return [...(all ? [] : ["s(?:3[89]|42)-.*\\.spec\\.ts$"]), ...filters];
 }
 
 async function checkApi(compose) {
