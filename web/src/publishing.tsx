@@ -177,13 +177,89 @@ export function PublishPage({
         </p>
       )}
       <nav className="release-nav" aria-label={t("title")}>
-        <a href="#release-versions">{t("versions")}</a>
         <a href="#release-preflight">{t("check")}</a>
+        <a href="#release-versions">{t("versions")}</a>
         <a href="#release-settings">{t("settings")}</a>
         <a href="#release-deployments">{t("deployments")}</a>
       </nav>
       <div className="release-layout">
         <div className="release-main">
+          <section className="catalog-panel" id="release-preflight">
+            <div className="studio-section-heading">
+              <ClipboardCheck size={20} />
+              <h2>{t("check")}</h2>
+            </div>
+            <p
+              role="status"
+              className={
+                report
+                  ? "studio-preflight " +
+                    (report.ready ? "is-ready" : "is-blocked")
+                  : ""
+              }
+            >
+              {t(report ? (report.ready ? "ready" : "blocked") : "loading")}
+            </p>
+            <ul>
+              {report?.issues?.map((i: Row, n: number) => (
+                <li key={n}>
+                  {i.pageId ? (
+                    <Link to={"/pages/" + i.pageId}>{i.path}</Link>
+                  ) : null}{" "}
+                  {t(i.code)}
+                </li>
+              ))}
+            </ul>
+            <div className="catalog-actions">
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() =>
+                  void action(async () =>
+                    setReport(await api(base + "/preflight")),
+                  )
+                }
+              >
+                {t("check")}
+              </button>
+              {edit && (
+                <>
+                  <button
+                    className="secondary"
+                    disabled={
+                      busy || !report?.issues?.some((i: Row) => i.fixable)
+                    }
+                    onClick={() =>
+                      void action(async () =>
+                        setReport(
+                          await api(base + "/preflight/repair", "POST", {}),
+                        ),
+                      )
+                    }
+                  >
+                    {t("repair")}
+                  </button>
+                  <button
+                    className="primary"
+                    disabled={busy || !report?.ready}
+                    onClick={() =>
+                      void action(() =>
+                        api(
+                          base + "/builds",
+                          "POST",
+                          {},
+                          { "Idempotency-Key": crypto.randomUUID() },
+                        ),
+                      )
+                    }
+                  >
+                    {t("build")}
+                  </button>
+                </>
+              )}
+            </div>
+            <p>{t("repairHint")}</p>
+          </section>
           <section className="catalog-panel" id="release-versions">
             <div className="studio-section-heading">
               <PackageCheck size={20} />
@@ -355,80 +431,6 @@ export function PublishPage({
           </section>
         </div>
         <aside className="release-rail">
-          <section className="catalog-panel" id="release-preflight">
-            <div className="studio-section-heading">
-              <ClipboardCheck size={20} />
-              <h2>{t("check")}</h2>
-            </div>
-            <p
-              role="status"
-              className={
-                report
-                  ? "studio-preflight " +
-                    (report.ready ? "is-ready" : "is-blocked")
-                  : ""
-              }
-            >
-              {t(report ? (report.ready ? "ready" : "blocked") : "loading")}
-            </p>
-            <ul>
-              {report?.issues?.map((i: Row, n: number) => (
-                <li key={n}>
-                  {i.pageId ? (
-                    <Link to={"/pages/" + i.pageId}>{i.path}</Link>
-                  ) : null}{" "}
-                  {t(i.code)}
-                </li>
-              ))}
-            </ul>
-            <div className="catalog-actions">
-              <button
-                disabled={busy}
-                onClick={() =>
-                  void action(async () =>
-                    setReport(await api(base + "/preflight")),
-                  )
-                }
-              >
-                {t("check")}
-              </button>
-              {edit && (
-                <>
-                  <button
-                    disabled={
-                      busy || !report?.issues?.some((i: Row) => i.fixable)
-                    }
-                    onClick={() =>
-                      void action(async () =>
-                        setReport(
-                          await api(base + "/preflight/repair", "POST", {}),
-                        ),
-                      )
-                    }
-                  >
-                    {t("repair")}
-                  </button>
-                  <button
-                    className="primary"
-                    disabled={busy || !report?.ready}
-                    onClick={() =>
-                      void action(() =>
-                        api(
-                          base + "/builds",
-                          "POST",
-                          {},
-                          { "Idempotency-Key": crypto.randomUUID() },
-                        ),
-                      )
-                    }
-                  >
-                    {t("build")}
-                  </button>
-                </>
-              )}
-            </div>
-            <p>{t("repairHint")}</p>
-          </section>
           <details
             className="catalog-panel studio-settings"
             id="release-settings"

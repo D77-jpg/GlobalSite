@@ -109,7 +109,7 @@ test("desktop: register, verify, sign in, organization, invitation, usage and tw
   });
   await page
     .getByRole("navigation", { name: "工作空间" })
-    .getByRole("link", { name: /团队与协作/ })
+    .getByRole("link", { name: /账号与团队/ })
     .click();
   await page
     .getByLabel("企业 / 组织名称", { exact: true })

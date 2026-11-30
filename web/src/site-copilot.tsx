@@ -15,12 +15,12 @@ import { Badge } from "./ui/primitives";
 type Row = Record<string, any>;
 
 const STEP_OPTIONS: Array<[string, [string, string]]> = [
-  ["research", ["规划网站结构与策略", "Plan site structure"]],
-  ["design", ["生成双套视觉提案", "Generate 2 homepage designs"]],
-  ["content", ["生成全站页面内容", "Generate full-site content"]],
-  ["review", ["多端截图与质量审查", "Run multi-viewport QA review"]],
-  ["refine", ["按审查报告自动改进", "Refine pages from QA report"]],
-  ["interview", ["AI 追问缺失外贸资料", "Ask for missing buyer facts"]],
+  ["research", ["帮我安排网站页面", "Plan my website pages"]],
+  ["design", ["生成两套首页设计", "Generate two homepage designs"]],
+  ["content", ["生成网站内容", "Generate website content"]],
+  ["review", ["检查网站问题", "Check my website"]],
+  ["refine", ["按检查结果修改", "Make changes from the checks"]],
+  ["interview", ["列出需要补充的资料", "List information to add"]],
 ];
 
 export function SiteCopilot({
@@ -45,54 +45,62 @@ export function SiteCopilot({
   const zh = locale === "zh";
   const t = st(locale);
   const activeRun = (runs ?? []).find((r) => r.active);
-  const planCount = site.plan?.nodes?.length ?? 0;
   const pageList = pages ?? [];
-  const approvedCount = pageList.filter((p) => p.status === "approved").length;
 
   const recommendedStep = !site.planConfirmed
     ? "research"
     : site.templateId === "adaptive" && !site.designDirection
       ? "design"
-      : !pageList.length
+      : !pageList.some((page) =>
+            site.plan?.nodes.some((node: Row) => node.key === page.nodeKey),
+          )
         ? "content"
-        : approvedCount < planCount
-          ? "review"
-          : "review";
+        : "review";
 
-  const [step, setStep] = useState(recommendedStep);
+  const [chosenStep, setChosenStep] = useState<{
+    siteId: string;
+    step: string;
+  }>();
+  const step =
+    chosenStep && chosenStep.siteId === site.id
+      ? chosenStep.step
+      : recommendedStep;
   const [goal, setGoal] = useState<"inquiries" | "brand" | "showcase">(
     "inquiries",
   );
   const [instructions, setInstructions] = useState("");
   const [consent, setConsent] = useState(false);
+  const selectedAction =
+    STEP_OPTIONS.find(([key]) => key === step)?.[1][zh ? 0 : 1] ??
+    (zh ? "开始处理" : "Start");
 
   const goals = [
     {
       id: "inquiries" as const,
       icon: TrendingUp,
-      zh: "获取海外询盘",
-      en: "Generate Inquiries",
+      zh: "让客户来询价",
+      en: "Get more inquiries",
       prompt: zh
-        ? "聚焦海外 B2B 工程与批发买家，在首屏、产品页与解决方案页强化询盘转化入口与交期/OEM 优势。"
-        : "Focus on B2B overseas buyers with prominent RFQ conversion flows and OEM/lead-time clarity.",
+        ? "希望吸引海外批发商和进口商询价。请把产品、联系入口和买家常问的问题讲清楚，规格、交期等以已核对资料为准。"
+        : "Help overseas wholesalers and importers request a quote. Make products, contact options, and common buyer questions clear. Use checked information for specifications and delivery times.",
     },
     {
       id: "brand" as const,
       icon: Award,
-      zh: "提升品牌形象",
-      en: "Brand Positioning",
+      zh: "让客户信任我",
+      en: "Build customer trust",
       prompt: zh
-        ? "采用博物馆级旗舰品牌叙事与留白节奏，突出工艺材质、国际认证与项目案例信任背书。"
-        : "Craft a flagship editorial brand narrative emphasizing craftsmanship, certifications, and project trust.",
+        ? "希望客户更容易信任我们的品牌。请把公司介绍、产品特色和已有资料讲清楚，版面简洁，不编造认证、客户或案例。"
+        : "Help customers trust our brand. Clearly present our company, product strengths, and available information with a simple layout. Do not invent certifications, customers, or case studies.",
     },
     {
       id: "showcase" as const,
       icon: LayoutGrid,
-      zh: "展示产品与应用",
-      en: "Product Showcase",
+      zh: "把产品展示清楚",
+      en: "Show products clearly",
       prompt: zh
-        ? "以产品系列、规格参数表与真实空间应用场景为核心，方便采购商快速选型并提交询价清单。"
-        : "Highlight product families, structured spec sheets, and real application scenes for fast buyer selection.",
+        ? "希望客户快速找到合适的产品。请按产品系列展示图片、规格和用途，并清楚地提供询价入口。"
+        : "Help customers find the right product. Show product groups, images, specifications, and uses, with a clear way to request a quote.",
     },
   ];
 
@@ -102,30 +110,46 @@ export function SiteCopilot({
   return (
     <aside
       className="gs-copilot-rail"
-      aria-label={zh ? "AI 策略顾问" : "AI Strategy Advisor"}
+      aria-label={zh ? "建站助手" : "Website assistant"}
     >
       <div className="gs-copilot-agent-head">
         <span className="gs-copilot-mark" aria-hidden="true">
           <Sparkles size={16} />
         </span>
         <div className="gs-copilot-agent-meta">
-          <h2>{zh ? "AI 策略顾问" : "AI Strategy Advisor"}</h2>
+          <h2>{zh ? "建站助手" : "Website assistant"}</h2>
           <small>{site.name}</small>
         </div>
-        {activeRun && <Badge tone="info">{zh ? "执行中" : "Running"}</Badge>}
+        {activeRun && (
+          <Badge
+            tone={
+              activeRun.status === "paused"
+                ? "warn"
+                : activeRun.status === "failed"
+                  ? "danger"
+                  : "info"
+            }
+          >
+            {t(activeRun.status)}
+          </Badge>
+        )}
       </div>
 
       <p className="gs-copilot-intro">
         {zh
-          ? "基于你的产品、企业资料与目标市场，提供网站策略、结构与内容创意，并可一键生成方案。"
-          : "Craft buyer-focused site strategy, structure, and verified copy from your products and facts."}
+          ? "选择你要做的事，AI 会根据已有产品和公司资料帮你处理。生成后仍需要你检查。"
+          : "Choose what you need. AI uses your products and company information to help. Check the results before using them."}
       </p>
 
-      <div className="gs-copilot-bubble">{zh ? "建站目标" : "Site goal"}</div>
+      <div className="gs-copilot-bubble">
+        {zh
+          ? "你更想让网站帮你做什么？"
+          : "What should your website help with?"}
+      </div>
       <div
         className="gs-goal-grid"
         role="group"
-        aria-label={zh ? "建站目标" : "Site goal"}
+        aria-label={zh ? "建站目标" : "Website goal"}
       >
         {goals.map(({ id, icon: Icon, zh: zLabel, en: eLabel, prompt }) => (
           <button
@@ -148,7 +172,7 @@ export function SiteCopilot({
       <details className="gs-positioning-box">
         <summary className="gs-positioning-head">
           <Sparkles size={13} aria-hidden="true" />
-          <span>{zh ? "品牌定位与核心信息" : "Brand positioning"}</span>
+          <span>{zh ? "已填写的网站信息" : "Your website information"}</span>
         </summary>
         <div className="gs-positioning-tags">
           {(site.targetMarkets ?? []).slice(0, 3).map((m: string) => (
@@ -182,10 +206,12 @@ export function SiteCopilot({
           }}
         >
           <label>
-            {zh ? "执行任务" : "AI mission"}
+            {zh ? "要帮你做什么" : "What would you like help with?"}
             <select
               value={step}
-              onChange={(e) => setStep(e.target.value)}
+              onChange={(e) =>
+                setChosenStep({ siteId: site.id, step: e.target.value })
+              }
               disabled={busy}
             >
               {STEP_OPTIONS.map(([k, labels]) => (
@@ -196,7 +222,9 @@ export function SiteCopilot({
             </select>
           </label>
           <label className="gs-copilot-brief-label">
-            <span>{zh ? "补充需求" : "Additional direction"}</span>
+            <span>
+              {zh ? "补充说明（可选）" : "Extra instructions (optional)"}
+            </span>
             <textarea
               rows={3}
               maxLength={1000}
@@ -205,16 +233,16 @@ export function SiteCopilot({
               onChange={(e) => setInstructions(e.target.value)}
               placeholder={
                 zh
-                  ? "补充你的业务卖点、目标买家或视觉偏好…"
-                  : "Add buyer priorities, certifications, or visual direction…"
+                  ? "例如：主要卖给欧洲批发商，首页多展示产品图片…"
+                  : "For example: We sell to European wholesalers. Show more product images on the homepage…"
               }
             />
           </label>
           {blocked && (
             <p className="gs-copilot-warn">
               {zh
-                ? "请先在「结构与蓝图」确认网站结构后再执行此步骤。"
-                : "Confirm the site structure first before running this step."}
+                ? "请先确认网站要有哪些页面，再做这一步。"
+                : "Confirm which pages your website needs before this step."}
             </p>
           )}
           <label className="gs-copilot-consent">
@@ -226,8 +254,8 @@ export function SiteCopilot({
             />
             <span>
               {zh
-                ? "同意本次使用组织 AI 服务并计入用量"
-                : "Use organization AI provider and count toward usage"}
+                ? "同意本次将所选资料交给 AI 处理，并使用 AI 额度"
+                : "Send selected information to the configured AI service and use AI credits"}
             </span>
           </label>
           <button
@@ -237,13 +265,7 @@ export function SiteCopilot({
           >
             <Sparkles size={14} aria-hidden="true" />
             <span>
-              {busy
-                ? zh
-                  ? "正在提交…"
-                  : "Submitting…"
-                : zh
-                  ? "让 AI 生成方案"
-                  : "Generate with AI"}
+              {busy ? (zh ? "正在提交…" : "Submitting…") : selectedAction}
             </span>
             <ArrowUp size={14} aria-hidden="true" />
           </button>
@@ -256,7 +278,7 @@ export function SiteCopilot({
           <div className="gs-row-between">
             <small className="muted">
               <Activity size={12} aria-hidden="true" />
-              {zh ? "近期执行记录" : "Recent runs"}
+              {zh ? "最近的处理记录" : "Recent activity"}
             </small>
             <button
               type="button"

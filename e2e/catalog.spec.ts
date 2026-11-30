@@ -24,7 +24,7 @@ test("catalog desktop: image upload, product/spec/table editing, import worker, 
   await login(page, request);
   await page.goto("/assets");
   await page
-    .getByRole("button", { name: "上传资产", exact: true })
+    .getByRole("button", { name: "上传文件", exact: true })
     .first()
     .click();
   // Valid one-pixel PNG fixture, re-encoded and checked by the image pipeline.
@@ -77,7 +77,7 @@ test("catalog desktop: image upload, product/spec/table editing, import worker, 
   await menu.click();
   await page
     .locator(".asset-menu-content")
-    .getByRole("button", { name: "提取候选事实", exact: true })
+    .getByRole("button", { name: "用 AI 整理资料", exact: true })
     .click();
   await expect(page.locator(".asset-extraction")).toBeFocused();
   await page.locator(".asset-extraction-heading button").click();
@@ -153,10 +153,12 @@ test("catalog desktop: image upload, product/spec/table editing, import worker, 
   ).toBeVisible();
   await gotoWorkspace(page, "/facts");
   await page
-    .getByRole("button", { name: "手工添加事实", exact: true })
+    .getByRole("button", { name: "添加资料", exact: true })
     .first()
     .click();
-  await page.getByLabel("事实类型", { exact: true }).fill("company.founded");
+  await page
+    .getByLabel("信息类别", { exact: true })
+    .selectOption("company.founded");
   await page.getByLabel("值", { exact: true }).fill("1998");
   await page
     .getByLabel("原文或确认依据", { exact: true })
@@ -184,24 +186,26 @@ test("catalog desktop: image upload, product/spec/table editing, import worker, 
     .click();
   await page
     .getByRole("group", { name: "状态", exact: true })
-    .getByRole("button", { name: "已确认", exact: true })
+    .getByRole("button", { name: "已核对", exact: true })
     .click();
   await expect(
-    factsTable.getByText("已确认", { exact: true }).first(),
+    factsTable.getByText("已核对", { exact: true }).first(),
   ).toBeVisible();
   await factsTable
     .getByRole("button", { name: "历史记录", exact: true })
     .first()
     .click();
   await expect(
-    page.getByText("版本 2 · 已确认", { exact: true }),
+    page.getByText("版本 2 · 已核对", { exact: true }),
   ).toBeVisible();
   await page.screenshot({
     path: "test-results/s3-facts-desktop.png",
     fullPage: true,
   });
   await page.getByRole("button", { name: "切换语言", exact: true }).click();
-  await expect(page.locator("main h1").first()).toContainText("Business facts");
+  await expect(page.locator("main h1").first()).toContainText(
+    "Company information",
+  );
   await page.goto("/website-reads");
   await page
     .getByLabel("Website URL", { exact: true })
@@ -236,10 +240,12 @@ test("catalog mobile: usable source review and upload/import layout without hori
   }
   await page.goto("/facts");
   await page
-    .getByRole("button", { name: "手工添加事实", exact: true })
+    .getByRole("button", { name: "添加资料", exact: true })
     .first()
     .click();
-  await page.getByLabel("事实类型", { exact: true }).fill("company.capacity");
+  await page
+    .getByLabel("信息类别", { exact: true })
+    .selectOption("company.capacity");
   await page.getByLabel("值", { exact: true }).fill("100 units");
   await page
     .getByLabel("原文或确认依据", { exact: true })

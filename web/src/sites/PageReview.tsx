@@ -321,13 +321,13 @@ function PageEditor({
             to={"/sites/" + page.siteId + "?tab=planning"}
           >
             <ArrowLeft size={15} aria-hidden="true" />
-            <span>{zh ? "返回蓝图" : "Blueprint"}</span>
+            <span>{zh ? "返回网站页面" : "Website pages"}</span>
           </Link>
           <span className="gs-refine-sep" aria-hidden="true">
             /
           </span>
           <div className="gs-refine-crumbs">
-            <strong>{zh ? "页面精修" : t("editPage")}</strong>
+            <strong>{zh ? "修改网页" : t("editPage")}</strong>
             <span className="gs-refine-path">{page.path}</span>
           </div>
           <Badge status={page.status} t={t} />

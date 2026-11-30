@@ -263,7 +263,7 @@ export function SiteWorkspace({ locale, role }: Props) {
     {
       key: "prep",
       num: 1,
-      label: zh ? "资料与定位" : "Brief & Facts",
+      label: zh ? "选择产品" : "Choose products",
       tabs: ["guide", "business", "interview", "settings"].filter((k) =>
         workspaceTabs.includes(k),
       ),
@@ -272,24 +272,30 @@ export function SiteWorkspace({ locale, role }: Props) {
     {
       key: "blueprint",
       num: 2,
-      label: zh ? "结构与视觉" : "Plan & Design",
+      label: zh ? "选网页和样式" : "Pages & design",
       tabs: ["planning", "design"].filter((k) => workspaceTabs.includes(k)),
-      done: Boolean(site.planConfirmed),
+      done: Boolean(
+        site.planConfirmed &&
+          (site.templateId !== "adaptive" || site.designDirection),
+      ),
     },
     {
       key: "craft",
       num: 3,
-      label: zh ? "页面精修" : "Pages & Studio",
+      label: zh ? "检查和修改网页" : "Check & edit pages",
       tabs: ["pages"],
       done:
         (site.plan?.nodes?.length ?? 0) > 0 &&
-        (pages.data?.items?.filter((p: Row) => p.status === "approved")
-          .length ?? 0) === (site.plan?.nodes?.length ?? 0),
+        (pages.data?.items?.filter(
+          (p: Row) =>
+            p.status === "approved" &&
+            site.plan?.nodes.some((node: Row) => node.key === p.nodeKey),
+        ).length ?? 0) === (site.plan?.nodes?.length ?? 0),
     },
     {
       key: "launch",
       num: 4,
-      label: zh ? "质检与上线" : "QA & Runs",
+      label: zh ? "检查和上线" : "Check & publish",
       tabs: ["quality", "runs"].filter((k) => workspaceTabs.includes(k)),
       done: false,
     },
@@ -298,10 +304,10 @@ export function SiteWorkspace({ locale, role }: Props) {
     stageGroups.find((g) => g.tabs.includes(tab)) ?? stageGroups[0];
   const isThreeCol = tab === "planning";
   const visualTabs = [
-    { key: "guide", icon: Network, zh: "画布预览", en: "Canvas preview" },
-    { key: "planning", icon: Layers3, zh: "页面结构", en: "Page Architecture" },
-    { key: "pages", icon: FileText, zh: "内容创意", en: "Content & Copy" },
-    { key: "design", icon: Palette, zh: "视觉风格", en: "Visual Style" },
+    { key: "guide", icon: Network, zh: "建站步骤", en: "Next steps" },
+    { key: "planning", icon: Layers3, zh: "网站栏目", en: "Website pages" },
+    { key: "pages", icon: FileText, zh: "修改网页", en: "Edit web pages" },
+    { key: "design", icon: Palette, zh: "挑选样式", en: "Choose a design" },
   ];
   return (
     <div className="catalog sites-workspace gs-studio-shell">
@@ -316,11 +322,11 @@ export function SiteWorkspace({ locale, role }: Props) {
         title={
           tab === "planning"
             ? zh
-              ? "网站结构与蓝图"
-              : "Site Architecture"
+              ? "网站需要哪些页面"
+              : "Choose your website pages"
             : zh
-              ? "网站视觉策略工作室"
-              : "Visual Strategy Studio"
+              ? "做我的网站"
+              : "Build my website"
         }
         enTitle={
           tab === "planning" ? "Site Architecture" : "Visual Strategy Studio"
@@ -328,16 +334,16 @@ export function SiteWorkspace({ locale, role }: Props) {
         subtitle={
           tab === "planning"
             ? zh
-              ? "用 AI 规划站点结构、页面内容与转化路径，构建清晰、专业、可扩展的 B2B 官网。"
-              : "Architect buyer-focused navigation, page sections, and high-conversion RFQ pathways."
+              ? "先看网站有哪些页面、每页放什么，再确认要采用的安排。"
+              : "Review which pages to include and what goes on each, then confirm your choices."
             : zh
-              ? "用 AI 打造高转化的企业官网，从策略、设计到上线的一体化工作流。"
-              : "Craft a high-converting multilingual export website from strategy and architecture to launch."
+              ? "按下面的步骤继续，生成的文字、图片和资料需要你检查后再上线。"
+              : "Follow the steps below. Check generated text, images, and information before publishing."
         }
         action={
           <div className="gs-row">
             <Link className="gs-btn gs-btn-sm" to={"/sites/" + id + "/canvas"}>
-              {zh ? "打开画布" : "Open canvas"}
+              {zh ? "直接修改网页" : "Open website editor"}
             </Link>
             <Link
               className="gs-btn gs-btn-sm"
@@ -355,7 +361,7 @@ export function SiteWorkspace({ locale, role }: Props) {
               className="gs-btn gs-btn-primary"
               to={"/sites/" + id + "/preview"}
             >
-              {zh ? "预览上线版本" : t("previewSite")}
+              {zh ? "查看已生成的网站" : t("previewSite")}
               <ArrowUpRight size={15} aria-hidden="true" />
             </Link>
           </div>
@@ -403,28 +409,53 @@ export function SiteWorkspace({ locale, role }: Props) {
                 </button>
               ))}
             </nav>
-            <div className="gs-visual-sublinks">
-              {(
-                [
+            <details
+              className="soho-more-actions"
+              key={tab}
+              open={[
+                "business",
+                "interview",
+                "quality",
+                "runs",
+                "settings",
+              ].includes(tab)}
+            >
+              <summary>
+                {[
                   "business",
                   "interview",
                   "quality",
                   "runs",
                   "settings",
-                ] as const
-              ).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  className={
-                    "gs-sublink-pill" + (tab === k ? " is-active" : "")
-                  }
-                  onClick={() => setTab(k)}
-                >
-                  {t(k)}
-                </button>
-              ))}
-            </div>
+                ].includes(tab)
+                  ? t(tab)
+                  : zh
+                    ? "其他操作"
+                    : "More options"}
+              </summary>
+              <div className="gs-visual-sublinks">
+                {(
+                  [
+                    "business",
+                    "interview",
+                    "quality",
+                    "runs",
+                    "settings",
+                  ] as const
+                ).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className={
+                      "gs-sublink-pill" + (tab === k ? " is-active" : "")
+                    }
+                    onClick={() => setTab(k)}
+                  >
+                    {t(k)}
+                  </button>
+                ))}
+              </div>
+            </details>
           </div>
           {!["guide", "runs", "planning"].includes(tab) && (
             <div
@@ -498,37 +529,35 @@ export function SiteWorkspace({ locale, role }: Props) {
           />
           {tab === "guide" && (
             <>
-              <SiteCanvasWorkspace
-                key={site.id}
+              <SiteGuide
                 site={site}
+                sources={sources.data}
                 pages={pages.data?.items}
                 runs={runs.data?.items}
                 locale={locale}
                 canEdit={canEdit}
                 busy={a.busy}
-                onQueue={(step, instructions) =>
-                  a.run(() => queue(step, undefined, instructions))
-                }
-                onNavigateTab={setTab}
+                consent={consent}
+                setConsent={setConsent}
+                queue={(step) => a.run(() => queue(step))}
+                setTab={setTab}
               />
-              <details className="gs-studio-fold">
+              <details className="soho-preview-fold">
                 <summary>
-                  {zh
-                    ? "展开完整分步建站清单"
-                    : "Expand step-by-step build checklist"}
+                  {zh ? "查看当前网页" : "Preview your current web pages"}
                 </summary>
-                <SiteGuide
+                <SiteCanvasWorkspace
+                  key={site.id}
                   site={site}
-                  sources={sources.data}
                   pages={pages.data?.items}
                   runs={runs.data?.items}
                   locale={locale}
                   canEdit={canEdit}
                   busy={a.busy}
-                  consent={consent}
-                  setConsent={setConsent}
-                  queue={(step) => a.run(() => queue(step))}
-                  setTab={setTab}
+                  onQueue={(step, instructions) =>
+                    a.run(() => queue(step, undefined, instructions))
+                  }
+                  onNavigateTab={setTab}
                 />
               </details>
             </>
@@ -882,16 +911,18 @@ export function SiteWorkspace({ locale, role }: Props) {
           />
         )}
       </div>
-      <LaunchWorkflowDock
-        site={site}
-        pages={pages.data?.items}
-        locale={locale}
-        activeStageKey={activeGroup.key}
-        onSelectStage={(stageKey) => {
-          const target = stageGroups.find((g) => g.key === stageKey);
-          setTab(target?.tabs[0] ?? "guide");
-        }}
-      />
+      {tab !== "guide" && (
+        <LaunchWorkflowDock
+          site={site}
+          pages={pages.data?.items}
+          locale={locale}
+          activeStageKey={activeGroup.key}
+          onSelectStage={(stageKey) => {
+            const target = stageGroups.find((g) => g.key === stageKey);
+            setTab(target?.tabs[0] ?? "guide");
+          }}
+        />
+      )}
     </div>
   );
 }

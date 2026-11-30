@@ -25,10 +25,12 @@ type Site = {
   id: string;
   name: string;
   language?: string;
+  templateId?: string;
+  designDirection?: { key: string; detailNodeKey?: string } | null;
   targetMarkets?: string[];
   planConfirmed: boolean;
   productIds: string[];
-  plan: { nodes: { key: string }[] } | null;
+  plan: { nodes: { key: string; type?: string }[]; strategy?: unknown } | null;
 };
 type Run = {
   id: string;
@@ -36,9 +38,17 @@ type Run = {
   status: string;
   active: boolean;
   updatedAt: string;
-  steps: { status: string }[];
+  qualityAcceptedAt?: string | null;
+  steps: { key?: string; status: string }[];
 };
-type Page = { id: string; title: string; path: string; status: string };
+type Page = {
+  id: string;
+  title: string;
+  path: string;
+  status: string;
+  nodeKey?: string;
+  issues?: unknown[];
+};
 type Version = { number: number; status: string };
 type InquirySummary = {
   nonDuplicate: number;
@@ -135,13 +145,13 @@ export function MissionOverview({
       <section className="gs-hub-hero">
         <div className="gs-hub-hero-copy">
           <span className="gs-hub-eyebrow">
-            {zh ? "外贸独立站工作台" : "B2B Export Site Workspace"}
+            {zh ? "我的网站工作台" : "My website workspace"}
           </span>
           <h1>{organization ?? t.workspace}</h1>
           <p>
             {zh
-              ? "整理企业与产品事实，规划并精修多语种独立站，发布上线并持续跟进全球询盘。"
-              : "Turn verified product & company knowledge into a multilingual export website and capture leads."}
+              ? "从产品和公司资料开始，一步步做好网站。网站上线后，在这里查看客户询盘。"
+              : "Start with your products and company information, build your website step by step, then follow up with customer inquiries here."}
           </p>
         </div>
         <div className="gs-row">
@@ -160,21 +170,18 @@ export function MissionOverview({
           )}
           <Link className="gs-btn" to="/products">
             <BookOpenCheck size={15} aria-hidden="true" />
-            {zh ? "外贸资料中心" : "Knowledge Hub"}
+            {zh ? "产品与图片" : "Products & images"}
           </Link>
           {site ? (
-            <Link
-              className="gs-btn gs-btn-primary"
-              to={"/sites/" + site.id}
-            >
-              {zh ? "进入建站工作台" : "Open Site Studio"}
+            <Link className="gs-btn gs-btn-primary" to={"/sites/" + site.id}>
+              {zh ? "继续做我的网站" : "Continue my website"}
               <ArrowRight size={15} aria-hidden="true" />
             </Link>
           ) : (
             role !== "viewer" && (
               <Link className="gs-btn gs-btn-primary" to="/sites/new">
                 <Plus size={15} aria-hidden="true" />
-                {zh ? "创建第一个外贸站" : "Create first site"}
+                {zh ? "创建第一个网站" : "Create my first website"}
               </Link>
             )
           )}
@@ -191,42 +198,52 @@ export function MissionOverview({
               <span className="gs-kpi-icon">
                 <Globe2 size={18} aria-hidden="true" />
               </span>
-              <h3>{zh ? "01 · 粘贴旧官网自动抓取" : "01 · Import existing website"}</h3>
+              <h3>
+                {zh
+                  ? "从旧网站整理资料"
+                  : "Use information from an existing site"}
+              </h3>
               <p>
                 {zh
-                  ? "直接读取旧官网的公司介绍与产品卖点，自动提炼成待确认的企业事实卡片。"
-                  : "Crawl your existing site safely to extract company highlights and product specs as verifiable facts."}
+                  ? "已有官网？可以读取公开的公司和产品信息，整理后由你核对。没有旧网站也可以开始。"
+                  : "Already have a website? Read its public company and product information, then check the results. This is optional."}
               </p>
               <span className="gs-launch-cta">
-                {zh ? "去读取旧官网" : "Read website"} <ArrowRight size={14} />
+                {zh ? "填写旧网站地址" : "Enter website address"}{" "}
+                <ArrowRight size={14} />
               </span>
             </Link>
             <Link className="gs-launch-card" to="/products">
               <span className="gs-kpi-icon">
                 <UploadCloud size={18} aria-hidden="true" />
               </span>
-              <h3>{zh ? "02 · 投喂产品表与画册 PDF" : "02 · Upload catalog & PDFs"}</h3>
+              <h3>
+                {zh
+                  ? "放上产品、图片和画册"
+                  : "Add products, images, and catalogues"}
+              </h3>
               <p>
                 {zh
-                  ? "支持 Excel 批量导入 SKU、拖拽上传产品实拍与认证证书，AI 自动解析关键参数。"
-                  : "Bulk import SKUs via Excel, upload product photos and ISO/CE PDFs for AI extraction."}
+                  ? "可以手动添加产品，也可以导入产品表、上传图片和 PDF。重要参数用于网站前需要核对。"
+                  : "Add products manually, import a spreadsheet, or upload images and PDFs. Check important details before using them on your website."}
               </p>
               <span className="gs-launch-cta">
-                {zh ? "打开外贸资料中心" : "Open Knowledge Hub"} <ArrowRight size={14} />
+                {zh ? "添加产品资料" : "Add product information"}{" "}
+                <ArrowRight size={14} />
               </span>
             </Link>
             <Link className="gs-launch-card" to="/sites/new">
               <span className="gs-kpi-icon">
                 <Rocket size={18} aria-hidden="true" />
               </span>
-              <h3>{zh ? "03 · 启动 AI 智能建站向导" : "03 · Launch AI Site Studio"}</h3>
+              <h3>{zh ? "开始做网站" : "Start my website"}</h3>
               <p>
                 {zh
-                  ? "选定目标市场与 8 种建站语种，生成双套旗舰级首页方案并在画布中精修上线。"
-                  : "Pick target markets and any of 8 languages, compare two flagship designs, and publish."}
+                  ? "告诉我们你卖什么、卖给谁，再选择产品。之后按步骤选网页和样式、生成并检查内容。"
+                  : "Tell us what you sell and who you sell to, then choose products. Follow the steps to choose pages and a design, generate content, and check it."}
               </p>
               <span className="gs-launch-cta">
-                {zh ? "立即创建站点" : "Create website"} <ArrowRight size={14} />
+                {zh ? "创建网站" : "Create website"} <ArrowRight size={14} />
               </span>
             </Link>
           </div>
@@ -260,7 +277,10 @@ function SiteCommandCockpit({
   const siteText = st(locale);
   const base = "/sites/" + site.id;
 
-  const runs = useResource<{ items: Run[] }>(base + "/agent-runs?limit=5", true);
+  const runs = useResource<{ items: Run[] }>(
+    base + "/agent-runs?limit=5",
+    true,
+  );
   const pages = useResource<{ items: Page[] }>(base + "/pages");
   const versions = useResource<Version[]>(base + "/versions");
 
@@ -291,61 +311,127 @@ function SiteCommandCockpit({
   const planCount = site.plan?.nodes.length ?? 0;
   const approved = rows?.filter((p) => p.status === "approved").length ?? 0;
   const review = rows?.filter((p) => p.status !== "approved") ?? [];
+  const needsDesign = site.templateId === "adaptive" && !site.designDirection;
+  const draftedPlanPages = rows?.filter((page) =>
+    site.plan?.nodes.some((node) => node.key === page.nodeKey),
+  );
+  const needsPilot = Boolean(
+    (draftedPlanPages?.length ?? 0) < planCount &&
+      site.plan?.strategy &&
+      site.designDirection,
+  );
+  const pilotKeys = [
+    site.plan?.nodes.find((node) => node.type === "home")?.key,
+    site.designDirection?.detailNodeKey,
+  ].filter(Boolean);
+  const pilotApproved =
+    pilotKeys.length === 2 &&
+    pilotKeys.every((key) =>
+      rows?.some(
+        (page) =>
+          page.nodeKey === key &&
+          page.status === "approved" &&
+          !page.issues?.length,
+      ),
+    );
+  const pilotReviewRecorded =
+    pilotKeys.length === 2 &&
+    pilotKeys.every((key) =>
+      runs.data?.items.some(
+        (run) =>
+          run.step === "review" &&
+          run.status === "succeeded" &&
+          run.qualityAcceptedAt &&
+          run.steps.some((unit) => unit.key === key),
+      ),
+    );
 
   const steps = [
     {
       num: 1,
-      title: zh ? "投喂产品与企业事实" : "Products & verified facts",
+      title: zh ? "选择要展示的产品" : "Choose products to show",
       desc: zh
-        ? `已关联 ${site.productIds.length} 款产品，可随时补充认证、MOQ 与交期`
-        : `${site.productIds.length} products linked — add MOQ, lead time & certifications`,
+        ? `已选 ${site.productIds.length} 款产品。公司介绍、联系方式和产品参数仍需核对。`
+        : `${site.productIds.length} products selected. Company details, contact information, and specifications still need checking.`,
       done: site.productIds.length > 0,
       to: base + "?tab=business",
-      cta: zh ? "完善资料" : "Prepare",
+      cta: zh ? "选产品和补资料" : "Products & information",
     },
     {
       num: 2,
-      title: zh ? "确认站点结构与双视觉方案" : "Site structure & visual direction",
-      desc: site.planConfirmed
-        ? zh
-          ? `已确认 ${planCount} 个规划页面，可对比挑选首页设计方案`
-          : `${planCount} planned pages confirmed — compare homepage proposals`
-        : zh
-          ? "让 AI 根据外贸买家决策自动规划栏目并生成两套设计方向"
-          : "Let AI plan buyer-focused pages and craft two distinct visual concepts",
-      done: site.planConfirmed,
-      to: base + "?tab=" + (site.planConfirmed ? "design" : "planning"),
-      cta: site.planConfirmed
-        ? zh
-          ? "看设计方案"
-          : "Designs"
-        : zh
-          ? "去规划"
-          : "Plan site",
+      title: zh ? "选网页和喜欢的样式" : "Choose pages and a design",
+      desc:
+        site.planConfirmed && !needsDesign
+          ? zh
+            ? `已确认 ${planCount} 个网页，网站样式已选定。`
+            : `${planCount} pages confirmed and a design selected.`
+          : site.planConfirmed
+            ? zh
+              ? `已确认 ${planCount} 个网页，接下来选择首页设计。`
+              : `${planCount} pages confirmed. Choose a homepage design next.`
+            : zh
+              ? "先让 AI 建议网站需要哪些页面，再由你选择和确认。"
+              : "Ask AI to suggest pages, then choose and confirm what to include.",
+      done: site.planConfirmed && !needsDesign,
+      to:
+        base +
+        "?tab=" +
+        (site.planConfirmed && needsDesign ? "design" : "planning"),
+      cta:
+        site.planConfirmed && needsDesign
+          ? zh
+            ? "选首页设计"
+            : "Choose a design"
+          : zh
+            ? "看网站页面"
+            : "View website pages",
     },
     {
       num: 3,
-      title: zh ? "分屏精修页面与批量批准" : "Live-edit & approve pages",
-      desc: zh
-        ? `已批准 ${approved} / ${planCount} 页，支持右侧实时预览与 AI 局部改写`
-        : `${approved} / ${planCount} pages approved — split-screen editor & inline AI rewrite`,
+      title: zh ? "生成网页，检查文字和图片" : "Generate and check webpages",
+      desc: needsPilot
+        ? zh
+          ? "先检查并审核通过首页和代表详情页，再由管理员确认当前截图，之后继续生成其余网页。"
+          : "Check and approve the homepage and representative detail page, then ask an administrator to confirm current screenshots before generating the remaining pages."
+        : zh
+          ? `已审核通过 ${approved} / ${planCount} 页。生成后检查文字、图片和参数，再确认通过。`
+          : `${approved} / ${planCount} pages approved. Check generated text, images, and specifications before approval.`,
       done: planCount > 0 && approved === planCount,
-      to: base + "?tab=pages",
-      cta: zh ? "内容审核" : "Review",
+      to:
+        base +
+        "?tab=" +
+        (needsPilot && pilotApproved && !pilotReviewRecorded
+          ? "quality"
+          : "pages"),
+      cta: needsPilot
+        ? !pilotApproved
+          ? zh
+            ? "检查首页和详情页"
+            : "Check homepage & detail"
+          : !pilotReviewRecorded
+            ? zh
+              ? "检查并确认截图"
+              : "Check & confirm screenshots"
+            : zh
+              ? "继续处理其余网页"
+              : "Continue remaining pages"
+        : zh
+          ? "检查和修改网页"
+          : "Check & edit pages",
     },
     {
       num: 4,
-      title: zh ? "质检、SEO 配置与正式上线" : "QA, SEO & publish live",
+      title: zh ? "检查后预览和上线" : "Check, preview, and publish",
       desc: readyVersion
         ? zh
-          ? `已生成可预览版本 v${readyVersion.number}，可导出或配置域名/GA4 上线`
-          : `Version v${readyVersion.number} ready — preview, configure SEO/domain, and publish`
+          ? `已有预览版本 v${readyVersion.number}。预览不代表已经上线，正式上线前还需完成检查。`
+          : `Preview v${readyVersion.number} is ready. A preview is not a live website; finish the checks before publishing.`
         : zh
-          ? "完成三端截图审查后，一键打包静态站、配置 301 与询盘表单上线"
-          : "Inspect responsive captures, configure SEO/analytics, and ship your static site",
-      done: Boolean(readyVersion),
+          ? "核对公司与产品资料、通过网页审核和截图检查后，生成预览版本，再选择上线方式。"
+          : "Check company and product details, approve pages, and inspect screenshots. Create a preview, then choose how to publish.",
+      done: false,
       to: base + "/publishing",
-      cta: zh ? "构建与发布" : "Publish",
+      cta: zh ? "预览和上线" : "Preview & publish",
     },
   ];
 
@@ -359,21 +445,25 @@ function SiteCommandCockpit({
           icon={Box}
           label={t.selectedProducts}
           value={site.productIds.length}
-          sub={zh ? "关联建站产品" : "Products on site"}
+          sub={zh ? "已选用于网站" : "Selected for this website"}
           to={base + "?tab=settings"}
         />
         <KpiCard
           icon={ListChecks}
-          label={t.reviewedPages}
+          label={zh ? "已审核通过网页" : "Approved webpages"}
           value={`${approved} / ${planCount}`}
           sub={
             review.length
               ? zh
                 ? `${review.length} 页待审核`
                 : `${review.length} pending review`
-              : zh
-                ? "全部就绪"
-                : "All approved"
+              : !rows?.length
+                ? zh
+                  ? "还没有生成网页"
+                  : "No webpages generated yet"
+                : zh
+                  ? "现有网页已审核通过"
+                  : "Existing pages approved"
           }
           to={base + "?tab=pages"}
         />
@@ -406,8 +496,8 @@ function SiteCommandCockpit({
                 ? "点击立即打开预览"
                 : "Click to open preview"
               : zh
-                ? "前往构建首个版本"
-                : "Go build first release"
+                ? "生成可浏览的网站版本"
+                : "Create a browsable website version"
           }
           to={readyVersion ? base + "/preview" : base + "/publishing"}
         />
@@ -420,14 +510,14 @@ function SiteCommandCockpit({
           <div className="gs-card-header">
             <h2 className="gs-card-title">
               <Workflow size={17} aria-hidden="true" />
-              {site.name} · {zh ? "建站上线推进路线" : "Website Launch Pipeline"}
+              {site.name} · {zh ? "接下来怎么做" : "What to do next"}
             </h2>
             <div className="gs-row">
               {site.language && (
                 <Badge tone="accent">{site.language.toUpperCase()}</Badge>
               )}
               <Link className="gs-btn gs-btn-sm" to={base}>
-                {zh ? "进入 Studio" : "Open Studio"}
+                {zh ? "继续做网站" : "Continue my website"}
                 <ArrowUpRight size={13} />
               </Link>
             </div>
@@ -451,7 +541,9 @@ function SiteCommandCockpit({
                       <strong>{s.title}</strong>
                       <span>{s.desc}</span>
                     </div>
-                    <Badge tone={s.done ? "ok" : isActive ? "accent" : "neutral"}>
+                    <Badge
+                      tone={s.done ? "ok" : isActive ? "accent" : "neutral"}
+                    >
                       {s.cta}
                     </Badge>
                     <ArrowRight size={14} />
@@ -470,7 +562,10 @@ function SiteCommandCockpit({
                 <Files size={17} aria-hidden="true" />
                 {t.reviewQueue}
               </h2>
-              <Link className="gs-btn gs-btn-sm gs-btn-ghost" to={base + "?tab=pages"}>
+              <Link
+                className="gs-btn gs-btn-sm gs-btn-ghost"
+                to={base + "?tab=pages"}
+              >
                 {t.allPages}
                 <ArrowUpRight size={13} />
               </Link>
@@ -503,13 +598,13 @@ function SiteCommandCockpit({
             <div className="gs-card-header">
               <h2 className="gs-card-title">
                 <Activity size={17} aria-hidden="true" />
-                {t.agentActivity}
+                {zh ? "最近的处理记录" : "Recent activity"}
               </h2>
               <Link
                 className="gs-btn gs-btn-sm gs-btn-ghost"
                 to={"/agent?site=" + site.id}
               >
-                {t.openTasks}
+                {zh ? "查看全部记录" : "View all activity"}
                 <ArrowUpRight size={13} />
               </Link>
             </div>

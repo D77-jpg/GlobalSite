@@ -54,6 +54,15 @@ async function expectWithinWidth(locator: Locator, width: number) {
 }
 
 async function expectTopbarFits(page: Page) {
+  await page.evaluate(async () => {
+    window.scrollTo(0, 0);
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => resolve()),
+    );
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => resolve()),
+    );
+  });
   const bar = page.locator(".product-shell .topbar");
   const bounds = await bar.boundingBox();
   const main = await page.locator("main.content").boundingBox();
@@ -116,6 +125,11 @@ test("S42 site workspace: neutral chrome, real pages, device previews and recove
       queued.push("agent-task");
   });
   await gotoWorkspace(page, `/sites/${siteId}?tab=guide`);
+  await expect(page.locator(".site-guide")).toBeVisible();
+  const previewFold = page.locator(".soho-preview-fold");
+  await expect(previewFold).not.toHaveAttribute("open");
+  await previewFold.getByText("查看当前网页", { exact: true }).click();
+  await expect(previewFold).toHaveAttribute("open", "");
   const workspace = page.locator(".site-canvas-workspace");
   const surface = workspace.locator('iframe[title="当前页面预览"]');
   const preview = page.frameLocator('iframe[title="当前页面预览"]');
@@ -189,7 +203,13 @@ test("S42 site workspace: neutral chrome, real pages, device previews and recove
   await expect(workspace.locator(".site-canvas-agent")).toBeHidden();
   await workspace.getByRole("button", { name: "展开 Agent" }).click();
   await expect(workspace.locator(".site-canvas-agent")).toBeVisible();
-  const generate = workspace.getByRole("button", { name: "让 AI 生成方案" });
+  await expect(workspace.locator(".gs-copilot-form select")).toHaveValue(
+    "review",
+  );
+  const generate = workspace.getByRole("button", {
+    name: "检查网站问题",
+    exact: true,
+  });
   await expect(generate).toBeDisabled();
   const consent = workspace.locator(
     '.gs-copilot-consent input[type="checkbox"]',

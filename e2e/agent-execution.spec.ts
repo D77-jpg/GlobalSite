@@ -85,6 +85,11 @@ test("agent work panel queues, pauses and cancels a real Worker task with explic
   ).toHaveAttribute("href", "/ai");
   await expect(page.locator(".workspace")).toHaveAttribute(
     "data-nav-collapsed",
+    "false",
+  );
+  await page.getByRole("button", { name: "收起主导航", exact: true }).click();
+  await expect(page.locator(".workspace")).toHaveAttribute(
+    "data-nav-collapsed",
     "true",
   );
   await page.getByRole("button", { name: "展开主导航", exact: true }).click();

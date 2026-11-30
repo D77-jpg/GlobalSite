@@ -22,15 +22,23 @@ export function KnowledgeShell({
   const t = (key: Key) => messages[locale][key];
   const zh = locale === "zh";
   const { pathname } = useLocation();
-  // /assets and /facts now render their own full-bleed 3-column StudioMasthead layouts.
+  // Files and company information provide their own focused page controls.
   if (pathname === "/assets" || pathname === "/facts") {
     return <>{children}</>;
   }
   const onProductsList = pathname === "/products";
   const tabs = [
     { path: "/products", label: t("products"), Icon: Boxes },
-    { path: "/assets", label: t("assets"), Icon: FileStack },
-    { path: "/facts", label: t("facts"), Icon: BookOpenCheck },
+    {
+      path: "/assets",
+      label: zh ? "图片和文件" : "Images & files",
+      Icon: FileStack,
+    },
+    {
+      path: "/facts",
+      label: zh ? "公司资料" : "Company information",
+      Icon: BookOpenCheck,
+    },
     { path: "/website-reads", label: t("website"), Icon: Globe2 },
   ];
   return (
@@ -38,7 +46,7 @@ export function KnowledgeShell({
       <div className="gs-row-between">
         <nav
           className="gs-segmented"
-          aria-label={zh ? "外贸资料中心" : "Knowledge hub"}
+          aria-label={zh ? "网站资料" : "Website information"}
         >
           {tabs.map(({ path, label, Icon }) => (
             <NavLink
@@ -57,7 +65,10 @@ export function KnowledgeShell({
               <FileSpreadsheet size={14} aria-hidden="true" />
               {zh ? "导入 Excel" : "Import Excel"}
             </Link>
-            <Link className="gs-btn gs-btn-sm gs-btn-primary" to="/products/new">
+            <Link
+              className="gs-btn gs-btn-sm gs-btn-primary"
+              to="/products/new"
+            >
               <Plus size={14} aria-hidden="true" />
               {zh ? "新建产品" : "New product"}
             </Link>

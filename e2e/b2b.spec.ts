@@ -40,7 +40,12 @@ test("S8-S11 buyer brief, B2B catalogue, cross-page shortlist and real worker sc
     productIds: products.map((p) => p.id),
   });
   await page.goto("/sites/" + site.id);
-  await page.getByRole("button", { name: "采购定位", exact: true }).click();
+  const moreActions = page.locator(".soho-more-actions");
+  await moreActions.getByText("其他操作", { exact: true }).click();
+  await expect(moreActions).toHaveAttribute("open", "");
+  await moreActions
+    .getByRole("button", { name: "客户和业务", exact: true })
+    .click();
   await page
     .getByLabel("目标采购商（每行一项，最多五项）")
     .fill("Retail buyers");
@@ -56,7 +61,9 @@ test("S8-S11 buyer brief, B2B catalogue, cross-page shortlist and real worker sc
       r.url().endsWith("/api/v1/sites/" + site.id) &&
       r.request().method() === "PATCH",
   );
-  await page.getByRole("button", { name: "保存采购定位", exact: true }).click();
+  await page
+    .getByRole("button", { name: "保存客户和业务信息", exact: true })
+    .click();
   expect((await savedProfile).status()).toBe(200);
   await expect(
     page.getByText("仍有必需采购资料待确认", { exact: true }),
@@ -256,7 +263,11 @@ test("S8-S11 buyer brief, B2B catalogue, cross-page shortlist and real worker sc
     fullPage: true,
   });
   await page.goto("/sites/" + site.id);
-  await page.getByRole("button", { name: "质量审查", exact: true }).click();
+  await moreActions.getByText("其他操作", { exact: true }).click();
+  await expect(moreActions).toHaveAttribute("open", "");
+  await moreActions
+    .getByRole("button", { name: "检查网站", exact: true })
+    .click();
   await page
     .getByLabel(
       "我同意将本站选用资料发送给组织配置的 AI 服务商，并计入 AI 额度。",
@@ -264,7 +275,7 @@ test("S8-S11 buyer brief, B2B catalogue, cross-page shortlist and real worker sc
     )
     .check();
   await page
-    .getByRole("button", { name: "生成截图并审查全站", exact: true })
+    .getByRole("button", { name: "截图并检查网站问题", exact: true })
     .click();
   const latestReview = page.locator("article.b2b-review").first();
   await expect(
@@ -296,10 +307,10 @@ test("S8-S11 buyer brief, B2B catalogue, cross-page shortlist and real worker sc
   const gap = await call("GET", "/sites/" + site.id + "/buyer-readiness");
   expect(gap.canPublish).toBe(false);
   await page
-    .getByRole("button", { name: "按最近审查改进全站", exact: true })
+    .getByRole("button", { name: "按检查结果修改网站", exact: true })
     .click();
   await expect(
-    page.getByRole("status").filter({ hasText: "按审查改进 · 已暂停" }),
+    page.getByRole("status").filter({ hasText: "按检查结果修改 · 已暂停" }),
   ).toBeVisible({ timeout: 20000 });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.screenshot({

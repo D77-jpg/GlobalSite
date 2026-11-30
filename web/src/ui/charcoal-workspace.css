@@ -5,6 +5,13 @@
 .product-shell[data-nav-collapsed="true"] {
   --ws-nav: 60px;
 }
+/* The fixed navigation remains visible above the 760px drawer breakpoint.
+   Keep its space reserved even when legacy tablet rules reset the main pane. */
+.product-shell .main-shell {
+  margin-left: var(--ws-nav);
+  width: calc(100% - var(--ws-nav));
+  min-width: 0;
+}
 .product-shell > .sidebar {
   padding: 15px 10px 12px;
 }
@@ -750,18 +757,7 @@
     max-height: none;
   }
 }
-@media (max-width: 767px) {
-  .product-shell .main-shell {
-    width: 100%;
-    margin-left: 0;
-  }
-  .product-shell .gs-studio-masthead {
-    flex-direction: column;
-    gap: 12px;
-  }
-  .product-shell .gs-studio-masthead h1 {
-    font-size: 17px;
-  }
+@media (max-width: 960px) {
   .product-shell .topbar {
     flex-wrap: wrap;
     gap: 8px;
@@ -771,6 +767,21 @@
     justify-content: flex-end;
     margin-left: auto;
     gap: 5px;
+  }
+}
+@media (max-width: 760px) {
+  .product-shell .main-shell {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+@media (max-width: 767px) {
+  .product-shell .gs-studio-masthead {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .product-shell .gs-studio-masthead h1 {
+    font-size: 17px;
   }
   .product-shell .gs-visual-tabs {
     display: grid;

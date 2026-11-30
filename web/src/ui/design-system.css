@@ -70,9 +70,10 @@
   white-space: nowrap;
   cursor: pointer;
   border: 1px solid var(--ui-border-strong);
-  background: var(--ui-surface);
+  background: var(--ui-surface-2);
   color: var(--ui-text);
   box-shadow: var(--ui-shadow-sm);
+  filter: none;
   text-decoration: none;
   transition:
     background 140ms ease,
@@ -80,12 +81,15 @@
     color 140ms ease;
 }
 
-.gs-btn:hover:not(:disabled),
-.product-shell .catalog .gs-btn:hover:not(:disabled) {
+.gs-btn:hover:not(:disabled):not([aria-disabled="true"]),
+.product-shell
+  .catalog
+  .gs-btn:hover:not(:disabled):not([aria-disabled="true"]) {
   background: var(--ui-surface-hover);
   border-color: var(--ui-border-glow);
   color: var(--ui-text);
   text-decoration: none;
+  filter: none;
 }
 
 .gs-btn-primary,
@@ -99,8 +103,10 @@
   box-shadow: var(--ui-accent-shadow);
 }
 
-.gs-btn-primary:hover:not(:disabled),
-.product-shell .catalog .gs-btn-primary:hover:not(:disabled) {
+.gs-btn-primary:hover:not(:disabled):not([aria-disabled="true"]),
+.product-shell
+  .catalog
+  .gs-btn-primary:hover:not(:disabled):not([aria-disabled="true"]) {
   background: var(--ui-accent-grad-hover);
   border-color: transparent;
   color: var(--ui-accent-fg);
@@ -116,26 +122,41 @@
   box-shadow: none;
 }
 
-.gs-btn-ghost:hover:not(:disabled),
-.product-shell .catalog .gs-btn-ghost:hover:not(:disabled) {
+.gs-btn-ghost:hover:not(:disabled):not([aria-disabled="true"]),
+.product-shell
+  .catalog
+  .gs-btn-ghost:hover:not(:disabled):not([aria-disabled="true"]) {
   background: var(--ui-surface-2);
   border-color: transparent;
   color: var(--ui-text);
 }
 
 .gs-btn-danger,
-.product-shell .catalog .gs-btn-danger {
+.product-shell .catalog .gs-btn-danger,
+.product-shell .catalog button.gs-btn-danger,
+.product-shell .catalog a.gs-btn-danger {
   background: var(--ui-danger-bg);
   border-color: var(--ui-danger-border);
   color: var(--ui-danger);
   box-shadow: none;
 }
 
-.gs-btn-danger:hover:not(:disabled),
-.product-shell .catalog .gs-btn-danger:hover:not(:disabled) {
-  background: var(--ui-danger);
-  border-color: var(--ui-danger);
-  color: #ffffff;
+.gs-btn-danger:hover:not(:disabled):not([aria-disabled="true"]),
+.product-shell
+  .catalog
+  .gs-btn-danger:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--ui-danger-action);
+  border-color: var(--ui-danger-action);
+  color: var(--ui-accent-fg);
+}
+
+.gs-btn-danger:active:not(:disabled):not([aria-disabled="true"]),
+.product-shell
+  .catalog
+  .gs-btn-danger:active:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--ui-danger-action-hover);
+  border-color: var(--ui-danger-action-hover);
+  color: var(--ui-accent-fg);
 }
 
 .gs-btn-sm,
@@ -156,17 +177,18 @@
 
 .gs-btn:disabled,
 .product-shell .catalog .gs-btn:disabled {
-  opacity: 0.4;
+  opacity: 1;
   cursor: not-allowed;
 }
 
 /* ---------- 3. Cards, Badges, Pills & Empty States ---------- */
 .gs-card {
-  background: var(--ui-surface);
-  border: 1px solid var(--ui-border);
-  border-radius: 10px;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  border-radius: 0;
   padding: 20px 22px;
-  box-shadow: var(--ui-shadow-sm);
+  box-shadow: none;
   min-width: 0;
 }
 
@@ -175,9 +197,10 @@
 }
 
 .gs-card-well {
-  background: var(--ui-well);
-  border: 1px solid var(--ui-border);
-  border-radius: 8px;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  border-radius: 0;
   padding: 16px 18px;
   min-width: 0;
 }
@@ -312,9 +335,9 @@
   text-align: center;
   gap: 10px;
   padding: 44px 24px;
-  border-radius: 14px;
-  border: 1px dashed var(--ui-border-strong);
-  background: var(--ui-well);
+  border-radius: 0;
+  border: 0;
+  background: transparent;
 }
 
 .gs-empty-icon {
@@ -441,11 +464,12 @@
 .gs-metric-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  background: var(--ui-surface);
-  border: 1px solid var(--ui-border);
-  border-radius: 10px;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  border-radius: 0;
   overflow: hidden;
-  box-shadow: var(--ui-shadow-sm);
+  box-shadow: none;
 }
 
 .gs-metric-strip .gs-kpi-card {
@@ -472,10 +496,11 @@
   flex-direction: column;
   gap: 8px;
   padding: 16px 18px;
-  border-radius: 10px;
-  background: var(--ui-surface);
-  border: 1px solid var(--ui-border);
-  box-shadow: var(--ui-shadow-sm);
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  box-shadow: none;
   text-decoration: none;
   transition: background-color 140ms ease;
 }
@@ -722,10 +747,11 @@
   flex-direction: column;
   gap: 4px;
   padding: 8px;
-  border-radius: 14px;
-  background: var(--ui-surface);
-  border: 1px solid var(--ui-border);
-  box-shadow: var(--ui-specular), var(--ui-shadow-sm);
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  box-shadow: none;
 }
 
 .gs-subnav-title {
@@ -977,10 +1003,11 @@
   flex-direction: column;
   gap: 16px;
   padding: 18px;
-  border-radius: 10px;
-  background: var(--ui-surface);
-  border: 1px solid var(--ui-border);
-  box-shadow: var(--ui-shadow-sm);
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  box-shadow: none;
   max-height: calc(100dvh - 96px);
   overflow-y: auto;
 }
@@ -1466,9 +1493,10 @@
   display: grid;
   gap: 8px;
   padding: 11px 12px;
-  border-radius: 10px;
-  background: var(--ui-well);
-  border: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
 }
 
 .gs-positioning-head {
@@ -1536,9 +1564,10 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   padding: 5px;
-  border-radius: 12px;
-  background: var(--ui-surface);
-  border: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
 }
 
 .gs-visual-tabs button,
@@ -1793,10 +1822,11 @@
   display: grid;
   gap: 16px;
   padding: 20px;
-  border-radius: 14px;
-  background: var(--ui-surface);
-  border: 1px solid var(--ui-border);
-  box-shadow: var(--ui-specular), var(--ui-shadow-sm);
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  box-shadow: none;
 }
 
 .gs-blueprint-tree {
@@ -2637,9 +2667,10 @@
 }
 
 .gs-studio-fold {
-  border-radius: 12px;
-  border: 1px solid var(--ui-border);
-  background: var(--ui-surface);
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  background: transparent;
   padding: 12px 16px;
 }
 
@@ -3230,8 +3261,10 @@
   cursor: pointer;
 }
 
-.gs-icon-btn:hover:not(:disabled),
-.product-shell .catalog button.gs-icon-btn:hover:not(:disabled) {
+.gs-icon-btn:hover:not(:disabled):not([aria-disabled="true"]),
+.product-shell
+  .catalog
+  button.gs-icon-btn:hover:not(:disabled):not([aria-disabled="true"]) {
   background: var(--ui-surface-2);
   border-color: var(--ui-border-glow);
   color: var(--ui-text);
@@ -3456,8 +3489,10 @@
   box-shadow: none;
 }
 
-.gs-layer-move:hover:not(:disabled),
-.product-shell .catalog button.gs-layer-move:hover:not(:disabled) {
+.gs-layer-move:hover:not(:disabled):not([aria-disabled="true"]),
+.product-shell
+  .catalog
+  button.gs-layer-move:hover:not(:disabled):not([aria-disabled="true"]) {
   background: var(--ui-surface-2);
   color: var(--ui-text);
 }
@@ -3647,9 +3682,10 @@
 
 .gs-refine-inspector-body .catalog-panel {
   padding: 12px;
-  border-radius: 10px;
-  background: var(--ui-well);
-  border: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
   box-shadow: none;
 }
 
@@ -3909,9 +3945,10 @@
   gap: 6px;
   flex-wrap: wrap;
   padding: 5px;
-  border-radius: 12px;
-  background: var(--ui-surface);
-  border: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
 }
 
 .gs-facts-tabs button,
@@ -4054,9 +4091,10 @@
 
 .gs-facts-table-wrap {
   overflow-x: auto;
-  border-radius: 10px;
-  border: 1px solid var(--ui-border);
-  background: var(--ui-well);
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  background: transparent;
 }
 
 .gs-facts-table {
@@ -4211,9 +4249,10 @@
 .provider-routing-panel {
   margin-top: 14px;
   padding: 14px 16px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--surface-subtle, rgba(255, 255, 255, 0.03));
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  background: transparent;
 }
 .provider-routing-panel > summary {
   cursor: pointer;

@@ -543,8 +543,11 @@
   font-size: 12px;
 }
 .product-shell .account-members .account-filters button[aria-pressed="true"] {
-  background: #eceef1;
-  color: var(--ink);
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
+}
+.product-shell .account-members .account-filters button span {
+  color: inherit;
 }
 .product-shell .account-page details.member-invite {
   display: block;
