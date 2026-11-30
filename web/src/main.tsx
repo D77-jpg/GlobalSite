@@ -15,6 +15,9 @@ import React, {
 const SiteCreation = lazy(() =>
   import("./site-journey").then((m) => ({ default: m.SiteCreation })),
 );
+const ProductHome = lazy(() =>
+  import("./product-home").then((m) => ({ default: m.ProductHome })),
+);
 const AgentWorkbench = lazy(() =>
   import("./agent-workbench").then((m) => ({ default: m.AgentWorkbench })),
 );
@@ -123,6 +126,7 @@ import "./obsidian-studio.css";
 import "./ui/design-system.css";
 import "./canvas/decision-canvas.css";
 import "./canvas/actions.css";
+import "./product-home.css";
 type Theme = "dark" | "light";
 const ThemeCtx = createContext<{
   theme: Theme;
@@ -403,7 +407,8 @@ function Login() {
   const navigate = useNavigate();
   const [query] = useSearchParams();
   const next = query.get("next");
-  const target = safeReturnTo(next, window.location.origin);
+  const returnTo = safeReturnTo(next, window.location.origin);
+  const target = returnTo === "/" ? "/workspace" : returnTo;
   const [challenge, setChallenge] = useState<any>();
   return (
     <AuthFrame>
@@ -1592,7 +1597,7 @@ function WorkspaceRoutes({ me }: { me: Me }) {
     >
       <Suspense fallback={<p role="status">{t("loading")}</p>}>
         <Routes>
-        <Route index element={<Overview org={org} />} />
+        <Route path="workspace" element={<Overview org={org} />} />
         <Route
           path="agent"
           element={<AgentWorkbench locale={locale} role={me.role} />}
@@ -1748,7 +1753,7 @@ function WorkspaceRoutes({ me }: { me: Me }) {
           }
         />
         <Route path="accept-invitation" element={<AcceptInvite />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<Navigate to="/workspace" replace />} />
       </Routes>
       </Suspense>
     </WorkspaceFrame>
@@ -1788,6 +1793,14 @@ function App() {
       >
         <BrowserRouter>
           <Routes>
+            <Route
+              path="/"
+              element={
+                <Suspense fallback={<p role="status">{messages[locale].loading}</p>}>
+                  <ProductHome locale={locale} setLocale={setLocale} />
+                </Suspense>
+              }
+            />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/verify-email" element={<Verify />} />

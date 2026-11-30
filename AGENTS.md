@@ -232,3 +232,8 @@
 - 见 `docs/design/S39-SOHO店面与整站流水线提案.md`。定位转变：店面（画布）为默认界面，工作室降级为"资料与设置"仓库，能力与权限零删减。实施时约束：先更新 `foundation.openapi.yaml`；空态画布不渲染空 iframe，三步丝带（交底料→出方案→拍板上线）只用真实状态；倒料抽屉复用 S3/S18/S38/J1 既有端点（旧站 `/website-reads` 与参考站 `referenceUrls` 不混用，视觉能力经 `extraction-capabilities` 动态探测）；整站流水线只产出可信画布预览与审查报告，不得提前触发或放宽 `site.build`/demoMode 门禁，S23 试点门禁默认两段式保留（或经 §9 显式授权修订），单站仍串行执行并复查发起人 Membership；检查单与倒料确认保持 `admin` 限定与 S26 修订锁；文案 zh/en 同步且遵守 S36 托管约束（无 Token/服务商/模型名）。
 - 已实施（S39a 第一步）：`web/src/canvas/opening.ts` 丝带状态纯函数 + `OpeningScene` 开张场景（`pages.length===0` 时不渲染空 iframe）+ `IntakeDrawer` 四通道倒料（图片 `POST /assets`、Excel `POST /products/imports`、PDF 资产+`/facts/extractions` 显式同意、旧站 `POST /website-reads`），零新增采集通道；隔离栈 `s38-isolated.mjs` 默认规格过滤器为 `s3[89]-`。
 - benchmark→skill 管线严格区分自动静态采集（沿用 S8–S11/S23 单任务最多 3 站、robots/固定 IPv4/无脚本/无 Cookie，不存原文）与人工离线视觉归类，禁止对外部竞品站运行脚本或 Lighthouse；`brand-site.md` 保持 ≤15000 字节不新增内容，新规则写入 `packs/*.md` 并过 375/RTL/非拉丁与 `test:quality` 回归。整站流水线编排（S39b）与 benchmark 管线（S39c）未实施，开放问题见提案第 9 节。
+
+## S40 产品官网入口
+- 见 `docs/design/S40-产品官网入口.md`。`/` 为无需登录的公开产品首页，原工作台总览迁至 `/workspace`；`/sites/new` 与 `/sites/:id/canvas` 保持原会话、成员、组织与角色鉴权，未指定目标的登录默认进入 `/workspace`。公开首页不读取组织业务数据，不自动触发 AI，不改变事实、审批、构建与发布门禁。
+- 首页 zh/en 同步；`product-home.css` 仅由 `main.tsx` 全局确定性导入，页面规则限定 `.product-home` / `.ph-*` 命名空间，保留严格 CSP 与键盘导航，不污染工作台和预览 iframe。图片和字体本地分发，无外部运行依赖；新增首页没有 API、软件依赖或配置项变化。
+- 地球网站主视觉与行业卡片为内置生图工具制作的概念示意，来源和完整提示词见 S40 文档，不得转作客户、工厂、认证、产能或规格证据；不得照搬参考图中未经证实的价格、免费套餐、客户数量或增长承诺。入口与前端改动须验证匿名访问、登录目标恢复及 375/390/768/1440 布局，并运行隔离 Compose e2e。

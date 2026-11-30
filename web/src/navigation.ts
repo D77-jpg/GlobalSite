@@ -1,5 +1,6 @@
 const allowed = new Set([
   "/",
+  "/workspace",
   "/agent",
   "/knowledge",
   "/settings",
