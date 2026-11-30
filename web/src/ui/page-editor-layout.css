@@ -1,0 +1,775 @@
+/* S42: page editor chrome. Preview documents keep their own trusted styles. */
+.product-shell .gs-refine-shell {
+  --editor-left-width: 176px;
+  --editor-right-width: 274px;
+  container-type: inline-size;
+  gap: 0;
+  min-width: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-bg);
+  overflow: clip;
+}
+
+.product-shell .gs-refine-shell [hidden] {
+  display: none !important;
+}
+
+.product-shell .gs-refine-bar {
+  min-height: 52px;
+  padding: 9px 14px;
+  gap: 10px;
+  border: 0;
+  border-bottom: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: var(--ui-sidebar);
+  box-shadow: none;
+}
+
+.product-shell .gs-refine-bar-left,
+.product-shell .gs-refine-bar-right {
+  min-width: 0;
+  gap: 8px;
+}
+
+.product-shell .gs-refine-bar-left {
+  flex: 1 1 240px;
+}
+
+.product-shell .gs-refine-bar-right {
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.product-shell .gs-refine-back {
+  padding: 5px 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  white-space: nowrap;
+}
+
+.product-shell .gs-refine-crumbs {
+  min-width: 0;
+  gap: 9px;
+}
+
+.product-shell .gs-refine-crumbs strong {
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.product-shell .gs-refine-path {
+  max-width: 180px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.product-shell .gs-refine-panel-controls,
+.product-shell .gs-refine-preview-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.product-shell .gs-refine-shell .gs-icon-btn {
+  border-color: transparent;
+  background: transparent;
+  border-radius: 6px;
+  color: var(--ui-muted);
+}
+
+.product-shell .gs-refine-shell .gs-icon-btn:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
+}
+
+.product-shell .gs-refine-shell > .notice,
+.product-shell .gs-refine-shell > .studio-diff-box {
+  margin: 10px 14px;
+}
+
+.product-shell .gs-refine-3pane {
+  grid-template-columns: var(--editor-left-width) minmax(0, 1fr) var(
+      --editor-right-width
+    );
+  align-items: stretch;
+  gap: 0;
+  min-height: 720px;
+}
+
+.product-shell .gs-refine-left {
+  grid-column: 1;
+  gap: 0;
+  padding: 0;
+  background: var(--ui-sidebar);
+  border-right: 1px solid var(--ui-border);
+}
+
+.product-shell .gs-refine-shell .gs-refine-panel-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 47px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.product-shell .gs-refine-shell .gs-refine-panel-tabs button,
+.product-shell .gs-refine-shell .gs-refine-area-switch button {
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-muted);
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.product-shell
+  .gs-refine-shell
+  .gs-refine-panel-tabs
+  button[aria-pressed="true"],
+.product-shell
+  .gs-refine-shell
+  .gs-refine-area-switch
+  button[aria-pressed="true"] {
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
+}
+
+.product-shell .gs-refine-page-list {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 14px 9px;
+}
+
+.product-shell .gs-refine-list-label {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 8px 12px;
+  color: var(--ui-muted);
+  font-size: 11px;
+}
+
+.product-shell .gs-refine-page-list > a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 35px;
+  min-width: 0;
+  padding: 7px 8px;
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--ui-text-2);
+  font-size: 12px;
+}
+
+.product-shell .gs-refine-page-list > a > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.product-shell .gs-refine-page-list > a > svg {
+  flex-shrink: 0;
+  color: var(--ui-muted);
+}
+
+.product-shell .gs-refine-page-list > a:hover,
+.product-shell .gs-refine-page-list > a[aria-current="page"] {
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
+}
+
+.product-shell .gs-refine-page-list > a[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: -9px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  background: var(--ui-accent);
+}
+
+.product-shell .gs-refine-shell button.gs-refine-show-layers {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  margin-top: 17px;
+  padding: 12px 8px;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ui-muted);
+  box-shadow: none;
+  text-align: left;
+  font-size: 11px;
+}
+
+.product-shell .gs-refine-shell .gs-refine-layers {
+  gap: 12px;
+  padding: 14px 9px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.product-shell .gs-refine-layers .gs-mini-title {
+  font-size: 12px;
+  gap: 5px;
+}
+
+.product-shell .gs-refine-shell .gs-layer-tree {
+  gap: 4px;
+  max-height: none;
+  padding: 0;
+}
+
+.product-shell .gs-refine-shell .gs-layer-item,
+.product-shell .gs-refine-shell .gs-layer-row.is-hero {
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+}
+
+.product-shell .gs-refine-shell .gs-layer-item.is-active,
+.product-shell .gs-refine-shell .gs-layer-row.is-hero.is-active {
+  background: var(--ui-surface-2);
+  box-shadow: inset 2px 0 var(--ui-accent);
+}
+
+.product-shell .gs-refine-shell .gs-layer-meta strong {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.product-shell .gs-refine-shell .gs-layer-meta small {
+  font-size: 11px;
+}
+
+.product-shell .gs-refine-shell .gs-layer-idx {
+  width: 16px;
+  background: transparent;
+  color: var(--ui-muted);
+  font-weight: 400;
+}
+
+.product-shell .gs-refine-shell .gs-layer-moves {
+  flex-direction: column;
+  gap: 0;
+}
+
+.product-shell .gs-refine-shell .gs-layer-move {
+  height: 17px;
+  min-height: 17px;
+}
+
+.product-shell .gs-refine-canvas-col {
+  grid-column: 2;
+  border: 0;
+  border-radius: 0;
+  background: var(--ui-bg);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.product-shell .gs-refine-canvas-bar {
+  min-height: 47px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-bg);
+}
+
+.product-shell .gs-refine-page-tab {
+  min-width: 0;
+  max-width: 75%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.product-shell .gs-refine-page-tab strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.product-shell .gs-refine-page-tab small {
+  display: none;
+}
+
+.product-shell .gs-refine-sync {
+  font-size: 11px;
+}
+
+.product-shell .gs-refine-stage {
+  flex: 1;
+  align-items: flex-start;
+  min-height: 620px;
+  padding: 22px;
+  background: var(--ui-bg);
+}
+
+.product-shell .gs-refine-frame {
+  --editor-preview-width: 1440px;
+  --editor-preview-height: 620px;
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  max-width: var(--editor-preview-width);
+  height: var(--editor-preview-height);
+  min-width: 0;
+  overflow: hidden;
+  outline: 1px solid var(--ui-border-strong);
+  background: #ffffff;
+  box-shadow: 0 12px 30px -12px var(--ui-backdrop);
+}
+
+.product-shell .gs-refine-frame.is-tablet {
+  --editor-preview-width: 768px;
+}
+
+.product-shell .gs-refine-frame.is-mobile {
+  --editor-preview-width: 390px;
+}
+
+.product-shell .gs-refine-frame .gs-refine-iframe {
+  --editor-preview-scale: min(1, calc(100cqw / var(--editor-preview-width)));
+  display: block;
+  width: var(--editor-preview-width);
+  max-width: none;
+  min-width: 0;
+  min-height: 0;
+  height: calc(
+    var(--editor-preview-height) / max(0.01, var(--editor-preview-scale))
+  );
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transform: scale(var(--editor-preview-scale));
+  transform-origin: top left;
+}
+
+.product-shell .gs-refine-preview-tools {
+  align-self: center;
+  margin: 0 14px 18px;
+  padding: 3px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 8px;
+  background: var(--ui-surface);
+}
+
+.product-shell .gs-refine-vp-group {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.product-shell .gs-refine-shell .gs-refine-vp-group button {
+  min-height: 29px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 5px;
+  font-size: 11px;
+}
+
+.product-shell
+  .gs-refine-shell
+  .gs-refine-vp-group
+  button[aria-pressed="true"] {
+  border: 0;
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
+}
+
+.product-shell .gs-refine-inspector {
+  grid-column: 3;
+  align-self: stretch;
+  gap: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+  border-left: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: var(--ui-sidebar);
+  box-shadow: none;
+}
+
+.product-shell .gs-refine-rev {
+  margin-left: auto;
+  color: var(--ui-muted);
+  font-size: 11px;
+}
+
+.product-shell .gs-refine-tabs {
+  gap: 3px;
+  margin: 13px 12px 0;
+  padding: 3px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--ui-well);
+}
+
+.product-shell .gs-refine-shell .gs-refine-tabs button {
+  min-height: 29px;
+  padding: 3px 5px;
+  border: 0;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.product-shell .gs-refine-shell .gs-refine-tabs button[aria-selected="true"] {
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
+}
+
+.product-shell .gs-refine-inspector-body,
+.product-shell .gs-refine-agent-body {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+  max-height: 700px;
+  overflow-y: auto;
+  padding: 16px 14px;
+}
+
+.product-shell .gs-refine-inspector-body .catalog-panel {
+  padding: 0 0 16px;
+  border: 0;
+  border-bottom: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.product-shell .gs-refine-inspector-body label,
+.product-shell .gs-refine-agent-body label {
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.product-shell
+  .gs-refine-shell
+  .gs-refine-inspector-body
+  :is(input, textarea, select),
+.product-shell
+  .gs-refine-shell
+  .gs-refine-agent-body
+  :is(input, textarea, select) {
+  font-size: 13px;
+  border-radius: 6px;
+}
+
+.product-shell .gs-refine-agent-context {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.product-shell .gs-refine-agent-context > svg {
+  margin-top: 2px;
+  color: var(--ui-text-2);
+}
+
+.product-shell .gs-refine-agent-context > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.product-shell .gs-refine-agent-context strong {
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.product-shell .gs-refine-agent-context span {
+  color: var(--ui-muted);
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.product-shell .gs-refine-shell .gs-refine-ai {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.product-shell .gs-refine-ai .gs-mini-title {
+  font-size: 12px;
+}
+
+.product-shell .gs-refine-shell button.gs-refine-ai-item {
+  gap: 7px;
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.product-shell .gs-refine-shell button.gs-refine-ai-item.is-active {
+  background: transparent;
+  box-shadow: none;
+}
+
+.product-shell .gs-refine-ai-item small {
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.product-shell .gs-refine-ai-dot {
+  width: 5px;
+  height: 5px;
+  margin-top: 5px;
+  background: var(--ui-muted);
+  box-shadow: none;
+}
+
+.product-shell .gs-refine-ai-item.is-active .gs-refine-ai-dot {
+  background: var(--ui-accent);
+  box-shadow: none;
+}
+
+.product-shell .gs-refine-ai-item.is-issue .gs-refine-ai-dot {
+  background: var(--ui-warn);
+  box-shadow: none;
+}
+
+.product-shell .gs-refine-agent-body .studio-rewrite-box {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.product-shell .gs-refine-agent-body .studio-chips {
+  display: none;
+}
+
+.product-shell .gs-refine-agent-body .catalog-check {
+  align-items: flex-start;
+  color: var(--ui-muted);
+}
+
+.product-shell .gs-refine-dock {
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 9px 13px;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: var(--ui-sidebar);
+  box-shadow: none;
+}
+
+.product-shell .gs-refine-dock > a {
+  margin-left: auto;
+}
+
+.product-shell .gs-refine-footer-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--ui-text-2);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.product-shell .gs-refine-footer-name > span {
+  color: var(--ui-muted);
+}
+
+.product-shell .gs-refine-area-switch {
+  display: none;
+}
+
+.product-shell .gs-refine-shell[data-left-open="false"] {
+  --editor-left-width: 0px;
+}
+
+.product-shell .gs-refine-shell[data-right-open="false"] {
+  --editor-right-width: 0px;
+}
+
+.product-shell .gs-refine-shell[data-left-open="false"] .gs-refine-left,
+.product-shell .gs-refine-shell[data-right-open="false"] .gs-refine-inspector {
+  display: none;
+}
+
+@container (min-width: 1240px) {
+  .product-shell .gs-refine-3pane {
+    --editor-left-width: 190px;
+    --editor-right-width: 280px;
+  }
+
+  .product-shell .gs-refine-shell[data-left-open="false"] .gs-refine-3pane {
+    --editor-left-width: 0px;
+  }
+
+  .product-shell .gs-refine-shell[data-right-open="false"] .gs-refine-3pane {
+    --editor-right-width: 0px;
+  }
+}
+
+@container (max-width: 1050px) {
+  .product-shell .gs-refine-3pane {
+    --editor-left-width: 164px;
+    --editor-right-width: 252px;
+  }
+
+  .product-shell .gs-refine-shell[data-left-open="false"] .gs-refine-3pane {
+    --editor-left-width: 0px;
+  }
+
+  .product-shell .gs-refine-shell[data-right-open="false"] .gs-refine-3pane {
+    --editor-right-width: 0px;
+  }
+
+  .product-shell .gs-refine-stage {
+    padding: 18px 14px;
+  }
+
+  .product-shell .gs-refine-sync {
+    display: none;
+  }
+}
+
+@container (max-width: 899px) {
+  .product-shell .gs-refine-area-switch {
+    display: flex;
+    gap: 4px;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--ui-border);
+    background: var(--ui-sidebar);
+  }
+
+  .product-shell .gs-refine-shell .gs-refine-area-switch button {
+    flex: 1;
+  }
+
+  .product-shell .gs-refine-panel-controls,
+  .product-shell .gs-refine-bar-left > .gs-refine-path,
+  .product-shell .gs-refine-crumbs > .gs-refine-path {
+    display: none;
+  }
+
+  .product-shell .gs-refine-3pane {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 620px;
+  }
+
+  .product-shell .gs-refine-left,
+  .product-shell .gs-refine-canvas-col,
+  .product-shell .gs-refine-inspector {
+    display: none;
+    grid-column: 1;
+    border: 0;
+  }
+
+  .product-shell .gs-refine-shell[data-editor-area="pages"] .gs-refine-left,
+  .product-shell
+    .gs-refine-shell[data-editor-area="canvas"]
+    .gs-refine-canvas-col,
+  .product-shell
+    .gs-refine-shell[data-editor-area="inspector"]
+    .gs-refine-inspector {
+    display: flex;
+  }
+
+  .product-shell .gs-refine-shell .gs-refine-inspector-body,
+  .product-shell .gs-refine-shell .gs-refine-agent-body {
+    max-height: none;
+  }
+
+  .product-shell .gs-refine-page-list {
+    padding: 16px;
+  }
+
+  .product-shell .gs-refine-shell .gs-refine-layers {
+    padding: 16px;
+  }
+
+  .product-shell .gs-refine-inspector-body .gs-refine-2col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 520px) {
+  .product-shell .gs-refine-bar {
+    padding: 9px 10px;
+  }
+
+  .product-shell .gs-refine-bar-left {
+    flex-basis: 100%;
+  }
+
+  .product-shell .gs-refine-bar-right {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .product-shell .gs-refine-back {
+    font-size: 11px;
+  }
+
+  .product-shell .gs-refine-stage {
+    padding: 13px 10px;
+  }
+
+  .product-shell .gs-refine-dock-label,
+  .product-shell .gs-refine-footer-name > span {
+    display: none;
+  }
+
+  .product-shell .gs-refine-shell .gs-refine-inspector-body,
+  .product-shell .gs-refine-shell .gs-refine-agent-body {
+    padding: 16px 12px;
+  }
+}
+
+@media (pointer: coarse) {
+  .product-shell .gs-refine-shell .gs-refine-panel-tabs button,
+  .product-shell .gs-refine-shell .gs-refine-area-switch button,
+  .product-shell .gs-refine-shell .gs-icon-btn,
+  .product-shell .gs-refine-shell .gs-refine-vp-group button,
+  .product-shell .gs-refine-shell .gs-refine-tabs button,
+  .product-shell .gs-refine-shell .gs-layer-move {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .product-shell
+    .gs-refine-shell
+    .gs-refine-inspector-body
+    :is(input, textarea, select),
+  .product-shell
+    .gs-refine-shell
+    .gs-refine-agent-body
+    :is(input, textarea, select) {
+    font-size: 16px;
+  }
+}

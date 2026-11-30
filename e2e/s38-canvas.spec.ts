@@ -8,6 +8,7 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
   page,
   request,
   baseURL,
+  browser,
 }) => {
   test.skip(
     !enabled,
@@ -29,28 +30,29 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
   );
   await expect(headline).toHaveText(homePage.presentation.headline);
   await expect(canvas.locator("body")).toHaveClass(/pack-precision/);
-  await expect(toolbar).toHaveCSS("background-color", "rgb(8, 20, 37)");
+  await expect(toolbar).toHaveCSS("background-color", "rgb(25, 25, 25)");
   await page.screenshot({ path: "test-results/product-theme-canvas-1440.png" });
-  const storefrontColors = await canvas.locator("body").evaluate((element) => ({
-    background: getComputedStyle(element).backgroundColor,
-    color: getComputedStyle(element).color,
-    classes: element.className,
-  }));
+  const readStorefrontAppearance = () =>
+    canvas.locator("body").evaluate((element) => ({
+      background: getComputedStyle(element).backgroundColor,
+      color: getComputedStyle(element).color,
+      font: getComputedStyle(element).fontFamily,
+      classes: element.className,
+      siteTheme:
+        element.ownerDocument.documentElement.getAttribute("data-theme"),
+      bodyTheme: element.getAttribute("data-theme"),
+    }));
+  const storefrontColors = await readStorefrontAppearance();
   await page.evaluate(() => {
     document.documentElement.dataset.theme = "light";
   });
-  await expect(toolbar).toHaveCSS("background-color", "rgb(237, 243, 255)");
-  expect(
-    await canvas.locator("body").evaluate((element) => ({
-      background: getComputedStyle(element).backgroundColor,
-      color: getComputedStyle(element).color,
-      classes: element.className,
-    })),
-  ).toEqual(storefrontColors);
+  await expect(toolbar).toHaveCSS("background-color", "rgb(247, 247, 247)");
+  expect(await readStorefrontAppearance()).toEqual(storefrontColors);
   await page.evaluate(() => {
     document.documentElement.dataset.theme = "dark";
   });
-  await expect(toolbar).toHaveCSS("background-color", "rgb(8, 20, 37)");
+  await expect(toolbar).toHaveCSS("background-color", "rgb(25, 25, 25)");
+  expect(await readStorefrontAppearance()).toEqual(storefrontColors);
   await expect(surface).toHaveAttribute("sandbox", "allow-same-origin");
   await expect(
     page.locator(".decision-toolbar + .decision-stage"),
@@ -71,7 +73,7 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
   await page.getByRole("button", { name: "打开菜单" }).click();
   await expect(page.locator(".decision-drawer[open]")).toHaveCSS(
     "background-color",
-    "rgb(8, 20, 37)",
+    "rgb(25, 25, 25)",
   );
   await expect(
     page.getByRole("navigation", { name: "工作区导航" }).getByRole("button"),
@@ -113,10 +115,10 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
   const dialog = canvas.getByRole("dialog", { name: "首屏标题" });
   const field = dialog.getByLabel("新文案");
   await expect(field).toBeFocused();
-  await expect(dialog).toHaveCSS("background-color", "rgb(13, 28, 48)");
+  await expect(dialog).toHaveCSS("background-color", "rgb(25, 25, 25)");
   await expect(dialog.getByRole("button", { name: "应用到草稿" })).toHaveCSS(
     "background-color",
-    "rgb(21, 84, 255)",
+    "rgb(36, 99, 255)",
   );
   await page.evaluate(() => {
     document.documentElement.dataset.theme = "light";
@@ -126,17 +128,11 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
     "light",
   );
   await expect(dialog).toHaveCSS("background-color", "rgb(255, 255, 255)");
-  await expect(dialog).toHaveCSS("color", "rgb(17, 24, 39)");
+  await expect(dialog).toHaveCSS("color", "rgb(32, 32, 32)");
   await page.screenshot({
     path: "test-results/product-theme-canvas-popover-light.png",
   });
-  expect(
-    await canvas.locator("body").evaluate((element) => ({
-      background: getComputedStyle(element).backgroundColor,
-      color: getComputedStyle(element).color,
-      classes: element.className,
-    })),
-  ).toEqual(storefrontColors);
+  expect(await readStorefrontAppearance()).toEqual(storefrontColors);
   await page.evaluate(() => {
     document.documentElement.dataset.theme = "dark";
   });
@@ -144,7 +140,8 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
     "data-canvas-chrome-theme",
     "dark",
   );
-  await expect(dialog).toHaveCSS("background-color", "rgb(13, 28, 48)");
+  await expect(dialog).toHaveCSS("background-color", "rgb(25, 25, 25)");
+  expect(await readStorefrontAppearance()).toEqual(storefrontColors);
   // Storefront pack CSS must never restyle the editor popover chrome: the
   // apply row keeps its own background, a horizontal button and stays on screen.
   const popover = await surface.evaluate((node) => {
@@ -181,7 +178,7 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
   );
   await expect(page.locator(".decision-save")).toHaveCSS(
     "background-color",
-    "rgb(21, 84, 255)",
+    "rgb(36, 99, 255)",
   );
   await expect(headline).toBeFocused();
   expect(
@@ -332,6 +329,90 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
     await page.screenshot({
       path: `test-results/product-theme-canvas-${width}.png`,
     });
+  }
+  // A real coarse pointer needs separate rows rather than smaller tap targets.
+  // Reuse this isolated synthetic session in memory; never persist credentials.
+  const touchContext = await browser.newContext({
+    baseURL,
+    viewport: { width: 375, height: 800 },
+    hasTouch: true,
+    storageState: await page.context().storageState(),
+  });
+  try {
+    const touchPage = await touchContext.newPage();
+    await gotoWorkspace(touchPage, `${root}?page=${homePage.id}`);
+    const touchToolbar = touchPage.locator(".decision-toolbar");
+    await expect(touchPage.locator('iframe[title="网站画布"]')).toBeVisible();
+    expect(
+      await touchPage.evaluate(() => matchMedia("(pointer: coarse)").matches),
+    ).toBe(true);
+    await expect(touchToolbar).toHaveCSS("height", "96px");
+    const controls = await touchToolbar
+      .locator("button, select")
+      .evaluateAll((elements) =>
+        elements
+          .filter((element) => element.getBoundingClientRect().width > 0)
+          .map((element) => {
+            const box = element.getBoundingClientRect();
+            return {
+              label:
+                element.getAttribute("aria-label") ??
+                element.getAttribute("class") ??
+                element.tagName,
+              x: box.x,
+              y: box.y,
+              width: box.width,
+              height: box.height,
+              right: box.right,
+              bottom: box.bottom,
+            };
+          }),
+      );
+    for (const [index, control] of controls.entries()) {
+      expect(control.width, control.label).toBeGreaterThanOrEqual(44);
+      expect(control.height, control.label).toBeGreaterThanOrEqual(44);
+      expect(control.x, control.label).toBeGreaterThanOrEqual(0);
+      expect(control.right, control.label).toBeLessThanOrEqual(375);
+      for (const peer of controls.slice(index + 1)) {
+        const overlapWidth =
+          Math.min(control.right, peer.right) - Math.max(control.x, peer.x);
+        const overlapHeight =
+          Math.min(control.bottom, peer.bottom) - Math.max(control.y, peer.y);
+        expect(
+          overlapWidth > 1 && overlapHeight > 1,
+          `${control.label} overlaps ${peer.label}`,
+        ).toBe(false);
+      }
+    }
+    const touchLayout = await touchPage.evaluate(() => {
+      const frame = document
+        .querySelector('iframe[title="网站画布"]')
+        ?.getBoundingClientRect();
+      const top = document
+        .querySelector(".decision-toolbar")
+        ?.getBoundingClientRect();
+      const assistant = document
+        .querySelector(".decision-capsule-bar")
+        ?.getBoundingClientRect();
+      if (!frame || !top || !assistant) throw Error("Canvas regions missing");
+      return {
+        frameTop: frame.top,
+        toolbarBottom: top.bottom,
+        frameBottom: frame.bottom,
+        assistantTop: assistant.top,
+      };
+    });
+    expect(touchLayout.frameTop).toBeGreaterThanOrEqual(
+      touchLayout.toolbarBottom,
+    );
+    expect(touchLayout.frameBottom).toBeLessThanOrEqual(
+      touchLayout.assistantTop,
+    );
+    await touchPage.screenshot({
+      path: "test-results/charcoal-canvas-touch-375.png",
+    });
+  } finally {
+    await touchContext.close();
   }
   await documentHandle.dispose();
 });

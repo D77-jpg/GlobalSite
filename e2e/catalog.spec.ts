@@ -13,8 +13,14 @@ test("catalog desktop: image upload, product/spec/table editing, import worker, 
   page,
   request,
 }) => {
+  test.setTimeout(120000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  // Suites share the API's IP bucket. Start this long integration in a fresh
+  // minute window so earlier suites cannot consume its request allowance.
+  await page.waitForTimeout(
+    Math.min(60000, 60000 - (Date.now() % 60000) + 250),
+  );
   await login(page, request);
   await page.goto("/assets");
   await page
@@ -164,7 +170,8 @@ test("catalog desktop: image upload, product/spec/table editing, import worker, 
     page.getByRole("button", { name: "保存", exact: true }).click(),
   ]);
   if (factSave.status() === 429) {
-    const delay = Number((await factSave.allHeaders())["retry-after"] ?? 60) * 1000;
+    const delay =
+      Number((await factSave.allHeaders())["retry-after"] ?? 60) * 1000;
     test.setTimeout(test.info().timeout + delay + 15000);
     await page.waitForTimeout(delay);
     await page.getByRole("button", { name: "保存", exact: true }).click();
@@ -238,7 +245,11 @@ test("catalog mobile: usable source review and upload/import layout without hori
     .getByLabel("原文或确认依据", { exact: true })
     .fill("Capacity 100 units");
   const submitFact = async () => {
-    const result = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/v1/facts");
+    const result = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        new URL(response.url()).pathname === "/api/v1/facts",
+    );
     await page.getByRole("button", { name: "保存", exact: true }).click();
     return result;
   };

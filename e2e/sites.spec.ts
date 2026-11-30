@@ -69,9 +69,19 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
     .getByRole("button", { name: "创建并进入建站向导", exact: true })
     .click();
   await expect(page).toHaveURL(/tab=guide/);
-  const created = await page.request.get(
-    "/api/v1/sites/" + new URL(page.url()).pathname.split("/")[2],
-  );
+  const siteUrl = page.url();
+  const sitePath = "/api/v1/sites/" + new URL(siteUrl).pathname.split("/")[2];
+  let created = await page.request.get(sitePath);
+  if (created.status() === 429) {
+    const seconds = Number(created.headers()["retry-after"] ?? 60);
+    if (!Number.isFinite(seconds) || seconds < 0 || seconds > 60)
+      throw Error("Unexpected site-read Retry-After");
+    test.setTimeout(test.info().timeout + seconds * 1000 + 5000);
+    await page.waitForTimeout(seconds * 1000);
+    created = await page.request.get(sitePath);
+    await gotoWorkspace(page, siteUrl);
+  }
+  expect(created.status(), "created site read").toBe(200);
   const siteData = (await created.json()).data;
   expect(siteData.productIds).toEqual([productId]);
   expect(siteData.templateId).toBe("adaptive");
@@ -88,9 +98,7 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
     .locator(".gs-visual-tabs")
     .getByRole("button", { name: /页面结构/ })
     .click();
-  await expect(page.locator("main h1").first()).toContainText(
-    "网站结构与蓝图",
-  );
+  await expect(page.locator("main h1").first()).toContainText("网站结构与蓝图");
   await expect(page.locator(".gs-studio-masthead")).toContainText(
     "Fixture Export",
   );
@@ -168,10 +176,11 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
     .fill("Contact our team for application guidance.");
   await page.getByRole("button", { name: "保存", exact: true }).click();
   await expect(page.getByText("待审核", { exact: true }).first()).toBeVisible();
-  await page.getByRole("link", { name: "站点", exact: true }).first().click();
+  await expect(page.locator(".gs-refine-back")).toHaveText("返回蓝图");
+  await page.locator(".gs-refine-back").click();
   await page
     .locator(".gs-visual-tabs")
-    .getByRole("button", { name: /网站蓝图/ })
+    .getByRole("button", { name: /画布预览/ })
     .click();
   await expect(page.locator("main h1").first()).toContainText(
     "网站视觉策略工作室",
@@ -190,7 +199,7 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
   await generate.click();
   await page
     .locator(".gs-visual-tabs")
-    .getByRole("button", { name: /网站蓝图/ })
+    .getByRole("button", { name: /画布预览/ })
     .click();
   await page.getByText("展开完整分步建站清单", { exact: true }).click();
   await expect(page.locator(".guide-next [role=status]")).toContainText(

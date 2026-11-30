@@ -63,7 +63,7 @@ jobs:
       - run: docker compose up -d --build --wait --wait-timeout 120
       - run: npm run test:e2e
       - run: npm run test:quality
-      - name: Run the isolated S38 canvas and catalogue regression
+      - name: Run the isolated canvas, catalogue and workspace regression
         run: |
           node scripts/ops/s38-isolated.mjs build
           node scripts/ops/s38-isolated.mjs up

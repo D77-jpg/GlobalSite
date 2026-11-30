@@ -262,7 +262,7 @@
 
 .gs-dot-ok {
   background: var(--ui-ok);
-  box-shadow: 0 0 8px var(--ui-ok);
+  box-shadow: none;
 }
 
 .gs-dot-warn {
@@ -275,7 +275,7 @@
 
 .gs-dot-info {
   background: var(--ui-info);
-  box-shadow: 0 0 8px var(--ui-info);
+  box-shadow: none;
 }
 
 .gs-page-header {
@@ -1260,27 +1260,12 @@
   padding: 26px 28px 24px;
   border-radius: 16px;
   border: 1px solid var(--ui-border-strong);
-  background:
-    linear-gradient(
-      92deg,
-      rgba(6, 16, 30, 0.96) 0%,
-      rgba(8, 20, 37, 0.84) 42%,
-      rgba(8, 20, 37, 0.34) 76%,
-      rgba(6, 16, 30, 0.56) 100%
-    ),
-    url("/assets/studio/hero-arch.jpg") right center / cover no-repeat;
+  background: var(--ui-surface);
   box-shadow: var(--ui-specular), var(--ui-shadow-md);
 }
 
 :root[data-theme="light"] .gs-studio-masthead {
-  background:
-    linear-gradient(
-      92deg,
-      rgba(255, 255, 255, 0.96) 0%,
-      rgba(255, 255, 255, 0.88) 52%,
-      rgba(244, 247, 252, 0.65) 100%
-    ),
-    url("/assets/studio/hero-arch.jpg") right center / cover no-repeat;
+  background: var(--ui-surface);
 }
 
 .gs-studio-masthead-copy {
@@ -1339,7 +1324,7 @@
   gap: 6px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: rgba(6, 16, 30, 0.65);
+  background: var(--ui-rail);
   border: 1px solid var(--ui-border-strong);
   backdrop-filter: blur(10px);
   font-size: 12px;
@@ -1375,22 +1360,15 @@
   margin-left: 4px;
 }
 
-/* Blue AI Orb Avatar */
+/* Neutral agent marker; task activity is represented by actual status text. */
 .gs-ai-orb {
   width: 34px;
   height: 34px;
   border-radius: 50%;
   flex-shrink: 0;
-  background: radial-gradient(
-    circle at 32% 28%,
-    #ffffff 0%,
-    #b9d2ff 24%,
-    #3881ff 58%,
-    #0b3073 100%
-  );
-  box-shadow:
-    inset -2px -3px 6px rgba(6, 16, 30, 0.55),
-    0 0 18px -2px rgba(21, 84, 255, 0.72);
+  background: var(--ui-surface-2);
+  border: 1px solid var(--ui-border-strong);
+  box-shadow: none;
 }
 
 .gs-copilot-agent-head {
@@ -1477,7 +1455,7 @@
 .product-shell .catalog button.gs-goal-tile[aria-pressed="true"] {
   background: var(--ui-accent-soft);
   border-color: var(--ui-accent-border);
-  box-shadow: 0 0 18px -6px rgba(21, 84, 255, 0.5);
+  box-shadow: inset 2px 0 var(--ui-accent);
 }
 
 .gs-goal-tile[aria-pressed="true"] svg {
@@ -1605,13 +1583,9 @@
 
 .gs-visual-tabs button[aria-pressed="true"],
 .product-shell .catalog .gs-visual-tabs button[aria-pressed="true"] {
-  background: linear-gradient(
-    135deg,
-    rgba(21, 84, 255, 0.34) 0%,
-    rgba(21, 84, 255, 0.16) 100%
-  );
+  background: var(--ui-surface-2);
   border-color: var(--ui-accent-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  box-shadow: inset 2px 0 var(--ui-accent);
 }
 
 .gs-visual-tabs button[aria-pressed="true"] svg {
@@ -1662,11 +1636,7 @@
   top: 20px;
   bottom: 20px;
   width: 1.5px;
-  background: linear-gradient(
-    180deg,
-    var(--ui-accent-bright),
-    rgba(21, 84, 255, 0.16)
-  );
+  background: var(--ui-border-strong);
 }
 
 .gs-arch-row {
@@ -1694,13 +1664,13 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--ui-accent-bright);
-  box-shadow: 0 0 10px rgba(21, 84, 255, 0.8);
+  background: var(--ui-muted);
+  box-shadow: none;
 }
 
 .gs-arch-node-dot.is-done {
   background: var(--ui-ok);
-  box-shadow: 0 0 10px rgba(52, 211, 153, 0.7);
+  box-shadow: none;
 }
 
 .gs-arch-thumb {
@@ -1779,7 +1749,7 @@
 .gs-concept-tile.is-active,
 .product-shell .catalog button.gs-concept-tile.is-active {
   border-color: var(--ui-accent-border);
-  box-shadow: 0 0 20px -6px rgba(21, 84, 255, 0.55);
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
 }
 
 .gs-concept-img {
@@ -1845,7 +1815,7 @@
   border-radius: 12px;
   background: var(--ui-well);
   border: 1px solid var(--ui-accent-border);
-  box-shadow: 0 0 28px -8px rgba(21, 84, 255, 0.65);
+  box-shadow: none;
   text-align: left;
 }
 
@@ -1884,7 +1854,7 @@
 .gs-tree-stem {
   width: 1.5px;
   height: 22px;
-  background: var(--ui-accent-bright);
+  background: var(--ui-border-strong);
 }
 
 .gs-tree-children {
@@ -1894,7 +1864,7 @@
   gap: 10px;
   width: 100%;
   padding-top: 16px;
-  border-top: 1.5px solid rgba(56, 129, 255, 0.35);
+  border-top: 1.5px solid var(--ui-border-strong);
 }
 
 .gs-tree-child,
@@ -2214,7 +2184,7 @@
   border-radius: 10px;
   overflow: hidden;
   border: 1px solid var(--ui-border-strong);
-  background: #081425;
+  background: var(--ui-well);
   transition: max-width 200ms ease;
   margin-inline: auto;
   width: 100%;
@@ -2312,15 +2282,8 @@
   flex-direction: column;
   justify-content: space-between;
   padding: 14px 16px 18px;
-  background:
-    linear-gradient(
-      92deg,
-      rgba(6, 16, 30, 0.88) 0%,
-      rgba(6, 16, 30, 0.44) 60%,
-      rgba(6, 16, 30, 0.25) 100%
-    ),
-    url("/assets/studio/hero-arch.jpg") center / cover no-repeat;
-  color: #f5f8ff;
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
 }
 
 .gs-preview-nav {
@@ -2329,13 +2292,13 @@
   justify-content: space-between;
   gap: 8px;
   font-size: 9.5px;
-  color: rgba(255, 255, 255, 0.72);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--ui-muted);
+  border-bottom: 1px solid var(--ui-border);
   padding-bottom: 8px;
 }
 
 .gs-preview-nav strong {
-  color: #ffffff;
+  color: var(--ui-text);
   letter-spacing: 0.1em;
   font-size: 10.5px;
   text-transform: uppercase;
@@ -2352,7 +2315,7 @@
   font-family: var(--font-editorial, Georgia, serif);
   font-size: 20px;
   font-weight: 500;
-  color: #ffffff;
+  color: var(--ui-text);
   line-height: 1.18;
 }
 
@@ -2360,7 +2323,7 @@
   margin: 0;
   font-size: 11px;
   line-height: 1.5;
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--ui-text-2);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -2377,8 +2340,8 @@
 .gs-mock-btn-light {
   padding: 5px 10px;
   border-radius: 5px;
-  background: #f0f5ff;
-  color: #111827;
+  background: var(--ui-text);
+  color: var(--ui-surface);
   font-size: 10px;
   font-weight: 600;
 }
@@ -2386,8 +2349,8 @@
 .gs-mock-btn-ghost {
   padding: 5px 10px;
   border-radius: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.42);
-  color: #ffffff;
+  border: 1px solid var(--ui-border-strong);
+  color: var(--ui-text);
   font-size: 10px;
 }
 
@@ -2628,13 +2591,9 @@
 
 .gs-dock-step.is-active,
 .product-shell .catalog button.gs-dock-step.is-active {
-  background: linear-gradient(
-    90deg,
-    rgba(21, 84, 255, 0.36) 0%,
-    rgba(21, 84, 255, 0.14) 100%
-  );
+  background: var(--ui-surface-2);
   border-color: var(--ui-accent-border);
-  box-shadow: 0 0 22px -6px rgba(21, 84, 255, 0.65);
+  box-shadow: inset 2px 0 var(--ui-accent);
 }
 
 .gs-dock-badge {
@@ -3157,7 +3116,7 @@
 
 .gs-dot-warn {
   background: var(--ui-warn, #f59e0b);
-  box-shadow: 0 0 8px rgba(245, 158, 11, 0.55);
+  box-shadow: none;
 }
 
 .gs-dot-err {
@@ -3345,13 +3304,13 @@
   border-radius: 50%;
   margin-top: 4px;
   background: var(--ui-accent-bright);
-  box-shadow: 0 0 8px rgba(21, 84, 255, 0.75);
+  box-shadow: none;
   flex-shrink: 0;
 }
 
 .gs-refine-ai-item.is-issue .gs-refine-ai-dot {
-  background: #fbbf24;
-  box-shadow: 0 0 8px rgba(251, 191, 36, 0.7);
+  background: var(--ui-warn);
+  box-shadow: none;
 }
 
 .gs-refine-ai-item strong {
@@ -3533,7 +3492,7 @@
   flex-wrap: wrap;
   padding: 9px 12px;
   border-bottom: 1px solid var(--ui-border);
-  background: rgba(8, 20, 37, 0.85);
+  background: var(--ui-rail);
 }
 
 .gs-refine-page-tab {
@@ -3606,10 +3565,7 @@
   align-items: stretch;
   padding: 16px;
   min-height: 680px;
-  background:
-    radial-gradient(circle, rgba(56, 129, 255, 0.1) 1px, transparent 1px),
-    #06101e;
-  background-size: 18px 18px;
+  background: var(--ui-bg);
 }
 
 .gs-refine-iframe {
@@ -3770,7 +3726,7 @@
   background: var(--ui-accent-soft);
   border-color: var(--ui-accent-border);
   color: var(--ui-text);
-  box-shadow: 0 0 14px -5px rgba(21, 84, 255, 0.7);
+  box-shadow: inset 2px 0 var(--ui-accent);
 }
 
 /* ============================================================
@@ -3803,9 +3759,7 @@
 
 .gs-dam-center .asset-tile.is-selected {
   border-color: var(--ui-accent-bright);
-  box-shadow:
-    0 0 0 1px var(--ui-accent-bright),
-    0 0 24px -6px rgba(21, 84, 255, 0.75);
+  box-shadow: 0 0 0 1px var(--ui-accent);
 }
 
 .gs-dam-center .asset-thumbnail {
@@ -3814,7 +3768,7 @@
   width: 100%;
   border: 0;
   padding: 0;
-  background: #071628;
+  background: var(--ui-well);
   overflow: hidden;
 }
 
@@ -3830,10 +3784,10 @@
   min-height: 0;
   padding: 2px 7px;
   border-radius: 5px;
-  background: rgba(8, 20, 37, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: var(--ui-surface-2);
+  border: 1px solid var(--ui-border-strong);
   backdrop-filter: blur(8px);
-  color: #f5f8ff;
+  color: var(--ui-text);
   font-size: 10px;
   font-weight: 650;
   line-height: 1.25;
@@ -3896,7 +3850,7 @@
   place-items: center;
   background: var(--ui-accent);
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(21, 84, 255, 0.65);
+  box-shadow: none;
 }
 
 .asset-search-input {
@@ -4202,8 +4156,8 @@
   gap: 2px;
   background: linear-gradient(
     180deg,
-    rgba(6, 16, 30, 0.1) 0%,
-    rgba(6, 16, 30, 0.88) 100%
+    rgba(0, 0, 0, 0.1) 0%,
+    rgba(0, 0, 0, 0.88) 100%
   );
 }
 

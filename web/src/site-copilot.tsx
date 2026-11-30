@@ -60,7 +60,9 @@ export function SiteCopilot({
           : "review";
 
   const [step, setStep] = useState(recommendedStep);
-  const [goal, setGoal] = useState<"inquiries" | "brand" | "showcase">("inquiries");
+  const [goal, setGoal] = useState<"inquiries" | "brand" | "showcase">(
+    "inquiries",
+  );
   const [instructions, setInstructions] = useState("");
   const [consent, setConsent] = useState(false);
 
@@ -102,17 +104,15 @@ export function SiteCopilot({
       className="gs-copilot-rail"
       aria-label={zh ? "AI 策略顾问" : "AI Strategy Advisor"}
     >
-      {/* Luminous AI Agent Header */}
       <div className="gs-copilot-agent-head">
-        <span className="gs-ai-orb" aria-hidden="true" />
+        <span className="gs-copilot-mark" aria-hidden="true">
+          <Sparkles size={16} />
+        </span>
         <div className="gs-copilot-agent-meta">
           <h2>{zh ? "AI 策略顾问" : "AI Strategy Advisor"}</h2>
-          <small>{site.name} Agent</small>
+          <small>{site.name}</small>
         </div>
-        <Badge tone={activeRun ? "info" : "ok"}>
-          <span className={"gs-dot " + (activeRun ? "gs-dot-info" : "gs-dot-ok")} />
-          {activeRun ? (zh ? "执行中" : "Running") : zh ? "在线" : "Online"}
-        </Badge>
+        {activeRun && <Badge tone="info">{zh ? "执行中" : "Running"}</Badge>}
       </div>
 
       <p className="gs-copilot-intro">
@@ -121,11 +121,12 @@ export function SiteCopilot({
           : "Craft buyer-focused site strategy, structure, and verified copy from your products and facts."}
       </p>
 
-      {/* Conversational Prompt Bubble + 3 Goal Tiles (Screen 1) */}
-      <div className="gs-copilot-bubble">
-        {zh ? "我们这次的网站主要目标是什么？" : "What is the primary goal for this site?"}
-      </div>
-      <div className="gs-goal-grid" role="group" aria-label={zh ? "建站目标" : "Site goal"}>
+      <div className="gs-copilot-bubble">{zh ? "建站目标" : "Site goal"}</div>
+      <div
+        className="gs-goal-grid"
+        role="group"
+        aria-label={zh ? "建站目标" : "Site goal"}
+      >
         {goals.map(({ id, icon: Icon, zh: zLabel, en: eLabel, prompt }) => (
           <button
             key={id}
@@ -139,17 +140,16 @@ export function SiteCopilot({
           >
             <Icon size={15} aria-hidden="true" />
             <strong>{zh ? zLabel : eLabel}</strong>
-            <span>{zh ? eLabel : zLabel}</span>
           </button>
         ))}
       </div>
 
       {/* Brand Positioning Snapshot */}
-      <div className="gs-positioning-box">
-        <div className="gs-positioning-head">
+      <details className="gs-positioning-box">
+        <summary className="gs-positioning-head">
           <Sparkles size={13} aria-hidden="true" />
           <span>{zh ? "品牌定位与核心信息" : "Brand positioning"}</span>
-        </div>
+        </summary>
         <div className="gs-positioning-tags">
           {(site.targetMarkets ?? []).slice(0, 3).map((m: string) => (
             <span key={m} className="gs-chip">
@@ -157,7 +157,7 @@ export function SiteCopilot({
             </span>
           ))}
           <span className="gs-chip">
-            {(site.productIds?.length ?? 0)} {zh ? "款产品" : "products"}
+            {site.productIds?.length ?? 0} {zh ? "款产品" : "products"}
           </span>
           {site.language && (
             <span className="gs-chip">{site.language.toUpperCase()}</span>
@@ -166,7 +166,7 @@ export function SiteCopilot({
         {site.businessBrief && (
           <p className="gs-positioning-brief">{site.businessBrief}</p>
         )}
-      </div>
+      </details>
 
       {/* Direct AI Mission Composer */}
       {canEdit && (
@@ -195,18 +195,21 @@ export function SiteCopilot({
               ))}
             </select>
           </label>
-          <textarea
-            rows={3}
-            maxLength={1000}
-            value={instructions}
-            disabled={busy}
-            onChange={(e) => setInstructions(e.target.value)}
-            placeholder={
-              zh
-                ? "补充你的业务卖点、目标买家或视觉偏好…"
-                : "Add buyer priorities, certifications, or visual direction…"
-            }
-          />
+          <label className="gs-copilot-brief-label">
+            <span>{zh ? "补充需求" : "Additional direction"}</span>
+            <textarea
+              rows={3}
+              maxLength={1000}
+              value={instructions}
+              disabled={busy}
+              onChange={(e) => setInstructions(e.target.value)}
+              placeholder={
+                zh
+                  ? "补充你的业务卖点、目标买家或视觉偏好…"
+                  : "Add buyer priorities, certifications, or visual direction…"
+              }
+            />
+          </label>
           {blocked && (
             <p className="gs-copilot-warn">
               {zh
