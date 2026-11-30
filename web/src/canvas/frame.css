@@ -1,7 +1,25 @@
 /* Private, script-free canvas affordances. Never bundled by the storefront builder. */
 .gs-canvas-preview {
-  --canvas-active: #7364f5;
-  --canvas-highlight: #9c92ff;
+  --canvas-active: #1554ff;
+  --canvas-highlight: #3881ff;
+  --canvas-chrome-bg: #0d1c30;
+  --canvas-chrome-field: #06101e;
+  --canvas-chrome-subtle: #142840;
+  --canvas-chrome-text: #eaf2ff;
+  --canvas-chrome-muted: #b7c9e1;
+  --canvas-chrome-line: #364e6b;
+  --canvas-chrome-button: #19375d;
+  --canvas-chrome-shadow: #020a1670;
+}
+.gs-canvas-preview[data-canvas-chrome-theme="light"] {
+  --canvas-chrome-bg: #ffffff;
+  --canvas-chrome-field: #f4f7fc;
+  --canvas-chrome-subtle: #edf3ff;
+  --canvas-chrome-text: #111827;
+  --canvas-chrome-muted: #435570;
+  --canvas-chrome-line: #c8d5e8;
+  --canvas-chrome-button: #e8f0ff;
+  --canvas-chrome-shadow: #06101e26;
 }
 
 .gs-canvas-preview .gs-canvas-editable {
@@ -28,16 +46,20 @@
   z-index: 1000;
   box-sizing: border-box;
   width: min(354px, calc(100% - 36px));
-  border: 1px solid #d8d7e5;
+  border: 1px solid var(--canvas-chrome-line);
   border-radius: 14px;
-  background: #fcfcff;
+  background: var(--canvas-chrome-bg);
   padding: 13px;
-  color: #171528;
-  box-shadow: 0 12px 46px #0b08194a;
+  color: var(--canvas-chrome-text);
+  box-shadow: 0 12px 46px var(--canvas-chrome-shadow);
+  color-scheme: dark;
   font:
     500 14px/1.4 system-ui,
     sans-serif;
   text-align: start;
+}
+.gs-canvas-preview[data-canvas-chrome-theme="light"] .gs-canvas-edit-popover {
+  color-scheme: light;
 }
 
 @supports (position-area: block-end) {
@@ -91,9 +113,9 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  background: #f4f3fa;
-  color: #171528;
-  border: 1px solid #d8d7e5;
+  background: var(--canvas-chrome-field);
+  color: var(--canvas-chrome-text);
+  border: 1px solid var(--canvas-chrome-line);
   border-radius: 8px;
   padding: 9px;
   font: inherit;
@@ -114,8 +136,8 @@
   border-radius: 7px;
   min-height: 32px;
   min-width: 32px;
-  background: #edebf7;
-  color: #302666;
+  background: var(--canvas-chrome-button);
+  color: var(--canvas-chrome-text);
   padding: 5px 9px;
   cursor: pointer;
   font: inherit;
@@ -125,12 +147,12 @@
 .gs-canvas-edit-popover input:focus-visible,
 .gs-canvas-edit-popover textarea:focus-visible,
 .gs-canvas-edit-popover select:focus-visible {
-  outline: 2px solid #5642d1;
+  outline: 2px solid var(--canvas-highlight);
   outline-offset: 2px;
 }
 
 .gs-canvas-preview .gs-canvas-edit-popover .gs-canvas-edit-apply {
-  background: #4932bc;
+  background: var(--canvas-active);
   color: white;
   white-space: nowrap;
 }
@@ -149,7 +171,7 @@
 }
 .gs-suggestion {
   margin-block-start: 8px;
-  background: #f5f3fb;
+  background: var(--canvas-chrome-subtle);
   padding: 8px;
   border-radius: 8px;
   font-size: 12px;
@@ -160,7 +182,7 @@
   gap: 4px;
 }
 .gs-suggestion-presets button[aria-pressed="true"] {
-  background: #4932bc;
+  background: var(--canvas-active);
   color: white;
 }
 .gs-suggestion .gs-suggestion-consent {
@@ -172,12 +194,12 @@
   width: 15px;
 }
 .gs-suggestion-result {
-  border-top: 1px solid #ddd7ee;
+  border-top: 1px solid var(--canvas-chrome-line);
   margin-block-start: 8px;
   padding-block-start: 6px;
 }
 .gs-suggestion p {
-  color: #312950;
+  color: var(--canvas-chrome-muted);
   font: inherit;
   margin: 5px 0;
 }

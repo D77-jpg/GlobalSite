@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { seedS38Canvas } from "./helpers/s38-fixture";
+import { gotoWorkspace } from "./helpers/site-login";
 
 const enabled = process.env.S38_E2E_ISOLATED === "1";
 
@@ -18,7 +19,7 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
     request,
   });
   const root = `/sites/${siteId}/canvas`;
-  await page.goto(`${root}?page=${homePage.id}`);
+  await gotoWorkspace(page, `${root}?page=${homePage.id}`);
   const toolbar = page.locator(".decision-toolbar");
   const surface = page.locator('iframe[title="网站画布"]');
   const canvas = page.frameLocator('iframe[title="网站画布"]');
@@ -28,6 +29,28 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
   );
   await expect(headline).toHaveText(homePage.presentation.headline);
   await expect(canvas.locator("body")).toHaveClass(/pack-precision/);
+  await expect(toolbar).toHaveCSS("background-color", "rgb(8, 20, 37)");
+  await page.screenshot({ path: "test-results/product-theme-canvas-1440.png" });
+  const storefrontColors = await canvas.locator("body").evaluate((element) => ({
+    background: getComputedStyle(element).backgroundColor,
+    color: getComputedStyle(element).color,
+    classes: element.className,
+  }));
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = "light";
+  });
+  await expect(toolbar).toHaveCSS("background-color", "rgb(237, 243, 255)");
+  expect(
+    await canvas.locator("body").evaluate((element) => ({
+      background: getComputedStyle(element).backgroundColor,
+      color: getComputedStyle(element).color,
+      classes: element.className,
+    })),
+  ).toEqual(storefrontColors);
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = "dark";
+  });
+  await expect(toolbar).toHaveCSS("background-color", "rgb(8, 20, 37)");
   await expect(surface).toHaveAttribute("sandbox", "allow-same-origin");
   await expect(
     page.locator(".decision-toolbar + .decision-stage"),
@@ -46,6 +69,10 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
     ),
   ).toBe(0);
   await page.getByRole("button", { name: "打开菜单" }).click();
+  await expect(page.locator(".decision-drawer[open]")).toHaveCSS(
+    "background-color",
+    "rgb(8, 20, 37)",
+  );
   await expect(
     page.getByRole("navigation", { name: "工作区导航" }).getByRole("button"),
   ).toHaveCount(4);
@@ -86,6 +113,38 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
   const dialog = canvas.getByRole("dialog", { name: "首屏标题" });
   const field = dialog.getByLabel("新文案");
   await expect(field).toBeFocused();
+  await expect(dialog).toHaveCSS("background-color", "rgb(13, 28, 48)");
+  await expect(dialog.getByRole("button", { name: "应用到草稿" })).toHaveCSS(
+    "background-color",
+    "rgb(21, 84, 255)",
+  );
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = "light";
+  });
+  await expect(canvas.locator("html")).toHaveAttribute(
+    "data-canvas-chrome-theme",
+    "light",
+  );
+  await expect(dialog).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(dialog).toHaveCSS("color", "rgb(17, 24, 39)");
+  await page.screenshot({
+    path: "test-results/product-theme-canvas-popover-light.png",
+  });
+  expect(
+    await canvas.locator("body").evaluate((element) => ({
+      background: getComputedStyle(element).backgroundColor,
+      color: getComputedStyle(element).color,
+      classes: element.className,
+    })),
+  ).toEqual(storefrontColors);
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = "dark";
+  });
+  await expect(canvas.locator("html")).toHaveAttribute(
+    "data-canvas-chrome-theme",
+    "dark",
+  );
+  await expect(dialog).toHaveCSS("background-color", "rgb(13, 28, 48)");
   // Storefront pack CSS must never restyle the editor popover chrome: the
   // apply row keeps its own background, a horizontal button and stays on screen.
   const popover = await surface.evaluate((node) => {
@@ -119,6 +178,10 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
   await dialog.getByRole("button", { name: "应用到草稿" }).click();
   await expect(headline).toHaveText(
     "Find the right espresso machine for your counter",
+  );
+  await expect(page.locator(".decision-save")).toHaveCSS(
+    "background-color",
+    "rgb(21, 84, 255)",
   );
   await expect(headline).toBeFocused();
   expect(
@@ -196,9 +259,7 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
   await page.getByRole("button", { name: "买家体检" }).click();
   const savedPanel = page.getByRole("region", { name: "买家体检结果" });
   await expect(savedPanel).toContainText(/\d+\/100/);
-  await savedPanel
-    .getByLabel(/同意发起当前页审查/)
-    .check();
+  await savedPanel.getByLabel(/同意发起当前页审查/).check();
   await savedPanel.getByRole("button", { name: "发起截图审查" }).click();
   const queuedReply = await queued;
   expect(queuedReply.status()).toBe(202);
@@ -268,6 +329,9 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
         return Boolean(root && root.scrollWidth <= root.clientWidth + 1);
       }),
     ).toBe(true);
+    await page.screenshot({
+      path: `test-results/product-theme-canvas-${width}.png`,
+    });
   }
   await documentHandle.dispose();
 });

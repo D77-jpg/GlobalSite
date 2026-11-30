@@ -39,8 +39,9 @@ const copy = {
       "为外贸企业打造的 AI 建站工作空间。把产品与业务资料，变成面向海外买家的专业网站。",
     explore: "了解如何建站",
     checks: ["专注 B2B 外贸", "面向全球买家", "无需编写代码"],
-    art: "地球与工业网站界面的概念展示",
-    concept: "网站效果概念示意",
+    art: "连接全球市场的地球背景",
+    concept: "三个真实独立站首页 · 点击查看",
+    siteScreenshot: "首页真实截图",
     what: "WHAT WE DO",
     valueTitle: "不止展示产品。",
     valueTitle2: "让买家读懂你的生意。",
@@ -110,8 +111,9 @@ const copy = {
       "An AI website workspace built for B2B exporters. Turn your products and business knowledge into a professional website for global buyers.",
     explore: "See how it works",
     checks: ["B2B focused", "Global ready", "No coding needed"],
-    art: "Concept illustration of a connected globe and industrial website designs",
-    concept: "Illustrative website concepts",
+    art: "A connected globe behind three real website screenshots",
+    concept: "Three live websites · Explore the originals",
+    siteScreenshot: "homepage screenshot",
     what: "WHAT WE DO",
     valueTitle: "More than a website.",
     valueTitle2: "A window into your business.",
@@ -183,6 +185,11 @@ const copy = {
 
 const featureIcons = [Zap, Layers3, Globe2, SlidersHorizontal];
 const stepIcons = [MessageCircle, Layers3, SquarePen, Rocket];
+const showcasedSites = [
+  { slug: "genesisbags", domain: "genesisbags.com", name: "Genesis Bags" },
+  { slug: "ironhue", domain: "ironhue.com", name: "IRONHUE" },
+  { slug: "velaturo", domain: "velaturo.com", name: "VELATURO" },
+];
 
 export function ProductHome({
   locale,
@@ -317,7 +324,8 @@ export function ProductHome({
             </div>
             <figure className="ph-hero-visual">
               <img
-                src="/assets/product/global-hero.webp"
+                className="ph-hero-globe"
+                src="/assets/product/global-globe.webp"
                 width="1536"
                 height="1024"
                 alt={c.art}
@@ -325,6 +333,33 @@ export function ProductHome({
               />
               <figcaption>{c.concept}</figcaption>
             </figure>
+            <div className="ph-site-showcase">
+              {showcasedSites.map((site) => (
+                <a
+                  className={`ph-site-card ph-site-${site.slug}`}
+                  href={`https://${site.domain}/`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${site.name} · ${site.domain} · ${c.siteScreenshot}`}
+                  key={site.slug}
+                >
+                  <span className="ph-site-bar">
+                    <span className="ph-site-dots" aria-hidden="true">
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    <span className="ph-site-domain">{site.domain}</span>
+                  </span>
+                  <img
+                    src={`/assets/product/site-${site.slug}-home.webp`}
+                    width="1440"
+                    height="960"
+                    alt={`${site.name} · ${c.siteScreenshot}`}
+                  />
+                </a>
+              ))}
+            </div>
           </section>
 
           <div className="ph-light-content">

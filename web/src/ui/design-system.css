@@ -1263,10 +1263,10 @@
   background:
     linear-gradient(
       92deg,
-      rgba(12, 10, 20, 0.96) 0%,
-      rgba(14, 12, 24, 0.84) 42%,
-      rgba(14, 12, 24, 0.34) 76%,
-      rgba(12, 10, 20, 0.56) 100%
+      rgba(6, 16, 30, 0.96) 0%,
+      rgba(8, 20, 37, 0.84) 42%,
+      rgba(8, 20, 37, 0.34) 76%,
+      rgba(6, 16, 30, 0.56) 100%
     ),
     url("/assets/studio/hero-arch.jpg") right center / cover no-repeat;
   box-shadow: var(--ui-specular), var(--ui-shadow-md);
@@ -1278,7 +1278,7 @@
       92deg,
       rgba(255, 255, 255, 0.96) 0%,
       rgba(255, 255, 255, 0.88) 52%,
-      rgba(246, 245, 249, 0.65) 100%
+      rgba(244, 247, 252, 0.65) 100%
     ),
     url("/assets/studio/hero-arch.jpg") right center / cover no-repeat;
 }
@@ -1339,7 +1339,7 @@
   gap: 6px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: rgba(12, 10, 20, 0.65);
+  background: rgba(6, 16, 30, 0.65);
   border: 1px solid var(--ui-border-strong);
   backdrop-filter: blur(10px);
   font-size: 12px;
@@ -1375,17 +1375,22 @@
   margin-left: 4px;
 }
 
-/* Luminous Violet AI Orb Avatar */
+/* Blue AI Orb Avatar */
 .gs-ai-orb {
   width: 34px;
   height: 34px;
   border-radius: 50%;
   flex-shrink: 0;
-  background:
-    radial-gradient(circle at 32% 28%, #ffffff 0%, #c4b5fd 24%, #7c5cfc 58%, #2e1a66 100%);
+  background: radial-gradient(
+    circle at 32% 28%,
+    #ffffff 0%,
+    #b9d2ff 24%,
+    #3881ff 58%,
+    #0b3073 100%
+  );
   box-shadow:
-    inset -2px -3px 6px rgba(15, 8, 42, 0.55),
-    0 0 18px -2px rgba(124, 92, 252, 0.72);
+    inset -2px -3px 6px rgba(6, 16, 30, 0.55),
+    0 0 18px -2px rgba(21, 84, 255, 0.72);
 }
 
 .gs-copilot-agent-head {
@@ -1472,7 +1477,7 @@
 .product-shell .catalog button.gs-goal-tile[aria-pressed="true"] {
   background: var(--ui-accent-soft);
   border-color: var(--ui-accent-border);
-  box-shadow: 0 0 18px -6px rgba(124, 92, 252, 0.5);
+  box-shadow: 0 0 18px -6px rgba(21, 84, 255, 0.5);
 }
 
 .gs-goal-tile[aria-pressed="true"] svg {
@@ -1602,8 +1607,8 @@
 .product-shell .catalog .gs-visual-tabs button[aria-pressed="true"] {
   background: linear-gradient(
     135deg,
-    rgba(124, 92, 252, 0.34) 0%,
-    rgba(86, 54, 229, 0.16) 100%
+    rgba(21, 84, 255, 0.34) 0%,
+    rgba(21, 84, 255, 0.16) 100%
   );
   border-color: var(--ui-accent-border);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
@@ -1657,7 +1662,11 @@
   top: 20px;
   bottom: 20px;
   width: 1.5px;
-  background: linear-gradient(180deg, var(--ui-accent-bright), rgba(124, 92, 252, 0.16));
+  background: linear-gradient(
+    180deg,
+    var(--ui-accent-bright),
+    rgba(21, 84, 255, 0.16)
+  );
 }
 
 .gs-arch-row {
@@ -1669,7 +1678,9 @@
   border-radius: 10px;
   background: var(--ui-well);
   border: 1px solid var(--ui-border);
-  transition: border-color 140ms ease, background-color 140ms ease;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
 }
 
 .gs-arch-row:hover {
@@ -1684,7 +1695,7 @@
   height: 9px;
   border-radius: 50%;
   background: var(--ui-accent-bright);
-  box-shadow: 0 0 10px rgba(124, 92, 252, 0.8);
+  box-shadow: 0 0 10px rgba(21, 84, 255, 0.8);
 }
 
 .gs-arch-node-dot.is-done {
@@ -1768,7 +1779,7 @@
 .gs-concept-tile.is-active,
 .product-shell .catalog button.gs-concept-tile.is-active {
   border-color: var(--ui-accent-border);
-  box-shadow: 0 0 20px -6px rgba(124, 92, 252, 0.55);
+  box-shadow: 0 0 20px -6px rgba(21, 84, 255, 0.55);
 }
 
 .gs-concept-img {
@@ -1834,7 +1845,7 @@
   border-radius: 12px;
   background: var(--ui-well);
   border: 1px solid var(--ui-accent-border);
-  box-shadow: 0 0 28px -8px rgba(124, 92, 252, 0.65);
+  box-shadow: 0 0 28px -8px rgba(21, 84, 255, 0.65);
   text-align: left;
 }
 
@@ -1883,7 +1894,7 @@
   gap: 10px;
   width: 100%;
   padding-top: 16px;
-  border-top: 1.5px solid rgba(164, 139, 255, 0.35);
+  border-top: 1.5px solid rgba(56, 129, 255, 0.35);
 }
 
 .gs-tree-child,
@@ -2203,7 +2214,7 @@
   border-radius: 10px;
   overflow: hidden;
   border: 1px solid var(--ui-border-strong);
-  background: #0d0b10;
+  background: #081425;
   transition: max-width 200ms ease;
   margin-inline: auto;
   width: 100%;
@@ -2302,9 +2313,14 @@
   justify-content: space-between;
   padding: 14px 16px 18px;
   background:
-    linear-gradient(92deg, rgba(12, 10, 14, 0.88) 0%, rgba(12, 10, 14, 0.44) 60%, rgba(12, 10, 14, 0.25) 100%),
+    linear-gradient(
+      92deg,
+      rgba(6, 16, 30, 0.88) 0%,
+      rgba(6, 16, 30, 0.44) 60%,
+      rgba(6, 16, 30, 0.25) 100%
+    ),
     url("/assets/studio/hero-arch.jpg") center / cover no-repeat;
-  color: #f8f5f0;
+  color: #f5f8ff;
 }
 
 .gs-preview-nav {
@@ -2361,8 +2377,8 @@
 .gs-mock-btn-light {
   padding: 5px 10px;
   border-radius: 5px;
-  background: #f5efe6;
-  color: #161314;
+  background: #f0f5ff;
+  color: #111827;
   font-size: 10px;
   font-weight: 600;
 }
@@ -2414,7 +2430,8 @@
   height: 44px;
   border-radius: 6px;
   border: 1px solid var(--ui-border);
-  background: url("/assets/studio/storefront-showcase.svg") center / cover no-repeat;
+  background: url("/assets/studio/storefront-showcase.svg") center / cover
+    no-repeat;
 }
 
 .gs-mini-thumb-card span {
@@ -2613,11 +2630,11 @@
 .product-shell .catalog button.gs-dock-step.is-active {
   background: linear-gradient(
     90deg,
-    rgba(124, 92, 252, 0.36) 0%,
-    rgba(86, 54, 229, 0.14) 100%
+    rgba(21, 84, 255, 0.36) 0%,
+    rgba(21, 84, 255, 0.14) 100%
   );
   border-color: var(--ui-accent-border);
-  box-shadow: 0 0 22px -6px rgba(124, 92, 252, 0.65);
+  box-shadow: 0 0 22px -6px rgba(21, 84, 255, 0.65);
 }
 
 .gs-dock-badge {
@@ -3148,9 +3165,9 @@
 }
 
 .gs-badge-warn {
-  background: rgba(245, 158, 11, 0.14);
-  border-color: rgba(245, 158, 11, 0.36);
-  color: #fbbf24;
+  background: var(--ui-warn-bg);
+  border-color: var(--ui-warn-border);
+  color: var(--ui-warn);
 }
 
 /* ============================================================
@@ -3328,7 +3345,7 @@
   border-radius: 50%;
   margin-top: 4px;
   background: var(--ui-accent-bright);
-  box-shadow: 0 0 8px rgba(124, 92, 252, 0.75);
+  box-shadow: 0 0 8px rgba(21, 84, 255, 0.75);
   flex-shrink: 0;
 }
 
@@ -3516,7 +3533,7 @@
   flex-wrap: wrap;
   padding: 9px 12px;
   border-bottom: 1px solid var(--ui-border);
-  background: rgba(14, 12, 24, 0.85);
+  background: rgba(8, 20, 37, 0.85);
 }
 
 .gs-refine-page-tab {
@@ -3590,8 +3607,8 @@
   padding: 16px;
   min-height: 680px;
   background:
-    radial-gradient(circle, rgba(164, 139, 255, 0.1) 1px, transparent 1px),
-    #0a0812;
+    radial-gradient(circle, rgba(56, 129, 255, 0.1) 1px, transparent 1px),
+    #06101e;
   background-size: 18px 18px;
 }
 
@@ -3753,7 +3770,7 @@
   background: var(--ui-accent-soft);
   border-color: var(--ui-accent-border);
   color: var(--ui-text);
-  box-shadow: 0 0 14px -5px rgba(124, 92, 252, 0.7);
+  box-shadow: 0 0 14px -5px rgba(21, 84, 255, 0.7);
 }
 
 /* ============================================================
@@ -3775,7 +3792,9 @@
   background: var(--ui-well);
   border: 1px solid var(--ui-border);
   overflow: hidden;
-  transition: border-color 140ms ease, box-shadow 140ms ease;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
 }
 
 .gs-dam-center .asset-tile:hover {
@@ -3786,7 +3805,7 @@
   border-color: var(--ui-accent-bright);
   box-shadow:
     0 0 0 1px var(--ui-accent-bright),
-    0 0 24px -6px rgba(124, 92, 252, 0.75);
+    0 0 24px -6px rgba(21, 84, 255, 0.75);
 }
 
 .gs-dam-center .asset-thumbnail {
@@ -3795,7 +3814,7 @@
   width: 100%;
   border: 0;
   padding: 0;
-  background: #0d0b16;
+  background: #071628;
   overflow: hidden;
 }
 
@@ -3811,10 +3830,10 @@
   min-height: 0;
   padding: 2px 7px;
   border-radius: 5px;
-  background: rgba(11, 9, 20, 0.82);
+  background: rgba(8, 20, 37, 0.82);
   border: 1px solid rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(8px);
-  color: #f4f2ff;
+  color: #f5f8ff;
   font-size: 10px;
   font-weight: 650;
   line-height: 1.25;
@@ -3846,14 +3865,14 @@
   display: none;
 }
 
-/* Dark Obsidian styling for legacy .sites-issues alert box inside Page Refinement */
+/* Theme-aware warning surface inside Page Refinement. */
 .product-shell .catalog .sites-issues {
   margin: 0;
   padding: 10px 12px;
   border-radius: 10px;
-  background: rgba(245, 158, 11, 0.1);
-  border: 1px solid rgba(245, 158, 11, 0.28);
-  color: #fde68a;
+  background: var(--ui-warn-bg);
+  border: 1px solid var(--ui-warn-border);
+  color: var(--ui-warn);
   font-size: 11.5px;
   line-height: 1.5;
   list-style: none;
@@ -3862,7 +3881,7 @@
 }
 
 .product-shell .catalog .sites-issues li {
-  color: #fde68a;
+  color: var(--ui-warn);
   margin: 0;
 }
 
@@ -3877,7 +3896,7 @@
   place-items: center;
   background: var(--ui-accent);
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(124, 92, 252, 0.65);
+  box-shadow: 0 4px 12px rgba(21, 84, 255, 0.65);
 }
 
 .asset-search-input {
@@ -4181,7 +4200,11 @@
   flex-direction: column;
   justify-content: flex-end;
   gap: 2px;
-  background: linear-gradient(180deg, rgba(12, 10, 20, 0.1) 0%, rgba(12, 10, 20, 0.88) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(6, 16, 30, 0.1) 0%,
+    rgba(6, 16, 30, 0.88) 100%
+  );
 }
 
 .gs-facts-preview-overlay strong {

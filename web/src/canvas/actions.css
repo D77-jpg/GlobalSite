@@ -3,15 +3,15 @@
   font:
     650 11px/1 system-ui,
     sans-serif;
-  color: #c8f1e6;
+  color: var(--ui-ok);
 }
 .decision-theme-panel,
 .decision-capsule-panel {
-  border: 1px solid #4c586b;
+  border: 1px solid var(--decision-line);
   border-radius: 13px;
-  background: #222a38;
-  color: #f8f7ff;
-  box-shadow: 0 12px 36px #10142070;
+  background: var(--ui-surface);
+  color: var(--decision-text);
+  box-shadow: var(--ui-shadow-md);
   padding: 11px;
 }
 .decision-theme-panel {
@@ -35,15 +35,15 @@
   min-height: 40px;
 }
 .decision-theme-panel button[data-style][aria-pressed="true"] {
-  border-color: #b9abff;
-  background: #373054;
+  border-color: var(--ui-accent-border);
+  background: var(--ui-accent-soft);
 }
 .decision-theme-panel button[data-style]::before {
   content: "";
   width: 16px;
   height: 16px;
   border-radius: 4px;
-  border: 1px solid #bdc8e899;
+  border: 1px solid var(--decision-line);
 }
 .decision-theme-panel button[data-style="precision-industrial"]::before {
   background: linear-gradient(150deg, #18232f 50%, #8ed3ef 50%);
@@ -104,13 +104,13 @@
 .decision-capsule-bar {
   width: max-content;
   margin-inline: auto;
-  background: #242c3b;
-  border: 1px solid #62718b;
+  background: var(--decision-toolbar);
+  border: 1px solid var(--decision-line);
   border-radius: 24px;
   padding: 3px;
   display: flex;
   gap: 3px;
-  box-shadow: 0 7px 32px #13192da0;
+  box-shadow: var(--ui-shadow-md);
 }
 .decision-capsule .decision-capsule-bar button {
   border-radius: 18px;
@@ -127,22 +127,22 @@
 }
 .decision-capsule-panel input:not([type="checkbox"]) {
   min-width: 0;
-  background: #151d2b;
-  color: #fbf9ff;
-  border: 1px solid #626b80;
+  background: var(--ui-well);
+  color: var(--decision-text);
+  border: 1px solid var(--decision-line);
   border-radius: 8px;
   padding: 5px 8px;
 }
 .decision-capsule-panel p,
 .decision-capsule-file {
-  color: #d8dcea;
+  color: var(--decision-muted);
   font-size: 13px;
   overflow-wrap: anywhere;
 }
 .decision-capsule-file {
   margin-block: 7px;
   padding: 8px;
-  border: 1px dashed #626b80;
+  border: 1px dashed var(--decision-line);
   border-radius: 8px;
 }
 .decision-capsule-file p {

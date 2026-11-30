@@ -1,46 +1,55 @@
 /* ==========================================================================
-   GlobalSite Velvet Obsidian Luxury Visual Studio Theme (S31)
-   Default: Deep Velvet Obsidian + Luminous Amethyst Glass + Architectural Photography.
-   Toggle:  Warm Alabaster Light Mode preserved.
+   GlobalSite Product Studio Theme
+   Navy surfaces and electric blue actions, shared with the public homepage.
+   The existing dark/light preference remains supported.
    Strict CSP compliant (zero inline styles).
    ========================================================================== */
 
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --font-editorial: "Playfair Display", Georgia, "Times New Roman", serif;
-  --ui-bg: #08070d;
+  --font-editorial:
+    "GlobalSite Product", "Segoe UI", "Microsoft YaHei", sans-serif;
+  --ui-bg: #06101e;
   --ui-bg-aura:
-    radial-gradient(900px 380px at 50% -10%, rgba(124, 92, 252, 0.14), transparent 68%),
-    radial-gradient(700px 320px at 88% 4%, rgba(201, 141, 104, 0.08), transparent 64%);
-  --ui-sidebar: #0d0b14;
-  --ui-topbar: rgba(11, 9, 18, 0.86);
-  --ui-rail: #110f1b;
-  --ui-surface: #141221;
-  --ui-surface-2: #1c192c;
-  --ui-surface-hover: #242038;
-  --ui-well: #0b0a12;
-  --ui-glass: rgba(20, 18, 33, 0.86);
+    radial-gradient(
+      900px 380px at 50% -10%,
+      rgba(21, 84, 255, 0.12),
+      transparent 68%
+    ),
+    radial-gradient(
+      700px 320px at 88% 4%,
+      rgba(56, 129, 255, 0.06),
+      transparent 64%
+    );
+  --ui-sidebar: #081425;
+  --ui-topbar: rgba(8, 20, 37, 0.94);
+  --ui-rail: #0a192c;
+  --ui-surface: #0e2037;
+  --ui-surface-2: #142a45;
+  --ui-surface-hover: #1b3555;
+  --ui-well: #071628;
+  --ui-glass: rgba(14, 32, 55, 0.96);
 
   --ui-border: rgba(255, 255, 255, 0.08);
   --ui-border-strong: rgba(255, 255, 255, 0.15);
-  --ui-border-glow: rgba(164, 139, 255, 0.44);
+  --ui-border-glow: rgba(56, 129, 255, 0.56);
   --ui-specular: inset 0 1px 0 rgba(255, 255, 255, 0.065);
 
-  --ui-text: #f5f3ff;
-  --ui-text-2: #c4bedb;
-  --ui-muted: #847da0;
+  --ui-text: #f5f8ff;
+  --ui-text-2: #c0cde0;
+  --ui-muted: #a0aec2;
 
-  --ui-accent: #7c5cfc;
-  --ui-accent-bright: #a48bff;
+  --ui-accent: #1554ff;
+  --ui-accent-bright: #78a9ff;
   --ui-accent-fg: #ffffff;
-  --ui-accent-soft: rgba(124, 92, 252, 0.16);
-  --ui-accent-border: rgba(164, 139, 255, 0.36);
-  --ui-accent-grad: linear-gradient(135deg, #8b6bff 0%, #6a4af5 55%, #5636e5 100%);
-  --ui-accent-grad-hover: linear-gradient(135deg, #9b7eff 0%, #7b5cff 55%, #6545f0 100%);
+  --ui-accent-soft: rgba(21, 84, 255, 0.16);
+  --ui-accent-border: rgba(56, 129, 255, 0.42);
+  --ui-accent-grad: #1554ff;
+  --ui-accent-grad-hover: #0b41d8;
   --ui-accent-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 8px 24px -6px rgba(124, 92, 252, 0.56);
+    0 8px 24px -6px rgba(21, 84, 255, 0.32);
 
   --ui-ok: #34d399;
   --ui-ok-bg: rgba(16, 185, 129, 0.14);
@@ -58,7 +67,7 @@
   --ui-shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.34);
   --ui-shadow-md: 0 14px 36px -10px rgba(0, 0, 0, 0.58);
   --ui-shadow-lg: 0 28px 70px -14px rgba(0, 0, 0, 0.74);
-  --ui-backdrop: rgba(4, 3, 9, 0.78);
+  --ui-backdrop: rgba(2, 9, 20, 0.78);
 
   --ink: var(--ui-text);
   --primary: var(--ui-accent);
@@ -79,35 +88,36 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --font-editorial: "Playfair Display", Georgia, "Times New Roman", serif;
-  --ui-bg: #f6f5f9;
+  --font-editorial:
+    "GlobalSite Product", "Segoe UI", "Microsoft YaHei", sans-serif;
+  --ui-bg: #f4f7fc;
   --ui-bg-aura: none;
-  --ui-sidebar: #efedf5;
-  --ui-topbar: rgba(246, 245, 249, 0.88);
-  --ui-rail: #faf9fc;
+  --ui-sidebar: #edf3ff;
+  --ui-topbar: rgba(255, 255, 255, 0.94);
+  --ui-rail: #f8faff;
   --ui-surface: #ffffff;
-  --ui-surface-2: #f3f1f8;
-  --ui-surface-hover: #eae6f4;
-  --ui-well: #f4f2f8;
+  --ui-surface-2: #f0f5ff;
+  --ui-surface-hover: #e5eeff;
+  --ui-well: #f6f9ff;
   --ui-glass: rgba(255, 255, 255, 0.94);
 
-  --ui-border: rgba(24, 20, 44, 0.09);
-  --ui-border-strong: rgba(24, 20, 44, 0.16);
-  --ui-border-glow: rgba(106, 74, 245, 0.38);
+  --ui-border: rgba(25, 49, 85, 0.1);
+  --ui-border-strong: rgba(25, 49, 85, 0.19);
+  --ui-border-glow: rgba(21, 84, 255, 0.44);
   --ui-specular: inset 0 1px 0 rgba(255, 255, 255, 0.8);
 
-  --ui-text: #161326;
-  --ui-text-2: #4b4566;
-  --ui-muted: #766f91;
+  --ui-text: #111827;
+  --ui-text-2: #35425b;
+  --ui-muted: #516079;
 
-  --ui-accent: #6545f0;
-  --ui-accent-bright: #5636e5;
+  --ui-accent: #1554ff;
+  --ui-accent-bright: #1246cb;
   --ui-accent-fg: #ffffff;
-  --ui-accent-soft: rgba(101, 69, 240, 0.09);
-  --ui-accent-border: rgba(101, 69, 240, 0.25);
-  --ui-accent-grad: linear-gradient(135deg, #7c5cfc 0%, #5636e5 100%);
-  --ui-accent-grad-hover: linear-gradient(135deg, #8b6bff 0%, #6545f0 100%);
-  --ui-accent-shadow: 0 6px 18px -6px rgba(101, 69, 240, 0.42);
+  --ui-accent-soft: rgba(21, 84, 255, 0.08);
+  --ui-accent-border: rgba(21, 84, 255, 0.28);
+  --ui-accent-grad: #1554ff;
+  --ui-accent-grad-hover: #0b41d8;
+  --ui-accent-shadow: 0 6px 18px -6px rgba(21, 84, 255, 0.28);
 
   --ui-ok: #047857;
   --ui-ok-bg: #ecfdf5;
@@ -122,10 +132,10 @@
   --ui-danger-bg: #fff1f2;
   --ui-danger-border: #fecdd3;
 
-  --ui-shadow-sm: 0 1px 3px rgba(24, 20, 44, 0.05);
-  --ui-shadow-md: 0 10px 28px -10px rgba(24, 20, 44, 0.11);
-  --ui-shadow-lg: 0 22px 54px -14px rgba(24, 20, 44, 0.16);
-  --ui-backdrop: rgba(20, 16, 36, 0.42);
+  --ui-shadow-sm: 0 1px 3px rgba(25, 49, 85, 0.05);
+  --ui-shadow-md: 0 10px 28px -10px rgba(25, 49, 85, 0.11);
+  --ui-shadow-lg: 0 22px 54px -14px rgba(25, 49, 85, 0.16);
+  --ui-backdrop: rgba(6, 16, 30, 0.42);
 
   --ink: var(--ui-text);
   --primary: var(--ui-accent);
@@ -150,7 +160,7 @@
 html,
 body {
   font-family:
-    "Inter",
+    "GlobalSite Product",
     -apple-system,
     BlinkMacSystemFont,
     "SF Pro Display",
@@ -182,7 +192,9 @@ a:hover {
 code,
 pre,
 kbd {
-  font-family: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family:
+    "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo,
+    monospace;
 }
 
 code {
@@ -261,7 +273,11 @@ pre {
     linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
   background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 10%, transparent 82%);
+  mask-image: radial-gradient(
+    ellipse 80% 70% at 50% 45%,
+    #000 10%,
+    transparent 82%
+  );
   pointer-events: none;
 }
 
@@ -509,7 +525,7 @@ pre {
 }
 
 @media (max-width: 960px) {
-.auth-page {
+  .auth-page {
     grid-template-columns: minmax(0, 1fr);
   }
   .auth-page .auth-story {
@@ -607,9 +623,11 @@ pre {
   position: absolute;
   inset: auto 0 0 0;
   height: 320px;
-  background:
-    linear-gradient(180deg, #0d0b14 0%, rgba(13, 11, 20, 0.22) 50%, rgba(13, 11, 20, 0.88) 100%),
-    url("/assets/studio/sidebar-horizon.jpg") center bottom / cover no-repeat;
+  background: radial-gradient(
+    ellipse at 30% 100%,
+    rgba(21, 84, 255, 0.18),
+    transparent 70%
+  );
   opacity: 0.72;
   pointer-events: none;
   z-index: 0;
@@ -748,15 +766,15 @@ pre {
 .product-shell .sidebar nav a.active {
   background: linear-gradient(
     90deg,
-    rgba(124, 92, 252, 0.38) 0%,
-    rgba(106, 74, 245, 0.16) 100%
+    rgba(21, 84, 255, 0.28) 0%,
+    rgba(56, 129, 255, 0.1) 100%
   );
   border-color: var(--ui-accent-border);
   color: var(--ui-text);
   font-weight: 600;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 6px 18px -8px rgba(124, 92, 252, 0.55);
+    0 6px 18px -8px rgba(21, 84, 255, 0.28);
 }
 
 .product-shell .sidebar nav a.active .nav-item-sub {
@@ -1211,7 +1229,9 @@ dialog::backdrop {
 }
 
 .product-shell :is(th, .ops-colheads),
-.product-shell :is(.catalog, .ops-workspace, .inquiry-table, .publish-table, .account-page) th,
+.product-shell
+  :is(.catalog, .ops-workspace, .inquiry-table, .publish-table, .account-page)
+  th,
 .product-shell thead,
 .product-shell thead tr {
   background: var(--ui-well);
@@ -2111,7 +2131,9 @@ dialog::backdrop {
   color: var(--ui-accent-fg);
 }
 
-.product-shell .creation-surface input:not([type="radio"]):not([type="checkbox"]),
+.product-shell
+  .creation-surface
+  input:not([type="radio"]):not([type="checkbox"]),
 .product-shell .creation-surface textarea,
 .product-shell .creation-surface select {
   background: var(--ui-well);
@@ -2230,7 +2252,7 @@ dialog::backdrop {
    10. Responsive Breakpoints (1100px & 760px)
    ========================================================================== */
 @media (max-width: 1180px) {
-.product-shell .agent-studio .task-split {
+  .product-shell .agent-studio .task-split {
     grid-template-columns: 240px minmax(0, 1fr) 300px;
   }
   .product-shell .agent-studio .task-diagnostics dl {
@@ -2239,7 +2261,7 @@ dialog::backdrop {
 }
 
 @media (max-width: 960px) {
-.product-shell .main-shell {
+  .product-shell .main-shell {
     margin-left: 0;
     width: 100%;
   }
@@ -2283,7 +2305,7 @@ dialog::backdrop {
 }
 
 @media (max-width: 760px) {
-.product-shell .topbar {
+  .product-shell .topbar {
     padding: 0 14px;
     height: 52px;
     min-height: 52px;
