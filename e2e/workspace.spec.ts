@@ -92,7 +92,7 @@ test("workspace navigation, agent handoff and responsive screens", async ({
     }
   });
   const palettePaths = new Set([
-    "/",
+    "/workspace",
     "/agent",
     "/products",
     "/assets",
@@ -109,7 +109,7 @@ test("workspace navigation, agent handoff and responsive screens", async ({
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 940 });
     for (const path of [
-      "/",
+      "/workspace",
       "/agent",
       "/sites",
       "/products",
@@ -137,7 +137,7 @@ test("workspace navigation, agent handoff and responsive screens", async ({
       await expect(page.locator("main h1").first()).toBeVisible();
       await page.waitForLoadState("networkidle");
       expect(apiErrors, path + " at " + width).toEqual([]);
-      if (path === "/") {
+      if (path === "/workspace") {
         await expect(
           page.getByRole("heading", { name: /Atlas Supply/ }),
         ).toBeVisible();
@@ -184,7 +184,7 @@ test("workspace navigation, agent handoff and responsive screens", async ({
       expect(overflowing, path + " at " + width).toBe(false);
       if (
         [
-          "/",
+          "/workspace",
           "/agent",
           "/products",
           "/inquiries",

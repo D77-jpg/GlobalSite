@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Response } from "@playwright/test";
 import sharp from "sharp";
+import { gotoWorkspace } from "./helpers/site-login";
 
 const enabled =
   process.env.S38_E2E_ISOLATED === "1" &&
@@ -102,7 +103,7 @@ test("S38 Verona: seven sections, seven real products, distinct gallery and enqu
   test.setTimeout(120000);
   const receipt = await fixture(page);
   const url = `/sites/${receipt.siteId}/canvas`;
-  await page.goto(url);
+  await gotoWorkspace(page, url);
   let outside = 0;
   page.on("request", (request) => {
     if (
@@ -259,7 +260,7 @@ test("S38 canvas: three themes persist across pages; checks and file upload are 
   test.setTimeout(120000);
   const receipt = await fixture(page);
   const url = `/sites/${receipt.siteId}/canvas`;
-  await page.goto(url);
+  await gotoWorkspace(page, url);
   const frame = page.frameLocator("iframe[title='网站画布']");
   await expect(frame.locator("body")).toHaveClass(
     /storefront-precision-industrial/,
@@ -346,7 +347,10 @@ test("S38 full Verona canvas is legible on desktop, tablet and mobile", async ({
   test.skip(!enabled, "Requires the dedicated S38 fixture launcher");
   test.setTimeout(120000);
   const receipt = await fixture(page);
-  await page.goto(`/sites/${receipt.siteId}/canvas?page=${receipt.pages.home}`);
+  await gotoWorkspace(
+    page,
+    `/sites/${receipt.siteId}/canvas?page=${receipt.pages.home}`,
+  );
   const surface = page.locator("iframe[title='网站画布']");
   const frame = page.frameLocator("iframe[title='网站画布']");
   const viewportFit = () =>

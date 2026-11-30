@@ -225,11 +225,11 @@ export function WorkspaceFrame({
         match: (p) => p.startsWith("/pages/") || (onSite && tab === "pages"),
       },
       {
-        path: "/",
+        path: "/workspace",
         label: c.hub,
         sublabel: c.hubSub,
         icon: LayoutDashboard,
-        match: (p) => p === "/",
+        match: (p) => p === "/workspace",
       },
       {
         path: "/assets",
@@ -278,7 +278,7 @@ export function WorkspaceFrame({
   // Full deep-link directory preserved inside Ctrl+K Command Palette.
   const paletteItems = useMemo(() => {
     const items: Array<{ path: string; label: string; icon: LucideIcon }> = [
-      { path: "/", label: c.hub, icon: LayoutDashboard },
+      { path: "/workspace", label: c.hub, icon: LayoutDashboard },
       ...(currentSiteId
         ? [
             {
@@ -370,7 +370,7 @@ export function WorkspaceFrame({
 
   const sidebar = (
     <>
-      <Link to="/" className="brand" onClick={() => setPopup(null)}>
+      <Link to="/workspace" className="brand" onClick={() => setPopup(null)}>
         <span className="brand-icon">
           <Globe2 size={16} />
         </span>
@@ -431,7 +431,7 @@ export function WorkspaceFrame({
               key={label}
               to={path}
               title={label}
-              end={path === "/"}
+              end={path === "/workspace"}
               className={() => (match?.(location.pathname) ? "active" : "")}
               onClick={() => setPopup(null)}
             >

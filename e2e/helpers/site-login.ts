@@ -91,14 +91,31 @@ export async function login(
   }
 }
 
+// A successful login can consume the last request in the shared auth window.
+// Recover the actual session read without issuing another login request.
+export async function respectWorkspaceSession(page: Page, auth: Response) {
+  if (auth.status() === 429) {
+    await cooldown(page, await auth.allHeaders());
+    const response = page.waitForResponse(
+      (r) => new URL(r.url()).pathname === "/api/v1/auth/me",
+    );
+    const [, retried] = await Promise.all([
+      page
+        .locator(".initial-loading")
+        .getByRole("button", { name: /^(重试|Retry)$/ })
+        .click(),
+      response,
+    ]);
+    auth = retried;
+  }
+  expect(auth.status(), "authenticated workspace session").toBe(200);
+}
+
 // Full navigations reload the session; honor the same auth bucket as a user.
 export async function gotoWorkspace(page: Page, path: string) {
   const response = page.waitForResponse(
     (r) => new URL(r.url()).pathname === "/api/v1/auth/me",
   );
   const [, auth] = await Promise.all([page.goto(path), response]);
-  if (auth.status() === 429) {
-    await cooldown(page, await auth.allHeaders());
-    await page.getByRole("button", { name: "重试", exact: true }).click();
-  }
+  await respectWorkspaceSession(page, auth);
 }
