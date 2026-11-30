@@ -1,0 +1,148 @@
+/* Product homepage, authentication and workspace share the same brand family.
+   Loaded once after the legacy component layers. Storefront iframe documents
+   keep their own independent styles and selected site theme. */
+:root {
+  --product-navy: #06101e;
+  --product-navy-soft: #081425;
+  --product-blue: #1554ff;
+  --product-blue-bright: #3881ff;
+  --product-font:
+    "GlobalSite Product", "Segoe UI", "Microsoft YaHei", sans-serif;
+  --ui-err: var(--ui-danger);
+}
+
+:root,
+:root[data-theme="dark"],
+:root[data-theme="light"] {
+  --brand: var(--product-blue);
+  --accent: var(--ui-accent);
+  --text: var(--ui-text);
+  --border: var(--ui-border);
+}
+
+.product-home {
+  --ph-blue: var(--product-blue);
+}
+
+:is(.product-shell, .auth-page, .decision-canvas) {
+  font-family: var(--product-font);
+  --font-editorial: var(--product-font);
+}
+
+:is(.product-shell, .auth-page, .decision-canvas)
+  :is(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+/* Match the homepage's plain navy backdrop rather than the former
+   architectural photography and amethyst highlights. */
+.auth-page .auth-story {
+  background:
+    radial-gradient(
+      ellipse at 90% 90%,
+      rgba(21, 84, 255, 0.24),
+      transparent 60%
+    ),
+    linear-gradient(135deg, var(--product-navy), var(--product-navy-soft));
+  color: #f5f8ff;
+  border-color: rgba(192, 205, 224, 0.15);
+}
+
+.auth-page .auth-main {
+  background: var(--ui-bg);
+}
+
+.auth-page .auth-story .brand-icon {
+  background: var(--product-blue);
+  color: #fff;
+}
+
+.auth-page .auth-story .brand-dot,
+.auth-page .story-lead,
+.auth-page .auth-workflow li,
+.auth-page .story-footer {
+  color: #c0cde0;
+}
+
+.auth-page .story-content h2,
+.auth-page .auth-workflow li::before {
+  color: #a0aec2;
+}
+
+.auth-page .auth-story .eyebrow {
+  border-color: rgba(56, 129, 255, 0.35);
+  background: rgba(21, 84, 255, 0.12);
+  color: #b9d2ff;
+}
+
+.product-shell .gs-studio-masthead,
+:root[data-theme="light"] .product-shell .gs-studio-masthead {
+  background:
+    radial-gradient(ellipse at 100% 0, var(--ui-accent-soft), transparent 65%),
+    var(--ui-surface);
+}
+
+.product-shell .gs-preview-mock {
+  background:
+    radial-gradient(
+      ellipse at 100% 0,
+      rgba(56, 129, 255, 0.24),
+      transparent 70%
+    ),
+    var(--product-navy-soft);
+  color: #f5f8ff;
+}
+
+.product-shell .gs-masthead-meter,
+.product-shell .gs-refine-canvas-bar {
+  background: var(--ui-rail);
+}
+
+.product-shell .gs-refine-stage {
+  background:
+    radial-gradient(circle, var(--ui-accent-border) 1px, transparent 1px),
+    var(--ui-well);
+  background-size: 18px 18px;
+}
+
+.product-shell .gs-dam-center .asset-thumbnail {
+  background: var(--ui-well);
+}
+
+.product-shell .gs-dam-center .asset-type {
+  background: rgba(8, 20, 37, 0.9);
+  color: #f5f8ff;
+}
+
+/* Selected controls use the brand blue; success, warning and error
+   tokens retain their distinct meanings. */
+.product-shell .sidebar nav a.active,
+.product-shell .gs-visual-tabs button.is-active {
+  box-shadow:
+    inset 3px 0 var(--ui-accent),
+    var(--ui-specular);
+}
+
+.product-shell .gs-inline-en,
+.product-shell .gs-studio-masthead h1 em {
+  font-family: var(--product-font);
+  font-style: normal;
+}
+
+.product-shell .gs-ai-orb {
+  box-shadow:
+    inset -2px -3px 6px rgba(6, 16, 30, 0.55),
+    0 0 18px -2px rgba(21, 84, 255, 0.3);
+}
+
+.decision-canvas :is(button, select, input, textarea):focus-visible,
+:is(.auth-page, .product-shell)
+  :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--product-blue-bright);
+  outline-offset: 3px;
+}
+
+.decision-canvas .decision-toolbar,
+.decision-canvas .decision-drawer {
+  font-family: var(--product-font);
+}

@@ -127,6 +127,7 @@ import "./ui/design-system.css";
 import "./canvas/decision-canvas.css";
 import "./canvas/actions.css";
 import "./product-home.css";
+import "./ui/product-theme.css";
 type Theme = "dark" | "light";
 const ThemeCtx = createContext<{
   theme: Theme;
@@ -1784,7 +1785,7 @@ function App() {
     document.documentElement.dataset.theme = theme;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta)
-      meta.setAttribute("content", theme === "dark" ? "#08070d" : "#f7f7f5");
+      meta.setAttribute("content", theme === "dark" ? "#06101e" : "#f4f7fc");
   }, [theme]);
   return (
     <ThemeCtx.Provider value={{ theme, toggleTheme }}>

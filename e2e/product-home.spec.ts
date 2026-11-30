@@ -59,10 +59,16 @@ test("product homepage: public, bilingual, responsive and compatible with strict
 }) => {
   const failures: string[] = [];
   const sessionRequests: string[] = [];
+  const remoteImages: string[] = [];
   page.on("pageerror", (error) => failures.push(error.name));
   page.on("request", (request) => {
     if (new URL(request.url()).pathname === "/api/v1/auth/me")
       sessionRequests.push("session-request");
+    if (
+      request.resourceType() === "image" &&
+      new URL(request.url()).origin !== new URL(page.url()).origin
+    )
+      remoteImages.push("remote-image");
   });
   await page.addInitScript(() => {
     const violations: string[] = [];
@@ -85,6 +91,27 @@ test("product homepage: public, bilingual, responsive and compatible with strict
   await expect(page.locator("main a[href='/sites/new']").first()).toBeVisible();
   for (const id of ["solutions", "industries", "workflow", "start"])
     await expect(page.locator(`#${id}`)).toBeVisible();
+  const websiteCards = page.locator(".ph-site-card");
+  await expect(websiteCards).toHaveCount(3);
+  for (const domain of ["genesisbags.com", "ironhue.com", "velaturo.com"]) {
+    const card = websiteCards.filter({ hasText: domain });
+    await expect(card).toBeVisible();
+    await expect(card).toHaveAttribute("href", `https://${domain}/`);
+    await expect(card.locator("img")).toHaveAttribute(
+      "src",
+      /\/assets\/product\/site-.+-home\.webp$/,
+    );
+    expect(
+      await card.locator("img").evaluate(async (node: HTMLImageElement) => {
+        await node.decode();
+        return (
+          node.naturalWidth >= 1200 &&
+          node.naturalHeight >= 600 &&
+          node.alt.length > 0
+        );
+      }),
+    ).toBe(true);
+  }
   const chineseHeading =
     (await page.getByRole("heading", { level: 1 }).textContent()) ?? "";
   await page
@@ -121,11 +148,57 @@ test("product homepage: public, bilingual, responsive and compatible with strict
     }
     expect(
       await page
-        .locator(".ph-hero-visual img")
+        .locator(".ph-hero-globe")
         .evaluate(
           (node: HTMLImageElement) => node.complete && node.naturalWidth > 0,
         ),
     ).toBe(true);
+    const showcaseLayout = await page
+      .locator(".ph-site-card")
+      .evaluateAll((cards) => {
+        const actions = document
+          .querySelector(".ph-hero-actions")
+          ?.getBoundingClientRect();
+        if (!actions) throw Error("Homepage primary actions missing");
+        return cards.map((card) => {
+          const box = card.getBoundingClientRect();
+          const label = card
+            .querySelector(".ph-site-domain")
+            ?.getBoundingClientRect();
+          const intersection = Math.max(
+            0,
+            Math.min(box.right, innerWidth) - Math.max(box.left, 0),
+          );
+          return {
+            visibleWidth: intersection / box.width,
+            height: box.height,
+            labelVisible: Boolean(
+              label && label.left >= 0 && label.right <= innerWidth,
+            ),
+            overlapsActions: !(
+              box.right <= actions.left ||
+              box.left >= actions.right ||
+              box.bottom <= actions.top ||
+              box.top >= actions.bottom
+            ),
+          };
+        });
+      });
+    for (const card of showcaseLayout) {
+      expect(
+        card.visibleWidth,
+        `website screenshot visibility at ${width}`,
+      ).toBeGreaterThanOrEqual(0.45);
+      expect(
+        card.height,
+        `website screenshot size at ${width}`,
+      ).toBeGreaterThan(80);
+      expect(card.labelVisible, `website domain label at ${width}`).toBe(true);
+      expect(
+        card.overlapsActions,
+        `website screenshot avoids CTA at ${width}`,
+      ).toBe(false);
+    }
     await page.screenshot({
       path: `test-results/product-home-${width}.png`,
       fullPage: true,
@@ -163,7 +236,37 @@ test("product homepage: public, bilingual, responsive and compatible with strict
     await page.evaluate(() => Reflect.get(window, "productHomeCspViolations")),
   ).toEqual([]);
   expect(sessionRequests).toEqual([]);
+  expect(remoteImages).toEqual([]);
   expect(failures).toEqual([]);
+});
+
+test("product theme: login keeps the homepage blue in dark and light modes", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  const submit = page.locator(".auth-form button.primary");
+  const form = page.locator(".auth-main");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(submit).toHaveCSS("background-color", "rgb(21, 84, 255)");
+  await expect(submit).toHaveCSS("background-image", "none");
+  await expect(submit).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect(form).toHaveCSS("background-color", "rgb(6, 16, 30)");
+  await page.locator(".theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(submit).toHaveCSS("background-color", "rgb(21, 84, 255)");
+  await expect(form).toHaveCSS("background-color", "rgb(244, 247, 252)");
+  for (const width of [375, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(submit).toBeVisible();
+    const box = await submit.boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    await page.screenshot({
+      path: `test-results/product-theme-login-${width}.png`,
+    });
+  }
+  await page.locator(".theme-toggle").click();
+  await expect(form).toHaveCSS("background-color", "rgb(6, 16, 30)");
 });
 
 test("product homepage: workspace and canvas retain authentication and safe return targets", async ({

@@ -11,6 +11,92 @@ test("workspace navigation, agent handoff and responsive screens", async ({
   // Other suites use the same IP. Exercise the sweep inside a fresh rate window.
   await page.waitForTimeout(60000 - (Date.now() % 60000) + 250);
   await login(page, request);
+  const sidebar = page.locator(".product-shell > .sidebar");
+  const primaryAction = page.locator("main .gs-btn-primary").first();
+  const selectedTextContrast = () =>
+    sidebar.evaluate((element) => {
+      const active = element.querySelector("nav a.active");
+      if (!active) throw Error("Selected workspace navigation missing");
+      const parse = (value: string) => {
+        const values = value.match(/[\d.]+/g)?.map(Number);
+        if (!values || values.length < 3)
+          throw Error("Expected computed RGB color");
+        return values;
+      };
+      const base = parse(getComputedStyle(element).backgroundColor);
+      const gradient = getComputedStyle(active).backgroundImage;
+      const layers = [...gradient.matchAll(/rgba?\(([^)]+)\)/g)].map((match) =>
+        parse(match[0]),
+      );
+      if (!layers.length)
+        layers.push(parse(getComputedStyle(active).backgroundColor));
+      const luminance = (values: number[]) =>
+        values
+          .slice(0, 3)
+          .map((value) => {
+            const channel = value / 255;
+            return channel <= 0.04045
+              ? channel / 12.92
+              : ((channel + 0.055) / 1.055) ** 2.4;
+          })
+          .reduce(
+            (sum, value, index) =>
+              sum + value * [0.2126, 0.7152, 0.0722][index],
+            0,
+          );
+      const ratios = [
+        ...active.querySelectorAll(".nav-item-label, .nav-item-sub"),
+      ].flatMap((text) => {
+        const foreground = luminance(parse(getComputedStyle(text).color));
+        return layers.map((layer) => {
+          const alpha = layer[3] ?? 1;
+          const background = luminance(
+            layer
+              .slice(0, 3)
+              .map((value, index) => value * alpha + base[index] * (1 - alpha)),
+          );
+          return (
+            (Math.max(foreground, background) + 0.05) /
+            (Math.min(foreground, background) + 0.05)
+          );
+        });
+      });
+      if (!ratios.length) throw Error("Selected navigation text missing");
+      return Math.min(...ratios);
+    });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(sidebar).toHaveCSS("background-color", "rgb(8, 20, 37)");
+  await expect(primaryAction).toHaveCSS("background-color", "rgb(21, 84, 255)");
+  await expect(primaryAction).toHaveCSS("background-image", "none");
+  await expect(primaryAction).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect
+    .poll(selectedTextContrast, {
+      message: "dark selected navigation contrast",
+    })
+    .toBeGreaterThanOrEqual(4.5);
+  await page.locator(".theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(sidebar).toHaveCSS("background-color", "rgb(237, 243, 255)");
+  await expect(primaryAction).toHaveCSS("background-color", "rgb(21, 84, 255)");
+  await expect
+    .poll(selectedTextContrast, {
+      message: "light selected navigation contrast",
+    })
+    .toBeGreaterThanOrEqual(4.5);
+  expect(
+    await page.evaluate(() => localStorage.getItem("globalsite_studio_theme")),
+  ).toBe("light");
+  await page.screenshot({
+    path: "test-results/product-theme-workspace-light.png",
+  });
+  await page.locator(".theme-toggle").click();
+  await expect(sidebar).toHaveCSS("background-color", "rgb(8, 20, 37)");
+  expect(
+    await page.evaluate(() => localStorage.getItem("globalsite_studio_theme")),
+  ).toBe("dark");
+  await page.screenshot({
+    path: "test-results/product-theme-workspace-dark.png",
+  });
   await page.keyboard.press("Control+k");
   const palette = page.getByRole("dialog");
   await expect(palette).toBeVisible();

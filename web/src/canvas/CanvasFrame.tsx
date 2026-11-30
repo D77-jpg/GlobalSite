@@ -261,6 +261,27 @@ export function CanvasFrame({
     [document, zh],
   );
 
+  // Theme only our editing controls. The site's own theme and body remain intact.
+  useLayoutEffect(() => {
+    if (!document) return;
+    const parentRoot = window.document.documentElement;
+    const frameRoot = document.documentElement;
+    const sync = () => {
+      frameRoot.dataset.canvasChromeTheme =
+        parentRoot.dataset.theme === "light" ? "light" : "dark";
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(parentRoot, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    return () => {
+      observer.disconnect();
+      delete frameRoot.dataset.canvasChromeTheme;
+    };
+  }, [document]);
+
   useLayoutEffect(() => {
     if (!document) return;
     document.documentElement.classList.add("gs-canvas-preview");

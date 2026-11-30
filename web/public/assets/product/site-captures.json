@@ -1,0 +1,60 @@
+{
+  "purpose": "User-requested real website screenshot showcase; no claim of platform authorship.",
+  "method": "Existing Playwright clean public browser context after Ego screenshot interface timeout; no existing cookies or credentials.",
+  "captures": [
+    {
+      "domain": "genesisbags.com",
+      "requestedUrl": "https://genesisbags.com/",
+      "finalUrl": "https://www.genesisbags.com/",
+      "status": 200,
+      "title": "Custom Luxury Packaging Manufacturer in China | Genesis Bags",
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "capturedAt": "2026-11-30T06:30:17.491Z",
+      "sha256": "bab5084c96678a7d297cad4eeea92b53f3e6834f9f6cab052fc910aa18084975",
+      "asset": "web/public/assets/product/site-genesisbags-home.webp",
+      "assetWidth": 1440,
+      "assetHeight": 960,
+      "assetBytes": 93746,
+      "assetSha256": "12daf7dfb31ae9b59a10b23b9ce3eb37d0a4619aa1be645698488f4fc53d99f7"
+    },
+    {
+      "domain": "ironhue.com",
+      "requestedUrl": "https://ironhue.com/",
+      "finalUrl": "https://ironhue.com/",
+      "status": 200,
+      "title": "Private-Label Free Weights Manufacturer | IRONHUE",
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "capturedAt": "2026-11-30T06:30:23.040Z",
+      "sha256": "0e5b839a107a72f4c7de55537e321347d79080c26f0da0135e8a0e26dc5711b6",
+      "asset": "web/public/assets/product/site-ironhue-home.webp",
+      "assetWidth": 1440,
+      "assetHeight": 960,
+      "assetBytes": 77258,
+      "assetSha256": "08d14eb1642e5acb14191f85cacc9a19db9b7896b229cbd6380f7e16479def2d"
+    },
+    {
+      "domain": "velaturo.com",
+      "requestedUrl": "https://velaturo.com/",
+      "finalUrl": "https://velaturo.com/",
+      "status": 200,
+      "title": "Hand-painted art for brands and wholesalers | Velaturo",
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "capturedAt": "2026-11-30T06:30:27.034Z",
+      "sha256": "e115d19a5dbfa5f683bfe1b3e6ee2093b2639fe8ba761627f02804700031170c",
+      "asset": "web/public/assets/product/site-velaturo-home.webp",
+      "assetWidth": 1440,
+      "assetHeight": 960,
+      "assetBytes": 140578,
+      "assetSha256": "d1e6e26257f9cc06596b033a2ec0377b1934f1cde35f5361bb5d9382e96b013a"
+    }
+  ]
+}
