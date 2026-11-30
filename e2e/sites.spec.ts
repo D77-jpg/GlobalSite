@@ -23,7 +23,7 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
   const productId = (await fixture.json()).data.id;
 
   await page.goto("/sites");
-  await page.getByRole("link", { name: "创建站点", exact: true }).click();
+  await page.getByRole("link", { name: "创建网站", exact: true }).click();
   await expect(page).toHaveURL(/\/sites\/new$/);
   await page.screenshot({ path: "test-results/s16-create-desktop.png" });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -90,15 +90,17 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
   );
   expect(siteData.buyerProfile.audiences).toEqual(["Wholesale buyers"]);
 
-  await expect(page.locator("main h1").first()).toContainText(
-    "网站视觉策略工作室",
-  );
+  await expect(page.locator("main h1").first()).toContainText("做我的网站");
+  await expect(page.locator(".site-guide")).toBeVisible();
+  await expect(page.locator(".soho-preview-fold")).not.toHaveAttribute("open");
   await page.screenshot({ path: "test-results/s16-guide-desktop.png" });
   await page
     .locator(".gs-visual-tabs")
-    .getByRole("button", { name: /页面结构/ })
+    .getByRole("button", { name: /网站栏目/ })
     .click();
-  await expect(page.locator("main h1").first()).toContainText("网站结构与蓝图");
+  await expect(page.locator("main h1").first()).toContainText(
+    "网站需要哪些页面",
+  );
   await expect(page.locator(".gs-studio-masthead")).toContainText(
     "Fixture Export",
   );
@@ -119,7 +121,7 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
   });
   await page
     .locator(".gs-visual-tabs")
-    .getByRole("button", { name: /内容创意/ })
+    .getByRole("button", { name: /修改网页/ })
     .click();
   await page
     .getByRole("button", { name: "手工创建页面", exact: true })
@@ -176,19 +178,15 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
     .fill("Contact our team for application guidance.");
   await page.getByRole("button", { name: "保存", exact: true }).click();
   await expect(page.getByText("待审核", { exact: true }).first()).toBeVisible();
-  await expect(page.locator(".gs-refine-back")).toHaveText("返回蓝图");
+  await expect(page.locator(".gs-refine-back")).toHaveText("返回网站页面");
   await page.locator(".gs-refine-back").click();
   await page
     .locator(".gs-visual-tabs")
-    .getByRole("button", { name: /画布预览/ })
+    .getByRole("button", { name: /建站步骤/ })
     .click();
-  await expect(page.locator("main h1").first()).toContainText(
-    "网站视觉策略工作室",
-  );
-  await page.getByText("展开完整分步建站清单", { exact: true }).click();
-  await page
-    .getByRole("button", { name: "预览并选择设计方案", exact: true })
-    .click();
+  await expect(page.locator("main h1").first()).toContainText("做我的网站");
+  await expect(page.locator(".site-guide")).toBeVisible();
+  await page.getByRole("button", { name: "选择首页设计", exact: true }).click();
   await expect(page).toHaveURL(/tab=design/);
   const generate = page.getByRole("button", {
     name: "生成两套设计提案",
@@ -199,15 +197,15 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
   await generate.click();
   await page
     .locator(".gs-visual-tabs")
-    .getByRole("button", { name: /画布预览/ })
+    .getByRole("button", { name: /建站步骤/ })
     .click();
-  await page.getByText("展开完整分步建站清单", { exact: true }).click();
+  await expect(page.locator(".site-guide")).toBeVisible();
   await expect(page.locator(".guide-next [role=status]")).toContainText(
     "已暂停",
     { timeout: 20000 },
   );
   await page
-    .getByRole("button", { name: "处理暂停或失败的任务", exact: true })
+    .getByRole("button", { name: "查看未完成的处理", exact: true })
     .click();
   await expect(
     page.getByText("请先由管理员配置 AI 服务商，再恢复任务", { exact: true }),
@@ -251,7 +249,7 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
   }
   await page.getByRole("button", { name: "切换语言", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Agent jobs", exact: true }),
+    page.getByRole("button", { name: "Generation history", exact: true }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Change language", exact: true })
@@ -276,7 +274,7 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
     await gotoWorkspace(page, reloadUrl);
     try {
       await expect(
-        page.getByRole("button", { name: "Agent 任务", exact: true }),
+        page.getByRole("button", { name: "生成记录", exact: true }),
       ).toHaveClass(/is-active/, { timeout: 10000 });
     } catch (error) {
       if (!reloadRateHit) throw error;
@@ -295,11 +293,11 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
     page.off("response", onReloadResponse);
   }
   await expect(
-    page.getByRole("button", { name: "Agent 任务", exact: true }),
+    page.getByRole("button", { name: "生成记录", exact: true }),
   ).toHaveClass(/is-active/);
   await page
     .locator(".gs-visual-tabs")
-    .getByRole("button", { name: /页面结构/ })
+    .getByRole("button", { name: /网站栏目/ })
     .click();
   await page.getByText("编辑栏目、路径与策略字段", { exact: true }).click();
   await page.getByRole("button", { name: "添加页面", exact: true }).click();

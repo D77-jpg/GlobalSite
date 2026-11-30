@@ -34,6 +34,42 @@
   font-family: inherit;
 }
 
+/* Filled actions own their text color, including compound labels. Body-copy
+   styling must not turn a primary action's subtitle gray or blue on blue. */
+:is(.product-shell, .auth-page, .decision-canvas)
+  :is(button.primary, .button.primary, .gs-btn-primary, .guide-primary)
+  :is(strong, b, small, em) {
+  color: inherit;
+}
+
+/* Disabled is a stable neutral state, not a faded primary action. The catalog
+   scope matches legacy form controls without changing compact icon geometry. */
+.product-shell :is(button, .button):is(:disabled, [aria-disabled="true"]),
+.product-shell
+  .catalog
+  :is(button, .button):is(:disabled, [aria-disabled="true"]),
+.auth-page .auth-form button:is(:disabled, [aria-disabled="true"]),
+.auth-page .auth-form button.primary:is(:disabled, [aria-disabled="true"]),
+.decision-canvas button:is(:disabled, [aria-disabled="true"]),
+.decision-canvas button:is(:disabled, [aria-disabled="true"]):hover {
+  background: var(--ui-disabled-bg);
+  border-color: var(--ui-disabled-border);
+  color: var(--ui-disabled-text);
+  box-shadow: none;
+  filter: none;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.product-shell
+  :is(button, .button):is(:disabled, [aria-disabled="true"])
+  :is(strong, b, small, em),
+.decision-canvas
+  button:is(:disabled, [aria-disabled="true"])
+  :is(strong, small) {
+  color: inherit;
+}
+
 /* The sign-in surface belongs to the product, not the public hero artwork. */
 .auth-page .auth-story {
   background: #171717;

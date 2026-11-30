@@ -51,6 +51,11 @@
   --ui-danger: #fb7185;
   --ui-danger-bg: rgba(244, 63, 94, 0.14);
   --ui-danger-border: rgba(251, 113, 133, 0.3);
+  --ui-danger-action: #be123c;
+  --ui-danger-action-hover: #9f1239;
+  --ui-disabled-bg: #202020;
+  --ui-disabled-text: #929292;
+  --ui-disabled-border: #383838;
 
   --ui-shadow-sm: 0 0 0 transparent;
   --ui-shadow-md: 0 10px 24px -12px rgba(0, 0, 0, 0.45);
@@ -119,6 +124,11 @@
   --ui-danger: #be123c;
   --ui-danger-bg: #fff1f2;
   --ui-danger-border: #fecdd3;
+  --ui-danger-action: #be123c;
+  --ui-danger-action-hover: #9f1239;
+  --ui-disabled-bg: #f1f1f1;
+  --ui-disabled-text: #6b6b6b;
+  --ui-disabled-border: #d4d4d4;
 
   --ui-shadow-sm: 0 0 0 transparent;
   --ui-shadow-md: 0 10px 24px -12px rgba(0, 0, 0, 0.14);
@@ -465,7 +475,9 @@ pre {
   box-shadow: var(--ui-accent-shadow);
 }
 
-.auth-page .auth-form button.primary:hover {
+.auth-page
+  .auth-form
+  button.primary:hover:not(:disabled):not([aria-disabled="true"]) {
   background: var(--ui-accent-grad-hover);
   color: var(--ui-accent-fg);
 }
@@ -916,11 +928,12 @@ dialog::backdrop {
 }
 
 /* ==========================================================================
-   4. Clean Button Hierarchy (NO Blanket Purple Buttons!)
+   4. Shared Action Hierarchy
    ========================================================================== */
 .product-shell :is(button, .button) {
-  border-radius: 9px;
+  border-radius: 6px;
   font-weight: 550;
+  filter: none;
   transition:
     background 140ms ease,
     border-color 140ms ease,
@@ -944,15 +957,24 @@ dialog::backdrop {
   font-size: 13px;
 }
 
-.product-shell .catalog button:hover:not(:disabled),
-.product-shell .catalog .button:hover:not(:disabled),
-.product-shell .catalog .secondary:hover:not(:disabled),
-.product-shell button.secondary:hover:not(:disabled),
-.product-shell .button.secondary:hover:not(:disabled),
-.product-shell .account-page button.secondary:hover:not(:disabled) {
+.product-shell .catalog button:hover:not(:disabled):not([aria-disabled="true"]),
+.product-shell
+  .catalog
+  .button:hover:not(:disabled):not([aria-disabled="true"]),
+.product-shell
+  .catalog
+  .secondary:hover:not(:disabled):not([aria-disabled="true"]),
+.product-shell
+  button.secondary:hover:not(:disabled):not([aria-disabled="true"]),
+.product-shell
+  .button.secondary:hover:not(:disabled):not([aria-disabled="true"]),
+.product-shell
+  .account-page
+  button.secondary:hover:not(:disabled):not([aria-disabled="true"]) {
   background: var(--ui-surface-hover);
   border-color: var(--ui-border-glow);
   color: var(--ui-text);
+  filter: none;
   text-decoration: none;
 }
 
@@ -962,15 +984,17 @@ dialog::backdrop {
   color: var(--ui-muted);
 }
 
-/* Explicit Primary CTA buttons ONLY */
+/* Explicit primary actions; legacy form submits retain their original role.
+   :where keeps structural inference from raising every variant's specificity.
+   Semantic gs-btn and destructive actions opt out of submit inference. */
 .product-shell
   :is(
     button.primary,
     .button.primary,
     .catalog button.primary,
     .catalog .button.primary,
-    .catalog form > button:not(.secondary):not([type="button"]),
-    .catalog fieldset > button:not(.secondary):not([type="button"])
+    :where(.catalog form, .catalog fieldset)
+      > button:where(:not(.secondary, .gs-btn, .danger, [type="button"]))
   ) {
   background: var(--ui-accent-grad);
   border: 1px solid transparent;
@@ -984,16 +1008,16 @@ dialog::backdrop {
     .button.primary,
     .catalog button.primary,
     .catalog .button.primary,
-    .catalog form > button:not(.secondary):not([type="button"]),
-    .catalog fieldset > button:not(.secondary):not([type="button"])
-  ):hover:not(:disabled) {
+    :where(.catalog form, .catalog fieldset)
+      > button:where(:not(.secondary, .gs-btn, .danger, [type="button"]))
+  ):hover:not(:disabled):not([aria-disabled="true"]) {
   background: var(--ui-accent-grad-hover);
   color: var(--ui-accent-fg);
   text-decoration: none;
 }
 
 .product-shell :is(button, .button):disabled {
-  opacity: 0.42;
+  opacity: 1;
   cursor: not-allowed;
 }
 
@@ -1137,10 +1161,22 @@ dialog::backdrop {
     .inquiry-reading-layout > .inquiry-followup,
     .account-page .panel,
     .account-page .settings-section,
+    .studio-diff-box
+  ) {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--ui-text);
+}
+
+/* Media, selectable proposals and preview frames keep a visible boundary. */
+.product-shell
+  :is(
     .asset-tile,
     .design-card,
     .journey-card,
-    .studio-diff-box,
     .studio-preview-pane,
     .funnel-card,
     .site-design-card,
@@ -1149,8 +1185,8 @@ dialog::backdrop {
   ) {
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
-  border-radius: 14px;
-  box-shadow: var(--ui-specular), var(--ui-shadow-sm);
+  border-radius: 6px;
+  box-shadow: none;
   color: var(--ui-text);
 }
 
@@ -1165,25 +1201,28 @@ dialog::backdrop {
     .result-finding,
     .result-plan-card
   ) {
-  background: var(--ui-well);
-  border: 1px solid var(--ui-border);
-  border-radius: 12px;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  border-radius: 0;
   color: var(--ui-text);
 }
 
-.product-shell :is(p, li, small, dd, dt) {
+.product-shell
+  :is(p, li, small, dd, dt):not(:where(button *, .button *, .gs-btn *)) {
   color: var(--ui-text-2);
 }
 
-.product-shell :is(strong, b, h1, h2, h3, h4) {
+.product-shell
+  :is(strong, b, h1, h2, h3, h4):not(:where(button *, .button *, .gs-btn *)) {
   color: var(--ui-text);
 }
 
 /* Tables */
 .product-shell :is(table, .publish-table) {
-  background: var(--ui-surface);
-  border: 1px solid var(--ui-border);
-  border-radius: 14px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
   overflow: hidden;
 }
 
@@ -2117,10 +2156,18 @@ dialog::backdrop {
   box-shadow: var(--ui-accent-shadow);
 }
 
-.product-shell .site-creation button.primary:hover:not(:disabled),
-.product-shell .guide-primary:hover:not(:disabled),
-.product-shell .site-guide .guide-next > button:hover:not(:disabled),
-.product-shell .site-guide .guide-next > a.button:hover:not(:disabled) {
+.product-shell
+  .site-creation
+  button.primary:hover:not(:disabled):not([aria-disabled="true"]),
+.product-shell .guide-primary:hover:not(:disabled):not([aria-disabled="true"]),
+.product-shell
+  .site-guide
+  .guide-next
+  > button:hover:not(:disabled):not([aria-disabled="true"]),
+.product-shell
+  .site-guide
+  .guide-next
+  > a.button:hover:not(:disabled):not([aria-disabled="true"]) {
   background: var(--ui-accent-grad-hover);
   color: var(--ui-accent-fg);
 }

@@ -132,6 +132,7 @@ import "./product-home.css";
 import "./ui/product-theme.css";
 import "./ui/charcoal-workspace.css";
 import "./ui/page-editor-layout.css";
+import "./ui/soho-workspace.css";
 type Theme = "dark" | "light";
 const ThemeCtx = createContext<{
   theme: Theme;

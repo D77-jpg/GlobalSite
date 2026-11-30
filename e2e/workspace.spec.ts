@@ -140,7 +140,7 @@ test("workspace navigation, agent handoff and responsive screens", async ({
   await expect(page).toHaveURL(new RegExp("/sites/" + siteId + "$"));
   await page
     .locator(".gs-visual-tabs")
-    .getByRole("button", { name: /页面结构/ })
+    .getByRole("button", { name: /网站栏目/ })
     .click();
   await page.getByText("编辑栏目、路径与策略字段", { exact: true }).click();
   await page.getByRole("button", { name: "保存站点地图", exact: true }).click();
@@ -148,7 +148,7 @@ test("workspace navigation, agent handoff and responsive screens", async ({
   await expect(page.getByText("站点地图已确认", { exact: true })).toBeVisible();
   await page
     .locator(".gs-visual-tabs")
-    .getByRole("button", { name: /内容创意/ })
+    .getByRole("button", { name: /修改网页/ })
     .click();
   await page
     .getByRole("button", { name: "手工创建页面", exact: true })

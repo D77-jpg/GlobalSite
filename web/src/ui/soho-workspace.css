@@ -1,0 +1,433 @@
+/* S43: task-first workspace. Keep framing for media, forms and dialogs; use
+   spacing and separators to group ordinary information. No storefront scope. */
+.product-shell .catalog .gs-studio-masthead {
+  padding-inline: 0;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+.product-shell .gs-studio-masthead-copy > p {
+  display: block;
+  max-width: 64ch;
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ui-text-2);
+}
+.product-shell .site-guide {
+  padding: 12px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.product-shell .site-guide > header {
+  margin-bottom: 20px;
+}
+.product-shell .site-guide > header p {
+  max-width: 68ch;
+  color: var(--ui-text-2);
+  line-height: 1.75;
+}
+.product-shell .guide-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.66fr);
+  gap: 44px;
+}
+.product-shell .guide-steps li {
+  padding: 22px 4px;
+  border-top: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+}
+.product-shell .guide-steps li.is-current {
+  border-color: var(--ui-border-strong);
+  background: transparent;
+  box-shadow: none;
+}
+.product-shell .guide-steps h3 {
+  font-size: 15px;
+  margin: 5px 0;
+}
+.product-shell .guide-steps p {
+  max-width: 58ch;
+  font-size: 13px;
+}
+.product-shell .guide-next {
+  align-self: start;
+  padding: 22px 0 0 28px;
+  border: 0;
+  border-left: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.product-shell .guide-next h3 {
+  font-size: 18px;
+}
+.product-shell .guide-next dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 20px;
+}
+.product-shell .guide-next dl > div {
+  padding: 8px 0;
+}
+.product-shell .guide-next :is(.guide-consent, .guide-hint) {
+  font-size: 13px;
+}
+.product-shell :is(.soho-more-actions, .soho-preview-fold) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+.product-shell :is(.soho-more-actions, .soho-preview-fold) > summary {
+  width: fit-content;
+  padding: 10px 0;
+  color: var(--ui-text-2);
+  cursor: pointer;
+  font-size: 13px;
+}
+.product-shell .soho-more-actions .gs-visual-sublinks {
+  padding: 6px 0 12px;
+  flex-wrap: wrap;
+}
+.product-shell .soho-preview-fold {
+  border-top: 1px solid var(--ui-border);
+  margin-top: 14px;
+}
+.product-shell .soho-preview-fold > summary {
+  padding-block: 18px;
+}
+.product-shell :is(.gs-tree-inspector, .gs-inspector-split, .gs-section-stack) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.product-shell .gs-tree-inspector {
+  padding: 20px 0 0;
+  border-top: 1px solid var(--ui-border);
+}
+.product-shell .gs-section-row,
+.product-shell .gs-build-tasks li {
+  border: 0;
+  border-bottom: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 12px 0;
+}
+.product-shell .studio-planner-rail.gs-plan-tools {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  border-radius: 0;
+  box-shadow: none;
+}
+.product-shell .gs-plan-tools .studio-rail-heading {
+  background: transparent;
+  color: var(--ui-text);
+  border-bottom: 1px solid var(--ui-border);
+  padding-inline: 0;
+}
+.product-shell .gs-plan-tools > section {
+  background: transparent;
+  border-radius: 0;
+  padding-inline: 0;
+}
+.product-shell .gs-preview-empty {
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 22px;
+  color: var(--ui-text-2);
+}
+.product-shell .gs-preview-empty p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.product-shell .gs-hub-hero {
+  padding: 12px 0 22px;
+  border: 0;
+  border-bottom: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.product-shell .gs-metric-strip {
+  gap: 0;
+  border-bottom: 1px solid var(--ui-border);
+  padding-bottom: 20px;
+}
+.product-shell .gs-metric-strip > * {
+  padding: 0 22px;
+  border: 0;
+  border-left: 1px solid var(--ui-border);
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.product-shell .gs-metric-strip > :first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+.product-shell .gs-hub-main > .gs-card,
+.product-shell .gs-hub-main > .gs-stack > .gs-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.product-shell .gs-pipeline > li,
+.product-shell .gs-pipeline-step,
+.product-shell .gs-launch-card {
+  border: 0;
+  border-bottom: 1px solid var(--ui-border);
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.product-shell .gs-pipeline > li {
+  border-bottom: 0;
+}
+.product-shell .gs-hub-main .gs-list-row {
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.product-shell .gs-dam-layout {
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 28px;
+}
+.product-shell :is(.gs-dam-center, .gs-dam-inspector) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.product-shell .gs-dam-inspector {
+  grid-column: auto;
+  padding-left: 24px;
+  border-left: 1px solid var(--ui-border);
+}
+.product-shell .asset-toolbar {
+  gap: 16px;
+  padding: 0 0 18px;
+  border-bottom: 1px solid var(--ui-border);
+}
+.product-shell .asset-grid {
+  gap: 18px;
+}
+.product-shell .gs-facts-layout {
+  display: block;
+}
+.product-shell .gs-facts-rail {
+  padding: 0 0 20px;
+  margin-bottom: 20px;
+  border: 0;
+  border-bottom: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+}
+.product-shell .gs-facts-rail .gs-stack-sm {
+  flex-flow: row wrap;
+  gap: 18px;
+}
+.product-shell .gs-facts-table-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.product-shell .studio-batch-bar {
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.product-shell .gs-facts-tabs {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--ui-border);
+  border-radius: 0;
+  padding: 0 0 12px;
+}
+.product-shell .record-editor-body > .catalog-panel,
+.product-shell .record-editor-body .catalog-subpanel,
+.product-shell .inquiries :is(.catalog-panel, .gs-card-well),
+.product-shell .studio-publish .catalog-panel,
+.product-shell .gs-hub-content :is(.panel, .catalog-panel) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--ui-border);
+}
+.product-shell .record-editor-body .catalog-subpanel {
+  margin-top: 18px;
+  border-top: 1px solid var(--ui-border);
+  border-bottom: 0;
+}
+.product-shell .funnel-strip {
+  gap: 0;
+  border-block: 1px solid var(--ui-border);
+  padding-block: 20px;
+}
+.product-shell .funnel-card {
+  padding: 0 22px;
+  border: 0;
+  border-left: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.product-shell .funnel-card:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+.product-shell :is(.gs-inbox-list, .gs-inbox-detail) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.product-shell .gs-inbox-detail {
+  border-left: 1px solid var(--ui-border);
+}
+.product-shell .gs-subnav {
+  border: 0;
+  border-right: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.product-shell .release-main > .catalog-panel:first-child {
+  padding-top: 0;
+}
+@media (max-width: 1100px) {
+  .product-shell .guide-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .product-shell .guide-next {
+    grid-row: 1;
+    padding: 0 0 22px;
+    border-left: 0;
+    border-bottom: 1px solid var(--ui-border);
+  }
+  .product-shell .guide-steps {
+    grid-row: 2;
+  }
+  .product-shell .gs-dam-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .product-shell .gs-dam-inspector {
+    padding: 22px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--ui-border);
+  }
+}
+@media (max-width: 760px) {
+  .product-shell .gs-facts-table,
+  .product-shell .gs-facts-table tbody {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .product-shell .gs-facts-table thead {
+    display: none;
+  }
+  .product-shell .gs-facts-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px 12px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--ui-border);
+  }
+  .product-shell .gs-facts-table:has(.gs-facts-check-col) tr {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+  .product-shell .gs-facts-table td {
+    display: block;
+    grid-column: -2 / -1;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .product-shell .gs-facts-table .gs-facts-check-col {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+    width: 24px;
+    min-width: 0;
+    text-align: left;
+    align-self: start;
+  }
+  .product-shell .gs-facts-table .gs-facts-check-col input[type="checkbox"] {
+    display: block;
+    width: 18px;
+    /* Legacy editable table fields set min-width: 100px !important. A native
+       checkbox must stay inside its dedicated selection column. */
+    min-width: 18px !important;
+    height: 18px;
+    min-height: 18px;
+    padding: 0;
+    margin: 0;
+  }
+  .product-shell .gs-facts-table .gs-facts-type-col {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .product-shell .gs-facts-row-btns {
+    margin-top: 4px;
+  }
+  .product-shell .gs-metric-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .product-shell .gs-metric-strip > * {
+    padding: 0;
+    border: 0;
+  }
+  .product-shell .funnel-strip {
+    gap: 20px;
+  }
+  .product-shell .funnel-card {
+    padding: 0;
+    border: 0;
+  }
+  .product-shell .gs-subnav {
+    border-right: 0;
+    border-bottom: 1px solid var(--ui-border);
+  }
+  .product-shell .gs-inbox-detail {
+    border-left: 0;
+    border-top: 1px solid var(--ui-border);
+  }
+  .product-shell .asset-view-options {
+    flex-wrap: wrap;
+  }
+  .product-shell .asset-search-input {
+    min-width: 0;
+    width: 100%;
+  }
+}

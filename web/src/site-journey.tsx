@@ -17,7 +17,7 @@ import type { Locale } from "./i18n";
 const copy = {
   zh: {
     title: "创建你的网站",
-    sub: "告诉我们你做什么、想向谁销售。Agent 会据此规划网站，你随时可以审核和调整。",
+    sub: "告诉我们你卖什么、卖给谁。AI 会帮你安排网站页面，之后由你检查和调整。",
     back: "返回站点",
     basics: "业务与目标",
     products: "选用产品",
@@ -34,14 +34,15 @@ const copy = {
     next: "下一步，选择产品",
     previous: "上一步",
     create: "创建并进入建站向导",
-    createFastTrack: "创建并一键启动 AI 规划",
-    fastTrackTitle: "一键出站快速通道（可选）",
+    createFastTrack: "创建并安排网站页面",
+    fastTrackTitle: "创建后先帮我安排网站页面（可选）",
     fastTrackSub:
-      "勾选同意后，创建站点时立即自动排队执行站点规划，无需再手动点击进入规划；仍保留人工确认事实、地图和页面审批门禁。",
+      "勾选后，AI 会根据所填资料建议网站需要哪些页面。之后仍需你选择样式、核对资料和网页，完成检查后才能正式上线。",
     fastTrackConsent:
-      "创建后立即启动 AI 网站规划，同意将本站选用资料发送给组织配置的 AI 服务商并计入 AI 额度。",
-    fastTrackRefUrl: "现有官网或参考站链接（可选，用于参考信息架构）",
-    fastTrackRefHint: "仅公开 https:// 网址，不抓取登录内容，不复制对方业务事实",
+      "同意创建后将所选资料交给 AI 安排网站页面，并使用 AI 额度。",
+    fastTrackRefUrl: "旧网站或喜欢的网站地址（可选，只参考页面安排）",
+    fastTrackRefHint:
+      "请填公开的 https:// 网址。只参考页面安排，不复制别人的公司或产品信息。",
     creating: "正在创建…",
     look: "基础版式",
     lookHint: "选择接近业务的起点，后续可调整内容与页面结构。",
@@ -65,56 +66,67 @@ const copy = {
     selectedOnly: "只看已选",
     all: "查看全部",
     nextTitle: "创建后会发生什么",
-    nextSub: "准备资料 → Agent 规划 → 生成内容 → 人工审核 → 构建预览与发布",
+    nextSub: "放上资料 → 选网页和样式 → 生成并核对 → 检查、预览和上线",
     error: "未能保存，请检查填写内容后重试。",
     saved: "站点已创建。请继续进入建站向导。",
     resume: "进入建站向导",
-    guide: "建站向导",
-    guideSub: "跟着下面的步骤完成网站。每一步都会保留进度。",
-    prepare: "准备建站资料",
-    prepareSub: "补充产品、企业资料和目标客户，确认可用于网站的事实。",
-    planning: "规划网站结构",
-    planningSub: "Agent 提出页面与关键词建议，由你确认网站结构。",
-    writing: "生成网站内容",
-    writingSub: "按确认的结构生成页面，接着逐页审核内容与事实。",
-    preview: "检查并预览网站",
-    previewSub: "完成质量审查后，构建可浏览版本，再决定是否发布。",
+    guide: "一步步做好你的网站",
+    guideSub: "先从当前步骤开始。已经填过的内容会保留，随时可以回来继续。",
+    prepare: "放上产品和公司资料",
+    prepareSub:
+      "选产品、补公司介绍和联系方式。重要信息用于网站前，要由管理员核对确认。",
+    planning: "选网站页面和喜欢的样式",
+    planningSub: "先确认网站有哪些页面，再选首页设计。",
+    writing: "生成网页，检查文字和图片",
+    writingSub:
+      "按选定的页面和样式生成内容，再逐页检查和修改，确认后提交审核。",
+    preview: "检查后预览和上线",
+    previewSub:
+      "核对资料和网页、检查电脑和手机截图后，生成预览，再选择上线方式。",
     open: "打开",
     current: "当前步骤",
     done: "已完成",
+    sourcesAdded: "已有建站资料",
     later: "后续步骤",
-    start: "让 Agent 规划网站",
-    viewPlan: "查看并确认网站结构",
-    design: "预览并选择设计方案",
-    generate: "让 Agent 生成页面",
-    review: "审核页面内容",
-    publish: "检查、构建与预览",
-    working: "查看正在执行的任务",
-    resumeRun: "处理暂停或失败的任务",
-    consent: "同意将本站选用资料发送给组织配置的 AI 服务商，并计入 AI 额度。",
+    start: "帮我安排网站页面",
+    viewPlan: "确认网站有哪些页面",
+    design: "选择首页设计",
+    generate: "生成网站内容",
+    checkPilot: "检查首页和详情页",
+    checkPilotScreenshots: "检查并确认这两页的截图",
+    continuePages: "继续处理其余网页",
+    pilotHint:
+      "先检查并审核通过首页和代表详情页，再由管理员确认当前截图。生成其余网页时，系统会再次核对内容是否与截图一致。",
+    review: "检查和修改网页",
+    publish: "预览和上线",
+    working: "查看处理进度",
+    resumeRun: "查看未完成的处理",
+    consent: "同意本次将所选资料交给 AI 处理，并使用 AI 额度。",
     data: "选用产品",
-    facts: "已确认事实",
+    facts: "已核对资料",
     pages: "已生成页面",
-    approved: "已审核页面",
-    settings: "调整业务与产品",
-    confirmFacts: "核对企业事实",
-    needProducts: "先选用建站产品，或补充企业事实，再开始规划。",
+    approved: "已审核通过网页",
+    settings: "补充产品和业务介绍",
+    confirmFacts: "核对公司资料",
+    needProducts: "先选择产品、填写业务介绍或补充公司资料，再安排网站页面。",
     wait: "正在读取建站进度…",
-    aiSettings: "配置 AI 服务商",
+    aiSettings: "查看 AI 设置",
     quota: "查看 AI 用量",
-    ready: "资料和结构随时可调整；修改后需要重新审核受影响的内容。",
-    taskHint: "任务执行期间可以离开页面。进度保存在站点中。",
+    ready:
+      "已选产品不代表资料已核对。正式上线前，管理员仍需确认资料、网页和当前截图检查结果。",
+    taskHint: "处理中可以离开页面，回来后继续查看进度。",
   },
   en: {
     title: "Create your website",
-    sub: "Tell us what you sell and who you want to reach. Your agent will plan the site for your review.",
+    sub: "Tell us what you sell and who you sell to. AI will suggest website pages for you to check and adjust.",
     back: "Back to sites",
     basics: "Business & goals",
     products: "Select products",
     name: "Site name",
     nameHint: "Use your public brand or company name",
     language: "Website language",
-    languageHint: "Navigation, copy, inquiry form and catalogue will match this language",
+    languageHint:
+      "Navigation, copy, inquiry form and catalogue will match this language",
     markets: "Target markets",
     marketHint: "Separate markets with commas, e.g. United States, Germany",
     audience: "Who are your buyers?",
@@ -125,14 +137,16 @@ const copy = {
     next: "Continue to products",
     previous: "Back",
     create: "Create and open the site guide",
-    createFastTrack: "Create & start AI planning",
-    fastTrackTitle: "One-click fast-track launch (optional)",
+    createFastTrack: "Create and plan website pages",
+    fastTrackTitle: "Suggest pages after creation (optional)",
     fastTrackSub:
-      "When enabled, site creation immediately queues AI sitemap & strategy planning. Human fact confirmation, sitemap review, and page approval gates remain enforced.",
+      "AI will suggest pages from your information. You will still choose a design, check details and pages, and complete the checks before publishing.",
     fastTrackConsent:
-      "Immediately start AI website planning after creation and send selected sources to the organization's AI provider.",
-    fastTrackRefUrl: "Existing or reference website URL (optional, layout structure only)",
-    fastTrackRefHint: "Public https:// URL only; never imports competitor claims or facts",
+      "Send selected information to the configured AI service to plan website pages after creation and use AI credits.",
+    fastTrackRefUrl:
+      "Existing website or a site you like (optional, page structure only)",
+    fastTrackRefHint:
+      "Use a public https:// address. Only page structure is referenced; company and product claims are not copied.",
     creating: "Creating…",
     look: "Starting layout",
     lookHint:
@@ -159,52 +173,58 @@ const copy = {
     all: "Show all",
     nextTitle: "What happens next",
     nextSub:
-      "Prepare sources → Agent planning → Content generation → Review → Build, preview & publish",
+      "Add information → Choose pages and a design → Generate and check → Preview and publish",
     error: "Could not save. Check your entries and retry.",
     saved: "Your site was created. Continue to the site guide.",
     resume: "Open site guide",
-    guide: "Site guide",
+    guide: "Build your website step by step",
     guideSub:
       "Follow these steps to build your website. Your progress is saved along the way.",
-    prepare: "Prepare your sources",
+    prepare: "Add products and company information",
     prepareSub:
-      "Add products, company details and buyer goals. Confirm the facts your site may use.",
-    planning: "Plan the website",
+      "Choose products and add your company introduction and contact details. An administrator must check important information before it is used.",
+    planning: "Choose pages and a design",
     planningSub:
-      "Your agent proposes pages and keywords. Review and confirm the structure.",
-    writing: "Generate the content",
+      "Confirm which pages to include, then choose a homepage design.",
+    writing: "Generate and check webpages",
     writingSub:
-      "Generate pages from the confirmed plan, then review their content and evidence.",
-    preview: "Check & preview the site",
+      "Generate content from your chosen pages and design. Check and edit each page, then submit it for approval.",
+    preview: "Check, preview, and publish",
     previewSub:
-      "Review quality and build a browsable version before publishing.",
+      "Check information, pages, and desktop and mobile screenshots. Create a preview, then choose how to publish.",
     open: "Open",
     current: "Current step",
     done: "Complete",
+    sourcesAdded: "Information added",
     later: "Upcoming",
-    start: "Ask the agent to plan",
-    viewPlan: "Review and confirm the sitemap",
-    design: "Preview and choose a design",
-    generate: "Ask the agent to write",
-    review: "Review page content",
-    publish: "Check, build & preview",
-    working: "View running tasks",
-    resumeRun: "Resolve paused or failed tasks",
+    start: "Plan my website pages",
+    viewPlan: "Confirm website pages",
+    design: "Choose a homepage design",
+    generate: "Generate website content",
+    checkPilot: "Check homepage and detail page",
+    checkPilotScreenshots: "Check and confirm both pages' screenshots",
+    continuePages: "Continue with the remaining pages",
+    pilotHint:
+      "Check and approve the homepage and representative detail page, then ask an administrator to confirm the current screenshots. Generating the remaining pages checks again that the content still matches the screenshots.",
+    review: "Check and edit webpages",
+    publish: "Preview and publish",
+    working: "View progress",
+    resumeRun: "View unfinished activity",
     consent:
       "I agree to send selected site sources to the organization's AI provider and use AI credits.",
     data: "Selected products",
-    facts: "Confirmed facts",
+    facts: "Checked information",
     pages: "Drafted pages",
     approved: "Reviewed pages",
-    settings: "Edit business & products",
-    confirmFacts: "Confirm company facts",
+    settings: "Add products and business details",
+    confirmFacts: "Check company information",
     needProducts:
-      "Select products or add confirmed company facts before planning.",
+      "Choose products, describe your business, or add company information before planning your pages.",
     wait: "Loading your progress…",
-    aiSettings: "Configure AI provider",
+    aiSettings: "View AI settings",
     quota: "View AI usage",
     ready:
-      "You can update your sources and structure later. Affected content will need another review.",
+      "Selecting products does not confirm their details. Before publishing, an administrator must confirm information, pages, and the current screenshot checks.",
     taskHint:
       "You can leave while tasks run. Progress is saved with your site.",
   },
@@ -650,9 +670,39 @@ export function SiteGuide({
     site.plan?.nodes.some((n: Record<string, any>) => n.key === p.nodeKey),
   );
   const approved = drafted.filter((p) => p.status === "approved").length;
+  const needsDesign = site.templateId === "adaptive" && !site.designDirection;
+  const needsMorePages = drafted.length < expected;
+  const needsPilot = Boolean(
+    needsMorePages && site.plan?.strategy && site.designDirection,
+  );
+  const pilotKeys = [
+    site.plan?.nodes.find((n: Record<string, any>) => n.type === "home")?.key,
+    site.designDirection?.detailNodeKey,
+  ].filter(Boolean);
+  const pilotApproved =
+    pilotKeys.length === 2 &&
+    pilotKeys.every((key) =>
+      drafted.some(
+        (p) =>
+          p.nodeKey === key && p.status === "approved" && !p.issues?.length,
+      ),
+    );
+  // These records guide the next screen. The API still checks the frozen plan
+  // and current page hashes before generating the rest of the website.
+  const pilotReviewRecorded =
+    pilotKeys.length === 2 &&
+    pilotKeys.every((key) =>
+      runs.some(
+        (run) =>
+          run.step === "review" &&
+          run.status === "succeeded" &&
+          run.qualityAcceptedAt &&
+          run.steps?.some((unit: Record<string, any>) => unit.key === key),
+      ),
+    );
   const stage = !hasSources
     ? 0
-    : !site.planConfirmed
+    : !site.planConfirmed || needsDesign
       ? 1
       : !expected || drafted.length < expected || approved < expected
         ? 2
@@ -670,15 +720,27 @@ export function SiteGuide({
   if (stage === 0) {
     action = c.settings;
     target = "settings";
+  } else if (stage === 1 && site.planConfirmed && needsDesign) {
+    action = c.design;
+    target = "design";
   } else if (stage === 1 && planningDone) {
     action = c.viewPlan;
     target = "planning";
   } else if (stage === 2) {
-    action = drafted.length < expected ? c.generate : c.review;
-    target = drafted.length < expected ? "content" : "pages";
-    if (site.templateId === "adaptive" && !site.designDirection) {
-      action = c.design;
-      target = "design";
+    if (needsPilot) {
+      action = !pilotApproved
+        ? c.checkPilot
+        : !pilotReviewRecorded
+          ? c.checkPilotScreenshots
+          : c.continuePages;
+      target = !pilotApproved
+        ? "pages"
+        : !pilotReviewRecorded
+          ? "quality"
+          : "pages";
+    } else {
+      action = needsMorePages ? c.generate : c.review;
+      target = needsMorePages ? "content" : "pages";
     }
   } else if (stage === 3) {
     action = c.publish;
@@ -697,7 +759,7 @@ export function SiteGuide({
       <header>
         <span className="journey-eyebrow">
           <Sparkles size={15} />
-          GlobalSite Agent
+          {locale === "zh" ? "做我的网站" : "Build my website"}
         </span>
         <h2>{c.guide}</h2>
         <p>{c.guideSub}</p>
@@ -706,12 +768,16 @@ export function SiteGuide({
         <ol className="guide-steps">
           {[
             [c.prepare, c.prepareSub, "settings"],
-            [c.planning, c.planningSub, "planning"],
+            [
+              c.planning,
+              c.planningSub,
+              site.planConfirmed && needsDesign ? "design" : "planning",
+            ],
             [
               c.writing,
-              c.writingSub,
-              site.templateId === "adaptive" && !site.designDirection
-                ? "design"
+              needsPilot ? c.pilotHint : c.writingSub,
+              needsPilot && pilotApproved && !pilotReviewRecorded
+                ? "quality"
                 : "pages",
             ],
             [c.preview, c.previewSub, "publishing"],
@@ -719,15 +785,21 @@ export function SiteGuide({
             <li
               key={tab}
               className={
-                i === stage ? "is-current" : i < stage ? "is-done" : ""
+                i === stage ? "is-current" : i > 0 && i < stage ? "is-done" : ""
               }
             >
               <span className="guide-index">
-                {i < stage ? <Check size={17} /> : i + 1}
+                {i > 0 && i < stage ? <Check size={17} /> : i + 1}
               </span>
               <div>
                 <span className="guide-step-state">
-                  {i < stage ? c.done : i === stage ? c.current : c.later}
+                  {i === 0 && stage > 0
+                    ? c.sourcesAdded
+                    : i < stage
+                      ? c.done
+                      : i === stage
+                        ? c.current
+                        : c.later}
                 </span>
                 <h3>{title}</h3>
                 <p>{desc}</p>
@@ -748,7 +820,9 @@ export function SiteGuide({
         <aside className="guide-next">
           <Globe2 size={25} />
           <h3>{site.name}</h3>
-          <p>{site.targetMarkets.join(", ")} · English</p>
+          <p>
+            {site.targetMarkets.join(", ")} · {site.language?.toUpperCase()}
+          </p>
           <dl>
             {[
               [c.data, site.productIds.length],
@@ -794,7 +868,9 @@ export function SiteGuide({
               <ArrowRight size={15} />
             </button>
           )}
-          <p className="guide-hint">{pending ? c.taskHint : c.ready}</p>
+          <p className="guide-hint">
+            {pending ? c.taskHint : needsPilot ? c.pilotHint : c.ready}
+          </p>
           {actionable && (
             <div className="guide-sources">
               <Link to="/ai">{c.aiSettings}</Link>

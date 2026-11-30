@@ -81,16 +81,16 @@ test("S5 build, private preview, zip export, settings and mobile publishing", as
   });
   await call("POST", "/pages/" + p.id + "/approve", { revision: p.revision });
   await page.goto("/sites/" + s.id);
-  await page.getByRole("link", { name: "构建与发布", exact: true }).click();
+  await page.getByRole("link", { name: "预览和上线", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "构建与发布", exact: true }),
+    page.getByRole("heading", { name: "预览和上线", exact: true }),
   ).toBeVisible();
   await page
     .getByLabel("正式网址（HTTPS）", { exact: true })
     .fill("https://atlas.example.invalid");
   await page.getByRole("button", { name: "保存设置", exact: true }).click();
   await expect(page.getByText("体检通过", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "构建新版本", exact: true }).click();
+  await page.getByRole("button", { name: "生成网站预览", exact: true }).click();
   for (let attempt = 0; attempt < 55; attempt++) {
     const v = (await call("GET", "/sites/" + s.id + "/versions"))[0];
     if (v?.status === "failed")
@@ -99,9 +99,9 @@ test("S5 build, private preview, zip export, settings and mobile publishing", as
     await page.waitForTimeout(2000);
   }
   await expect(
-    page.getByRole("link", { name: "登录预览", exact: true }),
+    page.getByRole("link", { name: "查看网站", exact: true }),
   ).toBeVisible({ timeout: 10000 });
-  const preview = page.getByRole("link", { name: "登录预览", exact: true });
+  const preview = page.getByRole("link", { name: "查看网站", exact: true });
   const [tab] = await Promise.all([
     page.waitForEvent("popup"),
     preview.click(),
@@ -124,7 +124,7 @@ test("S5 build, private preview, zip export, settings and mobile publishing", as
   });
   await tab.close();
   const exportUrl = (await page
-      .getByRole("link", { name: "导出 zip", exact: true })
+      .getByRole("link", { name: "下载网站文件", exact: true })
       .getAttribute("href"))!,
     zip = await page.request.get(exportUrl);
   expect(zip.status()).toBe(200);

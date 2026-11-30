@@ -13,13 +13,11 @@ import { api, ApiError } from "./api";
 import {
   ArrowUpRight,
   Box,
-  Check,
   FileCheck2,
   FileText,
   Globe2,
   Image as ImageIcon,
   Plus,
-  ShieldCheck,
   UploadCloud,
   LayoutGrid,
   List,
@@ -31,6 +29,35 @@ import { catalogText, catalogMessages } from "./catalog-i18n";
 import type { Locale } from "./i18n";
 type Props = { locale: Locale; role: "admin" | "editor" | "viewer" };
 type Item = Record<string, any>;
+const FACT_TYPES = [
+  "company.name",
+  "company.email",
+  "company.address",
+  "company.founded",
+  "company.foundingYear",
+  "company.capacity",
+  "company.certification",
+  "company.certifications",
+  "company.exportCountries",
+  "company.samples",
+  "company.oem",
+  "company.qc.testing",
+  "company.qc.inspection",
+  "company.qc.packaging",
+  "company.customers",
+  "company.caseStudy",
+  "product.material",
+  "product.application",
+  "product.specifications",
+  "product.moq",
+  "product.leadTime",
+  "product.packaging",
+  "product.samples",
+  "product.warranty",
+  "product.certifications",
+  "product.customization",
+  "product.images",
+];
 function useAction() {
   const [error, setError] = useState<unknown>(),
     [busy, setBusy] = useState(false),
@@ -1068,9 +1095,27 @@ export function ImportPage({ locale, role }: Props) {
   );
 }
 const IMAGE_PRESETS = [
-  { id: "openai", label: "OpenAI Images", baseUrl: "https://api.openai.com/v1", model: "gpt-image-1", mode: "images" },
-  { id: "gemini", label: "Gemini Image", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.5-flash-image", mode: "chat" },
-  { id: "openrouter", label: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1", model: "google/gemini-2.5-flash-image", mode: "chat" },
+  {
+    id: "openai",
+    label: "OpenAI Images",
+    baseUrl: "https://api.openai.com/v1",
+    model: "gpt-image-1",
+    mode: "images",
+  },
+  {
+    id: "gemini",
+    label: "Gemini Image",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+    model: "gemini-2.5-flash-image",
+    mode: "chat",
+  },
+  {
+    id: "openrouter",
+    label: "OpenRouter",
+    baseUrl: "https://openrouter.ai/api/v1",
+    model: "google/gemini-2.5-flash-image",
+    mode: "chat",
+  },
 ] as const;
 function ImageStudio({
   locale,
@@ -1083,7 +1128,8 @@ function ImageStudio({
   const [selectedBaseUrl, setSelectedBaseUrl] = useState(""),
     [selectedModel, setSelectedModel] = useState(""),
     [selectedMode, setSelectedMode] = useState(""),
-    baseUrl = selectedBaseUrl || status.data?.baseUrl || "https://api.openai.com/v1",
+    baseUrl =
+      selectedBaseUrl || status.data?.baseUrl || "https://api.openai.com/v1",
     model = selectedModel || status.data?.model || "gpt-image-1",
     mode = selectedMode || status.data?.mode || "auto",
     [key, setKey] = useState(""),
@@ -1095,7 +1141,9 @@ function ImageStudio({
       {status.data?.managed && (
         // S36: platform-provided image service; no model, URL or key fields.
         <p className="muted">
-          {t(status.data.configured ? "imageManaged" : "imageManagedUnavailable")}
+          {t(
+            status.data.configured ? "imageManaged" : "imageManagedUnavailable",
+          )}
         </p>
       )}
       {role === "admin" && !status.data?.managed && (
@@ -1158,11 +1206,18 @@ function ImageStudio({
               autoComplete="off"
               value={key}
               onChange={(e) => setKey(e.target.value)}
-              placeholder={status.data?.configured ? t("imageKeepKey") : undefined}
+              placeholder={
+                status.data?.configured ? t("imageKeepKey") : undefined
+              }
             />
           </label>
           <button
-            disabled={(!key.trim() && !status.data?.configured) || !model.trim() || !baseUrl.trim() || action.busy}
+            disabled={
+              (!key.trim() && !status.data?.configured) ||
+              !model.trim() ||
+              !baseUrl.trim() ||
+              action.busy
+            }
             onClick={() =>
               void action.run(async () => {
                 status.replace(
@@ -1331,19 +1386,16 @@ export function AssetsPage({ locale, role }: Props) {
     (selected && allAssets.find((x) => x.id === selected.id)) ??
     filteredAssets[0] ??
     allAssets[0];
-  const imgCount = allAssets.filter((x) => x.kind === "image").length;
-  const docCount = allAssets.filter((x) => x.kind === "document").length;
-  const certCount = allAssets.filter((x) => x.kind === "certificate").length;
 
   return (
     <div className="catalog gs-stack">
       <StudioMasthead
-        eyebrow={zh ? "外贸资料中心 · 视觉资产" : "Brand Media & DAM"}
-        title={zh ? "品牌产品资产库" : t("assets")}
-        enTitle="Product Asset Library"
+        eyebrow={zh ? "网站资料" : "Website files"}
+        title={t("assets")}
+        enTitle="Images & files"
         subtitle={
           zh
-            ? "集中管理产品图、品牌素材、文档与资质证书，为网站与全球营销提供统一的高质量素材。"
+            ? "上传产品图片、画册和证书。选中文件，就能查看、下载或整理其中的资料。"
             : t("assetLibrarySub")
         }
         action={
@@ -1365,7 +1417,7 @@ export function AssetsPage({ locale, role }: Props) {
                 onClick={() => setUploadOpen(!uploadOpen)}
               >
                 <UploadCloud size={15} aria-hidden="true" />
-                {zh ? "上传资产" : t("uploadAssets")}
+                {t("uploadAssets")}
               </button>
             </div>
           )
@@ -1468,104 +1520,8 @@ export function AssetsPage({ locale, role }: Props) {
         </form>
       )}
 
-      {/* 3-Column Visual DAM Studio (Screen 4) */}
+      {/* Files and selected-file details */}
       <div className="gs-dam-layout">
-        {/* Left: AI Asset Curator + Insights */}
-        <aside className="gs-card gs-dam-rail">
-          <div className="gs-copilot-agent-head">
-            <span className="gs-ai-orb" aria-hidden="true" />
-            <div className="gs-copilot-agent-meta">
-              <h2>{zh ? "AI 资产策展 Agent" : "Asset Curator"}</h2>
-              <small>{zh ? "合规整理与事实提取" : "Curate & extract facts"}</small>
-            </div>
-            <span className="gs-badge gs-badge-ok">
-              <span className="gs-dot gs-dot-ok" />
-              {zh ? "在线" : "Online"}
-            </span>
-          </div>
-          <p className="gs-copilot-intro">
-            {zh
-              ? "集中归类产品图、PDF 规格书与资质证书，支持一键 AI 提取可核验企业事实与品牌概念图。"
-              : "Organize product imagery, PDFs, and certificates, or extract verifiable facts with AI."}
-          </p>
-          {role !== "viewer" && (
-            <div className="gs-stack-sm">
-              <button
-                type="button"
-                className="gs-curator-action"
-                onClick={() => setUploadOpen(true)}
-              >
-                <UploadCloud size={15} aria-hidden="true" />
-                <div>
-                  <strong>{zh ? "上传产品图与手册" : "Upload media & PDFs"}</strong>
-                  <small>{zh ? "自动识别格式与缩略图" : "Auto thumbnails & WebP"}</small>
-                </div>
-              </button>
-              <button
-                type="button"
-                className="gs-curator-action"
-                onClick={() => setStudioOpen(true)}
-              >
-                <Sparkles size={15} aria-hidden="true" />
-                <div>
-                  <strong>{zh ? "AI 品牌配套概念图" : "AI Brand Visuals"}</strong>
-                  <small>{zh ? "生成场景主视觉与延展图" : "Generate hero & campaign visuals"}</small>
-                </div>
-              </button>
-              {inspected && (
-                <button
-                  type="button"
-                  className="gs-curator-action"
-                  onClick={() => setExtractId(inspected.id)}
-                >
-                  <FileCheck2 size={15} aria-hidden="true" />
-                  <div>
-                    <strong>{zh ? "提取当前资料事实" : "Extract facts from file"}</strong>
-                    <small>{inspected.fileName}</small>
-                  </div>
-                </button>
-              )}
-            </div>
-          )}
-          <div className="gs-dam-insights">
-            <h3>{zh ? "资产洞察" : "Asset Insights"}</h3>
-            <dl>
-              <div>
-                <dt>{zh ? "当前页资产" : "Loaded assets"}</dt>
-                <dd>{allAssets.length}</dd>
-              </div>
-              <div>
-                <dt>
-                  <ImageIcon size={13} aria-hidden="true" /> {t("image")}
-                </dt>
-                <dd>{imgCount}</dd>
-              </div>
-              <div>
-                <dt>
-                  <FileText size={13} aria-hidden="true" /> {t("document")}
-                </dt>
-                <dd>{docCount}</dd>
-              </div>
-              <div>
-                <dt>
-                  <ShieldCheck size={13} aria-hidden="true" /> {t("certificate")}
-                </dt>
-                <dd>{certCount}</dd>
-              </div>
-            </dl>
-          </div>
-          {role !== "viewer" && (
-            <button
-              type="button"
-              className="gs-btn gs-btn-primary"
-              onClick={() => setStudioOpen(!studioOpen)}
-            >
-              <Sparkles size={14} aria-hidden="true" />
-              {zh ? "打开品牌配图工作室" : t("imageStudio")}
-            </button>
-          )}
-        </aside>
-
         {/* Center: Category Filter Bar + Visual Thumbnail Grid */}
         <section className="gs-card gs-dam-center">
           <div className="asset-toolbar">
@@ -1589,8 +1545,12 @@ export function AssetsPage({ locale, role }: Props) {
                 type="search"
                 className="asset-search-input"
                 value={search}
-                placeholder={zh ? "搜索资产名称或格式..." : "Search assets..."}
-                aria-label={zh ? "搜索资产" : "Search assets"}
+                placeholder={
+                  zh
+                    ? "搜索当前页文件名称或格式…"
+                    : "Search files on this page…"
+                }
+                aria-label={zh ? "搜索文件" : "Search files"}
                 onChange={(e) => setSearch(e.target.value)}
               />
               {load.data && (
@@ -1629,13 +1589,18 @@ export function AssetsPage({ locale, role }: Props) {
               <h2>{t("noAssets")}</h2>
               <p>{t(role === "viewer" ? "noAssetsViewer" : "noAssetsHint")}</p>
               {role !== "viewer" && (
-                <button className="gs-btn gs-btn-primary" onClick={() => setUploadOpen(true)}>
+                <button
+                  className="gs-btn gs-btn-primary"
+                  onClick={() => setUploadOpen(true)}
+                >
                   {t("uploadAssets")}
                 </button>
               )}
             </div>
           )}
-          <div className={"asset-grid" + (view === "list" ? " asset-list" : "")}>
+          <div
+            className={"asset-grid" + (view === "list" ? " asset-list" : "")}
+          >
             {filteredAssets.map((r: Item) => (
               <AssetTile
                 key={r.id}
@@ -1656,6 +1621,13 @@ export function AssetsPage({ locale, role }: Props) {
               />
             ))}
           </div>
+          {allAssets.length > 0 && filteredAssets.length === 0 && (
+            <p className="asset-empty" role="status">
+              {zh
+                ? "当前页没有找到匹配的文件，请换个关键词。"
+                : "No matching files on this page. Try another search."}
+            </p>
+          )}
           <Pager list={load.data} pages={pages} t={t} />
           {extractId && (
             <section
@@ -1679,14 +1651,22 @@ export function AssetsPage({ locale, role }: Props) {
         </section>
 
         {/* Right: Persistent Live Asset Inspector + Filmstrip Carousel (Screen 4) */}
-        <aside className="gs-card gs-dam-inspector" aria-label={zh ? "资产详情" : "Asset inspector"}>
+        <aside
+          className="gs-card gs-dam-inspector"
+          aria-label={t("assetDetails")}
+        >
           {inspected ? (
             <div className="gs-stack-sm">
               <div className="gs-row-between">
-                <strong className="gs-inspector-title" title={inspected.fileName}>
+                <strong
+                  className="gs-inspector-title"
+                  title={inspected.fileName}
+                >
                   {inspected.fileName}
                 </strong>
-                <span className="gs-badge gs-badge-accent">{t(inspected.kind)}</span>
+                <span className="gs-badge gs-badge-accent">
+                  {t(inspected.kind)}
+                </span>
               </div>
               <div className="gs-inspector-frame">
                 {inspected.mime?.startsWith("image/") ? (
@@ -1702,7 +1682,10 @@ export function AssetsPage({ locale, role }: Props) {
                 )}
               </div>
               {allAssets.length > 1 && (
-                <div className="gs-dam-filmstrip" aria-label={zh ? "快速切换资产" : "Asset filmstrip"}>
+                <div
+                  className="gs-dam-filmstrip"
+                  aria-label={zh ? "切换文件" : "Choose a file"}
+                >
                   {allAssets.slice(0, 5).map((item) => (
                     <button
                       key={item.id}
@@ -1734,7 +1717,9 @@ export function AssetsPage({ locale, role }: Props) {
                 {inspected.width ? (
                   <div>
                     <dt>{zh ? "分辨率" : "Dimensions"}</dt>
-                    <dd>{inspected.width} × {inspected.height}</dd>
+                    <dd>
+                      {inspected.width} × {inspected.height}
+                    </dd>
                   </div>
                 ) : null}
                 <div>
@@ -1789,11 +1774,11 @@ export function AssetsPage({ locale, role }: Props) {
           ) : (
             <div className="gs-inspector-empty">
               <ImageIcon size={28} aria-hidden="true" />
-              <h3>{zh ? "资产详情预览" : "Asset Preview"}</h3>
+              <h3>{t("assetDetails")}</h3>
               <p>
                 {zh
-                  ? "点击左侧任意图片或 PDF 文档，可在此即时预览规格、提取企业事实或下载原件。"
-                  : "Select any image or PDF to inspect metadata, extract facts, or download."}
+                  ? "选择左侧图片或 PDF，在这里查看文件信息、整理资料或下载原件。"
+                  : "Choose an image or PDF to view its details, extract information, or download the original."}
               </p>
             </div>
           )}
@@ -1823,9 +1808,12 @@ export function FactsPage({ locale, role }: Props) {
         ...(cursor ? { cursor } : {}),
       }),
   );
-  const [categoryTab, setCategoryTab] = useState<"all" | "org" | "product" | "cert">("all");
+  const [categoryTab, setCategoryTab] = useState<
+    "all" | "org" | "product" | "cert"
+  >("all");
   const allLoaded: Item[] = load.data?.items ?? [];
-  const certRegex = /cert|iso|ce|en\s?13501|rohs|fsc|reach|ul|astm|sgs|认证|标准|资质/i;
+  const certRegex =
+    /cert|iso|ce|en\s?13501|rohs|fsc|reach|ul|astm|sgs|认证|标准|资质/i;
   const visibleFacts = allLoaded.filter((f) => {
     if (categoryTab === "org") return f.subjectType === "organization";
     if (categoryTab === "product") return f.subjectType === "product";
@@ -1833,51 +1821,44 @@ export function FactsPage({ locale, role }: Props) {
       return certRegex.test(`${f.type ?? ""} ${f.value ?? ""}`);
     return true;
   });
-  const confirmedFacts = allLoaded.filter((f) => f.status === "confirmed");
-  const confirmedCount = confirmedFacts.length;
   const candidates: Item[] = allLoaded.filter((f) => f.status === "candidate");
   const confirmable = candidates.filter((f) => !f.demoOnly);
   const activeSelected = confirmable.filter((f) => selectedIds.includes(f.id));
-  const credibilityPct = allLoaded.length
-    ? Math.round((confirmedCount / allLoaded.length) * 100)
-    : 0;
-  const ringCircumference = 2 * Math.PI * 42;
-  const ringOffset = ringCircumference * (1 - credibilityPct / 100);
-  const certFacts = confirmedFacts.filter((f) =>
+  const certFacts = allLoaded.filter((f) =>
     certRegex.test(`${f.type ?? ""} ${f.value ?? ""}`),
   );
-  const orgFactsCount = allLoaded.filter((f) => f.subjectType === "organization").length;
-  const prodFactsCount = allLoaded.filter((f) => f.subjectType === "product").length;
+  const orgFactsCount = allLoaded.filter(
+    (f) => f.subjectType === "organization",
+  ).length;
+  const prodFactsCount = allLoaded.filter(
+    (f) => f.subjectType === "product",
+  ).length;
 
   return (
     <div className="catalog gs-stack">
       <StudioMasthead
-        eyebrow={zh ? "单一可信事实源 · 零幻觉建站" : "Verified Truth Layer"}
-        title={zh ? "品牌知识与事实库" : t("facts")}
-        enTitle="Brand Facts & Knowledge"
+        eyebrow={zh ? "网站使用的信息" : "Information for your website"}
+        title={t("facts")}
+        enTitle="Company information"
         subtitle={
           zh
-            ? "集中管理品牌、公司、产品、认证与核心事实，为网站、内容与 AI 生成提供可靠的统一信息源。"
+            ? "把公司和产品信息核对清楚，网站才不会写错。请管理员查看资料来源，确认后再用于网站。"
             : t("factsSub")
         }
-        progress={{
-          label: zh ? "当前页事实确认率" : "Verified ratio",
-          pct: credibilityPct,
-        }}
         action={
           <div className="gs-row">
             {role !== "viewer" && (
               <button
                 type="button"
-                className="gs-btn"
+                className="gs-btn gs-btn-primary"
                 onClick={() => setEditing(null)}
               >
                 <Plus size={15} aria-hidden="true" />
                 {t("addFact")}
               </button>
             )}
-            <Link className="gs-btn gs-btn-primary" to="/sites">
-              {zh ? "同步到建站项目" : "Sync to sites"}
+            <Link className="gs-btn" to="/sites">
+              {zh ? "查看我的网站" : "View my websites"}
               <ArrowUpRight size={15} aria-hidden="true" />
             </Link>
           </div>
@@ -1885,22 +1866,9 @@ export function FactsPage({ locale, role }: Props) {
       />
       <Notice error={load.error ?? a.error} saved={a.saved} t={t} />
 
-      {/* 3-Column Brand Facts & Knowledge Studio (Screen 5) */}
+      {/* Filter, check, and manage company information */}
       <div className="gs-facts-layout">
-        {/* Left: AI Research & Fact Verification Rail */}
-        <aside className="gs-card gs-facts-rail">
-          <div className="gs-copilot-agent-head">
-            <span className="gs-ai-orb" aria-hidden="true" />
-            <div className="gs-copilot-agent-meta">
-              <h2>{zh ? "AI 研究与事实核验" : "Fact Verification"}</h2>
-              <small>{zh ? "严控数字与认证依据" : "Evidence-gated claims"}</small>
-            </div>
-            <span className="gs-badge gs-badge-ok">
-              <span className="gs-dot gs-dot-ok" />
-              {zh ? "在线" : "Online"}
-            </span>
-          </div>
-          <p className="gs-copilot-intro">{t("reviewHint")}</p>
+        <div className="catalog-toolbar gs-facts-toolbar">
           <div className="gs-segmented" role="group" aria-label={t("status")}>
             {(["", "candidate", "confirmed", "rejected"] as const).map((s) => (
               <button
@@ -1928,44 +1896,36 @@ export function FactsPage({ locale, role }: Props) {
               <Sparkles size={12} aria-hidden="true" /> {t("aiSuggestedFilter")}
             </button>
           </div>
-          {aiOnly && <p className="muted">{t("aiSuggestedHint")}</p>}
-          <div className="gs-stack-sm">
-            {role !== "viewer" && (
-              <button
-                type="button"
-                className="gs-btn gs-btn-primary"
-                onClick={() => setEditing(null)}
-              >
-                <Plus size={14} aria-hidden="true" />
-                {t("addFact")}
-              </button>
-            )}
-            <Link className="gs-curator-action" to="/website-reads">
+          <div className="catalog-actions">
+            <Link className="gs-btn gs-btn-sm" to="/website-reads">
               <Globe2 size={15} aria-hidden="true" />
-              <div>
-                <strong>{zh ? "从旧官网提取事实" : "Read existing website"}</strong>
-                <small>{zh ? "遵守 robots.txt 安全抽取" : "Safe robots-compliant crawl"}</small>
-              </div>
+              {zh ? "从旧网站整理资料" : "Use an existing website"}
             </Link>
-            <Link className="gs-curator-action" to="/assets">
+            <Link className="gs-btn gs-btn-sm" to="/assets">
               <FileCheck2 size={15} aria-hidden="true" />
-              <div>
-                <strong>{zh ? "从 PDF / 证书提取" : "Extract from PDFs"}</strong>
-                <small>{zh ? "逐字保留证据出处" : "Keep verbatim quotes"}</small>
-              </div>
+              {zh ? "从 PDF 或证书整理资料" : "Use PDFs or certificates"}
             </Link>
           </div>
-        </aside>
+          {aiOnly && <p className="muted">{t("aiSuggestedHint")}</p>}
+        </div>
 
-        {/* Center: Category Tabs + 2-Column Core Facts Bento + Compact Sources Table (Screen 5) */}
+        {/* Information categories and source records */}
         <section className="gs-stack">
-          <div className="gs-facts-tabs" role="tablist" aria-label={zh ? "事实维度" : "Fact categories"}>
+          <div
+            className="gs-facts-tabs"
+            role="tablist"
+            aria-label={zh ? "资料分类" : "Information categories"}
+          >
             {(
               [
-                ["all", zh ? "全部事实" : "All Facts", allLoaded.length],
+                ["all", zh ? "全部资料" : "All information", allLoaded.length],
                 ["org", zh ? "企业信息" : "Company", orgFactsCount],
-                ["product", zh ? "产品与能力" : "Products", prodFactsCount],
-                ["cert", zh ? "认证与标准" : "Certifications", certFacts.length],
+                ["product", zh ? "产品信息" : "Products", prodFactsCount],
+                [
+                  "cert",
+                  zh ? "认证与标准" : "Certifications",
+                  certFacts.length,
+                ],
               ] as const
             ).map(([key, label, count]) => (
               <button
@@ -1993,97 +1953,6 @@ export function FactsPage({ locale, role }: Props) {
               close={() => setEditing(undefined)}
             />
           )}
-
-          {/* 2-Column High-Density Core Facts Bento */}
-          <div className="gs-facts-bento">
-            <section className="gs-card gs-facts-ledger-card">
-              <div className="gs-row-between">
-                <h2 className="gs-mini-title">
-                  <Sparkles size={14} aria-hidden="true" />
-                  {zh ? "核心事实" : "Core Facts"}
-                </h2>
-                {role !== "viewer" && (
-                  <button
-                    type="button"
-                    className="gs-btn gs-btn-sm"
-                    onClick={() => setEditing(null)}
-                  >
-                    <Plus size={12} aria-hidden="true" />
-                    {zh ? "添加事实" : t("addFact")}
-                  </button>
-                )}
-              </div>
-              {visibleFacts.length > 0 ? (
-                <dl className="gs-facts-ledger">
-                  {visibleFacts.slice(0, 6).map((f) => (
-                    <div key={f.id} className="gs-facts-ledger-row">
-                      <dt>{f.type}</dt>
-                      <dd>
-                        <strong>
-                          {f.value}
-                          {f.unit ? " " + f.unit : ""}
-                        </strong>
-                        <span
-                          className={
-                            "gs-dot " +
-                            (f.status === "confirmed"
-                              ? "gs-dot-ok"
-                              : f.status === "candidate"
-                                ? "gs-dot-warn"
-                                : "gs-dot-err")
-                          }
-                          title={t(f.status)}
-                        />
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : (
-                <p className="muted gs-facts-empty">
-                  {zh ? "当前筛选下暂无事实记录，可点击右上角添加或从文档提取。" : "No facts in this view yet."}
-                </p>
-              )}
-            </section>
-
-            <section className="gs-card gs-facts-summary-card">
-              <h2 className="gs-mini-title">
-                <ShieldCheck size={14} aria-hidden="true" />
-                {zh ? "品牌定位与核验摘要" : "Verification Summary"}
-              </h2>
-              <div className="gs-facts-summary-stats">
-                <div>
-                  <span>{zh ? "已确认" : "Confirmed"}</span>
-                  <strong>{confirmedCount}</strong>
-                </div>
-                <div>
-                  <span>{zh ? "待确认" : "Pending"}</span>
-                  <strong>{candidates.length}</strong>
-                </div>
-                <div>
-                  <span>{zh ? "企业 / 产品" : "Org / Prod"}</span>
-                  <strong>{orgFactsCount}/{prodFactsCount}</strong>
-                </div>
-              </div>
-              <div className="gs-facts-tag-block">
-                <small>{zh ? "已核验资质与标签" : "Verified claims"}</small>
-                <div className="gs-positioning-tags">
-                  {(confirmedFacts.length > 0
-                    ? confirmedFacts.slice(0, 6).map((f) => f.type)
-                    : [zh ? "等待确认首条企业事实" : "Awaiting verified facts"]
-                  ).map((tag, idx) => (
-                    <span className="gs-chip" key={idx}>
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <p className="gs-copilot-intro">
-                {zh
-                  ? "所有数字、交付能力与认证仅在管理员确认后才会进入站点构建与 AI 页面生成上下文。"
-                  : "Numbers, lead times, and certifications enter site generation only after admin confirmation."}
-              </p>
-            </section>
-          </div>
 
           {role === "admin" && confirmable.length > 0 && (
             <div className="studio-batch-bar">
@@ -2129,15 +1998,12 @@ export function FactsPage({ locale, role }: Props) {
             </div>
           )}
 
-          {/* Compact Sources & Evidence Data Table (Ref Image 5 Bottom) */}
+          {/* Source records and review actions */}
           <section className="gs-card gs-facts-table-card">
             <div className="gs-row-between">
               <h2 className="gs-mini-title">
                 <FileCheck2 size={14} aria-hidden="true" />
-                {zh ? "资料与来源" : "Facts & Sources"}
-                <span className="gs-inline-en">
-                  {zh ? "可信度依据" : "Verified Evidence"}
-                </span>
+                {zh ? "资料清单" : "Information list"}
               </h2>
               <span className="gs-badge">
                 {visibleFacts.length} {zh ? "条记录" : "items"}
@@ -2149,8 +2015,8 @@ export function FactsPage({ locale, role }: Props) {
                   <thead>
                     <tr>
                       {role === "admin" && <th aria-label={t("select")} />}
-                      <th>{zh ? "事实维度" : t("type")}</th>
-                      <th>{zh ? "数值与来源依据" : t("value")}</th>
+                      <th>{zh ? "资料内容" : t("type")}</th>
+                      <th>{zh ? "填写的信息和来源" : t("value")}</th>
                       <th>{t("status")}</th>
                       <th>{zh ? "操作" : "Actions"}</th>
                     </tr>
@@ -2163,7 +2029,7 @@ export function FactsPage({ locale, role }: Props) {
                             {f.status === "candidate" && !f.demoOnly ? (
                               <input
                                 type="checkbox"
-                                aria-label={t("select") + " " + f.type}
+                                aria-label={t("select") + " " + t(f.type)}
                                 checked={selectedIds.includes(f.id)}
                                 onChange={(e) =>
                                   setSelectedIds((old) =>
@@ -2177,11 +2043,17 @@ export function FactsPage({ locale, role }: Props) {
                           </td>
                         )}
                         <td className="gs-facts-type-col">
-                          <strong>{f.type}</strong>
+                          <strong>{t(f.type)}</strong>
                           {f.source?.kind === "ai-suggested" && (
                             <span className="gs-chip">{t("ai-suggested")}</span>
                           )}
-                          {f.demoOnly && <span className="gs-chip">{zh ? "演示资料 · 不可确认" : "Demo only · Cannot be confirmed"}</span>}
+                          {f.demoOnly && (
+                            <span className="gs-chip">
+                              {zh
+                                ? "演示资料 · 不可确认"
+                                : "Demo only · Cannot be confirmed"}
+                            </span>
+                          )}
                           <small>
                             {t(f.subjectType)} · v{f.revision}
                           </small>
@@ -2198,30 +2070,38 @@ export function FactsPage({ locale, role }: Props) {
                             </summary>
                             <Source fact={f} t={t} />
                           </details>
-                          {historyId === f.id && <FactHistory id={f.id} t={t} />}
+                          {historyId === f.id && (
+                            <FactHistory id={f.id} t={t} />
+                          )}
                         </td>
                         <td>
                           <Badge value={f.status} t={t} />
                         </td>
                         <td className="gs-facts-actions-col">
                           <div className="gs-facts-row-btns">
-                            {role === "admin" && !f.demoOnly && f.status !== "confirmed" && (
-                              <button
-                                type="button"
-                                className="gs-btn gs-btn-sm gs-btn-primary"
-                                disabled={a.busy}
-                                onClick={() =>
-                                  void a.run(async () => {
-                                    await api("/facts/" + f.id + "/confirm", "POST", {
-                                      revision: f.revision,
-                                    });
-                                    load.reload();
-                                  })
-                                }
-                              >
-                                {t("confirm")}
-                              </button>
-                            )}
+                            {role === "admin" &&
+                              !f.demoOnly &&
+                              f.status !== "confirmed" && (
+                                <button
+                                  type="button"
+                                  className="gs-btn gs-btn-sm gs-btn-primary"
+                                  disabled={a.busy}
+                                  onClick={() =>
+                                    void a.run(async () => {
+                                      await api(
+                                        "/facts/" + f.id + "/confirm",
+                                        "POST",
+                                        {
+                                          revision: f.revision,
+                                        },
+                                      );
+                                      load.reload();
+                                    })
+                                  }
+                                >
+                                  {t("confirm")}
+                                </button>
+                              )}
                             {role === "admin" && f.status !== "rejected" && (
                               <button
                                 type="button"
@@ -2229,9 +2109,13 @@ export function FactsPage({ locale, role }: Props) {
                                 disabled={a.busy}
                                 onClick={() =>
                                   void a.run(async () => {
-                                    await api("/facts/" + f.id + "/reject", "POST", {
-                                      revision: f.revision,
-                                    });
+                                    await api(
+                                      "/facts/" + f.id + "/reject",
+                                      "POST",
+                                      {
+                                        revision: f.revision,
+                                      },
+                                    );
                                     load.reload();
                                   })
                                 }
@@ -2252,7 +2136,9 @@ export function FactsPage({ locale, role }: Props) {
                               type="button"
                               className="gs-btn gs-btn-sm"
                               onClick={() =>
-                                setHistoryId(historyId === f.id ? undefined : f.id)
+                                setHistoryId(
+                                  historyId === f.id ? undefined : f.id,
+                                )
                               }
                             >
                               {t("history")}
@@ -2272,97 +2158,6 @@ export function FactsPage({ locale, role }: Props) {
           </section>
           <Pager list={load.data} pages={pages} t={t} />
         </section>
-
-        {/* Right: Mini Site Preview + Application Scope + Credibility Ring (Screen 5) */}
-        <aside className="gs-stack">
-          <section className="gs-card gs-facts-mini-preview">
-            <div className="gs-row-between">
-              <h3 className="gs-mini-title">
-                <Globe2 size={14} aria-hidden="true" />
-                {zh ? "网站使用预览" : "Storefront Usage"}
-              </h3>
-              <Link className="gs-mini-link" to="/sites" aria-label={t("sites")}>
-                <ArrowUpRight size={13} aria-hidden="true" />
-              </Link>
-            </div>
-            <div className="gs-facts-preview-visual">
-              <img src="/assets/studio/hero-arch.jpg" alt="" />
-              <div className="gs-facts-preview-overlay">
-                <strong>
-                  {zh
-                    ? `${confirmedCount} 条事实已可供官网引用`
-                    : `${confirmedCount} facts ready for site`}
-                </strong>
-                <span>
-                  {zh ? "首页 · 产品参数 · 资质背书" : "Home · Specs · Trust"}
-                </span>
-              </div>
-            </div>
-          </section>
-
-          <section className="gs-card">
-            <h3 className="gs-mini-title">
-              <Sparkles size={15} aria-hidden="true" />
-              {zh ? "知识库应用范围" : "Where facts are used"}
-            </h3>
-            <ul className="gs-fact-checks">
-              <li>
-                <Check size={12} aria-hidden="true" />
-                <span>{zh ? "网站内容生成（首页 / 产品 / 关于）" : "Site pages (Home / Products / About)"}</span>
-              </li>
-              <li>
-                <Check size={12} aria-hidden="true" />
-                <span>{zh ? "强证据区块（数据条与资质墙）" : "Metrics & Certification blocks"}</span>
-              </li>
-              <li>
-                <Check size={12} aria-hidden="true" />
-                <span>{zh ? "8 语种本地化建站与发布门禁" : "8-language storefronts & launch gate"}</span>
-              </li>
-            </ul>
-          </section>
-
-          <section className="gs-card gs-credibility-card">
-            <h3 className="gs-mini-title">
-              <ShieldCheck size={15} aria-hidden="true" />
-              {zh ? "事实可信度评估" : "Fact Credibility"}
-            </h3>
-            <div className="gs-ring-wrap">
-              <svg viewBox="0 0 100 100" className="gs-cred-ring" aria-hidden="true">
-                <circle className="gs-ring-bg" cx="50" cy="50" r="42" />
-                <circle
-                  className="gs-ring-fill"
-                  cx="50"
-                  cy="50"
-                  r="42"
-                  strokeDasharray={ringCircumference}
-                  strokeDashoffset={ringOffset}
-                />
-              </svg>
-              <div className="gs-ring-label">
-                <strong>{credibilityPct}%</strong>
-                <span>{zh ? "高可信度" : "Confirmed"}</span>
-              </div>
-            </div>
-            <ul className="gs-fact-checks">
-              <li>
-                <Check size={12} aria-hidden="true" />
-                <span>
-                  {zh
-                    ? `已确认 ${confirmedCount} 条 · 待审 ${candidates.length} 条`
-                    : `${confirmedCount} confirmed · ${candidates.length} pending`}
-                </span>
-              </li>
-              <li>
-                <Check size={12} aria-hidden="true" />
-                <span>{zh ? "建站数字与认证强制溯源" : "All numbers & certs verified"}</span>
-              </li>
-              <li>
-                <Check size={12} aria-hidden="true" />
-                <span>{zh ? "修改事实自动触发页面复审" : "Edits auto-recheck pages"}</span>
-              </li>
-            </ul>
-          </section>
-        </aside>
       </div>
     </div>
   );
@@ -2448,9 +2243,12 @@ function FactForm({
   done: () => void;
   close: () => void;
 }) {
+  const [customType, setCustomType] = useState(
+    !!fact?.type && !FACT_TYPES.includes(fact.type),
+  );
   const a = useAction(),
     products = useLoad("/products?limit=100"),
-    { register, handleSubmit, watch } = useForm<any>({
+    { register, handleSubmit, watch, setValue } = useForm<any>({
       defaultValues: fact ?? {
         subjectType: "organization",
         subjectId: "",
@@ -2513,13 +2311,35 @@ function FactForm({
           )}
           <label>
             {t("type")}
-            <input
+            <select
+              aria-label={t("type")}
               required
-              maxLength={80}
-              placeholder={t("typeHint")}
-              {...register("type")}
-            />
+              value={customType ? "custom" : watch("type")}
+              onChange={(e) => {
+                setCustomType(e.target.value === "custom");
+                setValue(
+                  "type",
+                  e.target.value === "custom" ? "" : e.target.value,
+                );
+              }}
+            >
+              <option value="">{t("select")}</option>
+              {FACT_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {t(type)}
+                </option>
+              ))}
+              <option value="custom">{t("customType")}</option>
+            </select>
           </label>
+          {customType ? (
+            <label>
+              {t("customTypeName")}
+              <input required maxLength={80} {...register("type")} />
+            </label>
+          ) : (
+            <input type="hidden" {...register("type")} />
+          )}
           <label>
             {t("value")}
             <input required maxLength={1200} {...register("value")} />

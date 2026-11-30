@@ -212,14 +212,19 @@ export function SiteBlueprintCanvas({
       }));
   const [selectedKey, setSelectedKey] = useState(rawNodes[0]?.key ?? "home");
   const rootNode =
-    rawNodes.find((n) => n.type === "home" || n.key === "home" || n.path === "/") ??
-    rawNodes[0];
+    rawNodes.find(
+      (n) => n.type === "home" || n.key === "home" || n.path === "/",
+    ) ?? rawNodes[0];
   const ordered = hasRealPlan ? orderedNodes(rawNodes) : rawNodes;
   const links = linkParents(ordered, rootNode?.key ?? "");
-  const topNodes = ordered.filter((node) => links.get(node.key) === rootNode?.key);
+  const topNodes = ordered.filter(
+    (node) => links.get(node.key) === rootNode?.key,
+  );
   const selectedNode =
     ordered.find((n) => n.key === selectedKey) ?? rootNode ?? ordered[0];
-  const matchedPage = (pages ?? []).find((p) => p.nodeKey === selectedNode?.key);
+  const matchedPage = (pages ?? []).find(
+    (p) => p.nodeKey === selectedNode?.key,
+  );
   const sections: Row[] = matchedPage?.blocks ?? [];
   const assetById = new Map(assets.map((a) => [a.id, a]));
 
@@ -233,7 +238,9 @@ export function SiteBlueprintCanvas({
       const named = st(locale)(type);
       if (named !== type) return named;
       const lower = st(locale)(type.toLowerCase());
-      return lower !== type.toLowerCase() ? lower : type || String(block.key || "");
+      return lower !== type.toLowerCase()
+        ? lower
+        : type || String(block.key || "");
     };
     const rootPage = (pages ?? []).find((p) => p.nodeKey === rootNode?.key);
     const selectedIdx = Math.max(
@@ -287,7 +294,8 @@ export function SiteBlueprintCanvas({
                     <div
                       key={node.key}
                       className={
-                        "gs-tree-pillar" + (isBranchSelected ? " is-selected" : "")
+                        "gs-tree-pillar" +
+                        (isBranchSelected ? " is-selected" : "")
                       }
                     >
                       <button
@@ -297,7 +305,10 @@ export function SiteBlueprintCanvas({
                         onClick={() => setSelectedKey(node.key)}
                       >
                         <div className="gs-tree-child-thumb">
-                          <img src={pickNodeThumb(p, assetById, idx + 1)} alt="" />
+                          <img
+                            src={pickNodeThumb(p, assetById, idx + 1)}
+                            alt=""
+                          />
                         </div>
                         <div className="gs-tree-child-info">
                           <div className="gs-row-between">
@@ -329,7 +340,9 @@ export function SiteBlueprintCanvas({
                                 onClick={() => setSelectedKey(kid.key)}
                               >
                                 <span
-                                  className={"gs-sitemap-dot is-" + pageState(kp)}
+                                  className={
+                                    "gs-sitemap-dot is-" + pageState(kp)
+                                  }
                                 />
                                 <span>{kid.title}</span>
                               </button>
@@ -361,7 +374,8 @@ export function SiteBlueprintCanvas({
                     className="gs-btn gs-btn-sm gs-btn-primary"
                     to={"/pages/" + matchedPage.id}
                   >
-                    {zh ? "进入页面精修" : "Refine page"} <ArrowRight size={13} />
+                    {zh ? "修改这个网页" : "Edit this page"}{" "}
+                    <ArrowRight size={13} />
                   </Link>
                 ) : (
                   <button
@@ -385,7 +399,7 @@ export function SiteBlueprintCanvas({
               </div>
               <div className="gs-stack-sm">
                 <strong className="gs-sub-heading">
-                  {zh ? "页面结构 (Section)" : "Page Sections"}
+                  {zh ? "这个网页的内容顺序" : "Content on this page"}
                 </strong>
                 {sections.length ? (
                   <div className="gs-section-stack">
@@ -393,7 +407,10 @@ export function SiteBlueprintCanvas({
                       const label = labelFor(block);
                       const heading = String(block.heading || "").trim();
                       return (
-                        <div key={block.key ?? index} className="gs-section-row">
+                        <div
+                          key={block.key ?? index}
+                          className="gs-section-row"
+                        >
                           <GripVertical size={13} aria-hidden="true" />
                           <strong>{heading || label}</strong>
                           <span>{label}</span>
@@ -405,8 +422,8 @@ export function SiteBlueprintCanvas({
                   <p className="muted">
                     {matchedPage
                       ? zh
-                        ? "当前页面尚未添加区块，进入「页面精修」后即可拖拽编排真实模块。"
-                        : "No blocks yet. Open Page Studio to compose live sections."
+                        ? "这个网页还没有内容。先生成网页，再打开编辑器修改。"
+                        : "This page has no content yet. Generate it, then open the editor to make changes."
                       : zh
                         ? "尚未生成该页草稿。请确认站点结构后运行「生成全站页面内容」。"
                         : "No page draft yet. Confirm the blueprint and run content generation."}
@@ -503,7 +520,9 @@ export function SiteBlueprintCanvas({
                   <span>
                     {p
                       ? `${p.blocks?.length ?? 0} ${zh ? "个真实区块" : "blocks"} · ${pageMark(p, zh)}`
-                      : n.subtitle || n.intent || (zh ? "待生成草稿" : "Planned")}
+                      : n.subtitle ||
+                        n.intent ||
+                        (zh ? "待生成草稿" : "Planned")}
                   </span>
                 </div>
                 {p ? (
@@ -549,74 +568,78 @@ export function SiteBlueprintCanvas({
           </button>
         </div>
         <div className="gs-concepts-grid">
-          {directions.length ? (
-            directions.slice(0, 3).map((direction, idx) => {
-              const active = selectedDirection === direction.key;
-              return (
+          {directions.length
+            ? directions.slice(0, 3).map((direction, idx) => {
+                const active = selectedDirection === direction.key;
+                return (
+                  <button
+                    key={direction.key}
+                    type="button"
+                    className={"gs-concept-tile" + (active ? " is-active" : "")}
+                    onClick={() => onSelectTab("design")}
+                  >
+                    <div className="gs-concept-img">
+                      <img
+                        src={
+                          idx % 2 === 0
+                            ? "/assets/studio/hero-arch.jpg"
+                            : "/assets/studio/storefront-showcase.svg"
+                        }
+                        alt=""
+                      />
+                      {active && (
+                        <span className="gs-concept-check" aria-hidden="true">
+                          <Check size={12} />
+                        </span>
+                      )}
+                    </div>
+                    <span>{direction.label || direction.key}</span>
+                  </button>
+                );
+              })
+            : [
+                {
+                  id: "A",
+                  label: zh
+                    ? "方案 A · 建筑空间 · 旗舰感"
+                    : "Concept A · Architectural Flagship",
+                  img: "/assets/studio/hero-arch.jpg",
+                  active: true,
+                },
+                {
+                  id: "B",
+                  label: zh
+                    ? "方案 B · 材质细节 · 专业感"
+                    : "Concept B · Material Craft",
+                  img: "/assets/studio/storefront-showcase.svg",
+                  active: false,
+                },
+                {
+                  id: "C",
+                  label: zh
+                    ? "方案 C · 应用场景 · 高转化"
+                    : "Concept C · Buyer Conversion",
+                  img: "/assets/studio/hero-arch.jpg",
+                  active: false,
+                },
+              ].map((c) => (
                 <button
-                  key={direction.key}
+                  key={c.id}
                   type="button"
-                  className={"gs-concept-tile" + (active ? " is-active" : "")}
+                  className={"gs-concept-tile" + (c.active ? " is-active" : "")}
                   onClick={() => onSelectTab("design")}
                 >
                   <div className="gs-concept-img">
-                    <img
-                      src={
-                        idx % 2 === 0
-                          ? "/assets/studio/hero-arch.jpg"
-                          : "/assets/studio/storefront-showcase.svg"
-                      }
-                      alt=""
-                    />
-                    {active && (
+                    <img src={c.img} alt="" />
+                    {c.active && (
                       <span className="gs-concept-check" aria-hidden="true">
                         <Check size={12} />
                       </span>
                     )}
                   </div>
-                  <span>{direction.label || direction.key}</span>
+                  <span>{c.label}</span>
                 </button>
-              );
-            })
-          ) : (
-            [
-              {
-                id: "A",
-                label: zh ? "方案 A · 建筑空间 · 旗舰感" : "Concept A · Architectural Flagship",
-                img: "/assets/studio/hero-arch.jpg",
-                active: true,
-              },
-              {
-                id: "B",
-                label: zh ? "方案 B · 材质细节 · 专业感" : "Concept B · Material Craft",
-                img: "/assets/studio/storefront-showcase.svg",
-                active: false,
-              },
-              {
-                id: "C",
-                label: zh ? "方案 C · 应用场景 · 高转化" : "Concept C · Buyer Conversion",
-                img: "/assets/studio/hero-arch.jpg",
-                active: false,
-              },
-            ].map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                className={"gs-concept-tile" + (c.active ? " is-active" : "")}
-                onClick={() => onSelectTab("design")}
-              >
-                <div className="gs-concept-img">
-                  <img src={c.img} alt="" />
-                  {c.active && (
-                    <span className="gs-concept-check" aria-hidden="true">
-                      <Check size={12} />
-                    </span>
-                  )}
-                </div>
-                <span>{c.label}</span>
-              </button>
-            ))
-          )}
+              ))}
         </div>
       </section>
     </div>
@@ -643,7 +666,9 @@ export function SiteLiveInspector({
   assets?: Row[];
 }) {
   const zh = locale === "zh";
-  const [viewport, setViewport] = useState<"desktop" | "tablet" | "mobile">("desktop");
+  const [viewport, setViewport] = useState<"desktop" | "tablet" | "mobile">(
+    "desktop",
+  );
   const [latestLead, setLatestLead] = useState<Row | null>(null);
   const [previewHtml, setPreviewHtml] = useState("");
   const [previewState, setPreviewState] = useState<
@@ -704,14 +729,41 @@ export function SiteLiveInspector({
   const assetById = new Map(assets.map((asset) => [asset.id, asset]));
   const facts: Row[] = sources?.facts ?? [];
   const planCount = site.plan?.nodes?.length ?? 0;
-  const approvedCount = (pages ?? []).filter((p) => p.status === "approved").length;
-  const completedSteps = [
-    products.length > 0,
-    Boolean(site.planConfirmed),
-    (pages ?? []).length > 0,
-    planCount > 0 && approvedCount === planCount,
-    (runs ?? []).some((r) => r.step === "review" && r.status === "succeeded"),
-  ].filter(Boolean).length;
+  const plannedPages = (pages ?? []).filter((page) =>
+    site.plan?.nodes.some((node: Row) => node.key === page.nodeKey),
+  );
+  const approvedCount = plannedPages.filter(
+    (p) => p.status === "approved",
+  ).length;
+  const buildSteps = [
+    {
+      label: zh ? "已选要展示的产品" : "Products selected",
+      done: products.length > 0,
+    },
+    {
+      label: zh ? "确认网页和样式" : "Pages and design confirmed",
+      done: Boolean(
+        site.planConfirmed &&
+          (site.templateId !== "adaptive" || site.designDirection),
+      ),
+    },
+    {
+      label: zh ? "生成全部规划网页" : "All planned pages drafted",
+      done: planCount > 0 && plannedPages.length === planCount,
+    },
+    {
+      label: zh ? "逐页检查并审核通过" : "All pages approved",
+      done: planCount > 0 && approvedCount === planCount,
+    },
+    {
+      label: zh ? "已有截图检查记录" : "Screenshot check recorded",
+      done: (runs ?? []).some(
+        (r) => r.step === "review" && r.status === "succeeded",
+      ),
+    },
+  ];
+  const completedSteps = buildSteps.filter((step) => step.done).length;
+  const nextBuildStep = buildSteps.findIndex((step) => !step.done);
 
   return (
     <aside className="gs-live-inspector">
@@ -765,24 +817,30 @@ export function SiteLiveInspector({
               />
             </div>
           ) : (
-            <div className="gs-preview-mock">
-              <div className="gs-preview-nav">
-                <strong>{site.name}</strong>
-                <span>Products · Solutions · About · Contact</span>
-              </div>
-              <div className="gs-preview-hero">
-                <h3>{site.name}</h3>
-                <p>
-                  {site.businessBrief ||
-                    (zh
-                      ? "面向全球 B2B 买家的旗舰品牌独立站，结合企业事实与产品参数打造高转化采购体验。"
-                      : "Flagship B2B export storefront crafted from verified company & product facts.")}
-                </p>
-                <div className="gs-preview-ctas">
-                  <span className="gs-mock-btn-light">Explore Products →</span>
-                  <span className="gs-mock-btn-ghost">Get a Quote</span>
-                </div>
-              </div>
+            <div className="gs-preview-empty" role="status">
+              <Globe2 size={24} aria-hidden="true" />
+              <strong>
+                {previewState === "failed"
+                  ? zh
+                    ? "暂时无法加载网页"
+                    : "Could not load this page"
+                  : previewPage
+                    ? zh
+                      ? "正在加载网页…"
+                      : "Loading page…"
+                    : zh
+                      ? "还没有网页草稿"
+                      : "No page drafts yet"}
+              </strong>
+              <p>
+                {previewPage
+                  ? zh
+                    ? "可以打开网页编辑器查看，或稍后重试。"
+                    : "Open the page editor or try again later."
+                  : zh
+                    ? "先安排网站页面并生成内容，再在这里查看真实效果。"
+                    : "Plan your website and generate content to see its actual preview here."}
+              </p>
             </div>
           )}
         </div>
@@ -792,7 +850,7 @@ export function SiteLiveInspector({
               {previewPage.title} · {previewPage.path}
             </small>
             <Link className="gs-mini-link" to={"/pages/" + previewPage.id}>
-              {zh ? "进入精修" : "Refine"} <ArrowUpRight size={12} />
+              {zh ? "修改网页" : "Edit page"} <ArrowUpRight size={12} />
             </Link>
           </div>
         )}
@@ -804,37 +862,20 @@ export function SiteLiveInspector({
           <div className="gs-row-between">
             <h2 className="gs-card-title">
               <Sparkles size={15} aria-hidden="true" />
-              {zh ? "构建任务" : "Build Tasks"}
+              {zh ? "建站进度" : "Website progress"}
             </h2>
             <Badge tone="accent">{completedSteps} / 5</Badge>
           </div>
           <ol className="gs-build-tasks">
-            {[
-              {
-                label: zh ? "企业与产品资料就绪" : "Products & facts ready",
-                done: products.length > 0,
-              },
-              {
-                label: zh ? "网站结构与栏目确认" : "Site blueprint confirmed",
-                done: Boolean(site.planConfirmed),
-              },
-              {
-                label: zh ? "页面内容草稿生成" : "Page content drafted",
-                done: (pages ?? []).length > 0,
-              },
-              {
-                label: zh ? "页面视觉精修与批准" : "Pages refined & approved",
-                done: planCount > 0 && approvedCount === planCount,
-              },
-              {
-                label: zh ? "多端质检与上线准备" : "QA capture & launch",
-                done: completedSteps === 5,
-              },
-            ].map((item, idx) => (
+            {buildSteps.map((item, idx) => (
               <li
                 key={item.label}
                 className={
-                  item.done ? "is-done" : idx === completedSteps ? "is-active" : ""
+                  item.done
+                    ? "is-done"
+                    : idx === nextBuildStep
+                      ? "is-active"
+                      : ""
                 }
               >
                 <span className="gs-task-bullet">
@@ -846,10 +887,10 @@ export function SiteLiveInspector({
                     ? zh
                       ? "已完成"
                       : "Done"
-                    : idx === completedSteps
+                    : idx === nextBuildStep
                       ? zh
-                        ? "进行中"
-                        : "Active"
+                        ? "下一步"
+                        : "Next"
                       : zh
                         ? "待执行"
                         : "Pending"}
@@ -931,18 +972,14 @@ export function SiteLiveInspector({
                     </li>
                   ))
                 ) : (
-                  <>
-                    <li>
-                      <Check size={12} aria-hidden="true" />
-                      <span>{site.targetMarkets?.join(" · ") || "Global B2B"}</span>
-                    </li>
-                    <li>
-                      <FileText size={12} aria-hidden="true" />
-                      <Link to="/facts">
-                        {zh ? "去确认企业与产品事实" : "Confirm company facts"}
-                      </Link>
-                    </li>
-                  </>
+                  <li>
+                    <FileText size={12} aria-hidden="true" />
+                    <Link to="/facts">
+                      {zh
+                        ? "补充并核对公司资料"
+                        : "Add and check company information"}
+                    </Link>
+                  </li>
                 )}
               </ul>
             </section>
@@ -960,7 +997,10 @@ export function SiteLiveInspector({
               </Link>
             </div>
             {latestLead ? (
-              <Link to={"/inquiries/" + latestLead.id} className="gs-lead-pill-row">
+              <Link
+                to={"/inquiries/" + latestLead.id}
+                className="gs-lead-pill-row"
+              >
                 <span className="gs-lead-avatar">
                   {(latestLead.contact?.name ?? "B").slice(0, 1).toUpperCase()}
                 </span>
@@ -1011,35 +1051,42 @@ export function LaunchWorkflowDock({
 }) {
   const zh = locale === "zh";
   const planCount = site.plan?.nodes?.length ?? 0;
-  const approvedCount = (pages ?? []).filter((p) => p.status === "approved").length;
+  const approvedCount = (pages ?? []).filter(
+    (p) =>
+      p.status === "approved" &&
+      site.plan?.nodes.some((node: Row) => node.key === p.nodeKey),
+  ).length;
 
   const steps = [
     {
       key: "prep",
       num: 1,
-      zh: "策略规划",
-      en: "Strategy",
+      zh: "选择产品",
+      en: "Choose products",
       done: (site.productIds?.length ?? 0) > 0,
     },
     {
       key: "blueprint",
       num: 2,
-      zh: "内容与结构",
-      en: "Structure",
-      done: Boolean(site.planConfirmed),
+      zh: "选网页和样式",
+      en: "Pages & design",
+      done: Boolean(
+        site.planConfirmed &&
+          (site.templateId !== "adaptive" || site.designDirection),
+      ),
     },
     {
       key: "craft",
       num: 3,
-      zh: "生成与优化",
-      en: "Generate & Refine",
+      zh: "检查和修改网页",
+      en: "Check & edit pages",
       done: planCount > 0 && approvedCount === planCount,
     },
     {
       key: "launch",
       num: 4,
-      zh: "审阅与上线",
-      en: "Review & Launch",
+      zh: "检查和上线",
+      en: "Check & publish",
       done: false,
     },
   ];
@@ -1051,7 +1098,6 @@ export function LaunchWorkflowDock({
     >
       <div className="gs-dock-brand">
         <strong>{zh ? "网站生成与上线流程" : "Launch Workflow"}</strong>
-        <small>{zh ? "Launch Workflow" : "4-stage export launch"}</small>
       </div>
       <div className="gs-dock-steps">
         {steps.map((s) => {
@@ -1072,7 +1118,6 @@ export function LaunchWorkflowDock({
               </span>
               <span className="gs-dock-text">
                 <strong>{zh ? s.zh : s.en}</strong>
-                <small>{zh ? s.en : `Step ${s.num}`}</small>
               </span>
             </button>
           );
@@ -1082,7 +1127,7 @@ export function LaunchWorkflowDock({
         className="gs-btn gs-btn-primary"
         to={"/sites/" + site.id + "/preview"}
       >
-        {zh ? "预览上线版本" : "Preview site"}
+        {zh ? "查看已生成的网站" : "View generated website"}
         <ArrowUpRight size={15} aria-hidden="true" />
       </Link>
     </footer>
