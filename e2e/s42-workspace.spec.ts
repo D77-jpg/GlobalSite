@@ -327,7 +327,23 @@ test("S42 page editor: real sibling pages, independent storefront theme and usab
     ).toBe(true);
     await page.screenshot({ path: `test-results/s42-editor-${width}.png` });
   }
-  const saved = await page.request.get(`/api/v1/pages/${productPage.id}`);
+  let saved = await page.request.get(`/api/v1/pages/${productPage.id}`);
+  if (saved.status() === 429) {
+    const retryAfter = saved.headers()["retry-after"];
+    const seconds = Number(retryAfter);
+    await saved.dispose();
+    if (
+      !retryAfter ||
+      !/^\d+$/.test(retryAfter) ||
+      !Number.isFinite(seconds) ||
+      seconds < 0 ||
+      seconds > 60
+    )
+      throw Error("Unexpected page read Retry-After");
+    test.setTimeout(test.info().timeout + seconds * 1000 + 5000);
+    await page.waitForTimeout(seconds * 1000);
+    saved = await page.request.get(`/api/v1/pages/${productPage.id}`);
+  }
   expect(saved.status()).toBe(200);
   const stored = (await saved.json()).data;
   expect(stored.revision).toBe(productPage.revision);
