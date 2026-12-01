@@ -35,7 +35,7 @@ const copy = {
     previous: "上一步",
     create: "创建并进入建站向导",
     createFastTrack: "创建并安排网站页面",
-    fastTrackTitle: "创建后先帮我安排网站页面（可选）",
+    fastTrackTitle: "创建后先规划网站页面（可选）",
     fastTrackSub:
       "勾选后，AI 会根据所填资料建议网站需要哪些页面。之后仍需你选择样式、核对资料和网页，完成检查后才能正式上线。",
     fastTrackConsent:
@@ -70,13 +70,13 @@ const copy = {
     error: "未能保存，请检查填写内容后重试。",
     saved: "站点已创建。请继续进入建站向导。",
     resume: "进入建站向导",
-    guide: "一步步做好你的网站",
-    guideSub: "先从当前步骤开始。已经填过的内容会保留，随时可以回来继续。",
+    guide: "建站进度",
+    guideSub: "从当前步骤继续。已经填过的内容会保留。",
     prepare: "放上产品和公司资料",
     prepareSub:
       "选产品、补公司介绍和联系方式。重要信息用于网站前，要由管理员核对确认。",
     planning: "选网站页面和喜欢的样式",
-    planningSub: "先确认网站有哪些页面，再选首页设计。",
+    planningSub: "先确认页面结构，再选择首页设计。",
     writing: "生成网页，检查文字和图片",
     writingSub:
       "按选定的页面和样式生成内容，再逐页检查和修改，确认后提交审核。",
@@ -88,8 +88,8 @@ const copy = {
     done: "已完成",
     sourcesAdded: "已有建站资料",
     later: "后续步骤",
-    start: "帮我安排网站页面",
-    viewPlan: "确认网站有哪些页面",
+    start: "规划网站页面",
+    viewPlan: "确认页面结构",
     design: "选择首页设计",
     generate: "生成网站内容",
     checkPilot: "检查首页和详情页",
@@ -97,7 +97,7 @@ const copy = {
     continuePages: "继续处理其余网页",
     pilotHint:
       "先检查并审核通过首页和代表详情页，再由管理员确认当前截图。生成其余网页时，系统会再次核对内容是否与截图一致。",
-    review: "检查和修改网页",
+    review: "检查页面",
     publish: "预览和上线",
     working: "查看处理进度",
     resumeRun: "查看未完成的处理",
@@ -759,7 +759,7 @@ export function SiteGuide({
       <header>
         <span className="journey-eyebrow">
           <Sparkles size={15} />
-          {locale === "zh" ? "做我的网站" : "Build my website"}
+          {locale === "zh" ? "建站向导" : "Site guide"}
         </span>
         <h2>{c.guide}</h2>
         <p>{c.guideSub}</p>

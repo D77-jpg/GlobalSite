@@ -87,7 +87,6 @@ import {
 } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import {
-  Globe2,
   Building2,
   Users,
   Sparkles,
@@ -133,6 +132,7 @@ import "./ui/product-theme.css";
 import "./ui/charcoal-workspace.css";
 import "./ui/page-editor-layout.css";
 import "./ui/soho-workspace.css";
+import "./ui/studio-benchmark.css";
 type Theme = "dark" | "light";
 const ThemeCtx = createContext<{
   theme: Theme;
@@ -368,12 +368,12 @@ function AuthFrame({ children }: { children: React.ReactNode }) {
     <div className="auth-page">
       <section className="auth-story">
         <Link to="/login" className="brand">
-          <span className="brand-icon">
-            <Globe2 size={22} aria-hidden="true" />
+          <span className="brand-icon" aria-hidden="true">
+            GS
           </span>
           GlobalSite
           <span className="brand-dot" aria-hidden="true">
-            ●
+            Studio
           </span>
         </Link>
         <div className="story-content">
@@ -397,8 +397,8 @@ function AuthFrame({ children }: { children: React.ReactNode }) {
           <LocaleButton />
         </div>
         <Link to="/login" className="brand auth-mark">
-          <span className="brand-icon">
-            <Globe2 size={20} />
+          <span className="brand-icon" aria-hidden="true">
+            GS
           </span>
           GlobalSite
         </Link>

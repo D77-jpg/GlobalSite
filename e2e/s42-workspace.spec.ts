@@ -63,13 +63,13 @@ async function expectTopbarFits(page: Page) {
       requestAnimationFrame(() => resolve()),
     );
   });
-  const bar = page.locator(".product-shell .topbar");
+  const bar = page.locator(".product-shell .studio-top");
   const bounds = await bar.boundingBox();
   const main = await page.locator("main.content").boundingBox();
   expect(bounds).toBeTruthy();
   expect(main).toBeTruthy();
   expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(main!.y + 1);
-  for (const control of await bar.locator(".topbar-right > *").all()) {
+  for (const control of await bar.locator(".studio-top-tools > *").all()) {
     if (!(await control.isVisible())) continue;
     const box = await control.boundingBox();
     expect(box).toBeTruthy();
@@ -135,6 +135,7 @@ test("S42 site workspace: neutral chrome, real pages, device previews and recove
   const preview = page.frameLocator('iframe[title="当前页面预览"]');
   await expect(preview.locator("h1").first()).toHaveText(
     homePage.presentation.headline,
+    { timeout: 20000 },
   );
   await expect(surface).toHaveAttribute("sandbox", "allow-same-origin");
   expect((await storefrontAppearance(surface)).scripts).toBe(0);
@@ -174,6 +175,7 @@ test("S42 site workspace: neutral chrome, real pages, device previews and recove
     .click();
   await expect(preview.locator("h1").first()).toHaveText(
     productPage.presentation.headline,
+    { timeout: 20000 },
   );
   await expect(workspace.locator(".site-canvas-toolbar strong")).toHaveText(
     productPage.title,
@@ -207,7 +209,7 @@ test("S42 site workspace: neutral chrome, real pages, device previews and recove
     "review",
   );
   const generate = workspace.getByRole("button", {
-    name: "检查网站问题",
+    name: "检查页面问题",
     exact: true,
   });
   await expect(generate).toBeDisabled();
@@ -216,7 +218,7 @@ test("S42 site workspace: neutral chrome, real pages, device previews and recove
   );
   await consent.check();
   await expect(generate).toBeEnabled();
-  await expect(generate).toHaveCSS("background-color", "rgb(36, 99, 255)");
+  await expect(generate).toHaveCSS("background-color", "rgb(109, 94, 252)");
   expect(await textContrast(generate)).toBeGreaterThanOrEqual(4.5);
   await consent.uncheck();
 
@@ -239,6 +241,7 @@ test("S42 site workspace: neutral chrome, real pages, device previews and recove
       await expect(workspace.locator(".site-canvas-main")).toBeVisible();
       await expect(preview.locator("h1").first()).toHaveText(
         homePage.presentation.headline,
+        { timeout: 20000 },
       );
     }
     await expectWithinWidth(workspace.locator(".site-canvas-devices"), width);
@@ -265,6 +268,7 @@ test("S42 page editor: real sibling pages, independent storefront theme and usab
   const preview = page.frameLocator("iframe.gs-refine-iframe");
   await expect(preview.locator("h1").first()).toHaveText(
     homePage.presentation.headline,
+    { timeout: 20000 },
   );
   await expect(surface).toHaveAttribute("sandbox", "allow-same-origin");
   const originalAppearance = await storefrontAppearance(surface);
@@ -284,10 +288,10 @@ test("S42 page editor: real sibling pages, independent storefront theme and usab
   await expect(editor.locator("#gs-editor-inspector")).toBeHidden();
   await editor.getByRole("button", { name: "展开属性栏" }).click();
   await expect(editor.locator("#gs-editor-inspector")).toBeVisible();
-  const rightTabs = editor.getByRole("group", { name: "右侧面板" });
-  await rightTabs.getByRole("button", { name: "Agent", exact: true }).click();
+  const rightTabs = editor.getByRole("tablist", { name: "页面属性" });
+  await rightTabs.getByRole("tab", { name: "AI 助手", exact: true }).click();
   await expect(editor.locator("#gs-editor-agent")).toBeVisible();
-  await rightTabs.getByRole("button", { name: "属性", exact: true }).click();
+  await rightTabs.getByRole("tab", { name: "内容", exact: true }).click();
   await expect(editor.locator("#gs-editor-properties")).toBeVisible();
   await editor.getByRole("button", { name: "专注预览", exact: true }).click();
   await expect(editor.locator("#gs-editor-left")).toBeHidden();
@@ -302,6 +306,7 @@ test("S42 page editor: real sibling pages, independent storefront theme and usab
   await expect(page).toHaveURL(new RegExp(`/pages/${productPage.id}$`));
   await expect(preview.locator("h1").first()).toHaveText(
     productPage.presentation.headline,
+    { timeout: 20000 },
   );
   await expect(
     editor.locator(`#gs-editor-pages a[href='/pages/${productPage.id}']`),

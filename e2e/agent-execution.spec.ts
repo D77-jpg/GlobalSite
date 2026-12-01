@@ -83,21 +83,8 @@ test("agent work panel queues, pauses and cancels a real Worker task with explic
   await expect(
     controls.getByRole("link", { name: "配置 AI 服务", exact: true }),
   ).toHaveAttribute("href", "/ai");
-  await expect(page.locator(".workspace")).toHaveAttribute(
-    "data-nav-collapsed",
-    "false",
-  );
-  await page.getByRole("button", { name: "收起主导航", exact: true }).click();
-  await expect(page.locator(".workspace")).toHaveAttribute(
-    "data-nav-collapsed",
-    "true",
-  );
-  await page.getByRole("button", { name: "展开主导航", exact: true }).click();
-  await expect(page.locator(".workspace")).toHaveAttribute(
-    "data-nav-collapsed",
-    "false",
-  );
-  await page.getByRole("button", { name: "收起主导航", exact: true }).click();
+  await expect(page.locator(".studio-top")).toBeVisible();
+  await expect(page.locator(".studio-top-tabs")).toBeVisible();
   await page.screenshot({ path: "test-results/s20-agent-live-desktop.png" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page

@@ -165,7 +165,7 @@ test("design proposal interface compares, retries previews, expands and selects 
   });
   await expect(generate).toBeDisabled();
   await page
-    .getByLabel("想调整哪些地方？", { exact: true })
+    .getByLabel("设计偏好（可选）", { exact: true })
     .fill("Larger product images");
   await page.locator(".design-consent input").check();
   await generate.click();
@@ -236,7 +236,7 @@ test("design proposal interface compares, retries previews, expands and selects 
   await page.getByRole("button", { name: "切换语言", exact: true }).click();
   await expect(
     page.getByRole("heading", {
-      name: "Choose your website's design direction",
+      name: "Choose a design direction",
       exact: true,
     }),
   ).toBeVisible();

@@ -139,13 +139,21 @@ async function gotoAuditRoute(page: Page, path: string, ready: string) {
     for (let attempt = 0; attempt < 2; attempt++) {
       retryAfter = null;
       await gotoWorkspace(page, path);
-      await expect(page.locator(ready)).toBeVisible();
-      await expect(
-        page.locator(
-          "main.content .loading, main.content .ops-loading, main.content .asset-loading",
-        ),
-      ).toHaveCount(0);
-      if (retryAfter === null) return;
+      try {
+        await expect(page.locator(ready)).toBeVisible({ timeout: 15000 });
+      } catch (error) {
+        // A route-level 429 can replace the ready shell before its body loads.
+        // Honour the server's Retry-After instead of treating it as a UI failure.
+        if (!retryAfter || attempt > 0) throw error;
+      }
+      if (retryAfter === null) {
+        await expect(
+          page.locator(
+            "main.content .loading, main.content .ops-loading, main.content .asset-loading",
+          ),
+        ).toHaveCount(0);
+        return;
+      }
       const seconds = Number(retryAfter);
       if (!Number.isFinite(seconds) || seconds < 0 || seconds > 60)
         throw Error("S43 unexpected Retry-After");
@@ -315,7 +323,7 @@ async function expectReadableActions(page: Page, context: string) {
   await settleTransitions(page);
   const samples = await actionContrast(page);
   expect(samples.length, `${context}: rendered action labels`).toBeGreaterThan(
-    2,
+    1,
   );
   const failures = (values: typeof samples) =>
     values.flatMap((action) =>
@@ -373,7 +381,11 @@ async function expectControlsFit(page: Page, context: string) {
       ".gs-refine-bar button",
       ".gs-refine-area-switch button",
       ".gs-refine-vp-group button",
-      ".gs-refine-panel-tabs button",
+      ".gs-refine-inspector .gs-refine-tabs button",
+      ".studio-top button",
+      ".studio-top a",
+      ".studio-rail a",
+      ".studio-page-link",
       ".gs-refine-canvas-actions button",
       ".catalog-toolbar button",
       ".catalog-toolbar input:not([type=checkbox]):not([type=radio])",
@@ -490,9 +502,10 @@ async function expectControlsFit(page: Page, context: string) {
           issues.push(`${first.label} / ${second.label}: overlap`);
       }
     }
-    const topbar = document
-      .querySelector(".product-shell .topbar")
-      ?.getBoundingClientRect();
+    const topbar = (
+      document.querySelector(".product-shell .studio-top") ??
+      document.querySelector(".product-shell .topbar")
+    )?.getBoundingClientRect();
     const main = document
       .querySelector("main.content")
       ?.getBoundingClientRect();

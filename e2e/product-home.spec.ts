@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Response } from "@playwright/test";
+﻿import { expect, test, type Page, type Response } from "@playwright/test";
 import { respectWorkspaceSession } from "./helpers/site-login";
 
 const isolated =
@@ -240,20 +240,20 @@ test("product homepage: public, bilingual, responsive and compatible with strict
   expect(failures).toEqual([]);
 });
 
-test("product theme: login uses neutral surfaces and blue actions in both modes", async ({
+test("product theme: login uses neutral surfaces and studio accent in both modes", async ({
   page,
 }) => {
   await page.goto("/login");
   const submit = page.locator(".auth-form button.primary");
   const form = page.locator(".auth-main");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(submit).toHaveCSS("background-color", "rgb(36, 99, 255)");
+  await expect(submit).toHaveCSS("background-color", "rgb(109, 94, 252)");
   await expect(submit).toHaveCSS("background-image", "none");
   await expect(submit).toHaveCSS("color", "rgb(255, 255, 255)");
   await expect(form).toHaveCSS("background-color", "rgb(19, 19, 19)");
   await page.locator(".theme-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect(submit).toHaveCSS("background-color", "rgb(36, 99, 255)");
+  await expect(submit).toHaveCSS("background-color", "rgb(109, 94, 252)");
   await expect(form).toHaveCSS("background-color", "rgb(245, 245, 245)");
   for (const width of [375, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -293,9 +293,9 @@ test("product homepage: workspace and canvas retain authentication and safe retu
   await signIn(page);
   await expect(page).toHaveURL(/\/workspace$/);
   await expect(
-    page.getByRole("navigation", { name: "工作空间", exact: true }),
+    page.getByRole("navigation", { name: "工作区", exact: true }),
   ).toBeVisible();
-  await expect(page.locator(".brand")).toHaveAttribute("href", "/workspace");
+  await expect(page.locator(".studio-mark")).toHaveAttribute("href", "/workspace");
 
   const receipt = JSON.parse(process.env.S38_DEMO_RECEIPT ?? "{}") as {
     siteId?: string;
