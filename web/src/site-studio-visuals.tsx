@@ -850,7 +850,7 @@ export function SiteLiveInspector({
               {previewPage.title} · {previewPage.path}
             </small>
             <Link className="gs-mini-link" to={"/pages/" + previewPage.id}>
-              {zh ? "修改网页" : "Edit page"} <ArrowUpRight size={12} />
+              {zh ? "编辑页面" : "Edit page"} <ArrowUpRight size={12} />
             </Link>
           </div>
         )}
@@ -1068,8 +1068,8 @@ export function LaunchWorkflowDock({
     {
       key: "blueprint",
       num: 2,
-      zh: "选网页和样式",
-      en: "Pages & design",
+      zh: "页面与设计",
+      en: "Pages and design",
       done: Boolean(
         site.planConfirmed &&
           (site.templateId !== "adaptive" || site.designDirection),
@@ -1078,8 +1078,8 @@ export function LaunchWorkflowDock({
     {
       key: "craft",
       num: 3,
-      zh: "检查和修改网页",
-      en: "Check & edit pages",
+      zh: "检查页面",
+      en: "Check pages",
       done: planCount > 0 && approvedCount === planCount,
     },
     {
@@ -1094,10 +1094,10 @@ export function LaunchWorkflowDock({
   return (
     <footer
       className="gs-launch-dock"
-      aria-label={zh ? "网站生成与上线流程" : "Launch workflow"}
+      aria-label={zh ? "建站进度" : "Site progress"}
     >
       <div className="gs-dock-brand">
-        <strong>{zh ? "网站生成与上线流程" : "Launch Workflow"}</strong>
+        <strong>{zh ? "建站进度" : "Site progress"}</strong>
       </div>
       <div className="gs-dock-steps">
         {steps.map((s) => {

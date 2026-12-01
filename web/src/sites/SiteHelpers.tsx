@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
+import { groupIssues } from "./issue-groups";
 import { Notice, useAction, type Row, type T } from "./shared";
 
 export function Interview({
@@ -77,17 +78,54 @@ export function Interview({
     </section>
   );
 }
+const ISSUE_SAMPLE = 3;
+
 export function IssueList({ issues, t }: { issues: Row[]; t: T }) {
-  return issues.length ? (
+  const groups = groupIssues(issues);
+  if (!groups.length) return null;
+  return (
     <ul className="sites-issues" role="list">
-      {issues.map((i, index) => (
-        <li key={index}>
-          {t(i.code)}
-          {i.token ? " · " + i.token : ""}
-        </li>
-      ))}
+      {groups.map((group) => {
+        const label = t(group.code);
+        if (group.count === 1) {
+          return (
+            <li key={group.code || label}>
+              {label}
+              {group.tokens[0] ? " · " + group.tokens[0] : ""}
+            </li>
+          );
+        }
+        const shown = group.tokens.slice(0, ISSUE_SAMPLE);
+        const hidden = group.tokens.length - shown.length;
+        return (
+          <li key={group.code || label} className="sites-issue-group">
+            <span className="sites-issue-summary">
+              <span>{label}</span>
+              <span className="sites-issue-count">{group.count}</span>
+            </span>
+            {shown.length > 0 && (
+              <span className="sites-issue-sample">
+                {shown.join("、")}
+                {hidden > 0
+                  ? t("issueMore").replace("{n}", String(hidden))
+                  : ""}
+              </span>
+            )}
+            {group.tokens.length > ISSUE_SAMPLE && (
+              <details className="sites-issue-rest">
+                <summary>{t("issueDetails")}</summary>
+                <ul>
+                  {group.tokens.map((token) => (
+                    <li key={token}>{token}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </li>
+        );
+      })}
     </ul>
-  ) : null;
+  );
 }
 export function RefPicker({
   refs,

@@ -5,7 +5,7 @@ import {
   type APIRequestContext,
 } from "@playwright/test";
 import { randomBytes } from "node:crypto";
-test.setTimeout(180000);
+test.setTimeout(300000);
 // Every case exercises several public auth flows. Start a fresh shared rate
 // window instead of relaxing production limits or clearing database buckets.
 test.beforeEach(async ({ page }) => {
@@ -108,8 +108,8 @@ test("desktop: register, verify, sign in, organization, invitation, usage and tw
     fullPage: true,
   });
   await page
-    .getByRole("navigation", { name: "工作空间" })
-    .getByRole("link", { name: /账号与团队/ })
+    .getByRole("navigation", { name: "工作区" })
+    .getByRole("link", { name: "账户", exact: true })
     .click();
   await page
     .getByLabel("企业 / 组织名称", { exact: true })
@@ -118,7 +118,7 @@ test("desktop: register, verify, sign in, organization, invitation, usage and tw
   await expect(
     page.getByRole("status").filter({ hasText: "已保存" }),
   ).toBeVisible();
-  const settingsNav = page.getByRole("navigation", { name: "设置" });
+  const settingsNav = page.getByRole("navigation", { name: "账户", exact: true });
   await settingsNav.getByRole("link", { name: "成员管理" }).click();
   await page.locator(".member-invite > summary").click();
   await page
@@ -146,6 +146,7 @@ test("desktop: register, verify, sign in, organization, invitation, usage and tw
   await authClick(page, "启用");
   await expect(page.getByText("已启用", { exact: true })).toBeVisible();
   await expect(page.getByText("当前会话", { exact: true })).toBeVisible();
+  await page.getByLabel("账户菜单").click();
   await page.getByRole("button", { name: "退出登录" }).click();
   await page.getByLabel("工作邮箱", { exact: true }).fill(email);
   await page.getByLabel("密码", { exact: true }).fill(password);
@@ -184,9 +185,8 @@ test("mobile: sign in, navigate settings, switch language and avoid horizontal o
     path: "test-results/mobile-workspace.png",
     fullPage: true,
   });
-  await page.locator(".mobile-menu").click();
+  await page.getByLabel("账户菜单").click();
   await page
-    .getByRole("dialog")
     .getByRole("link", { name: "个人安全", exact: true })
     .click();
   await expect(

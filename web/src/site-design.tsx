@@ -8,11 +8,11 @@ import type { Locale } from "./i18n";
 type Row = Record<string, any>;
 const text = {
   zh: {
-    title: "先选定网站的设计方向",
-    sub: "Agent 会结合业务目标、产品与已确认资料，生成两种首页与代表性详情页提案。先审查试点，再扩展整站。",
+    title: "选择设计方向",
+    sub: "生成两套首页和一篇代表性详情页。看过方案后，再决定采用哪一套。",
     selected: "已选定设计方向",
     selectedSub: "后续页面会沿用这套视觉规则。试点页面已保存为待审核草稿。",
-    edit: "想调整哪些地方？",
+    edit: "设计偏好（可选）",
     hint: "例如图片更突出、布局更紧凑、偏工业风。这里描述设计偏好，企业数据请在事实库确认。",
     generate: "生成两套设计提案",
     regenerate: "按意见重新生成",
@@ -37,12 +37,12 @@ const text = {
     issues: "项内容检查待处理，采用后仍需审核。",
   },
   en: {
-    title: "Choose your website's design direction",
-    sub: "Your agent uses business goals, products and confirmed sources to propose two homepage and representative detail proposals. Review the pilot before expanding the site.",
+    title: "Choose a design direction",
+    sub: "Generate two homepages and one representative detail page. Review the proposals before choosing one.",
     selected: "Design direction selected",
     selectedSub:
       "New pages will follow these visual rules. The pilot pages have been saved as drafts for review.",
-    edit: "What would you like to change?",
+    edit: "Design preference (optional)",
     hint: "For example, larger imagery, a denser layout or an industrial feel. Confirm business claims in the fact library.",
     generate: "Generate two design proposals",
     regenerate: "Generate revised proposals",
@@ -530,7 +530,7 @@ export function SiteDesign({
               placeholder={c.hint}
             />
           </label>
-          <div>
+          <div className="design-composer-actions">
             <label className="design-consent">
               <input
                 type="checkbox"
@@ -540,6 +540,8 @@ export function SiteDesign({
               {c.consent}
             </label>
             <button
+              className="gs-btn gs-btn-primary"
+              type="button"
               disabled={busy || !!active || !consent || !site.planConfirmed}
               onClick={() => void generate()}
             >

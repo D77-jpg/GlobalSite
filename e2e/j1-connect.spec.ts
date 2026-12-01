@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+﻿import { test, expect } from "@playwright/test";
 import { login } from "./helpers/site-login";
 import { randomUUID } from "node:crypto";
 test("J1 two applications: CRM UI credential, sync, preview inquiry, attachment and safe reply draft", async ({
@@ -117,12 +117,8 @@ test("J1 two applications: CRM UI credential, sync, preview inquiry, attachment 
       fullPage: true,
     });
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect
-      .poll(async () => {
-        const box = await page.locator(".sidebar").boundingBox();
-        return box!.x + box!.width;
-      })
-      .toBeLessThanOrEqual(0);
+    await expect(page.locator(".studio-top")).toBeVisible();
+    await expect(page.getByLabel("账户菜单")).toBeVisible();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -369,13 +365,8 @@ test("J1 two applications: CRM UI credential, sync, preview inquiry, attachment 
       fullPage: false,
     });
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect
-      .poll(
-        async () =>
-          (await page.locator(".sidebar").boundingBox())!.x +
-          (await page.locator(".sidebar").boundingBox())!.width,
-      )
-      .toBeLessThanOrEqual(0);
+    await expect(page.locator(".studio-top")).toBeVisible();
+    await expect(page.getByLabel("账户菜单")).toBeVisible();
     await expect(page.getByLabel("状态", { exact: true })).toBeVisible();
     expect(
       await page.evaluate(

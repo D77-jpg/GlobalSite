@@ -1,4 +1,4 @@
-/* Business-specific workspaces. Shared controls live in product-ui.css. */
+﻿/* Business-specific workspaces. Shared controls live in product-ui.css. */
 .product-shell .catalog-toolbar input {
   max-width: 420px;
 }
@@ -1034,18 +1034,18 @@
   appearance: none;
   border: 0;
   border-radius: 3px;
-  background: #edf0f2;
+  background: var(--ui-surface-2);
 }
 .product-shell .usage-line progress::-webkit-progress-bar {
-  background: #edf0f2;
+  background: var(--ui-surface-2);
   border-radius: 3px;
 }
 .product-shell .usage-line progress::-webkit-progress-value {
-  background: #77838e;
+  background: var(--ui-accent);
   border-radius: 3px;
 }
 .product-shell .usage-line progress::-moz-progress-bar {
-  background: #77838e;
+  background: var(--ui-accent);
   border-radius: 3px;
 }
 .product-shell .settings-section-body .detail-row {

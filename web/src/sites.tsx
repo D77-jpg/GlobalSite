@@ -2,6 +2,7 @@ import { rememberSite } from "./current-site";
 import { RunList } from "./agent-tasks";
 export { RunList } from "./agent-tasks";
 import { SiteCopilot } from "./site-copilot";
+import { StudioPageTree } from "./studio-bench";
 import { SiteCanvasWorkspace } from "./site-canvas-workspace";
 import {
   LaunchWorkflowDock,
@@ -22,7 +23,6 @@ import {
   FileText,
   Layers3,
   Network,
-  Palette,
   Workflow,
 } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -272,7 +272,7 @@ export function SiteWorkspace({ locale, role }: Props) {
     {
       key: "blueprint",
       num: 2,
-      label: zh ? "选网页和样式" : "Pages & design",
+      label: zh ? "页面与设计" : "Pages and design",
       tabs: ["planning", "design"].filter((k) => workspaceTabs.includes(k)),
       done: Boolean(
         site.planConfirmed &&
@@ -282,7 +282,7 @@ export function SiteWorkspace({ locale, role }: Props) {
     {
       key: "craft",
       num: 3,
-      label: zh ? "检查和修改网页" : "Check & edit pages",
+      label: zh ? "检查页面" : "Check pages",
       tabs: ["pages"],
       done:
         (site.plan?.nodes?.length ?? 0) > 0 &&
@@ -303,14 +303,14 @@ export function SiteWorkspace({ locale, role }: Props) {
   const activeGroup =
     stageGroups.find((g) => g.tabs.includes(tab)) ?? stageGroups[0];
   const isThreeCol = tab === "planning";
-  const visualTabs = [
-    { key: "guide", icon: Network, zh: "建站步骤", en: "Next steps" },
-    { key: "planning", icon: Layers3, zh: "网站栏目", en: "Website pages" },
-    { key: "pages", icon: FileText, zh: "修改网页", en: "Edit web pages" },
-    { key: "design", icon: Palette, zh: "挑选样式", en: "Choose a design" },
-  ];
+  const showInspector = !["runs", "design", "pages", "quality"].includes(tab);
+  const sitePages = pages.data?.items ?? [];
+  const pagesLoaded = Boolean(pages.data);
+  const approvedPages = sitePages.filter(
+    (page: Row) => page.status === "approved",
+  ).length;
   return (
-    <div className="catalog sites-workspace gs-studio-shell">
+    <div className="catalog sites-workspace gs-studio-shell" data-tab={tab}>
       <StudioMasthead
         eyebrow={
           site.name +
@@ -325,8 +325,8 @@ export function SiteWorkspace({ locale, role }: Props) {
               ? "网站需要哪些页面"
               : "Choose your website pages"
             : zh
-              ? "做我的网站"
-              : "Build my website"
+              ? "建站向导"
+              : "Site guide"
         }
         enTitle={
           tab === "planning" ? "Site Architecture" : "Visual Strategy Studio"
@@ -334,16 +334,16 @@ export function SiteWorkspace({ locale, role }: Props) {
         subtitle={
           tab === "planning"
             ? zh
-              ? "先看网站有哪些页面、每页放什么，再确认要采用的安排。"
-              : "Review which pages to include and what goes on each, then confirm your choices."
+              ? "查看每一页放什么，确认后再采用这套结构。"
+              : "Review what each page contains, then confirm the structure."
             : zh
-              ? "按下面的步骤继续，生成的文字、图片和资料需要你检查后再上线。"
-              : "Follow the steps below. Check generated text, images, and information before publishing."
+              ? "按当前步骤继续。生成的文字、图片和资料，需要检查后才能上线。"
+              : "Continue from the current step. Check generated text, images, and information before publishing."
         }
         action={
           <div className="gs-row">
             <Link className="gs-btn gs-btn-sm" to={"/sites/" + id + "/canvas"}>
-              {zh ? "直接修改网页" : "Open website editor"}
+              {zh ? "全屏编辑" : "Full-screen editor"}
             </Link>
             <Link
               className="gs-btn gs-btn-sm"
@@ -369,46 +369,20 @@ export function SiteWorkspace({ locale, role }: Props) {
       />
       <DemoModeBanner site={site} locale={locale} />
       <div
-        className={
-          tab === "runs" || tab === "guide"
-            ? "gs-stack"
-            : isThreeCol
-              ? "gs-studio-3col"
-              : "gs-studio-body"
-        }
+        className="studio-bench-grid"
+        data-tree={tab === "runs" ? "false" : "true"}
+        data-inspector={showInspector ? "true" : "false"}
       >
-        {tab !== "runs" && tab !== "guide" && (
-          <SiteCopilot
+        {tab !== "runs" && (
+          <StudioPageTree
             site={site}
             pages={pages.data?.items}
-            runs={runs.data?.items}
             locale={locale}
-            canEdit={canEdit}
-            busy={a.busy}
-            onQueue={(step, instructions) =>
-              a.run(() => queue(step, undefined, instructions))
-            }
-            onNavigateTab={(nextTab) => setTab(nextTab)}
+            onOpenPlan={() => setTab("planning")}
           />
         )}
         <div className={"gs-studio-stage-main project-tab-" + tab}>
-          {/* 4-Tab Visual Strategy Switcher (Screens 1 & 2) */}
           <div className="gs-visual-tabs-bar">
-            <nav className="gs-visual-tabs" aria-label={t("sites")}>
-              {visualTabs.map(({ key, icon: Icon, zh: zLabel, en: eLabel }) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={tab === key}
-                  onClick={() => setTab(key)}
-                >
-                  <Icon size={15} aria-hidden="true" />
-                  <span>
-                    <strong>{zh ? zLabel : eLabel}</strong>
-                  </span>
-                </button>
-              ))}
-            </nav>
             <details
               className="soho-more-actions"
               key={tab}
@@ -492,6 +466,7 @@ export function SiteWorkspace({ locale, role }: Props) {
                 },
               ].map(({ label, count, icon: Icon, tab: target }) => (
                 <button
+                  type="button"
                   className="studio-metric"
                   key={label}
                   onClick={() => setTab(target)}
@@ -506,7 +481,7 @@ export function SiteWorkspace({ locale, role }: Props) {
             </div>
           )}
 
-          {canEdit && ["interview", "pages", "quality"].includes(tab) && (
+          {canEdit && ["interview", "quality"].includes(tab) && (
             <label className="catalog-check sites-consent">
               <input
                 type="checkbox"
@@ -720,36 +695,97 @@ export function SiteWorkspace({ locale, role }: Props) {
           )}
           {tab === "pages" && (
             <>
-              <section className="catalog-panel">
-                <p>{t("contentHint")}</p>
-                {canEdit && (
-                  <button
-                    disabled={!consent || !site.planConfirmed || a.busy}
-                    onClick={() => void a.run(() => queue("content"))}
-                  >
-                    {t("generateContent")}
-                  </button>
-                )}
-                <p className="muted">{t("publishingHint")}</p>
-                <h2>
-                  {t(
-                    ready.data
-                      ? ready.data.ready
-                        ? "ready"
-                        : "notReady"
-                      : "loading",
-                  )}
-                </h2>
-                <IssueList issues={ready.data?.issues ?? []} t={t} />
-                <button
-                  className="secondary"
-                  onClick={() => {
-                    ready.reload();
-                    pages.reload();
-                  }}
+              <header className="studio-page-heading">
+                <div>
+                  <span className="studio-page-eyebrow">
+                    {zh ? "页面内容" : "Page content"}
+                  </span>
+                  <h2>
+                    {zh ? "逐页检查与批准" : "Review and approve pages"}
+                  </h2>
+                  <p>
+                    {zh
+                      ? "打开每个页面检查文字、图片和参数。有问题就修改，确认无误后再批准。"
+                      : "Open each page to check its text, images and details. Fix issues, then approve the pages that are ready."}
+                  </p>
+                </div>
+                <div
+                  className="studio-page-progress"
+                  aria-label={
+                    zh
+                      ? `已批准 ${approvedPages} / ${sitePages.length} 页`
+                      : `${approvedPages} of ${sitePages.length} pages approved`
+                  }
                 >
-                  {t("readiness")}
-                </button>
+                  <strong>
+                    {pagesLoaded ? approvedPages : "—"}
+                    <span>/{pagesLoaded ? sitePages.length : "—"}</span>
+                  </strong>
+                  <span>{zh ? "已批准页面" : "pages approved"}</span>
+                  <progress
+                    value={approvedPages}
+                    max={Math.max(sitePages.length, 1)}
+                    aria-hidden="true"
+                  />
+                </div>
+              </header>
+              <section className="catalog-panel studio-content-toolbar">
+                <div>
+                  <h2>
+                    {zh ? "生成与检查" : "Generate and review"}
+                  </h2>
+                  <p>{t("contentHint")}</p>
+                  <p className="muted">{t("publishingHint")}</p>
+                </div>
+                <div className="studio-content-actions">
+                  {canEdit && (
+                    <button
+                      className="gs-btn gs-btn-primary"
+                      disabled={!consent || !site.planConfirmed || a.busy}
+                      onClick={() => void a.run(() => queue("content"))}
+                    >
+                      {t("generateContent")}
+                    </button>
+                  )}
+                  <button
+                    className="gs-btn"
+                    onClick={() => {
+                      ready.reload();
+                      pages.reload();
+                    }}
+                  >
+                    {t("readiness")}
+                  </button>
+                </div>
+                {canEdit && (
+                  <label className="catalog-check sites-consent studio-content-consent">
+                    <input
+                      type="checkbox"
+                      checked={consent}
+                      onChange={(e) => setConsent(e.target.checked)}
+                    />
+                    {t("consent")}
+                  </label>
+                )}
+                <details className="studio-readiness">
+                  <summary>
+                    <span>
+                      {t(
+                        ready.data
+                          ? ready.data.ready
+                            ? "ready"
+                            : "notReady"
+                          : "loading",
+                      )}
+                    </span>
+                    <span>
+                      {ready.data?.issues?.length
+                        ? `${ready.data.issues.length}`
+                        : "✓"}
+                    </span>
+                  </summary>
+                  <IssueList issues={ready.data?.issues ?? []} t={t} />
+                </details>
               </section>
               {role === "admin" &&
                 (() => {
@@ -898,17 +934,34 @@ export function SiteWorkspace({ locale, role }: Props) {
               <p>{t("readOnly")}</p>
             ))}
         </div>
-        {isThreeCol && (
-          <SiteLiveInspector
-            site={site}
-            sources={sources.data}
-            pages={pages.data?.items}
-            runs={runs.data?.items}
-            locale={locale}
-            mode={tab === "planning" ? "tree" : "strategy"}
-            focusPageId={focusPageId}
-            assets={siteAssets.data?.items ?? []}
-          />
+        {showInspector && (
+          <aside className="studio-inspector" aria-label={zh ? "建站助手" : "Website assistant"}>
+            {isThreeCol ? (
+              <SiteLiveInspector
+                site={site}
+                sources={sources.data}
+                pages={pages.data?.items}
+                runs={runs.data?.items}
+                locale={locale}
+                mode="tree"
+                focusPageId={focusPageId}
+                assets={siteAssets.data?.items ?? []}
+              />
+            ) : (
+              <SiteCopilot
+                site={site}
+                pages={pages.data?.items}
+                runs={runs.data?.items}
+                locale={locale}
+                canEdit={canEdit}
+                busy={a.busy}
+                onQueue={(step, instructions) =>
+                  a.run(() => queue(step, undefined, instructions))
+                }
+                onNavigateTab={(nextTab) => setTab(nextTab)}
+              />
+            )}
+          </aside>
         )}
       </div>
       {tab !== "guide" && (

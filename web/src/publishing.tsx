@@ -200,13 +200,47 @@ export function PublishPage({
             >
               {t(report ? (report.ready ? "ready" : "blocked") : "loading")}
             </p>
-            <ul>
-              {report?.issues?.map((i: Row, n: number) => (
-                <li key={n}>
-                  {i.pageId ? (
-                    <Link to={"/pages/" + i.pageId}>{i.path}</Link>
-                  ) : null}{" "}
-                  {t(i.code)}
+            <ul className="release-issue-groups">
+              {(
+                Object.entries(
+                  (report?.issues ?? []).reduce(
+                    (groups: Record<string, Row[]>, issue: Row) => {
+                      const code = String(issue.code ?? "");
+                      (groups[code] ??= []).push(issue);
+                      return groups;
+                    },
+                    {} as Record<string, Row[]>,
+                  ),
+                ) as Array<[string, Row[]]>
+              ).map(([code, items]) => (
+                <li key={code}>
+                  <div>
+                    <strong>{t(code)}</strong>
+                    <span>{items.length}</span>
+                  </div>
+                  <details className="release-issue-paths">
+                    <summary>
+                      {locale === "zh"
+                        ? `${items.length} 个页面`
+                        : `${items.length} pages`}
+                    </summary>
+                    <p>
+                      {items.map((issue, index) => (
+                        <span
+                          key={String(issue.pageId || issue.path || index)}
+                        >
+                          {index > 0 ? "、" : ""}
+                          {issue.pageId ? (
+                            <Link to={"/pages/" + issue.pageId}>
+                              {issue.path || issue.pageId}
+                            </Link>
+                          ) : (
+                            issue.path
+                          )}
+                        </span>
+                      ))}
+                    </p>
+                  </details>
                 </li>
               ))}
             </ul>

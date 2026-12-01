@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+﻿import { test, expect } from "@playwright/test";
 import { login } from "./helpers/site-login";
 import { randomUUID } from "node:crypto";
 test("S5 build, private preview, zip export, settings and mobile publishing", async ({
@@ -81,7 +81,7 @@ test("S5 build, private preview, zip export, settings and mobile publishing", as
   });
   await call("POST", "/pages/" + p.id + "/approve", { revision: p.revision });
   await page.goto("/sites/" + s.id);
-  await page.getByRole("link", { name: "预览和上线", exact: true }).click();
+  await page.getByRole("link", { name: "发布网站", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "预览和上线", exact: true }),
   ).toBeVisible();

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -15,9 +15,11 @@ import {
   Plus,
   Redo2,
   RefreshCw,
+  Search,
   Smartphone,
   Sparkles,
   Tablet,
+  Trash2,
   Undo2,
 } from "lucide-react";
 import { api } from "../api";
@@ -84,7 +86,7 @@ function PageEditor({
       future: [],
     }),
     [dirty, setDirty] = useState(false),
-    [leftPane, setLeftPane] = useState<"pages" | "layers">("pages"),
+    [pageQuery, setPageQuery] = useState(""),
     [rightPane, setRightPane] = useState<"properties" | "agent">("properties"),
     [editorArea, setEditorArea] = useState<"pages" | "canvas" | "inspector">(
       "canvas",
@@ -98,6 +100,7 @@ function PageEditor({
       window.matchMedia("(max-width: 600px)").matches ? "mobile" : "desktop",
     ),
     [liveHtml, setLiveHtml] = useState(""),
+    previewFrame = useRef<HTMLIFrameElement>(null),
     [liveIssues, setLiveIssues] = useState<Row[] | null>(null),
     [previewSyncing, setPreviewSyncing] = useState(false),
     [previewNonce, setPreviewNonce] = useState(0),
@@ -252,6 +255,75 @@ function PageEditor({
     setRightOpen(true);
     setFocusPreview(false);
   };
+  const selectedBlockRef = useRef(selectedBlock);
+  selectedBlockRef.current = selectedBlock;
+  const blockKeysRef = useRef<string[]>(
+    data.blocks.map((block: Row) => String(block.key)),
+  );
+  blockKeysRef.current = data.blocks.map((block: Row) => String(block.key));
+  const paintPreviewSelection = (doc: Document) => {
+    for (const node of doc.querySelectorAll<HTMLElement>("[id^='block-']")) {
+      node.classList.toggle(
+        "studio-picked",
+        node.id === "block-" + selectedBlockRef.current,
+      );
+    }
+    const hero = doc.querySelector<HTMLElement>("section.hero");
+    if (hero) {
+      hero.classList.toggle(
+        "studio-picked",
+        selectedBlockRef.current === blockKeysRef.current[0],
+      );
+    }
+  };
+  const bindPreviewSelection = () => {
+    const doc = previewFrame.current?.contentDocument;
+    if (!doc) return;
+    if (!doc.getElementById("studio-pick-style")) {
+      const style = doc.createElement("style");
+      style.id = "studio-pick-style";
+      style.textContent =
+        "section.hero,[id^='block-']{cursor:pointer}section.hero.studio-picked,[id^='block-'].studio-picked{outline:2px solid #6d5efc;outline-offset:-2px}";
+      doc.head.appendChild(style);
+    }
+    paintPreviewSelection(doc);
+    const onClick = (event: MouseEvent) => {
+      const target = event.target as Element | null;
+      const hit = target?.closest("[id^='block-']");
+      const hero = target?.closest("section.hero");
+      const key = hit?.id?.startsWith("block-")
+        ? hit.id.slice(6)
+        : hero
+          ? blockKeysRef.current[0]
+          : "";
+      event.preventDefault();
+      if (key && blockKeysRef.current.includes(key)) {
+        setEditingBlock(key);
+        showInspector("content");
+      }
+    };
+    doc.addEventListener("click", onClick, true);
+    return () => doc.removeEventListener("click", onClick, true);
+  };
+  useEffect(() => {
+    const frame = previewFrame.current;
+    if (!frame) return;
+    let dispose: (() => void) | undefined;
+    const attach = () => {
+      dispose?.();
+      dispose = bindPreviewSelection();
+    };
+    frame.addEventListener("load", attach);
+    if (frame.contentDocument?.readyState === "complete") attach();
+    return () => {
+      frame.removeEventListener("load", attach);
+      dispose?.();
+    };
+  }, [liveHtml]);
+  useEffect(() => {
+    const doc = previewFrame.current?.contentDocument;
+    if (doc) paintPreviewSelection(doc);
+  }, [selectedBlock, liveHtml]);
   const zh = locale === "zh";
   const pageDisplayName =
     data.presentation?.navigationLabel ||
@@ -305,6 +377,31 @@ function PageEditor({
       ],
     });
   };
+  const queueRewrite = () => {
+    if (!targetBlock || locked || !consent) return;
+    void a.run(async () => {
+      if (dirty) {
+        await api("/pages/" + page.id, "PATCH", {
+          revision: page.revision,
+          data,
+        });
+        setDirty(false);
+      }
+      const created = await api(
+        "/sites/" + page.siteId + "/agent-runs",
+        "POST",
+        {
+          step: "rewrite",
+          consent: true,
+          pageId: page.id,
+          blockKey: targetBlock.key,
+          instructions,
+        },
+        { "Idempotency-Key": crypto.randomUUID() },
+      );
+      setJob(created.id);
+    });
+  };
   return (
     <div
       className="catalog gs-refine-shell"
@@ -327,7 +424,7 @@ function PageEditor({
             /
           </span>
           <div className="gs-refine-crumbs">
-            <strong>{zh ? "修改网页" : t("editPage")}</strong>
+            <strong>{zh ? "编辑页面" : t("editPage")}</strong>
             <span className="gs-refine-path">{page.path}</span>
           </div>
           <Badge status={page.status} t={t} />
@@ -552,70 +649,72 @@ function PageEditor({
           id="gs-editor-left"
           aria-label={zh ? "页面与图层" : "Pages and layers"}
         >
-          <div
-            className="gs-refine-panel-tabs"
-            role="group"
-            aria-label={zh ? "页面面板" : "Page panel"}
-          >
-            <button
-              type="button"
-              aria-pressed={leftPane === "pages"}
-              aria-controls="gs-editor-pages"
-              onClick={() => setLeftPane("pages")}
-            >
-              {zh ? "页面" : "Pages"}
-            </button>
-            <button
-              type="button"
-              aria-pressed={leftPane === "layers"}
-              aria-controls="editor-blocks"
-              onClick={() => setLeftPane("layers")}
-            >
-              {zh ? "图层" : "Layers"}
-            </button>
-          </div>
           <nav
             id="gs-editor-pages"
             className="gs-refine-page-list"
             aria-label={zh ? "本站页面" : "Site pages"}
-            hidden={leftPane !== "pages"}
           >
             <div className="gs-refine-list-label">
-              {zh ? "网站页面" : "Website pages"}
-              <span>{siblings.data?.items?.length ?? ""}</span>
+              <span>{zh ? "页面结构" : "Website pages"}</span>
+              <span className="gs-refine-list-count">
+                {siblings.data?.items?.length ?? ""}
+              </span>
             </div>
-            {(siblings.data?.items ?? []).map((item: Row) => (
+            <div className="gs-refine-page-tools">
+              <label>
+                <Search size={12} aria-hidden="true" />
+                <span className="studio-sr">
+                  {zh ? "搜索页面" : "Search pages"}
+                </span>
+                <input
+                  value={pageQuery}
+                  onChange={(event) => setPageQuery(event.target.value)}
+                  placeholder={zh ? "搜索页面" : "Search pages"}
+                />
+              </label>
               <Link
-                key={item.id}
-                to={"/pages/" + item.id}
-                aria-current={item.id === page.id ? "page" : undefined}
-                title={item.presentation?.navigationLabel || item.title}
+                to={"/sites/" + page.siteId + "?tab=planning"}
+                aria-label={zh ? "调整页面结构" : "Edit page structure"}
+                title={zh ? "调整页面结构" : "Edit page structure"}
               >
-                <File size={14} aria-hidden="true" />
-                <span>{item.presentation?.navigationLabel || item.title}</span>
+                <Plus size={13} aria-hidden="true" />
               </Link>
-            ))}
+            </div>
+            {(siblings.data?.items ?? [])
+              .filter((item: Row) =>
+                (
+                  item.presentation?.navigationLabel ||
+                  item.title ||
+                  ""
+                )
+                  .toLowerCase()
+                  .includes(pageQuery.trim().toLowerCase()),
+              )
+              .map((item: Row) => (
+                <Link
+                  key={item.id}
+                  to={"/pages/" + item.id}
+                  aria-current={item.id === page.id ? "page" : undefined}
+                  title={item.presentation?.navigationLabel || item.title}
+                >
+                  <File size={14} aria-hidden="true" />
+                  <span>
+                    {item.presentation?.navigationLabel || item.title}
+                  </span>
+                </Link>
+              ))}
             {siblings.error && <Notice t={t} error={siblings.error} />}
-            <button
-              type="button"
-              className="gs-refine-show-layers"
-              onClick={() => setLeftPane("layers")}
-            >
-              <Layers size={14} aria-hidden="true" />
-              {zh ? "查看当前页图层" : "Current page layers"}
-            </button>
           </nav>
 
           <nav
             id="editor-blocks"
             className="gs-card gs-refine-layers"
-            hidden={leftPane !== "layers"}
             aria-label={t("blockEditor")}
           >
             <div className="gs-row-between">
               <h2 className="gs-mini-title">
                 <Layers size={14} aria-hidden="true" />
-                {zh ? "页面结构" : t("blockEditor")}
+                {zh ? "页面区域" : t("blockEditor")}
                 <small className="gs-layer-count">{data.blocks.length}</small>
               </h2>
               {canEdit && (
@@ -734,7 +833,50 @@ function PageEditor({
                 {t("addBlock")}
               </button>
             )}
-          </nav>
+            </nav>
+          {canEdit && (
+            <form
+              className="studio-ai-command"
+              onSubmit={(event) => {
+                event.preventDefault();
+                queueRewrite();
+              }}
+            >
+              <strong>{zh ? "AI 编辑指令" : "AI instruction"}</strong>
+              <p>
+                {zh
+                  ? "用自然语言修改当前选中的区域。生成结果需要你检查。"
+                  : "Describe a change to the selected section. Check the result."}
+              </p>
+              <textarea
+                maxLength={1000}
+                value={instructions}
+                disabled={!targetBlock || locked}
+                placeholder={
+                  zh
+                    ? "例如：把首屏标题写得更直接，并换一张设备图片"
+                    : "For example: make the hero headline more direct and use an equipment photo"
+                }
+                onChange={(event) => setInstructions(event.target.value)}
+              />
+              <label>
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  disabled={locked}
+                  onChange={(event) => setConsent(event.target.checked)}
+                />
+                <span>{t("consent")}</span>
+              </label>
+              <button
+                type="submit"
+                className="studio-ai-send"
+                disabled={!targetBlock || locked || !consent}
+              >
+                {zh ? "发送" : "Send"}
+              </button>
+            </form>
+          )}
         </aside>
 
         {/* CENTER HERO LIVE CANVAS */}
@@ -770,9 +912,62 @@ function PageEditor({
           </div>
 
           <div className={"gs-refine-stage is-" + viewport}>
+            {targetBlock && (
+              <div
+                className="studio-selection-chip"
+                role="toolbar"
+                aria-label={
+                  targetBlock.heading || t(targetBlock.type) || targetBlock.key
+                }
+              >
+                <strong>
+                  {targetBlock.heading || t(targetBlock.type) || targetBlock.key}
+                </strong>
+                <button
+                  type="button"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    showInspector("content");
+                    document.getElementById("studio-block-heading")?.focus();
+                  }}
+                >
+                  {zh ? "编辑区域" : "Edit section"}
+                </button>
+                {["image", "split"].includes(String(targetBlock.type)) && (
+                  <button
+                    type="button"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      showInspector("content");
+                      document.getElementById("studio-block-image")?.focus();
+                    }}
+                  >
+                    {zh ? "更换图片" : "Replace image"}
+                  </button>
+                )}
+                {canEdit && (
+                  <button
+                    type="button"
+                    className="studio-chip-remove"
+                    aria-label={t("remove")}
+                    disabled={locked}
+                    onClick={() =>
+                      update({
+                        blocks: data.blocks.filter(
+                          (item: Row) => item.key !== targetBlock.key,
+                        ),
+                      })
+                    }
+                  >
+                    <Trash2 size={14} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            )}
             {liveHtml ? (
               <div className={"gs-refine-frame is-" + viewport}>
                 <iframe
+                  ref={previewFrame}
                   title={t("livePreview")}
                   sandbox="allow-same-origin"
                   srcDoc={trustedPreview(liveHtml)}
@@ -819,41 +1014,26 @@ function PageEditor({
         <aside
           className="gs-card gs-refine-inspector"
           id="gs-editor-inspector"
-          aria-label={zh ? "Agent 与属性" : "Agent and properties"}
+          aria-label={zh ? "页面属性与 AI 助手" : "Page properties and AI"}
         >
-          <div
-            className="gs-refine-panel-tabs"
-            role="group"
-            aria-label={zh ? "右侧面板" : "Inspector panel"}
-          >
-            <button
-              type="button"
-              aria-pressed={rightPane === "properties"}
-              aria-controls="gs-editor-properties"
-              onClick={() => setRightPane("properties")}
-            >
-              {zh ? "属性" : "Properties"}
-            </button>
-            {canEdit && (
-              <button
-                type="button"
-                aria-pressed={rightPane === "agent"}
-                aria-controls="gs-editor-agent"
-                onClick={() => setRightPane("agent")}
-              >
-                Agent
-              </button>
-            )}
-            <span className="gs-refine-rev">
-              {zh ? "修订 " : "rev "}
-              {page.revision}
-            </span>
+          <div className="gs-refine-inspector-head">
+            <div>
+              <strong>
+                {targetBlock?.heading ||
+                  (zh ? "页面设置" : "Page settings")}
+              </strong>
+              <span>
+                {targetBlock ? t(targetBlock.type) : page.path}
+                {" · "}
+                {zh ? "修订 " : "rev "}
+                {page.revision}
+              </span>
+            </div>
           </div>
           <div
             className="gs-refine-tabs"
-            hidden={rightPane !== "properties"}
             role="tablist"
-            aria-label={t("blockEditor")}
+            aria-label={zh ? "页面属性" : "Page properties"}
           >
             {(
               [
@@ -867,12 +1047,26 @@ function PageEditor({
                 key={key}
                 type="button"
                 role="tab"
-                aria-selected={inspector === key}
-                onClick={() => showInspector(key)}
+                aria-selected={rightPane === "properties" && inspector === key}
+                onClick={() => {
+                  setRightPane("properties");
+                  showInspector(key);
+                }}
               >
                 {label}
               </button>
             ))}
+            {canEdit && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={rightPane === "agent"}
+                aria-controls="gs-editor-agent"
+                onClick={() => setRightPane("agent")}
+              >
+                {zh ? "AI 助手" : "AI"}
+              </button>
+            )}
           </div>
 
           <div
@@ -1425,6 +1619,7 @@ function PageEditor({
                         <label>
                           {t("heading")}
                           <input
+                            id="studio-block-heading"
                             maxLength={160}
                             value={b.heading}
                             onChange={(e) =>
@@ -1692,6 +1887,7 @@ function PageEditor({
                           <label>
                             {t("image")}
                             <select
+                              id="studio-block-image"
                               aria-label={t("image") + " " + b.key}
                               value={b.assetId ?? ""}
                               onChange={(e) =>
@@ -2110,30 +2306,7 @@ function PageEditor({
                     type="button"
                     className="gs-btn gs-btn-sm gs-btn-primary"
                     disabled={locked || !consent}
-                    onClick={() =>
-                      void a.run(async () => {
-                        if (dirty) {
-                          await api("/pages/" + page.id, "PATCH", {
-                            revision: page.revision,
-                            data,
-                          });
-                          setDirty(false);
-                        }
-                        const r = await api(
-                          "/sites/" + page.siteId + "/agent-runs",
-                          "POST",
-                          {
-                            step: "rewrite",
-                            consent: true,
-                            pageId: page.id,
-                            blockKey: targetBlock.key,
-                            instructions,
-                          },
-                          { "Idempotency-Key": crypto.randomUUID() },
-                        );
-                        setJob(r.id);
-                      })
-                    }
+                    onClick={() => void queueRewrite()}
                   >
                     <Sparkles size={13} aria-hidden="true" />
                     {dirty ? t("saveAndRewrite") : t("rewrite")}

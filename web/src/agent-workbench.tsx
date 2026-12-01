@@ -81,6 +81,10 @@ export function AgentWorkbench({
   useEffect(() => {
     context.reload();
   }, [taskState]);
+  useEffect(() => {
+    const fromQuery = query.get("site");
+    if (fromQuery) setSelected(fromQuery);
+  }, [query]);
 
   return (
     <div className="agent-workbench catalog">

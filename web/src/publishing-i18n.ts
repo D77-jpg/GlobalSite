@@ -9,6 +9,22 @@ export const publishingMessages = {
     "Production deployments will appear here.",
   ],
   versionReady: ["版本就绪", "Version ready"],
+  DEMO_ONLY: [
+    "演示站点只能私有预览，不能构建或发布。",
+    "Demo sites are private previews and cannot be built or published.",
+  ],
+  SITE_ARCHIVED: [
+    "站点已归档，请先恢复站点。",
+    "This site is archived. Restore it first.",
+  ],
+  AGENT_ACTIVE: [
+    "有正在进行的 AI 任务，完成后再检查发布条件。",
+    "An AI task is still running. Check launch requirements when it finishes.",
+  ],
+  TITLE_MISSING: [
+    "页面缺少标题。",
+    "A page is missing its title.",
+  ],
   PUBLICATION_IN_PROGRESS: [
     "正在发布，请等待发布结果核对完成后再编辑。",
     "Publication is in progress. Wait for reconciliation before editing.",

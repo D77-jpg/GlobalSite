@@ -33,6 +33,7 @@ import {
 import { api } from "./api";
 import { rememberSite, readPage, readSite } from "./current-site";
 import { messages, type Locale, type Key } from "./i18n";
+import { StudioRail, StudioTop } from "./studio-bench";
 
 type Item = {
   path: string;
@@ -55,12 +56,12 @@ type Props = {
 const copy = {
   zh: {
     work: "工作空间",
-    studio: "做我的网站",
-    studioSub: "Build my website",
-    blueprint: "网站有哪些页面",
-    blueprintSub: "Website pages",
-    refine: "修改网页",
-    refineSub: "Edit webpages",
+    studio: "建站向导",
+    studioSub: "当前步骤与下一步",
+    blueprint: "页面结构",
+    blueprintSub: "栏目与路径",
+    refine: "编辑页面",
+    refineSub: "文字、图片与版式",
     currentSite: "当前站点",
     allSites: "我的网站",
     hub: "工作台首页",
@@ -70,6 +71,8 @@ const copy = {
     facts: "公司资料",
     factsSub: "Company information",
     leads: "客户询盘",
+    library: "资料",
+    account: "账户",
     leadsSub: "Customer inquiries",
     ai: "AI 设置",
     aiSub: "AI settings",
@@ -89,12 +92,12 @@ const copy = {
   },
   en: {
     work: "Workspace",
-    studio: "Build my website",
-    studioSub: "Steps & next actions",
-    blueprint: "Website pages",
-    blueprintSub: "Choose what to include",
-    refine: "Edit webpages",
-    refineSub: "Text, images & layout",
+    studio: "Site guide",
+    studioSub: "Current step and what is next",
+    blueprint: "Page structure",
+    blueprintSub: "Sections and paths",
+    refine: "Edit pages",
+    refineSub: "Text, images and layout",
     currentSite: "Current site",
     allSites: "My websites",
     hub: "Workspace home",
@@ -104,6 +107,8 @@ const copy = {
     facts: "Company information",
     factsSub: "Add and check your details",
     leads: "Customer inquiries",
+    library: "Library",
+    account: "Account",
     leadsSub: "Read and follow up",
     ai: "AI settings",
     aiSub: "Services & models",
@@ -183,6 +188,29 @@ export function WorkspaceFrame({
     routeSite || (knownStored ? storedSite : "") || sites[0]?.id || "";
   const [navPreference, setNavPreference] = useState<boolean | null>(null);
   const collapsed = navPreference ?? false;
+  const libraryBench =
+    /^\/(?:assets|facts|products|inquiries|website-reads)(?:\/|$)/.test(
+      location.pathname,
+    );
+  const accountBench =
+    /^\/(?:organization|members|usage|security|ai|crm|settings)(?:\/|$)/.test(
+      location.pathname,
+    );
+  const studioBench =
+    libraryBench ||
+    accountBench ||
+    location.pathname === "/workspace" ||
+    location.pathname === "/sites" ||
+    location.pathname === "/sites/new" ||
+    location.pathname === "/agent" ||
+    /^\/sites\/[a-f0-9]{24}(?:\/(?:preview|publishing|inquiry-settings))?\/?$/.test(
+      location.pathname,
+    ) ||
+    /^\/pages\/[a-f0-9]{24}(?:\/|$)/.test(location.pathname);
+  const siteBench =
+    Boolean(routeSite) ||
+    /^\/pages\/[a-f0-9]{24}(?:\/|$)/.test(location.pathname);
+  const benchTab = new URLSearchParams(location.search).get("tab") ?? "guide";
 
   // Navigation follows the selected language; detailed routes remain in Ctrl K.
   const navItems = useMemo<Item[]>(() => {
@@ -374,6 +402,10 @@ export function WorkspaceFrame({
     return () => window.removeEventListener("keydown", key);
   }, []);
 
+  const signOut = () =>
+    void api("/auth/logout", "POST")
+      .then(() => navigate("/login"))
+      .catch(() => setLogoutError(true));
   const sidebar = (
     <>
       <Link
@@ -471,11 +503,7 @@ export function WorkspaceFrame({
         <button
           aria-label={t("signOut")}
           title={t("signOut")}
-          onClick={() =>
-            void api("/auth/logout", "POST")
-              .then(() => navigate("/login"))
-              .catch(() => setLogoutError(true))
-          }
+          onClick={signOut}
         >
           <LogOut size={15} />
         </button>
@@ -489,12 +517,128 @@ export function WorkspaceFrame({
       className="workspace ws-shell product-shell"
       data-page={location.pathname.split("/")[1] || "overview"}
       data-nav-collapsed={collapsed}
+      data-studio-bench={studioBench ? "true" : "false"}
+      data-site-rail={studioBench && siteBench ? "true" : "false"}
+      data-library={libraryBench ? "true" : "false"}
+      data-account={accountBench ? "true" : "false"}
+      data-site-workspace={
+        /^\/(?:sites|pages)\/[a-f0-9]{24}/.test(location.pathname)
+          ? "true"
+          : "false"
+      }
     >
       <a className="skip-link" href="#main">
         {c.skip}
       </a>
-      <aside className="sidebar">{sidebar}</aside>
+      {!studioBench && <aside className="sidebar">{sidebar}</aside>}
       <div className="main-shell">
+        {studioBench && (
+          <StudioTop
+            locale={locale}
+            siteId={currentSiteId}
+            siteName={
+              sites.find((site) => site.id === currentSiteId)?.name ?? ""
+            }
+            sites={sites}
+            mode={
+              libraryBench
+                ? "library"
+                : accountBench
+                  ? "account"
+                  : /^\/(?:sites|pages)\/[a-f0-9]{24}/.test(location.pathname)
+                    ? "site"
+                    : "global"
+            }
+            userName={userName}
+            roleLabel={t(role)}
+            languageButton={languageButton}
+            themeButton={themeButton}
+            onSearch={() => {
+              setQuery("");
+              setPopup("search");
+            }}
+            onSignOut={signOut}
+            onPickSite={(next) => {
+              rememberSite(next);
+              if (
+                /^\/(?:sites|pages)\/[a-f0-9]{24}/.test(location.pathname)
+              ) {
+                navigate(
+                  `/sites/${next}?tab=${
+                    benchTab === "planning" || benchTab === "pages"
+                      ? benchTab
+                      : "guide"
+                  }`,
+                );
+                return;
+              }
+              if (location.pathname === "/agent") {
+                navigate("/agent?site=" + next);
+              }
+            }}
+          />
+        )}
+        {studioBench && siteBench && (
+          <StudioRail locale={locale} siteId={currentSiteId} />
+        )}
+        {accountBench && (
+          <nav className="studio-library-nav" aria-label={c.account}>
+            {(
+              [
+                ...(role === "admin"
+                  ? ([
+                      ["/ai", t("ai")],
+                      ["/crm", t("crm")],
+                    ] as const)
+                  : []),
+                ["/organization", t("organization")],
+                ["/members", t("members")],
+                ["/usage", t("usage")],
+                ["/security", t("security")],
+              ] as const
+            ).map(([path, label]) => (
+              <Link
+                key={path}
+                to={path}
+                aria-current={
+                  location.pathname === path ||
+                  location.pathname.startsWith(path + "/")
+                    ? "page"
+                    : undefined
+                }
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+        )}
+        {libraryBench && (
+          <nav className="studio-library-nav" aria-label={c.library}>
+            {(
+              [
+                ["/products", c.products],
+                ["/assets", t("assets")],
+                ["/facts", c.facts],
+                ["/inquiries", c.leads],
+                ["/website-reads", t("website")],
+              ] as const
+            ).map(([path, label]) => (
+              <Link
+                key={path}
+                to={path}
+                aria-current={
+                  location.pathname === path ||
+                  location.pathname.startsWith(path + "/")
+                    ? "page"
+                    : undefined
+                }
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+        )}
+        {!studioBench && (
         <header className="topbar">
           <button
             className="nav-collapse"
@@ -547,6 +691,7 @@ export function WorkspaceFrame({
             {languageButton}
           </div>
         </header>
+        )}
         <main className="content" id="main" tabIndex={-1}>
           {children}
         </main>

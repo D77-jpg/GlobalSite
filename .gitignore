@@ -27,3 +27,6 @@ Thumbs.db
 test-results/
 playwright-report/
 *.tsbuildinfo
+
+# Local design mockups and review artifacts
+output/

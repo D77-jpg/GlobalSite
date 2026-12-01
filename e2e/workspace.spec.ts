@@ -11,62 +11,52 @@ test("workspace navigation, agent handoff and responsive screens", async ({
   // Other suites use the same IP. Exercise the sweep inside a fresh rate window.
   await page.waitForTimeout(60000 - (Date.now() % 60000) + 250);
   await login(page, request);
-  const sidebar = page.locator(".product-shell > .sidebar");
   const primaryAction = page.locator("main .gs-btn-primary").first();
   const selectedTextContrast = () =>
-    sidebar.evaluate((element) => {
-      const active = element.querySelector("nav a.active");
-      if (!active) throw Error("Selected workspace navigation missing");
-      const parse = (value: string) => {
-        const values = value.match(/[\d.]+/g)?.map(Number);
-        if (!values || values.length < 3)
-          throw Error("Expected computed RGB color");
-        return values;
-      };
-      const base = parse(getComputedStyle(element).backgroundColor);
-      const gradient = getComputedStyle(active).backgroundImage;
-      const layers = [...gradient.matchAll(/rgba?\(([^)]+)\)/g)].map((match) =>
-        parse(match[0]),
-      );
-      if (!layers.length)
-        layers.push(parse(getComputedStyle(active).backgroundColor));
-      const luminance = (values: number[]) =>
-        values
-          .slice(0, 3)
-          .map((value) => {
-            const channel = value / 255;
-            return channel <= 0.04045
-              ? channel / 12.92
-              : ((channel + 0.055) / 1.055) ** 2.4;
-          })
-          .reduce(
-            (sum, value, index) =>
-              sum + value * [0.2126, 0.7152, 0.0722][index],
-            0,
-          );
-      const ratios = [
-        ...active.querySelectorAll(".nav-item-label, .nav-item-sub"),
-      ].flatMap((text) => {
-        const foreground = luminance(parse(getComputedStyle(text).color));
-        return layers.map((layer) => {
-          const alpha = layer[3] ?? 1;
-          const background = luminance(
-            layer
-              .slice(0, 3)
-              .map((value, index) => value * alpha + base[index] * (1 - alpha)),
-          );
-          return (
-            (Math.max(foreground, background) + 0.05) /
-            (Math.min(foreground, background) + 0.05)
-          );
-        });
+    page
+      .locator(".studio-top-tabs [aria-current='page']")
+      .first()
+      .evaluate((active) => {
+        const parse = (value: string) => {
+          const values = value.match(/[\d.]+/g)?.map(Number);
+          if (!values || values.length < 3)
+            throw Error("Expected computed RGB color");
+          return values;
+        };
+        const element = active as HTMLElement;
+        let background = parse(getComputedStyle(element).backgroundColor);
+        let ancestor = element.parentElement;
+        while (ancestor && (background[3] ?? 1) < 1) {
+          const next = parse(getComputedStyle(ancestor).backgroundColor);
+          if ((next[3] ?? 1) > 0) background = next;
+          if ((next[3] ?? 1) >= 1) break;
+          ancestor = ancestor.parentElement;
+        }
+        const foreground = parse(getComputedStyle(element).color);
+        const luminance = (values: number[]) =>
+          values
+            .slice(0, 3)
+            .map((value) => {
+              const channel = value / 255;
+              return channel <= 0.04045
+                ? channel / 12.92
+                : ((channel + 0.055) / 1.055) ** 2.4;
+            })
+            .reduce(
+              (sum, value, index) =>
+                sum + value * [0.2126, 0.7152, 0.0722][index],
+              0,
+            );
+        const a = luminance(foreground);
+        const b = luminance(background);
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
       });
-      if (!ratios.length) throw Error("Selected navigation text missing");
-      return Math.min(...ratios);
-    });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(sidebar).toHaveCSS("background-color", "rgb(25, 25, 25)");
-  await expect(primaryAction).toHaveCSS("background-color", "rgb(36, 99, 255)");
+  await expect(page.locator(".studio-top")).toHaveCSS(
+    "background-color",
+    "rgb(25, 25, 25)",
+  );
+  await expect(primaryAction).toHaveCSS("background-color", "rgb(109, 94, 252)");
   await expect(primaryAction).toHaveCSS("background-image", "none");
   await expect(primaryAction).toHaveCSS("color", "rgb(255, 255, 255)");
   await expect
@@ -76,8 +66,11 @@ test("workspace navigation, agent handoff and responsive screens", async ({
     .toBeGreaterThanOrEqual(4.5);
   await page.locator(".theme-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect(sidebar).toHaveCSS("background-color", "rgb(247, 247, 247)");
-  await expect(primaryAction).toHaveCSS("background-color", "rgb(36, 99, 255)");
+  await expect(page.locator(".studio-top")).toHaveCSS(
+    "background-color",
+    "rgb(255, 255, 255)",
+  );
+  await expect(primaryAction).toHaveCSS("background-color", "rgb(109, 94, 252)");
   await expect
     .poll(selectedTextContrast, {
       message: "light selected navigation contrast",
@@ -90,7 +83,10 @@ test("workspace navigation, agent handoff and responsive screens", async ({
     path: "test-results/product-theme-workspace-light.png",
   });
   await page.locator(".theme-toggle").click();
-  await expect(sidebar).toHaveCSS("background-color", "rgb(25, 25, 25)");
+  await expect(page.locator(".studio-top")).toHaveCSS(
+    "background-color",
+    "rgb(25, 25, 25)",
+  );
   expect(
     await page.evaluate(() => localStorage.getItem("globalsite_studio_theme")),
   ).toBe("dark");
@@ -140,7 +136,7 @@ test("workspace navigation, agent handoff and responsive screens", async ({
   await expect(page).toHaveURL(new RegExp("/sites/" + siteId + "$"));
   await page
     .locator(".gs-visual-tabs")
-    .getByRole("button", { name: /网站栏目/ })
+    .getByRole("button", { name: /页面结构/ })
     .click();
   await page.getByText("编辑栏目、路径与策略字段", { exact: true }).click();
   await page.getByRole("button", { name: "保存站点地图", exact: true }).click();
@@ -148,7 +144,7 @@ test("workspace navigation, agent handoff and responsive screens", async ({
   await expect(page.getByText("站点地图已确认", { exact: true })).toBeVisible();
   await page
     .locator(".gs-visual-tabs")
-    .getByRole("button", { name: /修改网页/ })
+    .getByRole("button", { name: /编辑页面/ })
     .click();
   await page
     .getByRole("button", { name: "手工创建页面", exact: true })

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+﻿import { test, expect } from "@playwright/test";
 import { login } from "./helpers/site-login";
 import { randomUUID } from "node:crypto";
 test("S6 preview: privacy choices, multi-product inquiry with attachment, management, notes and CSV", async ({
@@ -307,8 +307,8 @@ test("S6 preview: privacy choices, multi-product inquiry with attachment, manage
     fullPage: false,
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator(".sidebar")).toBeHidden();
-  await expect(page.locator(".mobile-menu")).toBeVisible();
+  await expect(page.locator(".studio-top")).toBeVisible();
+  await expect(page.getByLabel("账户菜单")).toBeVisible();
   await expect(page.getByLabel("状态", { exact: true })).toBeVisible();
   await page.goto("/inquiries?siteId=" + site.id);
   await page

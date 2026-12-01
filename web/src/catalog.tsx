@@ -323,7 +323,9 @@ export function ProductsPage({ locale, role }: Props) {
             </option>
           ))}
         </select>
-        <button className="secondary">{t("search")}</button>
+        <button className="secondary">
+          {locale === "zh" ? "搜索" : "Search"}
+        </button>
       </form>
       <aside className="catalog-summary-strip">
         <span>{t("catalogReview")}</span>

@@ -140,8 +140,7 @@ export function MissionOverview({
     sites.data?.items.find((s) => s.id === selected) ?? sites.data?.items[0];
 
   return (
-    <div className="gs-stack">
-      {/* Executive Editorial Masthead */}
+    <div className="gs-stack studio-home">
       <section className="gs-hub-hero">
         <div className="gs-hub-hero-copy">
           <span className="gs-hub-eyebrow">
@@ -174,7 +173,7 @@ export function MissionOverview({
           </Link>
           {site ? (
             <Link className="gs-btn gs-btn-primary" to={"/sites/" + site.id}>
-              {zh ? "继续做我的网站" : "Continue my website"}
+              {zh ? "继续建站" : "Continue this site"}
               <ArrowRight size={15} aria-hidden="true" />
             </Link>
           ) : (
@@ -416,8 +415,8 @@ function SiteCommandCockpit({
               ? "继续处理其余网页"
               : "Continue remaining pages"
         : zh
-          ? "检查和修改网页"
-          : "Check & edit pages",
+          ? "检查页面"
+          : "Check pages",
     },
     {
       num: 4,
