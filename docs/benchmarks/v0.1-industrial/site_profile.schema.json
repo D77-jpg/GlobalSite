@@ -1,0 +1,436 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://globalsite.local/schemas/b2b-benchmark-site-profile.v1.json",
+  "title": "GlobalSite B2B Benchmark Site Profile (Copy-Free)",
+  "description": "Structured, copy-free, image-free analysis dossier for one benchmark B2B independent website. Aligned to GlobalSite sites.validator.ts enums and S39c boundaries.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "siteId",
+    "brand",
+    "domain",
+    "collectedAt",
+    "collectionMethod",
+    "classification",
+    "informationArchitecture",
+    "visualSystem",
+    "conversionMechanics",
+    "pages",
+    "antiPatternsObserved",
+    "materialDegradationAssessment",
+    "reusableTakeaways"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "b2b-benchmark-v1"
+    },
+    "siteId": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "brand": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "domain": {
+      "type": "string",
+      "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$"
+    },
+    "collectedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "collectionMethod": {
+      "type": "string",
+      "enum": [
+        "offline-static-and-expert-review",
+        "offline-browser-and-expert-review"
+      ]
+    },
+    "classification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tier",
+        "track",
+        "businessModel",
+        "buyingJourney",
+        "mediaDependency"
+      ],
+      "properties": {
+        "tier": {
+          "type": "string",
+          "enum": [
+            "global-flagship",
+            "high-converting-b2b",
+            "china-export-champion"
+          ]
+        },
+        "track": {
+          "type": "string",
+          "enum": ["industrial-machinery", "custom-cnc-oem"]
+        },
+        "businessModel": {
+          "type": "string",
+          "enum": ["catalog-driven", "custom-rfq", "solution-driven"]
+        },
+        "buyingJourney": {
+          "type": "string",
+          "enum": [
+            "visual-selection",
+            "technical-selection",
+            "configured-sourcing",
+            "consultation"
+          ]
+        },
+        "mediaDependency": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        }
+      }
+    },
+    "informationArchitecture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "topNavItemCount",
+        "navStyle",
+        "hasBreadcrumbs",
+        "maxClicksToCoreProductOrCapability",
+        "corePageTypesPresent",
+        "hasHeaderRfqButton",
+        "hasLanguageSwitcher"
+      ],
+      "properties": {
+        "topNavItemCount": { "type": "integer", "minimum": 1, "maximum": 12 },
+        "navStyle": {
+          "type": "string",
+          "enum": ["catalogue", "capabilities", "solutions"]
+        },
+        "hasBreadcrumbs": { "type": "boolean" },
+        "maxClicksToCoreProductOrCapability": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "corePageTypesPresent": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "home",
+              "category",
+              "product",
+              "about",
+              "factory",
+              "certifications",
+              "faq",
+              "contact",
+              "customization",
+              "resources",
+              "solution"
+            ]
+          }
+        },
+        "hasHeaderRfqButton": { "type": "boolean" },
+        "hasLanguageSwitcher": { "type": "boolean" }
+      }
+    },
+    "visualSystem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mappedComposition",
+        "heroLayout",
+        "h1ToBodyRatioBand",
+        "whitespaceLevel",
+        "sectionToneAlternation",
+        "primaryMediaFormat",
+        "productCardColumnsDesktop"
+      ],
+      "properties": {
+        "mappedComposition": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "typography",
+            "palette",
+            "navigation",
+            "productLayout",
+            "surface",
+            "headerStyle",
+            "radius"
+          ],
+          "properties": {
+            "typography": {
+              "type": "string",
+              "enum": ["sans", "editorial", "technical", "luxury", "geometric"]
+            },
+            "palette": {
+              "type": "string",
+              "enum": [
+                "graphite",
+                "cobalt",
+                "clay",
+                "forest",
+                "violet",
+                "obsidian",
+                "ivory",
+                "ocean",
+                "brand"
+              ]
+            },
+            "navigation": {
+              "type": "string",
+              "enum": ["catalogue", "capabilities", "solutions"]
+            },
+            "productLayout": {
+              "type": "string",
+              "enum": ["cards", "rows", "gallery"]
+            },
+            "surface": {
+              "type": "string",
+              "enum": ["light", "warm", "contrast"]
+            },
+            "headerStyle": {
+              "type": "string",
+              "enum": ["classic", "editorial", "minimal"]
+            },
+            "radius": {
+              "type": "string",
+              "enum": ["sharp", "subtle", "rounded"]
+            },
+            "pack": {
+              "type": "string",
+              "enum": ["precision", "atelier", "monolith"]
+            }
+          }
+        },
+        "heroLayout": {
+          "type": "string",
+          "enum": ["split", "stacked", "editorial", "panorama"]
+        },
+        "h1ToBodyRatioBand": {
+          "type": "string",
+          "enum": ["compact-2.0-2.5", "balanced-2.6-3.4", "display-3.5-plus"]
+        },
+        "whitespaceLevel": {
+          "type": "string",
+          "enum": ["dense", "balanced", "generous"]
+        },
+        "sectionToneAlternation": { "type": "boolean" },
+        "primaryMediaFormat": {
+          "type": "string",
+          "enum": [
+            "studio-product-photo",
+            "workshop-real-photo",
+            "application-scene-photo",
+            "cad-or-diagram",
+            "video-heavy"
+          ]
+        },
+        "productCardColumnsDesktop": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        }
+      }
+    },
+    "conversionMechanics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "heroPrimaryCtaIntent",
+        "heroSecondaryCtaIntent",
+        "aboveTheFoldCtaDesktop",
+        "aboveTheFoldCtaMobile",
+        "rfqFormRequiredFieldsCount",
+        "supportsFileUploadInRfq",
+        "trustProofCountOnHome",
+        "trustProofTypes",
+        "hasDatasheetOrCadDownload",
+        "showsLeadTimeOrMoq",
+        "showsTransparentSpecs"
+      ],
+      "properties": {
+        "heroPrimaryCtaIntent": {
+          "type": "string",
+          "enum": [
+            "get-quote",
+            "upload-cad-quote",
+            "browse-products",
+            "request-sample",
+            "contact-engineer",
+            "download-catalog"
+          ]
+        },
+        "heroSecondaryCtaIntent": {
+          "type": "string",
+          "enum": [
+            "none",
+            "get-quote",
+            "browse-products",
+            "download-catalog",
+            "request-sample",
+            "watch-demo",
+            "contact-engineer",
+            "view-capabilities"
+          ]
+        },
+        "aboveTheFoldCtaDesktop": { "type": "boolean" },
+        "aboveTheFoldCtaMobile": { "type": "boolean" },
+        "rfqFormRequiredFieldsCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 15
+        },
+        "supportsFileUploadInRfq": { "type": "boolean" },
+        "trustProofCountOnHome": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "trustProofTypes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "iso-certifications",
+              "quantified-metrics",
+              "customer-logos",
+              "case-studies",
+              "qc-inspection-process",
+              "global-service-network",
+              "core-component-brands",
+              "tolerance-guarantee"
+            ]
+          }
+        },
+        "hasDatasheetOrCadDownload": { "type": "boolean" },
+        "showsLeadTimeOrMoq": { "type": "boolean" },
+        "showsTransparentSpecs": { "type": "boolean" }
+      }
+    },
+    "pages": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["home", "plp", "pdp", "aboutFactory", "contactRfq"],
+      "properties": {
+        "home": { "$ref": "#/$defs/pageSkeleton" },
+        "plp": { "$ref": "#/$defs/pageSkeleton" },
+        "pdp": { "$ref": "#/$defs/pageSkeleton" },
+        "aboutFactory": { "$ref": "#/$defs/pageSkeleton" },
+        "contactRfq": { "$ref": "#/$defs/pageSkeleton" }
+      }
+    },
+    "antiPatternsObserved": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "hero-carousel-slider",
+          "generic-welcome-copy",
+          "excessive-page-length-over-9-sections",
+          "long-rfq-form-over-6-required-fields",
+          "missing-mobile-above-fold-cta",
+          "blocking-popup-or-chat-overlay",
+          "heavy-video-hero-hurting-speed",
+          "spec-hidden-behind-login-or-pdf-only",
+          "repeated-identical-grid-sections"
+        ]
+      }
+    },
+    "materialDegradationAssessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "worksWithoutVideoOr3d",
+        "worksWithoutBigBrandLogos",
+        "minPhotosForCredibleHome",
+        "smeAdaptabilityScore"
+      ],
+      "properties": {
+        "worksWithoutVideoOr3d": { "type": "boolean" },
+        "worksWithoutBigBrandLogos": { "type": "boolean" },
+        "minPhotosForCredibleHome": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "smeAdaptabilityScore": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        }
+      }
+    },
+    "reusableTakeaways": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 6,
+      "items": {
+        "type": "string",
+        "maxLength": 180
+      }
+    }
+  },
+  "$defs": {
+    "pageSkeleton": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "blockSequence",
+        "totalSectionCount",
+        "h1WordCountBand",
+        "ctaCountOnPage",
+        "hasComparisonOrSpecTable",
+        "hasFaq"
+      ],
+      "properties": {
+        "blockSequence": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 12,
+          "items": {
+            "type": "string",
+            "enum": [
+              "hero",
+              "metrics",
+              "category-grid",
+              "product-grid",
+              "features",
+              "split",
+              "specs",
+              "comparison",
+              "process",
+              "customization",
+              "evidence",
+              "certifications",
+              "case-study",
+              "gallery",
+              "downloads",
+              "faq",
+              "cta",
+              "showcase",
+              "text",
+              "inquiry"
+            ]
+          }
+        },
+        "totalSectionCount": { "type": "integer", "minimum": 2, "maximum": 16 },
+        "h1WordCountBand": {
+          "type": "string",
+          "enum": ["short-2-6", "medium-7-12", "long-13-plus"]
+        },
+        "ctaCountOnPage": { "type": "integer", "minimum": 1, "maximum": 15 },
+        "hasComparisonOrSpecTable": { "type": "boolean" },
+        "hasFaq": { "type": "boolean" }
+      }
+    }
+  }
+}

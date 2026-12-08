@@ -1,0 +1,157 @@
+version: "v0.1"
+cohort: "v0.1-industrial"
+sourceSummary: "docs/benchmarks/v0.1-industrial/summary.json"
+policy:
+  factGate: "confirmed-facts-only"
+  noCompetitorCopy: true
+  maxHomeBlocks: 9
+  recommendedHomeBlocks: [6, 8]
+  noFabricatedProof: true
+
+antiPatternsBlacklist:
+  - id: hero-carousel-slider
+    rule: "Never use auto-rotating hero carousels; keep one static promise hero with clear focal photo."
+  - id: generic-welcome-copy
+    rule: "Ban empty filler such as 'Welcome to our company' or 'Leading manufacturer since...'."
+  - id: heavy-video-hero-hurting-speed
+    rule: "Never require autoplay hero video; preserve mobile Lighthouse performance >= 90."
+  - id: spec-hidden-behind-login-or-pdf-only
+    rule: "Always render key machine/process specifications directly in HTML tables before optional PDF downloads."
+  - id: long-rfq-form-over-6-required-fields
+    rule: "Keep inquiry required fields within 3-5; move extra technical details into guided message hints."
+  - id: repeated-identical-grid-sections
+    rule: "Never place two identical grid sections back-to-back or repeat the same product set in both category-grid and product-grid."
+  - id: duplicate-closing-cta
+    rule: "Never place a standalone cta block directly before the built-in inquiry section pointing to #inquiry."
+
+archetypes:
+  precision-machinery:
+    label: "Precision Industrial Machinery & Equipment"
+    matchSignals:
+      businessModels: ["manufacturer", "distributor"]
+      buyingJourneys: ["technical-selection", "consultation"]
+      primaryActions: ["catalogue", "quote"]
+    compositionDefaults:
+      pack: "precision"
+      typography: "technical"
+      paletteOptions: ["cobalt", "obsidian", "graphite"]
+      navigation: "catalogue"
+      productLayoutOptions: ["cards", "rows"]
+      surfaceOptions: ["contrast", "light"]
+      headerStyle: "classic"
+      radius: "sharp"
+      heroLayoutOptions: ["split", "panorama"]
+    conversionRules:
+      heroPrimaryAction: "catalogue"
+      heroSecondaryIntent: "download-catalog-or-contact-engineer"
+      maxTopNavItems: 5
+      maxClicksToModel: 3
+      rfqRequiredFieldsMax: 5
+      pdpMicroConversions: ["datasheet-pdf", "spec-comparison", "direct-quote"]
+    pageSkeletons:
+      home:
+        coreBlocks:
+          - block: hero
+            constraint: "Headline <= 6 words (outcome/capability promise); static sharp photo; primary CTA visible above fold."
+          - block: metrics
+            requiresFacts: ["company.metrics", "product.specifications"]
+            omitIfMissing: true
+          - block: category-grid
+            fallbackIfFewProducts: "product-grid"
+          - block: features
+            purpose: "Application scenarios or engineering highlights (one real photo per card)."
+          - block: case-study
+            requiresFacts: ["company.case_study"]
+            omitIfMissing: true
+          - block: inquiry
+            note: "Built-in closing inquiry section; never precede with duplicate cta."
+        optionalBlocks: ["split", "product-grid", "downloads", "certifications"]
+      plp:
+        coreBlocks: ["hero", "product-grid", "comparison", "inquiry"]
+        optionalBlocks: ["features", "downloads"]
+      pdp:
+        coreBlocks: ["hero", "specs", "features", "downloads", "inquiry"]
+        optionalBlocks: ["metrics", "gallery", "customization", "case-study", "comparison"]
+      aboutFactory:
+        coreBlocks: ["hero", "metrics", "evidence", "inquiry"]
+        optionalBlocks: ["certifications", "gallery", "split"]
+      contactRfq:
+        coreBlocks: ["hero", "features", "inquiry"]
+    materialDegradation:
+      L1_minimal_soho:
+        description: "3-5 product photos, core specs, no certifications/cases/videos."
+        homeSequence: ["hero", "product-grid", "comparison", "process", "faq", "inquiry"]
+        omitBlocks: ["metrics", "certifications", "case-study", "downloads"]
+      L2_standard_factory:
+        description: "Product + workshop photos, ISO/CE certifications, basic specs and lead time."
+        homeSequence: ["hero", "metrics", "product-grid", "features", "certifications", "gallery", "inquiry"]
+      L3_full_brand:
+        description: "Full multi-series catalog, datasheets, verified cases, global service proof."
+        homeSequence: ["hero", "metrics", "category-grid", "features", "split", "case-study", "downloads", "inquiry"]
+
+  custom-oem-rfq:
+    label: "Custom CNC / Sheet Metal / OEM Fabrication"
+    matchSignals:
+      businessModels: ["manufacturer", "private_label"]
+      buyingJourneys: ["configured-sourcing"]
+      primaryActions: ["quote", "sample"]
+    compositionDefaults:
+      pack: "precision"
+      typographyOptions: ["technical", "geometric"]
+      paletteOptions: ["cobalt", "graphite"]
+      navigation: "capabilities"
+      productLayout: "cards"
+      surface: "light"
+      headerStyle: "minimal"
+      radius: "subtle"
+      heroLayout: "split"
+    conversionRules:
+      heroPrimaryAction: "quote"
+      heroSecondaryIntent: "view-capabilities"
+      maxTopNavItems: 5
+      maxClicksToCapability: 2
+      rfqRequiredFieldsMax: 4
+      rfqAttachmentGuidance: "State accepted drawing formats (STEP/IGES/PDF) and NDA assurance beside inquiry."
+      mustShowWhenConfirmed: ["tolerances", "materials", "surface-finishes", "lead-time", "moq", "qc-process"]
+    pageSkeletons:
+      home:
+        coreBlocks:
+          - block: hero
+            constraint: "Headline <= 6 words (core process + tolerance/speed promise); split layout with crisp part/workshop photo; direct quote CTA."
+          - block: metrics
+            requiresFacts: ["company.metrics", "product.tolerance", "product.lead_time"]
+            omitIfMissing: true
+          - block: category-grid
+            purpose: "Core manufacturing processes (e.g. CNC Milling, Turning, Sheet Metal)."
+          - block: process
+            purpose: "4-step sourcing flow: Submit Drawing -> DFM Review -> Machining & QC -> Global Delivery."
+          - block: certifications
+            requiresFacts: ["company.certifications"]
+            omitIfMissing: true
+          - block: features
+            purpose: "QC inspection / tolerance / material advantages."
+          - block: inquiry
+            note: "Built-in inquiry form supporting attachment upload; no duplicate cta."
+        optionalBlocks: ["customization", "case-study", "faq"]
+      plp:
+        coreBlocks: ["hero", "category-grid", "comparison", "faq", "inquiry"]
+        optionalBlocks: ["process", "certifications"]
+      pdp:
+        coreBlocks: ["hero", "specs", "customization", "process", "faq", "inquiry"]
+        optionalBlocks: ["metrics", "comparison", "gallery", "certifications"]
+      aboutFactory:
+        coreBlocks: ["hero", "metrics", "process", "certifications", "inquiry"]
+        optionalBlocks: ["gallery", "evidence"]
+      contactRfq:
+        coreBlocks: ["hero", "process", "inquiry"]
+    materialDegradation:
+      L1_minimal_soho:
+        description: "3-5 machined part photos, basic materials/tolerances, no ISO/case studies."
+        homeSequence: ["hero", "category-grid", "comparison", "process", "faq", "inquiry"]
+        omitBlocks: ["metrics", "certifications", "case-study"]
+      L2_standard_factory:
+        description: "Part + CNC workshop photos, ISO 9001, confirmed tolerances, MOQ and lead time."
+        homeSequence: ["hero", "metrics", "category-grid", "process", "customization", "certifications", "faq", "inquiry"]
+      L3_full_brand:
+        description: "Full workshop proof, multi-certifications (ISO/IATF/AS9100), verified cases."
+        homeSequence: ["hero", "metrics", "category-grid", "process", "customization", "certifications", "case-study", "inquiry"]

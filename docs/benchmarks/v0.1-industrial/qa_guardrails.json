@@ -1,0 +1,92 @@
+{
+  "version": "v0.1",
+  "cohort": "v0.1-industrial",
+  "calibratedFrom": "docs/benchmarks/v0.1-industrial/summary.json",
+  "hardBlockers": [
+    {
+      "id": "fact-integrity",
+      "description": "All figures, tolerances, certifications, years, and capacity claims must reference matching confirmed facts (or explicit demo candidates in demoMode preview only).",
+      "enforcement": "validatePage"
+    },
+    {
+      "id": "home-section-budget",
+      "maxBlocks": 9,
+      "recommendedRange": [5, 8],
+      "description": "Prevent scroll fatigue on industrial homepages; enforce <= 9 blocks and omit unsupported sections instead of padding.",
+      "enforcement": "validatePage"
+    },
+    {
+      "id": "top-nav-budget",
+      "maxItems": 5,
+      "description": "Keep top-level B2B navigation to <= 5 procurement entries with a direct inquiry entry.",
+      "enforcement": "plan-and-static-template"
+    },
+    {
+      "id": "mobile-zero-overflow",
+      "viewportsPx": [375, 390, 768, 1440],
+      "maxHorizontalOverflowPx": 0,
+      "description": "Zero horizontal page overflow across mobile, tablet, and desktop viewports.",
+      "enforcement": "review.mjs"
+    },
+    {
+      "id": "above-the-fold-cta-and-concise-h1",
+      "maxHeadlineWords": 8,
+      "recommendedHeadlineWords": [2, 6],
+      "maxH1LinesDesktop": 3,
+      "description": "Headline must stay concise and primary CTA must remain visible above the fold on desktop and 390px mobile.",
+      "enforcement": "quality-baseline"
+    },
+    {
+      "id": "no-duplicate-closing-cta",
+      "description": "Do not render a closing cta block pointing to #inquiry immediately before the built-in inquiry section.",
+      "enforcement": "static-template"
+    },
+    {
+      "id": "no-empty-shells-or-broken-images",
+      "maxBrokenImages": 0,
+      "maxBlankSections": 0,
+      "description": "Zero broken images and zero blank or placeholder-only sections; missing media must degrade gracefully.",
+      "enforcement": "review.mjs-and-quality-baseline"
+    },
+    {
+      "id": "wcag-contrast-and-performance",
+      "minContrastRatioNormalText": 4.5,
+      "minLighthouseMobilePerformance": 90,
+      "minLighthouseMobileSeo": 90,
+      "description": "Maintain WCAG AA contrast (enforced via vetted pack/composition palettes) and mobile Lighthouse Performance/SEO >= 90.",
+      "enforcement": "s5-quality.mjs"
+    },
+    {
+      "id": "rfq-form-friction-cap",
+      "maxRequiredFields": 5,
+      "recommendedCustomOemFields": 4,
+      "description": "Keep inquiry required fields <= 5 to avoid mobile buyer drop-off.",
+      "enforcement": "inquiry-template"
+    }
+  ],
+  "softVisualChecks": [
+    {
+      "id": "section-tone-alternation",
+      "targetRatePct": 100,
+      "description": "Alternate light/dark or contrasting surface tones across neighboring sections; avoid consecutive identical block types.",
+      "enforcement": "quality-baseline-rhythm"
+    },
+    {
+      "id": "pdp-spec-and-faq-completeness",
+      "description": "Machinery PDPs prioritize specs + optional PDF datasheet downloads; Custom OEM PDPs prioritize specs + customization + sourcing process + pre-order FAQ (MOQ/lead time/file formats).",
+      "enforcement": "pack-skill-and-review"
+    },
+    {
+      "id": "honest-review-method-labeling",
+      "description": "Label report as 'structural' unless screenshots were genuinely sent to a vision-capable model; never present deterministic layout checks as aesthetic sign-off.",
+      "enforcement": "quality-baseline"
+    },
+    {
+      "id": "bounded-refine-loops",
+      "maxFormatRepairAttempts": 3,
+      "requireHumanApprovalForPublish": true,
+      "description": "Never run unbounded auto-rewrite loops; keep format repairs bounded and preserve human review + before/after screenshot comparison.",
+      "enforcement": "site-agent-worker"
+    }
+  ]
+}

@@ -15613,11 +15613,12 @@ components:
           enum: [sharp, subtle, rounded]
         pack:
           description: >-
-            Optional S35/S37 trusted rendering pack. "precision" (equipment/machinery),
-            "atelier" (lifestyle/design goods) or "monolith" (architectural materials)
-            adds the scoped body class pack-<name> and bundles pack-<name>.css. Omit for the
-            unchanged composition renderer. No generated code is accepted.
-          enum: [precision, atelier, monolith]
+            Optional S35/S37/S39c trusted rendering pack. "precision" (equipment/machinery),
+            "atelier" (lifestyle/design goods), "monolith" (architectural materials) or
+            "flagship" (Swiss-editorial full-bleed gallery B2B flagship) adds the scoped body
+            class pack-<name> and bundles pack-<name>.css. Omit for the unchanged composition
+            renderer. No generated code is accepted.
+          enum: [precision, atelier, monolith, flagship]
     SitePresentation:
       type: object
       description: >-
@@ -15857,7 +15858,7 @@ components:
       additionalProperties: false
     StorefrontTheme:
       type: string
-      enum: [precision-industrial, editorial-brand, wholesale-catalog]
+      enum: [precision-industrial, editorial-brand, wholesale-catalog, flagship-editorial]
     Site:
       type: object
       properties:

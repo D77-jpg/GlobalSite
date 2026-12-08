@@ -1,0 +1,47 @@
+{
+  "pack": "flagship",
+  "retrievedAt": "2026-12-01",
+  "license": "OFL-1.1",
+  "note": "Latin-subset woff2 files from Fontsource npm packages (generated from the google/fonts ofl directory). License text copied from https://github.com/google/fonts/tree/main/ofl/inter.",
+  "fonts": [
+    {
+      "family": "Inter",
+      "weight": 300,
+      "file": "inter-300.woff2",
+      "url": "https://cdn.jsdelivr.net/npm/@fontsource/inter@5.2.5/files/inter-latin-300-normal.woff2",
+      "sha256": "1484800cb0056acaef74e22c5add27a8bc106cc38a4c20aa2bcc25a4a0cdf1d2",
+      "upstream": "https://github.com/google/fonts/tree/main/ofl/inter"
+    },
+    {
+      "family": "Inter",
+      "weight": 400,
+      "file": "inter-400.woff2",
+      "url": "https://cdn.jsdelivr.net/npm/@fontsource/inter@5.2.5/files/inter-latin-400-normal.woff2",
+      "sha256": "dd05e326cf8eac3b55acecf29c842ed73e6e6dd06491cf47f7e8800680ab3e33",
+      "upstream": "https://github.com/google/fonts/tree/main/ofl/inter"
+    },
+    {
+      "family": "Inter",
+      "weight": 500,
+      "file": "inter-500.woff2",
+      "url": "https://cdn.jsdelivr.net/npm/@fontsource/inter@5.2.5/files/inter-latin-500-normal.woff2",
+      "sha256": "b0e7558f4710a1e255b93e3deefe3aebb19f3bb41c150f685a74d3b1a1c79e87",
+      "upstream": "https://github.com/google/fonts/tree/main/ofl/inter"
+    },
+    {
+      "family": "Inter",
+      "weight": 600,
+      "file": "inter-600.woff2",
+      "url": "https://cdn.jsdelivr.net/npm/@fontsource/inter@5.2.5/files/inter-latin-600-normal.woff2",
+      "sha256": "62553d159189834af73c9a6264704be5b2bee9a08da66a14768d8e5c6ffd2cdb",
+      "upstream": "https://github.com/google/fonts/tree/main/ofl/inter"
+    }
+  ],
+  "licenseTexts": [
+    {
+      "file": "OFL-inter.txt",
+      "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/OFL.txt",
+      "sha256": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57"
+    }
+  ]
+}

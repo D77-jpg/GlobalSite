@@ -406,7 +406,10 @@ test("logo variants, brief and deterministic wordmark", async () => {
   assert.match(svg, /aria-label="Verona &lt;script&gt;&quot;x&quot;"/);
   assert.ok(!svg.includes("<script>"));
   assert.match(faviconSvg("#123456"), /fill="#123456"/);
-  assert.match(faviconSvg('red"/><script>'), /fill="#49694c"/);
+  // S39c: invalid colour input falls back to the neutral ink mark, and the
+  // raw value never reaches the SVG body.
+  assert.match(faviconSvg('red"/><script>'), /fill="#101113"/);
+  assert.ok(!faviconSvg('red"/><script>').includes("script"));
 });
 
 test("header uses the wordmark, a selected logo, favicon and the illustrative label", () => {

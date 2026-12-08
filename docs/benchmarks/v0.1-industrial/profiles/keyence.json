@@ -1,0 +1,158 @@
+{
+  "schemaVersion": "b2b-benchmark-v1",
+  "siteId": "keyence",
+  "brand": "Keyence",
+  "domain": "keyence.com",
+  "collectedAt": "2026-12-01",
+  "collectionMethod": "offline-static-and-expert-review",
+  "classification": {
+    "tier": "global-flagship",
+    "track": "industrial-machinery",
+    "businessModel": "catalog-driven",
+    "buyingJourney": "technical-selection",
+    "mediaDependency": "medium"
+  },
+  "informationArchitecture": {
+    "topNavItemCount": 6,
+    "navStyle": "catalogue",
+    "hasBreadcrumbs": true,
+    "maxClicksToCoreProductOrCapability": 3,
+    "corePageTypesPresent": [
+      "home",
+      "category",
+      "product",
+      "about",
+      "resources",
+      "solution",
+      "faq",
+      "contact"
+    ],
+    "hasHeaderRfqButton": true,
+    "hasLanguageSwitcher": true
+  },
+  "visualSystem": {
+    "mappedComposition": {
+      "typography": "technical",
+      "palette": "cobalt",
+      "navigation": "catalogue",
+      "productLayout": "rows",
+      "surface": "light",
+      "headerStyle": "classic",
+      "radius": "sharp",
+      "pack": "precision"
+    },
+    "heroLayout": "split",
+    "h1ToBodyRatioBand": "compact-2.0-2.5",
+    "whitespaceLevel": "dense",
+    "sectionToneAlternation": true,
+    "primaryMediaFormat": "studio-product-photo",
+    "productCardColumnsDesktop": 4
+  },
+  "conversionMechanics": {
+    "heroPrimaryCtaIntent": "browse-products",
+    "heroSecondaryCtaIntent": "download-catalog",
+    "aboveTheFoldCtaDesktop": true,
+    "aboveTheFoldCtaMobile": true,
+    "rfqFormRequiredFieldsCount": 5,
+    "supportsFileUploadInRfq": false,
+    "trustProofCountOnHome": 3,
+    "trustProofTypes": [
+      "quantified-metrics",
+      "global-service-network",
+      "case-studies"
+    ],
+    "hasDatasheetOrCadDownload": true,
+    "showsLeadTimeOrMoq": false,
+    "showsTransparentSpecs": true
+  },
+  "pages": {
+    "home": {
+      "blockSequence": [
+        "hero",
+        "category-grid",
+        "features",
+        "product-grid",
+        "downloads",
+        "case-study",
+        "inquiry"
+      ],
+      "totalSectionCount": 7,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 6,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    },
+    "plp": {
+      "blockSequence": [
+        "hero",
+        "category-grid",
+        "comparison",
+        "product-grid",
+        "downloads",
+        "inquiry"
+      ],
+      "totalSectionCount": 6,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 5,
+      "hasComparisonOrSpecTable": true,
+      "hasFaq": false
+    },
+    "pdp": {
+      "blockSequence": [
+        "hero",
+        "features",
+        "specs",
+        "comparison",
+        "downloads",
+        "case-study",
+        "faq",
+        "inquiry"
+      ],
+      "totalSectionCount": 8,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 6,
+      "hasComparisonOrSpecTable": true,
+      "hasFaq": true
+    },
+    "aboutFactory": {
+      "blockSequence": [
+        "hero",
+        "metrics",
+        "features",
+        "evidence",
+        "inquiry"
+      ],
+      "totalSectionCount": 5,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 2,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    },
+    "contactRfq": {
+      "blockSequence": [
+        "hero",
+        "features",
+        "inquiry"
+      ],
+      "totalSectionCount": 3,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 2,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    }
+  },
+  "antiPatternsObserved": [
+    "spec-hidden-behind-login-or-pdf-only"
+  ],
+  "materialDegradationAssessment": {
+    "worksWithoutVideoOr3d": true,
+    "worksWithoutBigBrandLogos": true,
+    "minPhotosForCredibleHome": 4,
+    "smeAdaptabilityScore": 4
+  },
+  "reusableTakeaways": [
+    "Pair every product detail page with low-friction micro-CTAs (datasheet download, sample/demo, price check) alongside quote requests.",
+    "Organize multi-SKU catalogs so engineers narrow down from category to exact model within 3 clicks.",
+    "Expose core specs directly on the HTML page instead of gating basic tables behind login."
+  ]
+}

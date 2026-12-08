@@ -1,0 +1,158 @@
+{
+  "schemaVersion": "b2b-benchmark-v1",
+  "siteId": "trumpf",
+  "brand": "TRUMPF",
+  "domain": "trumpf.com",
+  "collectedAt": "2026-12-01",
+  "collectionMethod": "offline-static-and-expert-review",
+  "classification": {
+    "tier": "global-flagship",
+    "track": "industrial-machinery",
+    "businessModel": "solution-driven",
+    "buyingJourney": "consultation",
+    "mediaDependency": "high"
+  },
+  "informationArchitecture": {
+    "topNavItemCount": 5,
+    "navStyle": "solutions",
+    "hasBreadcrumbs": true,
+    "maxClicksToCoreProductOrCapability": 3,
+    "corePageTypesPresent": [
+      "home",
+      "category",
+      "product",
+      "solution",
+      "about",
+      "resources",
+      "contact"
+    ],
+    "hasHeaderRfqButton": true,
+    "hasLanguageSwitcher": true
+  },
+  "visualSystem": {
+    "mappedComposition": {
+      "typography": "technical",
+      "palette": "cobalt",
+      "navigation": "solutions",
+      "productLayout": "cards",
+      "surface": "light",
+      "headerStyle": "minimal",
+      "radius": "sharp",
+      "pack": "precision"
+    },
+    "heroLayout": "panorama",
+    "h1ToBodyRatioBand": "display-3.5-plus",
+    "whitespaceLevel": "generous",
+    "sectionToneAlternation": true,
+    "primaryMediaFormat": "application-scene-photo",
+    "productCardColumnsDesktop": 3
+  },
+  "conversionMechanics": {
+    "heroPrimaryCtaIntent": "browse-products",
+    "heroSecondaryCtaIntent": "contact-engineer",
+    "aboveTheFoldCtaDesktop": true,
+    "aboveTheFoldCtaMobile": true,
+    "rfqFormRequiredFieldsCount": 5,
+    "supportsFileUploadInRfq": false,
+    "trustProofCountOnHome": 4,
+    "trustProofTypes": [
+      "quantified-metrics",
+      "case-studies",
+      "global-service-network",
+      "iso-certifications"
+    ],
+    "hasDatasheetOrCadDownload": true,
+    "showsLeadTimeOrMoq": false,
+    "showsTransparentSpecs": true
+  },
+  "pages": {
+    "home": {
+      "blockSequence": [
+        "hero",
+        "metrics",
+        "category-grid",
+        "split",
+        "features",
+        "case-study",
+        "inquiry"
+      ],
+      "totalSectionCount": 7,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 5,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    },
+    "plp": {
+      "blockSequence": [
+        "hero",
+        "product-grid",
+        "comparison",
+        "features",
+        "inquiry"
+      ],
+      "totalSectionCount": 5,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 4,
+      "hasComparisonOrSpecTable": true,
+      "hasFaq": false
+    },
+    "pdp": {
+      "blockSequence": [
+        "hero",
+        "metrics",
+        "features",
+        "specs",
+        "gallery",
+        "downloads",
+        "case-study",
+        "inquiry"
+      ],
+      "totalSectionCount": 8,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 4,
+      "hasComparisonOrSpecTable": true,
+      "hasFaq": false
+    },
+    "aboutFactory": {
+      "blockSequence": [
+        "hero",
+        "metrics",
+        "split",
+        "evidence",
+        "certifications",
+        "inquiry"
+      ],
+      "totalSectionCount": 6,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 2,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    },
+    "contactRfq": {
+      "blockSequence": [
+        "hero",
+        "features",
+        "inquiry"
+      ],
+      "totalSectionCount": 3,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 2,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    }
+  },
+  "antiPatternsObserved": [
+    "heavy-video-hero-hurting-speed"
+  ],
+  "materialDegradationAssessment": {
+    "worksWithoutVideoOr3d": false,
+    "worksWithoutBigBrandLogos": true,
+    "minPhotosForCredibleHome": 6,
+    "smeAdaptabilityScore": 3
+  },
+  "reusableTakeaways": [
+    "Frame high-ticket machinery around buyer industry applications and ROI outcomes rather than raw part numbers alone.",
+    "Route inquiries cleanly by intent (sales quote, technical service, application consulting).",
+    "Keep top navigation to 5 clear pillars even for huge conglomerates."
+  ]
+}

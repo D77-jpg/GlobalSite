@@ -1,8 +1,7 @@
-// S35 B2: deterministic brand wordmark. It is the guaranteed fallback logo:
+// S35 B2 / S39c: deterministic brand wordmark. It is the guaranteed fallback logo:
 // generated from the exact site name (never AI-written lettering), so spelling
-// is always correct. Inline header/footer marks are styled by trusted CSS
-// (site.css, pack-precision.css uses Barlow Condensed); standalone SVG files
-// (favicon, downloadable fallback) carry explicit fills and generic fonts.
+// is always correct. Uses pure Swiss geometric marks (never squashed letters inside
+// a small box) and natural untampered typography (no textLength glyph stretching).
 
 const esc = (v: unknown) =>
   String(v ?? "").replace(
@@ -21,7 +20,7 @@ const clean = (name: string) =>
     .trim()
     .slice(0, 60) || "Brand";
 
-/** Approximate advance width of the name at font-size 22 (condensed sans + CJK/Arabic/Cyrillic). */
+/** Approximate advance width of the name at font-size 20 (with clean breathing room). */
 export function wordmarkTextWidth(name: string) {
   let w = 0;
   for (const ch of clean(name))
@@ -32,27 +31,67 @@ export function wordmarkTextWidth(name: string) {
         : /[\u0400-\u04FF]/.test(ch)
           ? 14
           : /[MWmw@]/.test(ch)
-            ? 17
+            ? 18
             : /[ilIj.,'!|:;]/.test(ch)
-              ? 6
+              ? 7
               : ch === " "
-                ? 6
-                : 12.5;
-  return Math.max(24, Math.round(w));
+                ? 8
+                : 13.5;
+  return Math.max(32, Math.round(w * 1.12));
 }
 
-const MARK =
-  '<rect class="wordmark-mark" x="1" y="5" width="30" height="30" rx="3"/>' +
-  '<path class="wordmark-cut" d="M8 29 16 11 24 29Z"/>';
+export type BrandMarkStyle =
+  | "precision"
+  | "engineering"
+  | "monolith"
+  | "atelier"
+  | "default";
 
-/** Inline SVG wordmark for the page header/footer (styled by site CSS). */
+/** Pure geometric vector emblems (zero crammed text inside a 28px box). */
+function geometricMark(style: BrandMarkStyle = "default"): string {
+  if (style === "precision") {
+    // Swiss 2-stroke precision aperture chevron + crimson/accent signal dot
+    return (
+      '<path class="wordmark-stroke" d="M6 10V30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/>' +
+      '<path class="wordmark-stroke" d="M22 10L11 20L22 30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/>' +
+      '<circle class="wordmark-accent" cx="23.5" cy="10.5" r="2.4"/>'
+    );
+  }
+  if (style === "engineering") {
+    // Clean precision twin-beam architectural frame
+    return (
+      '<rect class="wordmark-stroke" x="4" y="9" width="22" height="22" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/>' +
+      '<path class="wordmark-stroke" d="M10 25L15 14L20 25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/>' +
+      '<circle class="wordmark-accent" cx="22.5" cy="12.5" r="2"/>'
+    );
+  }
+  if (style === "monolith") {
+    // Architectural structural columns
+    return (
+      '<path class="wordmark-mark" d="M5 10h4.5v20H5zm7.5 6H17v14h-4.5zm7.5-6h4.5v20H20z"/>'
+    );
+  }
+  if (style === "atelier") {
+    // Refined studio circle + editorial horizon arc
+    return (
+      '<circle class="wordmark-stroke" cx="15" cy="20" r="11" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
+      '<path class="wordmark-stroke" d="M8 22.5C11.5 17 18.5 17 22 22.5" fill="none" stroke="currentColor" stroke-width="1.8"/>'
+    );
+  }
+  return (
+    '<path class="wordmark-stroke" d="M6 28L15 10L24 28" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="square"/>' +
+    '<circle class="wordmark-accent" cx="15" cy="25" r="2.2"/>'
+  );
+}
+
+/** Inline SVG wordmark for the page header/footer (styled by site CSS, zero glyph stretching). */
 export function wordmarkSvg(
   name: string,
-  options: { decorative?: boolean } = {},
+  options: { decorative?: boolean; style?: BrandMarkStyle } = {},
 ) {
   const label = clean(name);
   const text = wordmarkTextWidth(label);
-  const width = 42 + text;
+  const width = 38 + text;
   return (
     '<svg class="brand-wordmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' +
     width +
@@ -63,10 +102,8 @@ export function wordmarkSvg(
       ? ' aria-hidden="true" focusable="false"'
       : ' role="img" aria-label="' + esc(label) + '"') +
     ">" +
-    MARK +
-    '<text x="42" y="28" textLength="' +
-    text +
-    '" lengthAdjust="spacingAndGlyphs">' +
+    geometricMark(options.style ?? "default") +
+    '<text x="36" y="26.5">' +
     esc(label) +
     "</text></svg>"
   );
@@ -82,8 +119,8 @@ export function standaloneWordmarkSvg(
 ) {
   const label = clean(name);
   const text = wordmarkTextWidth(label);
-  const width = 42 + text;
-  const mark = safeColor(colors.mark, "#1f2a2e");
+  const width = 38 + text;
+  const mark = safeColor(colors.mark, "#111214");
   return (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' +
     width +
@@ -91,23 +128,21 @@ export function standaloneWordmarkSvg(
     width * 4 +
     '" height="160" role="img" aria-label="' +
     esc(label) +
-    '"><rect x="1" y="5" width="30" height="30" rx="3" fill="' +
+    '"><path d="M6 10V30M22 10L11 20L22 30" fill="none" stroke="' +
     mark +
-    '"/><path d="M8 29 16 11 24 29Z" fill="#ffffff"/><text x="42" y="28" textLength="' +
-    text +
-    '" lengthAdjust="spacingAndGlyphs" font-family="\'Barlow Condensed\',\'Noto Sans SC\',\'PingFang SC\',\'Hiragino Sans\',\'Noto Sans Arabic\',\'Arial Narrow\',Arial,sans-serif" font-weight="700" font-size="22" fill="' +
-    safeColor(colors.text, "#1f2a2e") +
+    '" stroke-width="2.2" stroke-linecap="square"/><circle cx="23.5" cy="10.5" r="2.4" fill="#c83226"/><text x="36" y="26.5" font-family="\'Plus Jakarta Sans\',\'Noto Sans SC\',\'PingFang SC\',\'Hiragino Sans\',\'Noto Sans Arabic\',Arial,sans-serif" font-weight="600" font-size="20" letter-spacing="0.08em" fill="' +
+    safeColor(colors.text, "#111214") +
     '">' +
     esc(label) +
     "</text></svg>"
   );
 }
 
-/** Square favicon: geometric mark only (legible at 16px). */
+/** Square favicon: pure Swiss geometric mark only (legible at 16px). */
 export function faviconSvg(color?: string) {
   return (
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="' +
-    safeColor(color, "#49694c") +
-    '"/><path d="M8 25 16 7 24 25Z" fill="#ffffff"/></svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="4" fill="' +
+    safeColor(color, "#101113") +
+    '"/><path d="M9 8V24M22 8L13 16L22 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="square"/><circle cx="23" cy="9" r="2.4" fill="#c83226"/></svg>'
   );
 }

@@ -1,0 +1,159 @@
+{
+  "schemaVersion": "b2b-benchmark-v1",
+  "siteId": "bodor",
+  "brand": "Bodor Laser",
+  "domain": "bodor.com",
+  "collectedAt": "2026-12-01",
+  "collectionMethod": "offline-static-and-expert-review",
+  "classification": {
+    "tier": "china-export-champion",
+    "track": "industrial-machinery",
+    "businessModel": "solution-driven",
+    "buyingJourney": "technical-selection",
+    "mediaDependency": "medium"
+  },
+  "informationArchitecture": {
+    "topNavItemCount": 5,
+    "navStyle": "catalogue",
+    "hasBreadcrumbs": true,
+    "maxClicksToCoreProductOrCapability": 2,
+    "corePageTypesPresent": [
+      "home",
+      "category",
+      "product",
+      "solution",
+      "factory",
+      "certifications",
+      "about",
+      "contact"
+    ],
+    "hasHeaderRfqButton": true,
+    "hasLanguageSwitcher": true
+  },
+  "visualSystem": {
+    "mappedComposition": {
+      "typography": "technical",
+      "palette": "obsidian",
+      "navigation": "catalogue",
+      "productLayout": "cards",
+      "surface": "contrast",
+      "headerStyle": "minimal",
+      "radius": "sharp",
+      "pack": "precision"
+    },
+    "heroLayout": "panorama",
+    "h1ToBodyRatioBand": "display-3.5-plus",
+    "whitespaceLevel": "balanced",
+    "sectionToneAlternation": true,
+    "primaryMediaFormat": "application-scene-photo",
+    "productCardColumnsDesktop": 3
+  },
+  "conversionMechanics": {
+    "heroPrimaryCtaIntent": "get-quote",
+    "heroSecondaryCtaIntent": "browse-products",
+    "aboveTheFoldCtaDesktop": true,
+    "aboveTheFoldCtaMobile": true,
+    "rfqFormRequiredFieldsCount": 5,
+    "supportsFileUploadInRfq": false,
+    "trustProofCountOnHome": 4,
+    "trustProofTypes": [
+      "quantified-metrics",
+      "core-component-brands",
+      "global-service-network",
+      "case-studies"
+    ],
+    "hasDatasheetOrCadDownload": true,
+    "showsLeadTimeOrMoq": false,
+    "showsTransparentSpecs": true
+  },
+  "pages": {
+    "home": {
+      "blockSequence": [
+        "hero",
+        "metrics",
+        "product-grid",
+        "features",
+        "split",
+        "case-study",
+        "inquiry"
+      ],
+      "totalSectionCount": 7,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 5,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    },
+    "plp": {
+      "blockSequence": [
+        "hero",
+        "product-grid",
+        "comparison",
+        "features",
+        "inquiry"
+      ],
+      "totalSectionCount": 5,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 4,
+      "hasComparisonOrSpecTable": true,
+      "hasFaq": false
+    },
+    "pdp": {
+      "blockSequence": [
+        "hero",
+        "metrics",
+        "specs",
+        "features",
+        "gallery",
+        "downloads",
+        "case-study",
+        "inquiry"
+      ],
+      "totalSectionCount": 8,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 5,
+      "hasComparisonOrSpecTable": true,
+      "hasFaq": false
+    },
+    "aboutFactory": {
+      "blockSequence": [
+        "hero",
+        "metrics",
+        "gallery",
+        "certifications",
+        "evidence",
+        "inquiry"
+      ],
+      "totalSectionCount": 6,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 3,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    },
+    "contactRfq": {
+      "blockSequence": [
+        "hero",
+        "features",
+        "inquiry"
+      ],
+      "totalSectionCount": 3,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 2,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    }
+  },
+  "antiPatternsObserved": [
+    "heavy-video-hero-hurting-speed"
+  ],
+  "materialDegradationAssessment": {
+    "worksWithoutVideoOr3d": true,
+    "worksWithoutBigBrandLogos": true,
+    "minPhotosForCredibleHome": 5,
+    "smeAdaptabilityScore": 4
+  },
+  "reusableTakeaways": [
+    "For Chinese heavy-machinery exports, transparently listing core component origins (laser source, controller, motion parts) builds instant credibility.",
+    "Include practical qualification prompts in the inquiry context (target material, thickness/capacity, purchase timeline) without bloating required fields past 5.",
+    "Highlight overseas service coverage and spare-parts availability to neutralize after-sales fear."
+  ]
+}

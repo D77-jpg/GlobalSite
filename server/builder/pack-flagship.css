@@ -1,0 +1,2126 @@
+/* ============================================================================
+   S39c Flagship rendering pack (composition.pack = "flagship")
+   North-Star V2.0 + V3 Swiss-Editorial Gallery B2B aesthetic (Eversys /
+   Polestar / Leica restraint + direct B2B export conversion).
+   Strictly scoped to .composed-site.pack-flagship so legacy sites and existing
+   packs remain byte-identical. Uses bundled local SIL OFL Inter (400/500/600,
+   see fonts/SOURCE-flagship.json) + CJK/Arabic/Cyrillic fallbacks, full RTL
+   support, fit-contain preservation, and zero-overflow 375/390px mobile layout.
+   ============================================================================ */
+
+@font-face {
+  font-family: "Inter";
+  src: url("/assets/fonts/inter-300.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/assets/fonts/inter-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/assets/fonts/inter-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/assets/fonts/inter-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+.composed-site.pack-flagship {
+  --fl-white: #ffffff;
+  --fl-paper: #f4f4f1;
+  --fl-carbon: #101113;
+  --fl-carbon-2: #181a1d;
+  --fl-ink: #111214;
+  --fl-ink-2: #565a61;
+  --fl-ink-3: #858a93;
+  --fl-inv: #f7f7f5;
+  --fl-inv-2: rgba(255, 255, 255, 0.72);
+  --fl-line: rgba(17, 18, 20, 0.11);
+  --fl-line-strong: rgba(17, 18, 20, 0.24);
+  --fl-line-inv: rgba(255, 255, 255, 0.15);
+  --fl-signal: #c83226;
+  --fl-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Noto Sans SC", "Hiragino Sans", "Noto Sans Arabic", "Segoe UI", sans-serif;
+  --fl-wrap: 1360px;
+  --fl-gut: clamp(24px, 5vw, 72px);
+  --fl-pad: max(var(--fl-gut), calc((100vw - var(--fl-wrap)) / 2 + var(--fl-gut)));
+  --fl-sec: clamp(80px, 9.5vw, 136px);
+  --fl-hdr: 76px;
+  --paper: var(--fl-white);
+  --surface: var(--fl-paper);
+  --surface-2: #eaeae5;
+  --card: var(--fl-white);
+  --ink: var(--fl-ink);
+  --muted: var(--fl-ink-2);
+  --line: var(--fl-line);
+  --line-strong: var(--fl-line-strong);
+  --accent: var(--fl-ink);
+  --accent-ink: #ffffff;
+  --band-dark-bg: var(--fl-carbon);
+  --band-dark-ink: var(--fl-inv);
+  --band-dark-muted: var(--fl-inv-2);
+  --table-bg: transparent;
+  --input-bg: #ffffff;
+  --card-radius: 0px;
+  --btn-radius: 0px;
+  --media-radius: 0px;
+  --display: var(--fl-sans);
+  --body: var(--fl-sans);
+  font-family: var(--fl-sans);
+  font-feature-settings: "cv05" 1, "ss01" 1;
+  font-size: 16px;
+  line-height: 1.6;
+  background: var(--fl-white);
+  color: var(--fl-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.composed-site.pack-flagship :is(h1, h2) {
+  font-family: var(--fl-sans);
+  font-weight: 400;
+  letter-spacing: -0.028em;
+  word-spacing: 0.01em;
+  line-height: 1.08;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  color: var(--ink);
+}
+
+.composed-site.pack-flagship :is(h3, h4) {
+  font-family: var(--fl-sans);
+  font-weight: 500;
+  letter-spacing: -0.018em;
+  line-height: 1.18;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  color: var(--ink);
+}
+
+/* Adaptive Header: dark cinema bar on Home, crisp white gallery bar on inner pages */
+.composed-site.pack-flagship .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  margin-bottom: 0;
+  background: rgba(16, 17, 19, 0.96);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--fl-line-inv);
+  color: #ffffff;
+}
+
+.composed-site.b2b-site.pack-flagship:not(.page-home) .site-header {
+  background: rgba(255, 255, 255, 0.96);
+  border-bottom: 1px solid var(--fl-line);
+  color: var(--fl-ink);
+}
+
+.composed-site.pack-flagship .header-inner {
+  max-width: none;
+  min-height: var(--fl-hdr);
+  padding-inline: var(--fl-pad);
+  gap: 28px;
+}
+
+.composed-site.pack-flagship .site-header .brand {
+  color: #ffffff;
+}
+
+.composed-site.b2b-site.pack-flagship:not(.page-home) .site-header .brand {
+  color: var(--fl-ink);
+}
+
+.composed-site.pack-flagship .brand-wordmark {
+  height: 34px;
+}
+
+.composed-site.pack-flagship .brand-wordmark text {
+  font-family: var(--fl-sans);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  fill: currentColor;
+}
+
+.composed-site.pack-flagship .brand-wordmark .wordmark-stroke {
+  stroke: currentColor;
+}
+
+.composed-site.pack-flagship .brand-wordmark .wordmark-accent {
+  fill: var(--fl-signal);
+}
+
+html:is([lang^="zh"], [lang^="ja"], [lang^="ar"])
+  .composed-site.pack-flagship
+  :is(.brand-wordmark text, .desktop-nav a, .desktop-nav summary, .section-kicker, .hero-eyebrow) {
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
+.composed-site.pack-flagship .desktop-nav :is(a, summary) {
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.composed-site.pack-flagship .desktop-nav :is(a, summary):hover {
+  color: #ffffff;
+}
+
+.composed-site.b2b-site.pack-flagship:not(.page-home) .desktop-nav :is(a, summary) {
+  color: var(--fl-ink-2);
+}
+
+.composed-site.b2b-site.pack-flagship:not(.page-home) .desktop-nav :is(a, summary):hover {
+  color: var(--fl-ink);
+}
+
+.composed-site.pack-flagship .header-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: 0;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: transparent;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  transition: background 0.18s, color 0.18s, border-color 0.18s;
+}
+
+.composed-site.pack-flagship .header-action::after {
+  margin-inline-start: 2px;
+}
+
+.composed-site.pack-flagship .header-action:hover {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: var(--fl-ink);
+}
+
+.composed-site.b2b-site.pack-flagship:not(.page-home) .header-action {
+  border-color: var(--fl-ink);
+  color: var(--fl-ink);
+  background: transparent;
+}
+
+.composed-site.b2b-site.pack-flagship:not(.page-home) .header-action:hover {
+  background: var(--fl-ink);
+  color: #ffffff;
+}
+
+.composed-site.pack-flagship .mobile-navigation > summary,
+.composed-site.pack-flagship .mobile-nav > summary {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.composed-site.b2b-site.pack-flagship:not(.page-home) .mobile-navigation > summary,
+.composed-site.b2b-site.pack-flagship:not(.page-home) .mobile-nav > summary {
+  color: var(--fl-ink);
+  border-color: var(--fl-line-strong);
+}
+
+/* Main canvas: seamless full-width editorial bands, zero rounded SaaS boxes */
+.composed-site.pack-flagship main,
+.composed-site.b2b-site.pack-flagship main {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.composed-site.pack-flagship main > :is(section, nav),
+.composed-site.b2b-site.pack-flagship main > :is(section, nav),
+.composed-site.b2b-site.page-home.pack-flagship main > :is(section, nav):not(.hero) {
+  max-width: none;
+  margin: 0;
+  padding: var(--fl-sec) var(--fl-pad);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Inner-page light gallery breadcrumbs melting into light architectural heroes */
+.composed-site.pack-flagship main > nav.breadcrumbs,
+.composed-site.b2b-site.pack-flagship main > nav.breadcrumbs {
+  padding: 16px var(--fl-pad) 0;
+  background: var(--fl-white);
+  color: var(--fl-ink-3);
+  border-bottom: 0;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.composed-site.b2b-site.page-about.pack-flagship main > nav.breadcrumbs,
+.composed-site.b2b-site.page-factory.pack-flagship main > nav.breadcrumbs {
+  background: var(--fl-paper);
+}
+
+.composed-site.pack-flagship main > nav.breadcrumbs a {
+  color: var(--fl-ink-2);
+  text-decoration: none;
+}
+
+.composed-site.pack-flagship main > nav.breadcrumbs a:hover {
+  color: var(--fl-ink);
+}
+
+.composed-site.pack-flagship main > nav.product-guide,
+.composed-site.b2b-site.pack-flagship main > nav.product-guide {
+  position: sticky;
+  top: var(--fl-hdr);
+  z-index: 30;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 28px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0 var(--fl-pad);
+  min-height: 54px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 0;
+  border-bottom: 1px solid var(--fl-line);
+}
+
+.composed-site.pack-flagship main > nav.product-guide::-webkit-scrollbar {
+  display: none;
+}
+
+.composed-site.pack-flagship main > nav.product-guide a,
+.composed-site.b2b-site.pack-flagship main > nav.product-guide a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 54px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--fl-ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: color 0.16s, border-color 0.16s;
+}
+
+.composed-site.pack-flagship main > nav.product-guide a:hover {
+  color: var(--fl-ink);
+  border-bottom-color: var(--fl-ink);
+}
+
+.composed-site.pack-flagship main > nav.product-guide a[href="#inquiry"] {
+  margin-inline-start: auto;
+  color: var(--fl-ink);
+  font-weight: 600;
+}
+
+/* ============================================================================
+   DISTINCT PAGE HERO ARCHITECTURES (Home Cinema | PDP Studio | Catalog Compact | About Manifesto)
+   ============================================================================ */
+
+/* 1A. HOMEPAGE: Full-Bleed Cinema Hero (Eversys / Polestar Brand Arrival) */
+.composed-site.pack-flagship main > section.hero.has-visual,
+.composed-site.b2b-site.pack-flagship main > section.hero.has-visual,
+.composed-site.b2b-site.pack-flagship
+  main
+  > section.hero.has-visual:is(
+    .composition-hero-panorama,
+    .composition-hero-split,
+    .composition-hero-editorial,
+    .composition-hero-stacked
+  ) {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: clamp(640px, 89vh, 920px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--fl-carbon);
+  color: #ffffff;
+  overflow: hidden;
+  align-items: center;
+}
+
+.composed-site.pack-flagship main > section.hero.has-visual .hero-visual {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  z-index: 0;
+  max-width: none;
+  width: 100%;
+  height: 100%;
+}
+
+.composed-site.pack-flagship main > section.hero.has-visual .hero-stage {
+  width: 100%;
+  height: 100%;
+}
+
+.composed-site.pack-flagship main > section.hero.has-visual .hero-visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 46%;
+  border-radius: 0;
+}
+
+.composed-site.pack-flagship main > section.hero.has-visual::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(90deg, rgba(10, 11, 13, 0.84) 0%, rgba(10, 11, 13, 0.42) 48%, rgba(10, 11, 13, 0.1) 100%),
+    linear-gradient(180deg, rgba(10, 11, 13, 0.22) 0%, transparent 32%, rgba(10, 11, 13, 0.78) 100%);
+  pointer-events: none;
+}
+
+[dir="rtl"] .composed-site.pack-flagship main > section.hero.has-visual::after {
+  background:
+    linear-gradient(270deg, rgba(10, 11, 13, 0.84) 0%, rgba(10, 11, 13, 0.42) 48%, rgba(10, 11, 13, 0.1) 100%),
+    linear-gradient(180deg, rgba(10, 11, 13, 0.22) 0%, transparent 32%, rgba(10, 11, 13, 0.78) 100%);
+}
+
+.composed-site.pack-flagship main > section.hero.has-visual .hero-copy,
+.composed-site.b2b-site.pack-flagship main > section.hero.has-visual .hero-copy {
+  position: relative;
+  z-index: 2;
+  padding: clamp(64px, 8vh, 108px) var(--fl-pad) clamp(72px, 9vh, 116px);
+  width: 100%;
+  max-width: calc(var(--fl-pad) + 860px);
+}
+
+/* Zero-photo degradation: Home keeps dramatic matte-carbon typographic manifesto;
+   inner pages & PDP render clean left-aligned light editorial headers with dark ink. */
+.composed-site.pack-flagship main > section.hero:not(.has-visual),
+.composed-site.b2b-site.pack-flagship main > section.hero:not(.has-visual),
+.composed-site.b2b-site.pack-flagship main > section.hero.composition-hero-stacked:not(.has-visual) {
+  background: var(--fl-carbon);
+  color: #ffffff;
+  margin: 0;
+  padding: clamp(72px, 9vw, 124px) var(--fl-pad);
+  border-bottom: 1px solid var(--fl-line-inv);
+  display: block;
+  text-align: start;
+}
+
+.composed-site.pack-flagship main > section.hero:not(.has-visual) .hero-copy,
+.composed-site.b2b-site.pack-flagship main > section.hero:not(.has-visual) .hero-copy,
+.composed-site.b2b-site.pack-flagship main > section.hero.composition-hero-stacked:not(.has-visual) .hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0;
+  max-width: 820px;
+  text-align: start;
+}
+
+.composed-site.pack-flagship main > section.hero:not(.has-visual) .hero-copy > :is(h1, p, dl),
+.composed-site.b2b-site.pack-flagship main > section.hero.composition-hero-stacked:not(.has-visual) .hero-copy > :is(h1, p, dl) {
+  margin-inline: 0;
+  text-align: start;
+}
+
+.composed-site.pack-flagship main > section.hero:not(.has-visual) .hero-actions,
+.composed-site.b2b-site.pack-flagship main > section.hero:not(.has-visual) .hero-actions,
+.composed-site.b2b-site.pack-flagship main > section.hero.composition-hero-stacked:not(.has-visual) .hero-actions {
+  justify-content: flex-start;
+}
+
+.composed-site.b2b-site:not(.page-home).pack-flagship main > section.hero:not(.has-visual) {
+  background: var(--fl-white);
+  color: var(--fl-ink);
+  padding: clamp(32px, 4.5vw, 56px) var(--fl-pad) clamp(40px, 5vw, 64px);
+  border-bottom: 1px solid var(--fl-line);
+}
+
+.composed-site.b2b-site:not(.page-home).pack-flagship main > section.hero:not(.has-visual) .hero-eyebrow {
+  color: var(--fl-ink-3);
+}
+
+.composed-site.b2b-site:not(.page-home).pack-flagship main > section.hero:not(.has-visual) .hero-copy h1 {
+  color: var(--fl-ink);
+  font-weight: 400;
+  font-size: clamp(2.1rem, 3.6vw, 3.4rem);
+  max-width: 22ch;
+}
+
+.composed-site.b2b-site:not(.page-home).pack-flagship main > section.hero:not(.has-visual) .hero-lead {
+  color: var(--fl-ink-2);
+  max-width: 56ch;
+}
+
+.composed-site.b2b-site:not(.page-home).pack-flagship main > section.hero:not(.has-visual) .cta,
+.composed-site.b2b-site:not(.page-home).pack-flagship.palette-obsidian main > section.hero:not(.has-visual) .cta {
+  background: var(--fl-ink);
+  border-color: var(--fl-ink);
+  color: #ffffff;
+}
+
+.composed-site.b2b-site:not(.page-home).pack-flagship main > section.hero:not(.has-visual) .secondary-link {
+  color: var(--fl-ink);
+  border-bottom-color: var(--fl-line-strong);
+}
+
+.composed-site.pack-flagship .product-visual:empty {
+  display: none;
+}
+
+/* Single-product catalog showcase with photo: 50/50 horizontal flagship card instead of stretched 1360px banner */
+@media (min-width: 900px) {
+  .composed-site.pack-flagship .product-grid:has(> article:only-child img) > article {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    gap: clamp(28px, 4vw, 64px);
+    align-items: center;
+  }
+}
+
+.composed-site.pack-flagship main > section.hero .hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.74);
+  margin: 0 0 18px;
+}
+
+.composed-site.pack-flagship main > section.hero .hero-eyebrow::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--fl-signal);
+  flex-shrink: 0;
+}
+
+.composed-site.pack-flagship main > section.hero .hero-copy h1,
+.composed-site.b2b-site.pack-flagship main > section.hero .hero-copy h1 {
+  margin: 0 0 22px;
+  font-size: clamp(2.85rem, 5.2vw, 4.75rem);
+  font-weight: 300;
+  line-height: 1.04;
+  letter-spacing: -0.032em;
+  word-spacing: 0.01em;
+  color: #ffffff;
+  max-width: 17ch;
+}
+
+.composed-site.pack-flagship main > section.hero .hero-lead {
+  margin: 0 0 36px;
+  font-size: clamp(16px, 1.25vw, 18.5px);
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.8);
+  max-width: 44ch;
+}
+
+.composed-site.pack-flagship main > section.hero .hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+
+.composed-site.pack-flagship main > section.hero .cta,
+.composed-site.b2b-site.pack-flagship.palette-obsidian main > section.hero .cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 30px;
+  border-radius: 0;
+  border: 1px solid #ffffff;
+  background: #ffffff;
+  color: var(--fl-ink);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-decoration: none;
+  box-shadow: none;
+}
+
+.composed-site.pack-flagship main > section.hero .cta:hover,
+.composed-site.b2b-site.pack-flagship.palette-obsidian main > section.hero .cta:hover {
+  background: #eaeae5;
+  border-color: #eaeae5;
+}
+
+.composed-site.pack-flagship main > section.hero .secondary-link,
+.composed-site.b2b-site.pack-flagship main > section.hero .secondary-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 4px;
+  min-height: 0;
+  line-height: 1.25;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.48);
+  border-radius: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  box-shadow: none;
+}
+
+.composed-site.pack-flagship main > section.hero .secondary-link:hover,
+.composed-site.b2b-site.pack-flagship main > section.hero .secondary-link:hover {
+  border-bottom-color: #ffffff;
+  color: #ffffff;
+}
+
+/* Crisp baseline-hugging .text-link everywhere (no 36px floating underline gap) */
+.composed-site.pack-flagship .text-link,
+.composed-site.b2b-site.pack-flagship .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 0;
+  line-height: 1.25;
+  padding: 0 0 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.composed-site.pack-flagship .text-link:hover,
+.composed-site.b2b-site.pack-flagship .text-link:hover {
+  border-bottom-color: var(--ink);
+  color: var(--ink);
+}
+
+/* 1B. PRODUCT DETAIL PAGE (PDP): Light Architectural Studio Stage + Quick-Specs + Thumbs */
+.composed-site.b2b-site.page-product.pack-flagship main > section.hero.has-visual,
+.composed-site.b2b-site.page-product.pack-flagship
+  main
+  > section.hero.has-visual:is(
+    .composition-hero-panorama,
+    .composition-hero-split,
+    .composition-hero-editorial,
+    .composition-hero-stacked
+  ) {
+  min-height: 0;
+  background: var(--fl-white);
+  color: var(--fl-ink);
+  grid-template-columns: minmax(0, 1.24fr) minmax(0, 0.92fr);
+  gap: clamp(32px, 4.5vw, 72px);
+  padding: clamp(24px, 3vw, 40px) var(--fl-pad) clamp(44px, 5vw, 68px);
+  align-items: center;
+  overflow: visible;
+  border-bottom: 1px solid var(--fl-line);
+}
+
+.composed-site.b2b-site.page-product.pack-flagship main > section.hero.has-visual::after {
+  display: none;
+}
+
+.composed-site.b2b-site.page-product.pack-flagship main > section.hero.has-visual .hero-visual {
+  position: relative;
+  inset: auto;
+  order: -1;
+  height: auto;
+  display: grid;
+  gap: 14px;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  min-width: 0;
+}
+
+.composed-site.b2b-site.page-product.pack-flagship main > section.hero.has-visual .hero-stage {
+  background: var(--fl-paper);
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid var(--fl-line);
+}
+
+.composed-site.b2b-site.page-product.pack-flagship main > section.hero.has-visual .hero-stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.composed-site.b2b-site.page-product.pack-flagship main > section.hero.has-visual .pdp-thumbs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.composed-site.b2b-site.page-product.pack-flagship .pdp-thumb {
+  display: block;
+  padding: 0;
+  border: 1px solid var(--fl-line);
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: var(--fl-paper);
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: opacity 0.16s, border-color 0.16s;
+}
+
+.composed-site.b2b-site.page-product.pack-flagship .pdp-thumb:hover,
+.composed-site.b2b-site.page-product.pack-flagship .pdp-thumb[aria-pressed="true"] {
+  opacity: 1;
+  border-bottom-color: var(--fl-ink);
+}
+
+.composed-site.b2b-site.page-product.pack-flagship .pdp-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.composed-site.b2b-site.page-product.pack-flagship main > section.hero.has-visual .hero-copy {
+  padding: 6px 0 0;
+  max-width: none;
+}
+
+.composed-site.b2b-site.page-product.pack-flagship main > section.hero .hero-eyebrow {
+  color: var(--fl-ink-3);
+  margin-bottom: 14px;
+}
+
+.composed-site.b2b-site.page-product.pack-flagship main > section.hero .hero-copy h1 {
+  color: var(--fl-ink);
+  font-size: clamp(2rem, 3.1vw, 3rem);
+  font-weight: 400;
+  letter-spacing: -0.026em;
+  line-height: 1.08;
+  max-width: 18ch;
+  margin-bottom: 16px;
+}
+
+.composed-site.b2b-site.page-product.pack-flagship main > section.hero .hero-lead {
+  color: var(--fl-ink-2);
+  font-size: 15.5px;
+  line-height: 1.62;
+  margin-bottom: 26px;
+}
+
+.composed-site.pack-flagship .pdp-hero-specs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+  margin: 0 0 28px;
+  padding: 20px 0;
+  border-top: 1px solid var(--fl-line-strong);
+  border-bottom: 1px solid var(--fl-line);
+}
+
+.composed-site.pack-flagship .pdp-hero-specs > div {
+  margin: 0;
+}
+
+.composed-site.pack-flagship .pdp-hero-specs dt {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--fl-ink-3);
+  margin: 0 0 4px;
+}
+
+.composed-site.pack-flagship .pdp-hero-specs dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--fl-ink);
+}
+
+.composed-site.b2b-site.page-product.pack-flagship main > section.hero .cta,
+.composed-site.b2b-site.page-product.pack-flagship.palette-obsidian main > section.hero .cta {
+  background: var(--fl-ink);
+  border-color: var(--fl-ink);
+  color: #ffffff;
+}
+
+.composed-site.b2b-site.page-product.pack-flagship main > section.hero .cta:hover,
+.composed-site.b2b-site.page-product.pack-flagship.palette-obsidian main > section.hero .cta:hover {
+  background: #272a2f;
+  border-color: #272a2f;
+}
+
+.composed-site.b2b-site.page-product.pack-flagship main > section.hero .secondary-link {
+  color: var(--fl-ink);
+  border-bottom-color: var(--fl-line-strong);
+}
+
+.composed-site.b2b-site.page-product.pack-flagship main > section.hero .secondary-link:hover {
+  color: var(--fl-ink);
+  border-bottom-color: var(--fl-ink);
+}
+
+/* 1C. CATALOG PAGE: Compact White Editorial Header (Products Immediately Above Fold!) */
+.composed-site.b2b-site.page-category.pack-flagship main > section.hero.flagship-catalog-header {
+  background: var(--fl-white);
+  color: var(--fl-ink);
+  padding: clamp(24px, 3vw, 40px) var(--fl-pad) clamp(28px, 3.5vw, 44px);
+  border-bottom: 1px solid var(--fl-line);
+}
+
+.composed-site.b2b-site.page-category.pack-flagship main > section.hero.flagship-catalog-header .hero-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 40px;
+  align-items: end;
+  padding: 0;
+  max-width: none;
+}
+
+.composed-site.b2b-site.page-category.pack-flagship main > section.hero.flagship-catalog-header .hero-eyebrow {
+  grid-column: 1;
+  color: var(--fl-ink-3);
+  margin-bottom: 8px;
+}
+
+.composed-site.b2b-site.page-category.pack-flagship main > section.hero.flagship-catalog-header h1 {
+  grid-column: 1;
+  color: var(--fl-ink);
+  font-size: clamp(2.1rem, 3.6vw, 3.3rem);
+  font-weight: 400;
+  letter-spacing: -0.028em;
+  margin: 0 0 10px;
+  max-width: 24ch;
+}
+
+.composed-site.b2b-site.page-category.pack-flagship main > section.hero.flagship-catalog-header .hero-lead {
+  grid-column: 1;
+  color: var(--fl-ink-2);
+  margin: 0;
+  max-width: 56ch;
+}
+
+.composed-site.b2b-site.page-category.pack-flagship main > section.hero.flagship-catalog-header .hero-actions {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+}
+
+.composed-site.b2b-site.page-category.pack-flagship main > section.hero.flagship-catalog-header .cta,
+.composed-site.b2b-site.page-category.pack-flagship.palette-obsidian main > section.hero.flagship-catalog-header .cta {
+  background: var(--fl-ink);
+  border-color: var(--fl-ink);
+  color: #ffffff;
+}
+
+/* Hide clunky gray search box when catalog has <= 6 flagship models */
+.composed-site.pack-flagship .catalog-section:not(:has(.product-grid > article:nth-child(7))) .catalog-tools {
+  display: none !important;
+}
+
+/* 1D. ABOUT / FACTORY / SOLUTION PAGES: Light Editorial Manifesto + Edge-to-Edge Plate */
+.composed-site.b2b-site:is(.page-about, .page-factory, .page-solution).pack-flagship
+  main
+  > section.hero.has-visual,
+.composed-site.b2b-site:is(.page-about, .page-factory, .page-solution).pack-flagship
+  main
+  > section.hero.has-visual:is(
+    .composition-hero-panorama,
+    .composition-hero-split,
+    .composition-hero-editorial,
+    .composition-hero-stacked
+  ) {
+  min-height: clamp(460px, 60vh, 620px);
+  background: var(--fl-paper);
+  color: var(--fl-ink);
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+  align-items: stretch;
+  padding: 0;
+  border-bottom: 1px solid var(--fl-line);
+}
+
+.composed-site.b2b-site:is(.page-about, .page-factory, .page-solution).pack-flagship
+  main
+  > section.hero.has-visual::after {
+  display: none;
+}
+
+.composed-site.b2b-site:is(.page-about, .page-factory, .page-solution).pack-flagship
+  main
+  > section.hero.has-visual
+  .hero-copy {
+  padding: clamp(40px, 5vw, 76px) clamp(32px, 4vw, 64px) clamp(48px, 6vw, 84px) var(--fl-pad);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: none;
+}
+
+.composed-site.b2b-site:is(.page-about, .page-factory, .page-solution).pack-flagship
+  main
+  > section.hero.has-visual
+  .hero-visual {
+  position: relative;
+  inset: auto;
+  height: 100%;
+  min-height: 440px;
+}
+
+.composed-site.b2b-site:is(.page-about, .page-factory, .page-solution).pack-flagship
+  main
+  > section.hero
+  .hero-eyebrow {
+  color: var(--fl-ink-3);
+}
+
+.composed-site.b2b-site:is(.page-about, .page-factory, .page-solution).pack-flagship
+  main
+  > section.hero
+  .hero-copy
+  h1 {
+  color: var(--fl-ink);
+  font-size: clamp(2.2rem, 3.8vw, 3.6rem);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  max-width: 15ch;
+}
+
+.composed-site.b2b-site:is(.page-about, .page-factory, .page-solution).pack-flagship
+  main
+  > section.hero
+  .hero-lead {
+  color: var(--fl-ink-2);
+}
+
+.composed-site.b2b-site:is(.page-about, .page-factory, .page-solution).pack-flagship
+  main
+  > section.hero
+  .cta,
+.composed-site.b2b-site:is(.page-about, .page-factory, .page-solution).pack-flagship.palette-obsidian
+  main
+  > section.hero
+  .cta {
+  background: var(--fl-ink);
+  border-color: var(--fl-ink);
+  color: #ffffff;
+}
+
+/* SECTION HEADINGS: quiet editorial restraint, zero decorative numbers */
+.composed-site.pack-flagship .section-kicker {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fl-ink-3);
+  margin: 0 0 12px;
+}
+
+.composed-site.b2b-site.pack-flagship :is(.b2b-section, .section) h2 {
+  font-size: clamp(28px, 3.1vw, 44px);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.028em;
+  max-width: 24ch;
+  margin: 0 0 14px;
+  color: var(--ink);
+}
+
+.composed-site.pack-flagship .section-intro > p:not(.section-kicker),
+.composed-site.pack-flagship .section-heading p:not(.section-kicker) {
+  font-size: 15.5px;
+  line-height: 1.66;
+  color: var(--muted);
+  max-width: 48ch;
+}
+
+/* EDITORIAL BAND CADENCE (White <-> Warm Paper <-> Matte Carbon) */
+.composed-site.pack-flagship main > section.tone-light,
+.composed-site.b2b-site.pack-flagship main > section.tone-light {
+  background: var(--fl-white);
+  color: var(--fl-ink);
+  border-top: 1px solid var(--fl-line);
+  margin-block: 0;
+}
+
+.composed-site.pack-flagship main > section.tone-sage,
+.composed-site.b2b-site.pack-flagship main > section.tone-sage {
+  background: var(--fl-paper);
+  color: var(--fl-ink);
+  border-top: 1px solid var(--fl-line);
+  margin-block: 0;
+}
+
+.composed-site.pack-flagship main > section.tone-dark,
+.composed-site.b2b-site.pack-flagship main > section.tone-dark {
+  --ink: var(--fl-inv);
+  --muted: var(--fl-inv-2);
+  --line: var(--fl-line-inv);
+  --line-strong: rgba(255, 255, 255, 0.28);
+  background: var(--fl-carbon);
+  color: var(--fl-inv);
+  border-top: 1px solid var(--fl-line-inv);
+  margin-block: 0;
+}
+
+.composed-site.b2b-site.pack-flagship main > section.tone-dark :is(h2, h3, strong, dt, a) {
+  color: #ffffff;
+}
+
+.composed-site.pack-flagship main > section.tone-dark :is(p, dd, li) {
+  color: var(--fl-inv-2);
+}
+
+.composed-site.pack-flagship main > section.tone-dark .section-kicker {
+  color: rgba(255, 255, 255, 0.56);
+}
+
+/* ACT 2: MONUMENTAL SWISS METRICS BAND (64-76px Sculptural Numerals + Hairline Columns) */
+.composed-site.pack-flagship .block-metrics .section-intro {
+  text-align: start;
+  max-width: 720px;
+  margin: 0 0 clamp(44px, 5vw, 68px);
+}
+
+.composed-site.pack-flagship .metrics-strip,
+.composed-site.pack-flagship .metrics-grid,
+.composed-site.pack-flagship .block-metrics .feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--fl-line-strong);
+  border-bottom: 1px solid var(--fl-line);
+  text-align: start;
+}
+
+.composed-site.pack-flagship :is(.metric-card, .block-metrics .feature-grid > article) {
+  background: transparent;
+  border: 0;
+  border-inline-start: 1px solid var(--fl-line);
+  border-radius: 0;
+  padding: clamp(28px, 3.5vw, 44px) clamp(20px, 2.8vw, 36px);
+  box-shadow: none;
+  min-width: 0;
+}
+
+.composed-site.pack-flagship :is(.metric-card, .block-metrics .feature-grid > article):first-child {
+  border-inline-start: 0;
+  padding-inline-start: 0;
+}
+
+.composed-site.pack-flagship .metric-card dt,
+.composed-site.pack-flagship .metric-card h3,
+.composed-site.pack-flagship .metric-value {
+  font-size: clamp(32px, 3.4vw, 56px);
+  font-weight: 300;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+  overflow-wrap: break-word;
+  color: var(--ink);
+  margin: 0 0 14px;
+}
+
+.composed-site.pack-flagship .metric-card dd {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.62;
+  color: var(--muted);
+  max-width: 30ch;
+}
+
+/* ACT 3: BORDERLESS GALLERY CARDS (Product Grid / Category Grid / Features) */
+.composed-site.pack-flagship :is(.feature-grid, .product-grid, .category-grid, .b2b-grid) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: clamp(28px, 3.4vw, 48px);
+}
+
+.composed-site.pack-flagship
+  :is(.feature-grid > article, .product-grid > article, .category-grid > article, .b2b-card, .card) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.composed-site.pack-flagship
+  :is(.feature-grid > article, .product-grid > article, .category-grid > article, .b2b-card)
+  img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 0;
+  background: var(--fl-carbon-2);
+}
+
+.composed-site.pack-flagship .fit-contain img {
+  object-fit: contain;
+  background: var(--fl-paper);
+}
+
+.composed-site.pack-flagship .tone-dark :is(.feature-grid > article, .product-grid > article, .b2b-card, .card, .cert-card) {
+  background: transparent;
+  color: var(--fl-inv);
+}
+
+.composed-site.pack-flagship .tone-dark :is(.feature-grid > article, .product-grid > article, .b2b-card, .card, .cert-card) :is(h3, strong, a) {
+  color: #ffffff;
+}
+
+.composed-site.pack-flagship .tone-dark :is(.feature-grid > article, .product-grid > article, .b2b-card, .card, .cert-card) p {
+  color: var(--fl-inv-2);
+}
+
+/* ACT 4: TRUE 50/50 EDGE-TO-EDGE FULL-BLEED EDITORIAL SPLIT & CASE STUDY */
+.composed-site.pack-flagship main > section.block-split,
+.composed-site.b2b-site.pack-flagship main > section.block-split,
+.composed-site.b2b-site.page-home.pack-flagship main > section.block-split:not(.hero) {
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0;
+  align-items: stretch;
+  min-height: clamp(480px, 56vh, 640px);
+}
+
+.composed-site.pack-flagship main > section.block-split > figure {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  min-height: 460px;
+  overflow: hidden;
+  border-radius: 0;
+}
+
+.composed-site.pack-flagship main > section.block-split > figure img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+  display: block;
+}
+
+.composed-site.pack-flagship main > section.block-split > .split-copy {
+  padding: clamp(56px, 7vw, 108px) var(--fl-pad) clamp(56px, 7vw, 108px) clamp(44px, 5.5vw, 88px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+
+.composed-site.pack-flagship main > section.block-split > .split-copy .section-intro {
+  margin-bottom: 12px;
+}
+
+.composed-site.pack-flagship .card-specs dd {
+  font-family: var(--fl-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: var(--fl-ink);
+}
+
+.composed-site.pack-flagship .product-visual {
+  overflow: hidden;
+  border-radius: 0;
+}
+
+.composed-site.pack-flagship .product-visual img {
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.composed-site.pack-flagship .product-card:hover .product-visual img {
+  transform: scale(1.03);
+}
+
+.composed-site.pack-flagship .card-actions {
+  align-items: center;
+  padding-top: 14px;
+  border-top: 1px solid var(--fl-line);
+}
+
+.composed-site.pack-flagship .quote-add {
+  border-radius: 0;
+  font-family: var(--fl-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  border: 1px solid var(--fl-line-strong);
+  background: transparent;
+  color: var(--fl-ink);
+  padding: 7px 14px;
+}
+
+.composed-site.pack-flagship .quote-add:hover {
+  background: var(--fl-ink);
+  border-color: var(--fl-ink);
+  color: #ffffff;
+}
+
+.composed-site.pack-flagship .block-case-study .feature-grid > article {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  column-gap: clamp(32px, 4.5vw, 72px);
+  row-gap: 14px;
+  align-items: center;
+  align-content: center;
+}
+
+.composed-site.pack-flagship .block-case-study .feature-grid > article > img {
+  grid-column: 1;
+  grid-row: 1 / span 4;
+  align-self: stretch;
+}
+
+.composed-site.pack-flagship .block-case-study .feature-grid > article > :not(img) {
+  grid-column: 2;
+  max-width: 44ch;
+}
+
+.composed-site.pack-flagship .block-case-study .feature-grid > article h3 {
+  font-size: clamp(24px, 2.3vw, 34px);
+  line-height: 1.15;
+  margin: 0;
+}
+
+.composed-site.pack-flagship .block-case-study .feature-grid > article p {
+  font-size: 16px;
+  line-height: 1.68;
+  margin: 0;
+}
+
+/* Light surface overrides with high specificity so palette-obsidian never bleeds dark inputs/tables onto light bands */
+.composed-site.pack-flagship.palette-obsidian :is(.tone-light, .tone-sage),
+.composed-site.b2b-site.pack-flagship :is(.tone-light, .tone-sage) {
+  --paper: var(--fl-white);
+  --surface: var(--fl-paper);
+  --surface-2: #eaeae5;
+  --card: var(--fl-white);
+  --ink: var(--fl-ink);
+  --muted: var(--fl-ink-2);
+  --line: var(--fl-line);
+  --line-strong: var(--fl-line-strong);
+  --input-bg: #ffffff;
+}
+
+.composed-site.pack-flagship.palette-obsidian :is(.tone-light, .tone-sage) :is(input, select, textarea),
+.composed-site.b2b-site.pack-flagship :is(.tone-light, .tone-sage) :is(input, select, textarea) {
+  background: #ffffff;
+  color: var(--fl-ink);
+  border: 1px solid var(--fl-line-strong);
+}
+
+.composed-site.pack-flagship.palette-obsidian :is(.tone-light, .tone-sage) :is(.table-wrap, table, thead, tbody, tr, th, td),
+.composed-site.b2b-site.pack-flagship :is(.tone-light, .tone-sage) :is(.table-wrap, table, thead, tbody, tr, th, td) {
+  background: transparent;
+  color: var(--fl-ink);
+}
+
+.composed-site.pack-flagship.palette-obsidian :is(.tone-light, .tone-sage) th,
+.composed-site.b2b-site.pack-flagship :is(.tone-light, .tone-sage) th {
+  color: var(--fl-ink-3);
+}
+
+/* ACT 5: QUIET APPLE/POLESTAR HAIRLINE TABLES */
+.composed-site.pack-flagship :is(.table-wrap, .table-scroll) {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line-strong);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.composed-site.pack-flagship table {
+  width: 100%;
+  border-collapse: collapse;
+  background: transparent;
+}
+
+/* Visually hide redundant table caption (already announced by section <h2>) while keeping a11y */
+.composed-site.pack-flagship table > caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.composed-site.pack-flagship th {
+  background: transparent;
+  color: var(--fl-ink-3);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  padding: 16px 14px 16px 0;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.composed-site.pack-flagship td {
+  padding: 18px 14px 18px 0;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.composed-site.pack-flagship .section-specs td:first-child {
+  color: var(--fl-ink-2);
+}
+
+.composed-site.pack-flagship .section-specs td:last-child {
+  color: var(--fl-ink);
+  font-weight: 500;
+}
+
+.composed-site.pack-flagship .tone-dark :is(.table-wrap, .table-scroll) :is(th, td) {
+  color: var(--fl-inv);
+  border-bottom-color: var(--fl-line-inv);
+}
+
+/* PDP MERGED PURCHASING TERMS: Swiss 4-column hairline ledger */
+.composed-site.pack-flagship main > section.section-terms,
+.composed-site.b2b-site.pack-flagship main > section.section-terms {
+  background: var(--fl-paper);
+  color: var(--fl-ink);
+  border-top: 1px solid var(--fl-line);
+}
+
+.composed-site.pack-flagship .terms-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: clamp(24px, 3vw, 44px);
+  margin: 32px 0 0;
+  padding: 32px 0 0;
+  border-top: 1px solid var(--fl-line-strong);
+}
+
+.composed-site.pack-flagship .terms-list > div {
+  margin: 0;
+  padding: 0;
+}
+
+.composed-site.pack-flagship .terms-list dt {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fl-ink-3);
+  margin: 0 0 10px;
+}
+
+.composed-site.pack-flagship .terms-list dd {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.62;
+  color: var(--fl-ink);
+}
+
+/* MEDIA GALLERY & LIGHTBOX */
+.composed-site.pack-flagship .media-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: clamp(24px, 3vw, 40px);
+}
+
+.composed-site.pack-flagship .gallery-item {
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+
+.composed-site.pack-flagship .gallery-trigger {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--fl-paper);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.composed-site.pack-flagship .gallery-trigger img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 0;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.composed-site.pack-flagship .gallery-trigger:hover img {
+  transform: scale(1.03);
+}
+
+.composed-site.pack-flagship .gallery-item figcaption {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 4px;
+}
+
+.composed-site.pack-flagship .gallery-item figcaption strong {
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.composed-site.pack-flagship .gallery-item figcaption span {
+  font-size: 14px;
+  line-height: 1.58;
+  color: var(--muted);
+}
+
+.composed-site.pack-flagship .gs-lightbox {
+  background: rgba(16, 17, 19, 0.96);
+  border: 0;
+  color: #ffffff;
+}
+
+/* SHOWCASE BENTO: borderless editorial, crisp contrast on BOTH light and dark bands */
+.composed-site.pack-flagship .showcase-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(28px, 3.6vw, 52px);
+}
+
+.composed-site.pack-flagship .showcase-card {
+  display: grid;
+  gap: 20px;
+  align-content: start;
+  padding: 24px 0 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.composed-site.pack-flagship .showcase-card.showcase-lead {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 60px);
+  align-items: center;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.composed-site.pack-flagship .showcase-visual {
+  overflow: hidden;
+  border-radius: 0;
+}
+
+.composed-site.pack-flagship .showcase-visual img {
+  border-radius: 0;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.composed-site.pack-flagship .showcase-copy h3 {
+  font-size: clamp(21px, 2vw, 28px);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  margin: 0 0 10px;
+}
+
+.composed-site.pack-flagship .showcase-copy p {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.65;
+  margin: 0 0 16px;
+}
+
+.composed-site.pack-flagship .tone-dark .showcase-card {
+  background: transparent;
+  border-top-color: var(--fl-line-inv);
+}
+
+.composed-site.pack-flagship .tone-dark .showcase-copy h3,
+.composed-site.pack-flagship .tone-dark .showcase-copy a {
+  color: #ffffff;
+}
+
+.composed-site.pack-flagship .tone-dark .showcase-copy p {
+  color: var(--fl-inv-2);
+}
+
+.composed-site.pack-flagship .tone-dark .showcase-copy .text-link {
+  border-bottom-color: rgba(255, 255, 255, 0.36);
+}
+
+/* TECHNICAL DOCUMENTATION (DOWNLOADS): borderless Swiss rows */
+.composed-site.pack-flagship .resource-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: clamp(24px, 3vw, 44px);
+}
+
+.composed-site.pack-flagship .resource-grid article {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line-strong);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 24px 0 0;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.composed-site.pack-flagship .resource-type {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fl-signal);
+}
+
+.composed-site.pack-flagship .resource-grid article h3 {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  margin: 0;
+  color: var(--ink);
+}
+
+.composed-site.pack-flagship .resource-grid article p {
+  font-size: 14.5px;
+  line-height: 1.62;
+  color: var(--muted);
+  margin: 0 0 6px;
+}
+
+.composed-site.pack-flagship .resource-grid a.text-link {
+  justify-self: start;
+  border-bottom: 1px solid var(--fl-ink);
+  padding-bottom: 3px;
+}
+
+/* CTA BAND & CATEGORY GRID */
+.composed-site.pack-flagship .cta-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px 48px;
+}
+
+.composed-site.pack-flagship .cta-band .section-intro {
+  margin-bottom: 0;
+  max-width: 640px;
+}
+
+.composed-site.pack-flagship .tone-dark .cta-band .cta {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: var(--fl-ink);
+}
+
+.composed-site.pack-flagship .tone-dark .cta-band .cta:hover {
+  background: #ecece8;
+  border-color: #ecece8;
+}
+
+.composed-site.pack-flagship .category-grid > a {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 0 0 20px;
+  box-shadow: none;
+}
+
+.composed-site.pack-flagship .category-grid > a img {
+  border-radius: 0;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+/* PROCESS RAIL & CERTIFICATIONS: pure Swiss hairline strips */
+.composed-site.pack-flagship .process-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: clamp(24px, 3vw, 44px);
+  padding-top: 32px;
+  border-top: 1px solid var(--line-strong);
+  list-style: none;
+  margin: 0;
+  padding-inline: 0;
+}
+
+.composed-site.pack-flagship .process-grid > li {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.composed-site.pack-flagship .cert-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 28px;
+  border-top: 1px solid var(--line);
+  padding-top: 32px;
+}
+
+.composed-site.pack-flagship .cert-card {
+  background: transparent;
+  border: 0;
+  border-top: 2px solid var(--fl-signal);
+  border-radius: 0;
+  padding: 18px 0 0;
+}
+
+.composed-site.pack-flagship .cert-badge {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: var(--fl-signal);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+/* FAQ ACCORDION (Both section-faq and .faq-list): zero gray SaaS boxes */
+.composed-site.pack-flagship :is(.section, .b2b-section) details:not(.inquiry-preview):not(.inquiry-options) {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.composed-site.pack-flagship :is(.section, .b2b-section) details:not(.inquiry-preview):not(.inquiry-options):last-of-type {
+  border-bottom: 1px solid var(--line);
+}
+
+.composed-site.pack-flagship :is(.section, .b2b-section) details:not(.inquiry-preview):not(.inquiry-options) > summary {
+  padding: 22px 0;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.composed-site.pack-flagship :is(.section, .b2b-section) details:not(.inquiry-preview):not(.inquiry-options) > summary::after {
+  color: var(--fl-ink-3);
+  font-weight: 400;
+}
+
+.composed-site.pack-flagship :is(.section, .b2b-section) details:not(.inquiry-preview):not(.inquiry-options) > :not(summary) {
+  padding: 0 0 24px;
+  max-width: 66ch;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+/* OPEN-CANVAS INQUIRY: Swiss 2-column editorial split on desktop */
+.composed-site.pack-flagship main > section#inquiry,
+.composed-site.b2b-site.pack-flagship main > section#inquiry {
+  background: var(--fl-paper);
+  color: var(--fl-ink);
+  border-top: 1px solid var(--fl-line);
+}
+
+.composed-site.pack-flagship #inquiry .inquiry {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  box-shadow: none;
+}
+
+.composed-site.pack-flagship #inquiry .inquiry > h2 {
+  margin: 0 0 16px;
+}
+
+.composed-site.pack-flagship #inquiry .inquiry > p {
+  max-width: 42ch;
+  margin: 0 0 12px;
+  font-size: 15.5px;
+  line-height: 1.66;
+  color: var(--fl-ink-2);
+}
+
+.composed-site.pack-flagship #inquiry fieldset[data-inquiry-fields] {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.composed-site.pack-flagship #inquiry fieldset[data-inquiry-fields] > legend {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fl-ink-3);
+  padding: 0 0 18px;
+  margin-bottom: 18px;
+  width: 100%;
+  border-bottom: 1px solid var(--fl-line);
+}
+
+.composed-site.pack-flagship #inquiry :is(input:not([type="checkbox"]):not([type="file"]), textarea, select) {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--fl-line-strong);
+  border-radius: 0;
+  padding: 11px 0;
+  font-size: 15px;
+  color: var(--fl-ink);
+}
+
+.composed-site.pack-flagship #inquiry :is(input, textarea, select):focus {
+  outline: none;
+  border-bottom-color: var(--fl-ink);
+}
+
+.composed-site.pack-flagship #inquiry .product-choices {
+  border: 0;
+  border-top: 1px solid var(--fl-line);
+  border-bottom: 1px solid var(--fl-line);
+  border-radius: 0;
+  background: transparent;
+  padding: 18px 0;
+  margin: 22px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+
+.composed-site.pack-flagship #inquiry .product-choices > legend {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fl-ink-3);
+  padding: 0;
+  margin-bottom: 10px;
+}
+
+.composed-site.pack-flagship #inquiry input[type="file"] {
+  border-radius: 0;
+  border: 1px solid var(--fl-line-strong);
+  background: transparent;
+  padding: 10px 12px;
+}
+
+.composed-site.pack-flagship #inquiry [data-form-error] {
+  border-radius: 0;
+  border: 1px solid rgba(200, 50, 38, 0.32);
+  background: rgba(200, 50, 38, 0.06);
+  color: var(--fl-ink);
+  font-size: 13.5px;
+  padding: 12px 16px;
+}
+
+.composed-site.pack-flagship #inquiry button[type="submit"],
+.composed-site.pack-flagship .cta {
+  border-radius: 0;
+  background: var(--fl-ink);
+  border: 1px solid var(--fl-ink);
+  color: #ffffff;
+  font-weight: 600;
+  padding: 14px 32px;
+  min-height: 48px;
+}
+
+.composed-site.pack-flagship #inquiry button[type="submit"]:hover {
+  background: #272a2f;
+  border-color: #272a2f;
+}
+
+/* SLEEK SHARP QUOTE BAR, BRAND CONTACT DOCK & ZERO-COLLISION FLOATING STACK */
+.composed-site.pack-flagship .quote-bar {
+  left: 20px;
+  right: auto;
+  bottom: 20px;
+  transform: none;
+  border-radius: 0;
+  background: rgba(16, 17, 19, 0.96);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--fl-line-inv);
+  color: #ffffff;
+  z-index: 45;
+}
+
+.composed-site.pack-flagship .quote-bar button {
+  border-radius: 0;
+  background: #ffffff;
+  border-color: #ffffff;
+  color: var(--fl-ink);
+}
+
+.composed-site.pack-flagship .quote-bar [data-quote-clear] {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.composed-site.pack-flagship .brand-dock {
+  inset-inline-end: 20px;
+  bottom: 24px;
+  z-index: 44;
+  gap: 6px;
+}
+
+/* Never overlap cookie consent bar or quote bar */
+body.composed-site.pack-flagship:has(.gs-cookie:not([hidden])) .brand-dock {
+  bottom: 132px;
+}
+
+body.composed-site.pack-flagship:has(.quote-bar:not([hidden])) .gs-cookie {
+  bottom: 20px;
+}
+
+body.composed-site.pack-flagship:has(.gs-cookie:not([hidden])) .quote-bar {
+  bottom: 20px;
+}
+
+.composed-site.pack-flagship .brand-dock .dock-btn {
+  border-radius: 0;
+  min-height: 38px;
+  padding: 0 15px;
+  background: rgba(16, 17, 19, 0.92);
+  backdrop-filter: blur(10px);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+}
+
+.composed-site.pack-flagship .brand-dock .dock-whatsapp {
+  background: rgba(16, 17, 19, 0.92);
+  gap: 8px;
+}
+
+.composed-site.pack-flagship .brand-dock .dock-whatsapp::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #22c55e;
+  flex-shrink: 0;
+}
+
+/* DESKTOP 2-COLUMN ARCHITECTURAL LAYOUTS (Specs, FAQ, Inquiry) */
+@media (min-width: 960px) {
+  .composed-site.pack-flagship main > section.section-specs,
+  .composed-site.pack-flagship main > section.section-faq,
+  .composed-site.pack-flagship main > section.block-certifications {
+    display: grid;
+    grid-template-columns: minmax(240px, 34%) minmax(0, 1fr);
+    gap: 16px clamp(32px, 4.5vw, 72px);
+    align-items: start;
+  }
+
+  .composed-site.pack-flagship main > section.block-certifications .section-intro {
+    margin-bottom: 0;
+  }
+
+  .composed-site.pack-flagship main > section.block-certifications .cert-wall {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .composed-site.pack-flagship main > section.block-certifications .cert-card {
+    max-width: none;
+  }
+
+  .composed-site.pack-flagship main > section.section-specs > h2,
+  .composed-site.pack-flagship main > section.section-faq > h2 {
+    grid-column: 1;
+    grid-row: 1 / span 24;
+    margin: 0;
+  }
+
+  .composed-site.pack-flagship main > section.section-faq {
+    row-gap: 0;
+  }
+
+  .composed-site.pack-flagship main > section.section-specs > .table-scroll,
+  .composed-site.pack-flagship main > section.section-faq > details {
+    grid-column: 2;
+  }
+
+  .composed-site.pack-flagship #inquiry .inquiry {
+    display: grid;
+    grid-template-columns: minmax(260px, 34%) minmax(0, 1fr);
+    gap: 12px clamp(36px, 5vw, 84px);
+    align-items: start;
+  }
+
+  .composed-site.pack-flagship #inquiry .inquiry > :is(h2, p) {
+    grid-column: 1;
+  }
+
+  .composed-site.pack-flagship #inquiry .inquiry > :is(form, details.inquiry-preview) {
+    grid-column: 2;
+    grid-row: 1 / span 6;
+  }
+}
+
+/* MULTI-COLUMN ARCHITECTURAL FOOTER */
+.composed-site.pack-flagship footer,
+.composed-site.b2b-site.pack-flagship footer {
+  max-width: none;
+  margin: 0;
+  background: var(--fl-carbon);
+  color: var(--fl-inv-2);
+  border-top: 1px solid var(--fl-line-inv);
+  padding: clamp(56px, 7vw, 96px) var(--fl-pad) 40px;
+  display: block;
+}
+
+.composed-site.pack-flagship footer.flagship-footer .footer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) repeat(3, minmax(0, 1fr));
+  gap: clamp(32px, 4vw, 64px);
+  padding-bottom: clamp(40px, 5vw, 64px);
+  border-bottom: 1px solid var(--fl-line-inv);
+}
+
+.composed-site.pack-flagship footer.flagship-footer .footer-brand {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+.composed-site.pack-flagship footer.flagship-footer .footer-statement {
+  margin: 0;
+  max-width: 38ch;
+  font-size: 14.5px;
+  line-height: 1.62;
+  color: var(--fl-inv-2);
+}
+
+.composed-site.pack-flagship footer.flagship-footer .footer-contact {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.56);
+}
+
+.composed-site.pack-flagship footer.flagship-footer .footer-col h3 {
+  margin: 0 0 18px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.48);
+}
+
+.composed-site.pack-flagship footer.flagship-footer .footer-col nav {
+  display: grid;
+  gap: 11px;
+  justify-items: start;
+}
+
+.composed-site.pack-flagship footer.flagship-footer .footer-col :is(a, button) {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.8);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.composed-site.pack-flagship footer.flagship-footer .footer-col :is(a, button):hover {
+  color: #ffffff;
+}
+
+.composed-site.pack-flagship footer.flagship-footer .footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 24px;
+  padding-top: 24px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.46);
+}
+
+.composed-site.pack-flagship footer :is(strong, a, .brand-wordmark) {
+  color: #ffffff;
+}
+
+/* MOBILE 375/390 ZERO-OVERFLOW RESPONSIVE */
+@media (max-width: 900px) {
+  .composed-site.pack-flagship .header-action {
+    display: none;
+  }
+  .composed-site.pack-flagship .header-inner {
+    min-height: 64px;
+    gap: 12px;
+  }
+  .composed-site.pack-flagship .brand-wordmark {
+    max-width: 56vw;
+    height: 28px;
+  }
+  .composed-site.b2b-site.page-product.pack-flagship main > section.hero.has-visual,
+  .composed-site.b2b-site.page-product.pack-flagship
+    main
+    > section.hero.has-visual:is(
+      .composition-hero-panorama,
+      .composition-hero-split,
+      .composition-hero-editorial,
+      .composition-hero-stacked
+    ),
+  .composed-site.b2b-site:is(.page-about, .page-factory, .page-solution).pack-flagship
+    main
+    > section.hero.has-visual,
+  .composed-site.b2b-site:is(.page-about, .page-factory, .page-solution).pack-flagship
+    main
+    > section.hero.has-visual:is(
+      .composition-hero-panorama,
+      .composition-hero-split,
+      .composition-hero-editorial,
+      .composition-hero-stacked
+    ),
+  .composed-site.b2b-site.page-category.pack-flagship main > section.hero.flagship-catalog-header .hero-copy,
+  .composed-site.pack-flagship main > section.block-split,
+  .composed-site.b2b-site.pack-flagship main > section.block-split,
+  .composed-site.b2b-site.page-home.pack-flagship main > section.block-split:not(.hero),
+  .composed-site.pack-flagship
+    :is(.block-case-study .feature-grid > article, .showcase-grid, .showcase-card.showcase-lead),
+  .composed-site.pack-flagship footer.flagship-footer .footer-grid {
+    grid-template-columns: 1fr;
+  }
+  .composed-site.b2b-site.page-product.pack-flagship main > section.hero.has-visual {
+    gap: 24px;
+    padding: 18px var(--fl-pad) 36px;
+  }
+  .composed-site.b2b-site.page-product.pack-flagship main > section.hero.has-visual .hero-copy {
+    padding: 0;
+  }
+  .composed-site.pack-flagship .pdp-hero-specs {
+    gap: 14px 16px;
+  }
+  .composed-site.pack-flagship .pdp-hero-specs dd {
+    font-size: 15.5px;
+    overflow-wrap: anywhere;
+  }
+  .composed-site.b2b-site.page-category.pack-flagship main > section.hero.flagship-catalog-header .hero-actions {
+    grid-column: 1;
+    grid-row: auto;
+    margin-top: 14px;
+  }
+  .composed-site.b2b-site:is(.page-about, .page-factory, .page-solution).pack-flagship main > section.hero.has-visual .hero-visual {
+    min-height: 280px;
+  }
+  .composed-site.pack-flagship main > section.block-split > figure {
+    min-height: 260px;
+  }
+  .composed-site.pack-flagship main > section.block-split > .split-copy {
+    padding: 40px var(--fl-pad);
+  }
+  .composed-site.pack-flagship :is(.metric-card, .block-metrics .feature-grid > article) {
+    border-inline-start: 0;
+    border-top: 1px solid var(--fl-line);
+    padding: 24px 0;
+  }
+  .composed-site.pack-flagship :is(.metric-card, .block-metrics .feature-grid > article):first-child {
+    border-top: 0;
+  }
+  .composed-site.pack-flagship main > nav.product-guide {
+    gap: 20px;
+  }
+  .composed-site.pack-flagship main > nav.product-guide a[href="#inquiry"] {
+    margin-inline-start: 0;
+  }
+  .composed-site.pack-flagship .block-case-study .feature-grid > article > * {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .composed-site.b2b-site.page-home.pack-flagship main > section.hero.has-visual {
+    min-height: 620px;
+  }
+  .composed-site.b2b-site.page-home.pack-flagship main > section.hero.has-visual .hero-copy {
+    padding: 88px var(--fl-pad) 44px;
+  }
+  .composed-site.pack-flagship .metric-card dt,
+  .composed-site.pack-flagship .metric-card h3,
+  .composed-site.pack-flagship .metric-value {
+    white-space: normal;
+  }
+  body.composed-site.pack-flagship:has(.gs-cookie:not([hidden])) .brand-dock {
+    display: none;
+  }
+  .composed-site.pack-flagship .quote-bar {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+  }
+}
+
+/* Preserve explicit fit="contain" intent across all flagship sections and cards */
+.composed-site.pack-flagship .fit-contain img,
+.composed-site.pack-flagship .fit-contain :is(.feature-grid > article, .product-grid > article, .category-grid > article, .category-grid > a, .b2b-card, .gallery-trigger, .showcase-visual) img,
+.composed-site.pack-flagship main > section.fit-contain > figure img,
+.composed-site.b2b-site.pack-flagship main > section.fit-contain img,
+.composed-site.b2b-site.page-product.pack-flagship .fit-contain .hero-stage img,
+.composed-site.b2b-site.page-product.pack-flagship main > section.hero.has-visual.fit-contain .hero-stage img {
+  object-fit: contain;
+}

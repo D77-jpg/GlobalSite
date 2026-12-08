@@ -1,0 +1,158 @@
+{
+  "schemaVersion": "b2b-benchmark-v1",
+  "siteId": "wayken",
+  "brand": "WayKen",
+  "domain": "waykenrm.com",
+  "collectedAt": "2026-12-01",
+  "collectionMethod": "offline-static-and-expert-review",
+  "classification": {
+    "tier": "china-export-champion",
+    "track": "custom-cnc-oem",
+    "businessModel": "custom-rfq",
+    "buyingJourney": "configured-sourcing",
+    "mediaDependency": "low"
+  },
+  "informationArchitecture": {
+    "topNavItemCount": 5,
+    "navStyle": "capabilities",
+    "hasBreadcrumbs": true,
+    "maxClicksToCoreProductOrCapability": 2,
+    "corePageTypesPresent": [
+      "home",
+      "category",
+      "product",
+      "customization",
+      "factory",
+      "certifications",
+      "faq",
+      "about",
+      "contact"
+    ],
+    "hasHeaderRfqButton": true,
+    "hasLanguageSwitcher": false
+  },
+  "visualSystem": {
+    "mappedComposition": {
+      "typography": "technical",
+      "palette": "graphite",
+      "navigation": "capabilities",
+      "productLayout": "cards",
+      "surface": "light",
+      "headerStyle": "classic",
+      "radius": "subtle",
+      "pack": "precision"
+    },
+    "heroLayout": "split",
+    "h1ToBodyRatioBand": "balanced-2.6-3.4",
+    "whitespaceLevel": "balanced",
+    "sectionToneAlternation": true,
+    "primaryMediaFormat": "workshop-real-photo",
+    "productCardColumnsDesktop": 3
+  },
+  "conversionMechanics": {
+    "heroPrimaryCtaIntent": "get-quote",
+    "heroSecondaryCtaIntent": "view-capabilities",
+    "aboveTheFoldCtaDesktop": true,
+    "aboveTheFoldCtaMobile": true,
+    "rfqFormRequiredFieldsCount": 4,
+    "supportsFileUploadInRfq": true,
+    "trustProofCountOnHome": 4,
+    "trustProofTypes": [
+      "iso-certifications",
+      "qc-inspection-process",
+      "tolerance-guarantee",
+      "case-studies"
+    ],
+    "hasDatasheetOrCadDownload": false,
+    "showsLeadTimeOrMoq": true,
+    "showsTransparentSpecs": true
+  },
+  "pages": {
+    "home": {
+      "blockSequence": [
+        "hero",
+        "category-grid",
+        "features",
+        "process",
+        "certifications",
+        "case-study",
+        "faq",
+        "inquiry"
+      ],
+      "totalSectionCount": 8,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 5,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": true
+    },
+    "plp": {
+      "blockSequence": [
+        "hero",
+        "category-grid",
+        "comparison",
+        "faq",
+        "inquiry"
+      ],
+      "totalSectionCount": 5,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 4,
+      "hasComparisonOrSpecTable": true,
+      "hasFaq": true
+    },
+    "pdp": {
+      "blockSequence": [
+        "hero",
+        "specs",
+        "customization",
+        "gallery",
+        "process",
+        "faq",
+        "inquiry"
+      ],
+      "totalSectionCount": 7,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 4,
+      "hasComparisonOrSpecTable": true,
+      "hasFaq": true
+    },
+    "aboutFactory": {
+      "blockSequence": [
+        "hero",
+        "split",
+        "gallery",
+        "certifications",
+        "process",
+        "inquiry"
+      ],
+      "totalSectionCount": 6,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 3,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    },
+    "contactRfq": {
+      "blockSequence": [
+        "hero",
+        "evidence",
+        "inquiry"
+      ],
+      "totalSectionCount": 3,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 2,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    }
+  },
+  "antiPatternsObserved": [],
+  "materialDegradationAssessment": {
+    "worksWithoutVideoOr3d": true,
+    "worksWithoutBigBrandLogos": true,
+    "minPhotosForCredibleHome": 4,
+    "smeAdaptabilityScore": 5
+  },
+  "reusableTakeaways": [
+    "Best blueprint for SME factories: high conversion with zero fancy video, relying on real machined part close-ups, clear tolerances, and practical FAQs.",
+    "Dedicated pre-order FAQ answering MOQ, file formats, pricing drivers, tolerances, and Incoterms (EXW/DAP) pre-qualifies inquiries.",
+    "Include NDA confidentiality reassurance and file-upload instructions right next to a 4-field RFQ form."
+  ]
+}

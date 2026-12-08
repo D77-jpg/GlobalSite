@@ -708,6 +708,15 @@ export function renderStaticPage(
       (b) =>
         b.type === "product-grid" ||
         ((composition || s.site.plan?.strategy) && b.type === "category-grid"),
+    ) &&
+    !(
+      p.path === "/" &&
+      composition?.navigation === "capabilities" &&
+      products.length <= 1 &&
+      p.blocks.some(
+        (b) =>
+          b.type === "features" && (b.items ?? []).some((item) => !!item.href),
+      )
     )
       ? s.site.buyerProfile
         ? productCards(s, p)
@@ -888,6 +897,17 @@ export function renderStaticPage(
   const blocksHtml = rendered.map((r: { html: string }) => r.html).join("");
   // S35 B2: the selected (uploaded or generated) logo, else a deterministic
   // SVG wordmark of the exact site name instead of the former initial letter.
+  const markStyle =
+    composition?.typography === "technical" &&
+    (composition.palette === "obsidian" || composition.palette === "graphite")
+      ? "precision"
+      : composition?.typography === "technical" ||
+          composition?.typography === "geometric"
+        ? "engineering"
+        : composition?.typography === "editorial" ||
+            composition?.typography === "luxury"
+          ? "atelier"
+          : "default";
   const brand =
     '<a class="brand" href="/">' +
     (logoAsset && s.site.logoId
@@ -895,7 +915,7 @@ export function renderStaticPage(
         "<span>" +
         e(s.site.name) +
         "</span>"
-      : wordmarkSvg(s.site.name)) +
+      : wordmarkSvg(s.site.name, { style: markStyle })) +
     "</a>";
   const heading = presentation.headline ?? cleanTitle(p);
   // S35 acceptance fix: never show a lead sentence whose figures were cut out.
@@ -903,6 +923,95 @@ export function renderStaticPage(
     presentation.summary != null
       ? cardSummary(p)
       : intactSentences(p.metaDescription ?? "");
+  const flagship = composition?.pack === "flagship";
+  // S39c Flagship V3: PDP above-the-fold confirmed quick-specs & studio gallery thumbs.
+  const pdpSpecBlock =
+    flagship && p.type === "product"
+      ? p.blocks.find(
+          (b) => b.type === "specs" && b.table && publicTable(b.table, titles).rows.length > 0,
+        )
+      : undefined;
+  const pdpQuickRows = pdpSpecBlock
+    ? publicTable(pdpSpecBlock.table, titles).rows.slice(0, 4)
+    : [];
+  const pdpQuickSpecs = pdpQuickRows.length
+    ? '<dl class="pdp-hero-specs">' +
+      pdpQuickRows
+        .map(
+          (row) =>
+            "<div><dt>" +
+            e(row[0] ?? "") +
+            "</dt><dd>" +
+            e(row[1] ?? "") +
+            "</dd></div>",
+        )
+        .join("") +
+      "</dl>"
+    : "";
+  const pdpDownloadBlock =
+    flagship && p.type === "product"
+      ? p.blocks.find(
+          (b) =>
+            b.type === "downloads" &&
+            (b.items ?? []).some((i) => i.assetId && s.assets[i.assetId]?.path.endsWith(".pdf")),
+        )
+      : undefined;
+  const heroPrimaryAsset = firstImage?.assetId
+    ? { assetId: firstImage.assetId, alt: firstImage.alt ?? heading }
+    : fallbackVisual;
+  const pdpThumbList =
+    flagship && p.type === "product" && heroPrimaryAsset && s.assets[heroPrimaryAsset.assetId]
+      ? [
+          heroPrimaryAsset,
+          ...p.blocks
+            .filter((b) => b.type === "gallery")
+            .flatMap((b) => b.items ?? [])
+            .filter(
+              (i): i is SnapshotBlockItem & { assetId: string } =>
+                !!i.assetId &&
+                !!s.assets[i.assetId] &&
+                !s.assets[i.assetId].path.endsWith(".pdf") &&
+                i.assetId !== heroPrimaryAsset.assetId,
+            )
+            .map((i) => ({ assetId: i.assetId, alt: i.alt || i.title || heading })),
+        ]
+          .filter(
+            (item, idx, arr) =>
+              arr.findIndex((other) => other.assetId === item.assetId) === idx,
+          )
+          .slice(0, 4)
+      : [];
+  const pdpThumbsHtml =
+    pdpThumbList.length >= 2
+      ? '<div class="pdp-thumbs" role="group" aria-label="' +
+        e(copy.inspectImage) +
+        '">' +
+        pdpThumbList
+          .map(
+            (item, idx) => {
+              const asset = s.assets[item.assetId];
+              const thumbSrc = asset.responsive?.[0]?.path ?? asset.path;
+              return (
+                '<button type="button" class="pdp-thumb" data-pdp-thumb data-src="' +
+                e(asset.path) +
+                '" data-alt="' +
+                e(item.alt) +
+                '" aria-pressed="' +
+                (idx === 0 ? "true" : "false") +
+                '" aria-label="' +
+                e(item.alt) +
+                '"><img src="' +
+                e(thumbSrc) +
+                '" alt="' +
+                e(item.alt || heading) +
+                '" width="160" height="100" fetchpriority="low" loading="lazy" decoding="async"></button>'
+              );
+            },
+          )
+          .join("") +
+        "</div>"
+      : "";
+  const showHeroVisual = !(flagship && p.type === "category");
   const hero =
     '<section class="hero ' +
     (composition ? "composition-hero-" : "hero-") +
@@ -912,9 +1021,10 @@ export function renderStaticPage(
     (composition?.pack && p.type !== "home" && String(heading).length > 40
       ? " hero-long"
       : "") +
-    (firstImage
+    (flagship && p.type === "category" ? " flagship-catalog-header" : "") +
+    (showHeroVisual && firstImage
       ? " has-visual" + sectionClasses(firstImage.design)
-      : fallbackVisual
+      : showHeroVisual && fallbackVisual
         ? " has-visual"
         : "") +
     '"><div class="hero-copy">' +
@@ -931,7 +1041,9 @@ export function renderStaticPage(
     canvasField(options, "summary") +
     ">" +
     e(lead) +
-    '</p><div class="hero-actions"><a class="cta" href="' +
+    "</p>" +
+    pdpQuickSpecs +
+    '<div class="hero-actions"><a class="cta" href="' +
     e(
       presentation.primaryActionTarget === "inquiry"
         ? "#inquiry"
@@ -951,32 +1063,50 @@ export function renderStaticPage(
           : copy.requestDetails),
     ) +
     "</a>" +
-    (s.site.buyerProfile &&
-    p.type === "home" &&
-    catalog &&
-    presentation.primaryActionTarget === "inquiry"
-      ? '<a class="secondary-link" href="' +
-        e(catalog.path) +
+    (flagship && p.type === "product" && pdpDownloadBlock
+      ? '<a class="secondary-link" href="#block-' +
+        e(pdpDownloadBlock.key) +
         '">' +
-        e(copy.exploreCollectionArrow) +
+        e(copy.downloadDocument) +
         "</a>"
-      : p.type === "home" && about
-        ? '<a class="secondary-link" href="' +
-          e(about.path) +
+      : flagship && p.type === "product" && pdpSpecBlock
+        ? '<a class="secondary-link" href="#block-' +
+          e(pdpSpecBlock.key) +
           '">' +
-          e(copy.ourStory) +
+          e(copy.specifications) +
           "</a>"
-        : "") +
+        : s.site.buyerProfile &&
+            p.type === "home" &&
+            catalog &&
+            presentation.primaryActionTarget === "inquiry"
+          ? '<a class="secondary-link" href="' +
+            e(catalog.path) +
+            '">' +
+            e(copy.exploreCollectionArrow) +
+            "</a>"
+          : p.type === "home" && about
+            ? '<a class="secondary-link" href="' +
+              e(about.path) +
+              '">' +
+              e(copy.ourStory) +
+              "</a>"
+            : "") +
     "</div></div>" +
-    (firstImage && firstImage.assetId
+    (showHeroVisual && firstImage && firstImage.assetId
       ? '<figure class="hero-visual"' +
         canvasBlockId(options, firstImage.key) +
         ">" +
+        (flagship ? '<div class="hero-stage">' : "") +
         image(s, firstImage.assetId, firstImage.alt ?? "", true, true, canvasField(options, `block:${firstImage.key}:image`)) +
+        (flagship ? "</div>" : "") +
+        pdpThumbsHtml +
         "</figure>"
-      : fallbackVisual
+      : showHeroVisual && fallbackVisual
         ? '<figure class="hero-visual">' +
+          (flagship ? '<div class="hero-stage">' : "") +
           image(s, fallbackVisual.assetId, fallbackVisual.alt, true) +
+          (flagship ? "</div>" : "") +
+          pdpThumbsHtml +
           "</figure>"
         : "") +
     "</section>";
@@ -1060,6 +1190,8 @@ export function renderStaticPage(
         ? '<link rel="preload" href="/assets/fonts/plus-jakarta-sans-700.woff2" as="font" type="font/woff2" crossorigin>'
         : composition.pack === "monolith"
           ? '<link rel="preload" href="/assets/fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>'
+          : composition.pack === "flagship"
+            ? '<link rel="preload" href="/assets/fonts/inter-500.woff2" as="font" type="font/woff2" crossorigin>'
           : composition.typography === "luxury" ||
               composition.typography === "editorial"
             ? '<link rel="preload" href="/assets/fonts/cormorant-garamond-400.woff2" as="font" type="font/woff2" crossorigin>'
@@ -1182,29 +1314,78 @@ export function renderStaticPage(
     quoteBar(s, p) +
     brandDock(s) +
     lightbox +
-    '</main><footer><div class="footer-brand"><span class="footer-logo">' +
-    (logoAsset && s.site.logoId
-      ? image(s, s.site.logoId, s.site.name + " logo", false, false)
-      : wordmarkSvg(s.site.name, { decorative: true })) +
-    "</span><strong>" +
-    e(s.site.name) +
-    "</strong><p>" +
-    e(footerContact) +
-    "</p>" +
-    (socialLinks ? '<div class="footer-social">' + socialLinks + "</div>" : "") +
-    '</div><nav aria-label="' +
-    e(copy.footerNav) +
-    '">' +
-    footerNav +
-    '<a href="' +
-    e(privacyPath(s)) +
-    '">' +
-    e(copy.privacyPolicy) +
-    '</a><button type="button" data-cookie-settings>' +
-    e(copy.privacyChoices) +
-    '</button></nav><a class="back-top" href="#main">' +
-    e(copy.backToTop) +
-    "</a></footer>" +
+    "</main>" +
+    (flagship
+      ? '<footer class="flagship-footer"><div class="footer-grid"><div class="footer-brand"><span class="footer-logo">' +
+        (logoAsset && s.site.logoId
+          ? image(s, s.site.logoId, s.site.name + " logo", false, false)
+          : wordmarkSvg(s.site.name, { decorative: true, style: markStyle })) +
+        "</span>" +
+        (home?.presentation?.summary
+          ? '<p class="footer-statement">' + e(cardSummary(home)) + "</p>"
+          : "") +
+        (footerContact ? '<p class="footer-contact">' + e(footerContact) + "</p>" : "") +
+        (socialLinks ? '<div class="footer-social">' + socialLinks + "</div>" : "") +
+        '</div><div class="footer-col"><h3>' +
+        e(copy.products) +
+        "</h3><nav aria-label=\"" +
+        e(copy.products) +
+        '">' +
+        [...categories, ...products.slice(0, 5)]
+          .map((v) => link(v.path, label(v)))
+          .join("") +
+        catalogueLink +
+        '</nav></div><div class="footer-col"><h3>' +
+        e(copy.company) +
+        '</h3><nav aria-label="' +
+        e(copy.footerNav) +
+        '">' +
+        (s.pages
+          .filter((v) => !["home", "product", "category"].includes(v.type))
+          .map((v) => link(v.path, label(v)))
+          .join("") || '<a href="/">' + e(copy.home) + "</a>") +
+        '<a href="#inquiry">' +
+        e(copy.requestQuote) +
+        '</a></nav></div><div class="footer-col"><h3>' +
+        e(copy.privacyPolicy) +
+        '</h3><nav aria-label="' +
+        e(copy.privacyPolicy) +
+        '"><a href="' +
+        e(privacyPath(s)) +
+        '">' +
+        e(copy.privacyPolicy) +
+        '</a><button type="button" data-cookie-settings>' +
+        e(copy.privacyChoices) +
+        '</button><a class="back-top" href="#main">' +
+        e(copy.backToTop) +
+        '</a></nav></div></div><div class="footer-bottom"><span>' +
+        e(s.site.name) +
+        "</span><span>" +
+        e(footerContact || s.settings.canonicalBaseUrl) +
+        "</span></div></footer>"
+      : '<footer><div class="footer-brand"><span class="footer-logo">' +
+        (logoAsset && s.site.logoId
+          ? image(s, s.site.logoId, s.site.name + " logo", false, false)
+          : wordmarkSvg(s.site.name, { decorative: true, style: markStyle })) +
+        "</span><strong>" +
+        e(s.site.name) +
+        "</strong><p>" +
+        e(footerContact) +
+        "</p>" +
+        (socialLinks ? '<div class="footer-social">' + socialLinks + "</div>" : "") +
+        '</div><nav aria-label="' +
+        e(copy.footerNav) +
+        '">' +
+        footerNav +
+        '<a href="' +
+        e(privacyPath(s)) +
+        '">' +
+        e(copy.privacyPolicy) +
+        '</a><button type="button" data-cookie-settings>' +
+        e(copy.privacyChoices) +
+        '</button></nav><a class="back-top" href="#main">' +
+        e(copy.backToTop) +
+        "</a></footer>") +
     renderConsent(s) +
     "</body></html>"
   );

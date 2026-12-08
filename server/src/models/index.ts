@@ -484,7 +484,15 @@ export const Site = entity<any>(
     demoMode: { type: Boolean, default: false },
     // Permanently private fixture; no public request accepts this field.
     demoOnly: { type: Boolean, immutable: true },
-    storefrontTheme: { type: String, enum: ["precision-industrial", "editorial-brand", "wholesale-catalog"] },
+    storefrontTheme: {
+      type: String,
+      enum: [
+        "precision-industrial",
+        "editorial-brand",
+        "wholesale-catalog",
+        "flagship-editorial",
+      ],
+    },
     storefrontRecipe: { type: String, enum: ["coffee-home-v1"] },
     autoImages: { type: Boolean, default: false },
     logoDesign: Schema.Types.Mixed,

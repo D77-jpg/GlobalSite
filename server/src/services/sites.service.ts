@@ -1094,7 +1094,8 @@ export async function preview(
     ? "\n" + (await fs.readFile(path.resolve(__dirname, "../../builder/storefront-presets.css"), "utf8"))
     : "";
   const packCss =
-    activePack && ["precision", "atelier", "monolith"].includes(activePack)
+    activePack &&
+    ["precision", "atelier", "monolith", "flagship"].includes(activePack)
       ? "\n" +
         (
           await fs.readFile(

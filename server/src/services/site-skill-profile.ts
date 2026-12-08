@@ -3,7 +3,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { AppError } from "../errors";
 
-const ALLOWED_PACKS = new Set(["precision", "atelier", "monolith"]);
+const ALLOWED_PACKS = new Set(["precision", "atelier", "monolith", "flagship"]);
 
 /**
  * S37 §4.1: loads reviewed, allowlisted style-pack guidance from

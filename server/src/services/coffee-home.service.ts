@@ -182,6 +182,7 @@ const visualStyles: Record<CoffeeTheme, Presentation["visualStyle"]> = {
   "precision-industrial": "industrial",
   "editorial-brand": "organic",
   "wholesale-catalog": "minimal",
+  "flagship-editorial": "minimal",
 };
 const compositions: Record<
   CoffeeTheme,
@@ -207,6 +208,16 @@ const compositions: Record<
     palette: "cobalt",
     navigation: "catalogue",
     radius: "subtle",
+  },
+  "flagship-editorial": {
+    version: "v1",
+    typography: "sans",
+    palette: "obsidian",
+    navigation: "catalogue",
+    surface: "light",
+    headerStyle: "minimal",
+    radius: "sharp",
+    pack: "flagship",
   },
 };
 

@@ -1,0 +1,152 @@
+{
+  "schemaVersion": "b2b-benchmark-v1",
+  "siteId": "haas",
+  "brand": "Haas Automation",
+  "domain": "haascnc.com",
+  "collectedAt": "2026-12-01",
+  "collectionMethod": "offline-static-and-expert-review",
+  "classification": {
+    "tier": "global-flagship",
+    "track": "industrial-machinery",
+    "businessModel": "catalog-driven",
+    "buyingJourney": "technical-selection",
+    "mediaDependency": "medium"
+  },
+  "informationArchitecture": {
+    "topNavItemCount": 5,
+    "navStyle": "catalogue",
+    "hasBreadcrumbs": true,
+    "maxClicksToCoreProductOrCapability": 2,
+    "corePageTypesPresent": [
+      "home",
+      "category",
+      "product",
+      "customization",
+      "about",
+      "resources",
+      "contact"
+    ],
+    "hasHeaderRfqButton": true,
+    "hasLanguageSwitcher": true
+  },
+  "visualSystem": {
+    "mappedComposition": {
+      "typography": "technical",
+      "palette": "obsidian",
+      "navigation": "catalogue",
+      "productLayout": "cards",
+      "surface": "contrast",
+      "headerStyle": "classic",
+      "radius": "sharp",
+      "pack": "precision"
+    },
+    "heroLayout": "split",
+    "h1ToBodyRatioBand": "balanced-2.6-3.4",
+    "whitespaceLevel": "balanced",
+    "sectionToneAlternation": true,
+    "primaryMediaFormat": "studio-product-photo",
+    "productCardColumnsDesktop": 3
+  },
+  "conversionMechanics": {
+    "heroPrimaryCtaIntent": "browse-products",
+    "heroSecondaryCtaIntent": "get-quote",
+    "aboveTheFoldCtaDesktop": true,
+    "aboveTheFoldCtaMobile": true,
+    "rfqFormRequiredFieldsCount": 5,
+    "supportsFileUploadInRfq": false,
+    "trustProofCountOnHome": 3,
+    "trustProofTypes": [
+      "quantified-metrics",
+      "global-service-network",
+      "case-studies"
+    ],
+    "hasDatasheetOrCadDownload": true,
+    "showsLeadTimeOrMoq": false,
+    "showsTransparentSpecs": true
+  },
+  "pages": {
+    "home": {
+      "blockSequence": [
+        "hero",
+        "category-grid",
+        "metrics",
+        "product-grid",
+        "split",
+        "case-study",
+        "inquiry"
+      ],
+      "totalSectionCount": 7,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 5,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    },
+    "plp": {
+      "blockSequence": [
+        "hero",
+        "product-grid",
+        "comparison",
+        "inquiry"
+      ],
+      "totalSectionCount": 4,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 4,
+      "hasComparisonOrSpecTable": true,
+      "hasFaq": false
+    },
+    "pdp": {
+      "blockSequence": [
+        "hero",
+        "metrics",
+        "specs",
+        "customization",
+        "gallery",
+        "downloads",
+        "inquiry"
+      ],
+      "totalSectionCount": 7,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 4,
+      "hasComparisonOrSpecTable": true,
+      "hasFaq": false
+    },
+    "aboutFactory": {
+      "blockSequence": [
+        "hero",
+        "metrics",
+        "gallery",
+        "evidence",
+        "inquiry"
+      ],
+      "totalSectionCount": 5,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 2,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    },
+    "contactRfq": {
+      "blockSequence": [
+        "hero",
+        "features",
+        "inquiry"
+      ],
+      "totalSectionCount": 3,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 2,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    }
+  },
+  "antiPatternsObserved": [],
+  "materialDegradationAssessment": {
+    "worksWithoutVideoOr3d": true,
+    "worksWithoutBigBrandLogos": true,
+    "minPhotosForCredibleHome": 4,
+    "smeAdaptabilityScore": 4
+  },
+  "reusableTakeaways": [
+    "Put 3–4 headline machine specs (travel, RPM, power, capacity) directly in bold summary bands before the full spec table.",
+    "Clearly separate standard equipment from optional upgrades/configurations so buyers self-qualify before emailing.",
+    "2-click access from homepage to machine series table minimizes drop-off."
+  ]
+}
