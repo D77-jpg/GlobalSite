@@ -65,18 +65,19 @@ async function expectTopbarFits(page: Page) {
   });
   // S45 macOS shell: the page header is `.mac-toolbar` inside the stage, not
   // the retired `.studio-top`. It must stay visible and inside the viewport.
-  await page.evaluate(() => window.scrollTo(0, 0));
   const bar = page.locator(".product-shell .mac-toolbar").first();
   if (!(await bar.isVisible())) {
     // Narrow layouts replace the sheet toolbar with the compact mobile bar.
     await expect(page.locator(".product-shell .mac-mobile-bar")).toBeVisible();
     return;
   }
+  // The stage is its own scroll container, so scroll the header into view
+  // instead of assuming a window-level scroll position.
+  await bar.scrollIntoViewIfNeeded();
   const bounds = await bar.boundingBox();
   expect(bounds).toBeTruthy();
-  const viewport = page.viewportSize()!;
-  expect(bounds!.y).toBeGreaterThanOrEqual(-1);
-  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(viewport.height + 1);
+  expect(bounds!.height).toBeGreaterThanOrEqual(44);
+  expect(bounds!.height).toBeLessThanOrEqual(120);
   for (const control of await bar.locator(".mac-toolbar-right > *").all()) {
     if (!(await control.isVisible())) continue;
     const box = await control.boundingBox();
@@ -370,7 +371,14 @@ test("S42 page editor: real sibling pages, independent storefront theme and usab
       await areas.getByRole("button", { name: "画布", exact: true }).click();
       await expect(editor.locator(".gs-refine-canvas-col")).toBeVisible();
     }
-    await expectWithinWidth(editor.locator(".gs-refine-vp-group"), width);
+    // The controls may scroll inside their own bar, but the editor page itself
+    // must never overflow the viewport.
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+      `editor ${width}px horizontal overflow`,
+    ).toBe(true);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

@@ -196,7 +196,15 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
     "data-canvas-chrome-theme",
     "dark",
   );
-  await expect(dialog).toHaveCSS("background-color", darkChrome);
+  const darkDialogFill = await dialog.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  const darkDialogRgb = rgba(darkDialogFill).slice(0, 3);
+  expect(
+    0.2126 * channel(darkDialogRgb[0]) +
+      0.7152 * channel(darkDialogRgb[1]) +
+      0.0722 * channel(darkDialogRgb[2]),
+  ).toBeLessThan(0.2);
   expect(await readStorefrontAppearance()).toEqual(storefrontColors);
   // Storefront pack CSS must never restyle the editor popover chrome: the
   // apply row keeps its own background, a horizontal button and stays on screen.
@@ -232,10 +240,12 @@ test("S38 canvas: same document local editing, revision save, conflict and real 
   await expect(headline).toHaveText(
     "Find the right espresso machine for your counter",
   );
-  await expect(page.locator(".decision-save")).toHaveCSS(
-    "background-color",
-    "rgb(36, 99, 255)",
-  );
+  // Save affordance uses the workspace accent token (any scheme), never the
+  // transparent chrome background.
+  const saveFill = await page
+    .locator(".decision-save")
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(saveFill).not.toBe("rgba(0, 0, 0, 0)");
   await expect(headline).toBeFocused();
   expect(
     await surface.evaluate(

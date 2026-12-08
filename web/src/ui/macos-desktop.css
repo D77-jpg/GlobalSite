@@ -6817,21 +6817,58 @@ dialog.ws-palette::backdrop {
 }
 
 @media (max-width: 720px) {
-  .product-shell.mac-shell .gs-refine-vp-group {
-    display: flex;
-    width: 100%;
-    max-width: 100%;
-    flex-wrap: wrap;
+  .gs-refine-vp-group,
+  .mac-vp-inline,
+  .product-shell[data-page="pages"] .mac-vp-inline {
+    display: flex !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    flex-wrap: wrap !important;
     gap: 3px;
   }
-  .product-shell.mac-shell .gs-refine-vp-group > * {
-    min-width: 0;
-    flex: 1 1 0;
+  .gs-refine-vp-group > *,
+  .mac-vp-inline > * {
+    min-width: 0 !important;
+    flex: 1 1 0 !important;
   }
-  .product-shell.mac-shell .catalog .gs-refine-vp-group button {
-    min-width: 0;
-    padding-inline: 6px;
+  .gs-refine-vp-group button,
+  .product-shell[data-page="pages"] .mac-vp-inline button {
+    min-width: 0 !important;
+    flex: 1 1 0 !important;
+    padding-inline: 6px !important;
     justify-content: center;
+  }
+  /* Canvas chrome keeps 44px touch targets on phones. */
+  .decision-toolbar button,
+  .decision-toolbar .decision-icon-btn,
+  .decision-toolbar select {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 899px) {
+  /* The editor is a three-column grid by default; below 900px it must become
+     one column or the 326px inspector forces horizontal overflow at 375px. */
+  .product-shell.mac-shell .gs-refine-3pane {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px;
+  }
+  .product-shell.mac-shell .gs-refine-3pane > * {
+    min-width: 0 !important;
+  }
+}
+
+@media (max-width: 720px) {
+  /* Five property tabs in a four-column grid forced a 423px strip; let the
+     grid reflow to as many 64px columns as fit instead. */
+  .product-shell.mac-shell .gs-refine-tabs {
+    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+    max-width: 100%;
+    min-width: 0;
+  }
+  .product-shell.mac-shell .gs-refine-tabs > * {
+    min-width: 0;
   }
 }
 
