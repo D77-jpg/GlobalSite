@@ -61,27 +61,31 @@ test("S45 workbench: intake drawer, one-stop SitePipeline start, refresh recover
   const headers = await csrfHeader(page);
 
   // Seed product & confirmed company fact
-  const prodRes = await page.request.post("/api/v1/products", {
-    headers,
-    data: { name: "Keller 5-Axis CNC", status: "active" },
-  });
+  const prodRes = await apiRetry(page, () =>
+    page.request.post("/api/v1/products", {
+      headers,
+      data: { name: "Keller 5-Axis CNC", status: "active" },
+    }),
+  );
   expect(prodRes.status()).toBe(201);
   const productId = (await prodRes.json()).data.id as string;
 
-  const siteRes = await page.request.post("/api/v1/sites", {
-    headers,
-    data: {
-      name: "Keller CNC Export",
-      templateId: "adaptive",
-      targetMarkets: ["Germany", "United States"],
-      language: "en",
-      brandColor: "#1f2a2e",
-      logoId: null,
-      productIds: [productId],
-      businessBrief:
-        "Precision 5-axis CNC machining centers for European industrial buyers.",
-    },
-  });
+  const siteRes = await apiRetry(page, () =>
+    page.request.post("/api/v1/sites", {
+      headers,
+      data: {
+        name: "Keller CNC Export",
+        templateId: "adaptive",
+        targetMarkets: ["Germany", "United States"],
+        language: "en",
+        brandColor: "#1f2a2e",
+        logoId: null,
+        productIds: [productId],
+        businessBrief:
+          "Precision 5-axis CNC machining centers for European industrial buyers.",
+      },
+    }),
+  );
   expect(siteRes.status()).toBe(201);
   const siteId = (await siteRes.json()).data.id as string;
 
@@ -238,86 +242,111 @@ test("S45 workbench: 0-product brief-only gate & editor RBAC boundaries", async 
   // Invite an editor into the same organization and verify RBAC gates return 403 (never 500)
   const editorEmail = "ed-" + randomBytes(6).toString("hex") + "@example.invalid";
   const editorPass = "Fixture-" + randomBytes(20).toString("hex");
-  const invRes = await page.request.post("/api/v1/invitations", {
-    headers,
-    data: { email: editorEmail, role: "editor" },
-  });
+  const invRes = await apiRetry(page, () =>
+    page.request.post("/api/v1/invitations", {
+      headers,
+      data: { email: editorEmail, role: "editor" },
+    }),
+  );
   expect(invRes.status()).toBe(201);
   const invReceipt = (await invRes.json()).data.devReceipt as string;
-  const invMail = await page.request.get(`/api/v1/dev/mail/${invReceipt}`);
+  const invMail = await apiRetry(page, () =>
+    page.request.get(`/api/v1/dev/mail/${invReceipt}`),
+  );
   expect(invMail.status()).toBe(200);
   const invToken = new URL((await invMail.json()).data.text).searchParams.get("token");
 
   // Sign out admin, register + verify + login as invited editor, then accept invitation
-  await page.request.post("/api/v1/auth/logout", { headers });
-  const edReg = await page.request.post("/api/v1/auth/register", {
-    headers: { Origin: origin },
-    data: {
-      name: "S45 Editor",
-      organizationName: "S45 Editor Org",
-      email: editorEmail,
-      password: editorPass,
-      locale: "en",
-    },
-  });
+  await apiRetry(page, () =>
+    page.request.post("/api/v1/auth/logout", { headers }),
+  );
+  const edReg = await apiRetry(page, () =>
+    page.request.post("/api/v1/auth/register", {
+      headers: { Origin: origin },
+      data: {
+        name: "S45 Editor",
+        organizationName: "S45 Editor Org",
+        email: editorEmail,
+        password: editorPass,
+        locale: "en",
+      },
+    }),
+  );
   expect(edReg.status()).toBe(202);
   const edRegReceipt = (await edReg.json()).data.devReceipt as string;
-  const edRegMail = await page.request.get(`/api/v1/dev/mail/${edRegReceipt}`);
+  const edRegMail = await apiRetry(page, () =>
+    page.request.get(`/api/v1/dev/mail/${edRegReceipt}`),
+  );
   expect(edRegMail.status()).toBe(200);
   const edVerifyToken = new URL((await edRegMail.json()).data.text).searchParams.get("token");
-  const edVerified = await page.request.post("/api/v1/auth/verify-email", {
-    headers: { Origin: origin },
-    data: { token: edVerifyToken },
-  });
+  const edVerified = await apiRetry(page, () =>
+    page.request.post("/api/v1/auth/verify-email", {
+      headers: { Origin: origin },
+      data: { token: edVerifyToken },
+    }),
+  );
   expect(edVerified.status()).toBe(200);
-  const edLogin = await page.request.post("/api/v1/auth/login", {
-    headers: { Origin: origin },
-    data: { email: editorEmail, password: editorPass },
-  });
+  const edLogin = await apiRetry(page, () =>
+    page.request.post("/api/v1/auth/login", {
+      headers: { Origin: origin },
+      data: { email: editorEmail, password: editorPass },
+    }),
+  );
   expect(edLogin.status()).toBe(200);
   const edLoginHeaders = await csrfHeader(page);
-  const acceptRes = await page.request.post("/api/v1/invitations/accept", {
-    headers: edLoginHeaders,
-    data: { token: invToken },
-  });
+  const acceptRes = await apiRetry(page, () =>
+    page.request.post("/api/v1/invitations/accept", {
+      headers: edLoginHeaders,
+      data: { token: invToken },
+    }),
+  );
   expect(acceptRes.status(), await acceptRes.text()).toBe(200);
   const acceptedOrgId = (await acceptRes.json()).data.organizationId as string;
-  const swRes = await page.request.post(
-    `/api/v1/organizations/${acceptedOrgId}/select`,
-    {
-      headers: await csrfHeader(page),
+  const swHeaders = await csrfHeader(page);
+  const swRes = await apiRetry(page, () =>
+    page.request.post(`/api/v1/organizations/${acceptedOrgId}/select`, {
+      headers: swHeaders,
       data: {},
-    },
+    }),
   );
   expect(swRes.status(), await swRes.text()).toBe(200);
   const edHeaders = await csrfHeader(page);
 
   // Editor starts pipeline (allowed: 202), but is strictly blocked with 403 on admin-only endpoints
-  const edStart = await page.request.post(`/api/v1/sites/${siteId}/pipelines`, {
-    headers: {
-      ...edHeaders,
-      "Idempotency-Key": "ed-start-" + randomBytes(6).toString("hex"),
-    },
-    data: { consent: true },
-  });
+  const edStartKey = "ed-start-" + randomBytes(6).toString("hex");
+  const edStart = await apiRetry(page, () =>
+    page.request.post(`/api/v1/sites/${siteId}/pipelines`, {
+      headers: {
+        ...edHeaders,
+        "Idempotency-Key": edStartKey,
+      },
+      data: { consent: true },
+    }),
+  );
   expect(edStart.status()).toBe(202);
   const pid = (await edStart.json()).data.id as string;
 
-  const edConfirmPlan = await page.request.post(
-    `/api/v1/sites/${siteId}/pipelines/${pid}/confirm-plan`,
-    { headers: edHeaders, data: { revision: 1 } },
+  const edConfirmPlan = await apiRetry(page, () =>
+    page.request.post(`/api/v1/sites/${siteId}/pipelines/${pid}/confirm-plan`, {
+      headers: edHeaders,
+      data: { revision: 1 },
+    }),
   );
   expect(edConfirmPlan.status()).toBe(403);
 
-  const edConfirmPilot = await page.request.post(
-    `/api/v1/sites/${siteId}/pipelines/${pid}/confirm-pilot`,
-    { headers: edHeaders, data: {} },
+  const edConfirmPilot = await apiRetry(page, () =>
+    page.request.post(
+      `/api/v1/sites/${siteId}/pipelines/${pid}/confirm-pilot`,
+      { headers: edHeaders, data: {} },
+    ),
   );
   expect(edConfirmPilot.status()).toBe(403);
 
-  const edFactConfirm = await page.request.post(
-    `/api/v1/facts/${fact.id}/confirm`,
-    { headers: edHeaders, data: { revision: fact.revision } },
+  const edFactConfirm = await apiRetry(page, () =>
+    page.request.post(`/api/v1/facts/${fact.id}/confirm`, {
+      headers: edHeaders,
+      data: { revision: fact.revision },
+    }),
   );
   expect(edFactConfirm.status()).toBe(403);
 
