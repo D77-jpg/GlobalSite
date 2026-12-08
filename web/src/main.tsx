@@ -133,11 +133,12 @@ import "./ui/charcoal-workspace.css";
 import "./ui/page-editor-layout.css";
 import "./ui/soho-workspace.css";
 import "./ui/studio-benchmark.css";
+import "./ui/macos-desktop.css";
 type Theme = "dark" | "light";
 const ThemeCtx = createContext<{
   theme: Theme;
   toggleTheme: () => void;
-}>({ theme: "dark", toggleTheme: () => {} });
+}>({ theme: "light", toggleTheme: () => {} });
 const useTheme = () => useContext(ThemeCtx);
 type Me = {
   user: { id: string; name: string; email: string; twoFactorEnabled: boolean };
@@ -357,8 +358,10 @@ function LocaleButton() {
       aria-label={t("language")}
       onClick={() => setLocale(locale === "zh" ? "en" : "zh")}
     >
-      <Languages size={17} aria-hidden="true" />
-      {locale === "zh" ? "English" : "中文"}
+      <Languages size={15} aria-hidden="true" />
+      <span className="locale-label">
+        {locale === "zh" ? "English" : "中文"}
+      </span>
     </button>
   );
 }
@@ -1626,7 +1629,15 @@ function WorkspaceRoutes({ me }: { me: Me }) {
   const org = useData<OrganizationSummary>("/organization");
   if (/^\/sites\/[a-f0-9]{24}\/canvas\/?$/.test(location.pathname))
     return (
-      <Suspense fallback={<p role="status">{t("loading")}</p>}>
+      <Suspense
+        fallback={
+          <div
+            className="mac-route-pending"
+            role="status"
+            aria-label={t("loading")}
+          />
+        }
+      >
         <Routes>
           <Route
             path="sites/:id/canvas"
@@ -1644,7 +1655,15 @@ function WorkspaceRoutes({ me }: { me: Me }) {
       themeButton={<ThemeButton />}
       languageButton={<LocaleButton />}
     >
-      <Suspense fallback={<p role="status">{t("loading")}</p>}>
+      <Suspense
+        fallback={
+          <div
+            className="mac-route-pending"
+            role="status"
+            aria-label={t("loading")}
+          />
+        }
+      >
         <Routes>
           <Route path="workspace" element={<Overview org={org} />} />
           <Route
@@ -1816,9 +1835,9 @@ function App() {
     localStorage.getItem("globalsite_locale") === "en" ? "en" : "zh",
   );
   const [theme, setThemeState] = useState<Theme>(
-    localStorage.getItem("globalsite_studio_theme") === "light"
-      ? "light"
-      : "dark",
+    localStorage.getItem("globalsite_studio_theme") === "dark"
+      ? "dark"
+      : "light",
   );
   const setLocale = (next: Locale) => {
     setLocaleState(next);
@@ -1838,7 +1857,7 @@ function App() {
     document.documentElement.dataset.theme = theme;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta)
-      meta.setAttribute("content", theme === "dark" ? "#131313" : "#f5f5f5");
+      meta.setAttribute("content", theme === "dark" ? "#161618" : "#f2f2f4");
   }, [theme]);
   return (
     <ThemeCtx.Provider value={{ theme, toggleTheme }}>

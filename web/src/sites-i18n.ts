@@ -283,9 +283,21 @@ export const siteMessages = {
   radius: ["圆角风格", "Corner radius"],
   pack: ["风格包", "Style pack"],
   packNone: ["无", "None"],
+  packFlagship: [
+    "flagship（瑞士旗舰 / 工业与硬件）",
+    "flagship (Swiss editorial / industrial & hardware)",
+  ],
   packPrecision: [
     "precision（设备 / 机械）",
     "precision (equipment / machinery)",
+  ],
+  packAtelier: [
+    "atelier（生活 / 精品品牌）",
+    "atelier (lifestyle / editorial brand)",
+  ],
+  packMonolith: [
+    "monolith（建筑 / 材料）",
+    "monolith (architectural / materials)",
   ],
   DEMO_ONLY: [
     "私有演示内容不能批准、构建或发布。",
@@ -568,8 +580,8 @@ export const siteMessages = {
     "After reviewing the pages, open Build & publish to create a preview or publish.",
   ],
   seoTitle: ["SEO 标题", "SEO title"],
-  metaDescription: ["Meta description", "Meta description"],
-  factRefs: ["事实依据", "Fact references"],
+  metaDescription: ["搜索摘要 (SEO)", "Search summary (SEO)"],
+  factRefs: ["引用资料", "Linked facts"],
   sourceQuote: ["来源原文", "Source evidence"],
   noFacts: [
     "暂无已确认事实，请先到事实库审核。",

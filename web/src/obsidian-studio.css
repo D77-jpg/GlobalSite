@@ -1080,7 +1080,7 @@ dialog::backdrop {
 .product-shell .catalog,
 .product-shell .sites-workspace,
 .product-shell .gs-studio-shell {
-  max-width: 1640px;
+  max-width: none;
   width: 100%;
   margin-inline: auto;
 }

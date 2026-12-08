@@ -1,4 +1,4 @@
-﻿import { test, expect } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { login, gotoWorkspace } from "./helpers/site-login";
 
 test("site desktop: create, edit and confirm map, blocked facts, safe preview, approval invalidation and paused AI", async ({
@@ -90,7 +90,7 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
   );
   expect(siteData.buyerProfile.audiences).toEqual(["Wholesale buyers"]);
 
-  await expect(page.locator("main h1").first()).toContainText("建站向导");
+  await expect(page.locator(".mac-toolbar-section")).toHaveText("建站向导");
   await expect(page.locator(".site-guide")).toBeVisible();
   await expect(page.locator(".soho-preview-fold")).not.toHaveAttribute("open");
   await page.screenshot({ path: "test-results/s16-guide-desktop.png" });
@@ -184,7 +184,7 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
     .locator(".gs-visual-tabs")
     .getByRole("button", { name: /建站向导/ })
     .click();
-  await expect(page.locator("main h1").first()).toContainText("建站向导");
+  await expect(page.locator(".mac-toolbar-section")).toHaveText("建站向导");
   await expect(page.locator(".site-guide")).toBeVisible();
   await page.getByRole("button", { name: "选择首页设计", exact: true }).click();
   await expect(page).toHaveURL(/tab=design/);

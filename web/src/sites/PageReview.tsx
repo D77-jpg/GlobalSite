@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   Check,
@@ -22,7 +22,7 @@ import {
   Trash2,
   Undo2,
 } from "lucide-react";
-import { api } from "../api";
+import { api, readQueryCache, writeQueryCache } from "../api";
 import { trustedPreview } from "../trusted-preview";
 import { rememberPage } from "../current-site";
 import { diffPageDraft } from "../page-diff";
@@ -43,8 +43,9 @@ import { IssueList, RefPicker } from "./SiteHelpers";
 export function PageReview({ locale, role }: Props) {
   const { id } = useParams(),
     load = useLoad("/pages/" + id),
-    t = st(locale);
-  if (!load.data)
+    t = st(locale),
+    activePage = load.data ?? load.previousData;
+  if (!activePage)
     return (
       <Frame title={t("editPage")} t={t} error={load.error}>
         <p>{t("loading")}</p>
@@ -52,8 +53,9 @@ export function PageReview({ locale, role }: Props) {
     );
   return (
     <PageEditor
-      key={load.data.revision}
-      page={load.data}
+      key={activePage.id + ":" + activePage.revision}
+      page={activePage}
+      switching={!load.data && Boolean(load.previousData)}
       locale={locale}
       t={t}
       role={role}
@@ -63,17 +65,20 @@ export function PageReview({ locale, role }: Props) {
 }
 function PageEditor({
   page,
+  switching = false,
   locale,
   t,
   role,
   reload,
 }: {
   page: Row;
+  switching?: boolean;
   locale: Props["locale"];
   t: T;
   role: Props["role"];
   reload: () => void;
 }) {
+  const navigate = useNavigate();
   const [data, setData] = useState<Row>({
       title: page.title,
       metaDescription: page.metaDescription,
@@ -91,7 +96,7 @@ function PageEditor({
     [editorArea, setEditorArea] = useState<"pages" | "canvas" | "inspector">(
       "canvas",
     ),
-    [leftOpen, setLeftOpen] = useState(true),
+    [leftOpen, setLeftOpen] = useState(false),
     [rightOpen, setRightOpen] = useState(true),
     [focusPreview, setFocusPreview] = useState(false),
     [preview, setPreview] = useState(""),
@@ -99,7 +104,9 @@ function PageEditor({
     [viewport, setViewport] = useState<"desktop" | "tablet" | "mobile">(() =>
       window.matchMedia("(max-width: 600px)").matches ? "mobile" : "desktop",
     ),
-    [liveHtml, setLiveHtml] = useState(""),
+    [liveHtml, setLiveHtml] = useState(
+      () => readQueryCache<string>("preview:" + page.id) ?? "",
+    ),
     previewFrame = useRef<HTMLIFrameElement>(null),
     [liveIssues, setLiveIssues] = useState<Row[] | null>(null),
     [previewSyncing, setPreviewSyncing] = useState(false),
@@ -150,7 +157,10 @@ function PageEditor({
     let active = true;
     void api("/pages/" + page.id + "/preview")
       .then((res) => {
-        if (active && res?.html) setLiveHtml((prev) => prev || res.html);
+        if (active && res?.html) {
+          writeQueryCache("preview:" + page.id, res.html);
+          setLiveHtml((prev) => prev || res.html);
+        }
       })
       .catch(() => undefined);
     return () => {
@@ -168,7 +178,10 @@ function PageEditor({
       void req
         .then((res) => {
           if (!active) return;
-          setLiveHtml(res.html);
+          if (res?.html) {
+            writeQueryCache("preview:" + page.id, res.html);
+            setLiveHtml(res.html);
+          }
           setLiveIssues(res.issues ?? []);
         })
         .catch(() => {
@@ -283,7 +296,7 @@ function PageEditor({
       const style = doc.createElement("style");
       style.id = "studio-pick-style";
       style.textContent =
-        "section.hero,[id^='block-']{cursor:pointer}section.hero.studio-picked,[id^='block-'].studio-picked{outline:2px solid #6d5efc;outline-offset:-2px}";
+        "section.hero,[id^='block-']{cursor:pointer}section.hero.studio-picked,[id^='block-'].studio-picked{outline:2px solid #007aff;outline-offset:-2px}";
       doc.head.appendChild(style);
     }
     paintPreviewSelection(doc);
@@ -409,24 +422,40 @@ function PageEditor({
       data-left-open={leftOpen && !focusPreview}
       data-right-open={rightOpen && !focusPreview}
       data-preview-focus={focusPreview}
+      data-switching={switching}
     >
-      {/* Screen 3: Framer / Webflow Dedicated Top Editor Bar */}
+      {/* Screen 3: Codex / Framer Clean Unified Top Editor Bar */}
       <header className="gs-refine-bar">
         <div className="gs-refine-bar-left">
           <Link
             className="gs-refine-back"
-            to={"/sites/" + page.siteId + "?tab=planning"}
+            to={"/sites/" + page.siteId + "?tab=pages"}
           >
             <ArrowLeft size={15} aria-hidden="true" />
-            <span>{zh ? "返回网站页面" : "Website pages"}</span>
+            <span>{zh ? "页面列表" : "Pages"}</span>
           </Link>
           <span className="gs-refine-sep" aria-hidden="true">
             /
           </span>
-          <div className="gs-refine-crumbs">
-            <strong>{zh ? "编辑页面" : t("editPage")}</strong>
-            <span className="gs-refine-path">{page.path}</span>
-          </div>
+          {(siblings.data?.items?.length ?? 0) > 1 ? (
+            <select
+              className="mac-inline-select mac-editor-page-select"
+              aria-label={zh ? "切换编辑页面" : "Switch page"}
+              value={page.id}
+              onChange={(e) => navigate("/pages/" + e.target.value)}
+            >
+              {(siblings.data?.items ?? []).map((p: Row) => (
+                <option key={p.id} value={p.id}>
+                  {p.presentation?.navigationLabel || p.title} ({p.path})
+                </option>
+              ))}
+            </select>
+          ) : (
+            <div className="gs-refine-crumbs">
+              <strong>{pageDisplayName}</strong>
+              <span className="gs-refine-path">{page.path}</span>
+            </div>
+          )}
           <Badge status={page.status} t={t} />
         </div>
         <div className="gs-refine-bar-right">
@@ -742,7 +771,22 @@ function PageEditor({
                 <span className="gs-layer-idx">H</span>
                 <span className="gs-layer-meta">
                   <strong>{zh ? "首屏与展示" : "Hero & presentation"}</strong>
-                  <small>{data.presentation?.heroLayout ?? "split"}</small>
+                  <small>
+                    {({
+                      panorama: zh ? "全景首屏" : "Panorama",
+                      split: zh ? "图文分栏" : "Split hero",
+                      stacked: zh ? "上下堆叠" : "Stacked",
+                      minimal: zh ? "极简首屏" : "Minimal",
+                      editorial: zh ? "画册首屏" : "Editorial",
+                      showcase: zh ? "产品展示" : "Showcase",
+                      centered: zh ? "居中首屏" : "Centered",
+                      banner: zh ? "横幅首屏" : "Banner",
+                      card: zh ? "卡片首屏" : "Card",
+                      asymmetric: zh ? "非对称首屏" : "Asymmetric",
+                    } as Record<string, string>)[
+                      String(data.presentation?.heroLayout ?? "split")
+                    ] ?? String(data.presentation?.heroLayout ?? "split")}
+                  </small>
                 </span>
               </button>
               {data.blocks.map((b: Row, i: number) => {
@@ -834,49 +878,6 @@ function PageEditor({
               </button>
             )}
             </nav>
-          {canEdit && (
-            <form
-              className="studio-ai-command"
-              onSubmit={(event) => {
-                event.preventDefault();
-                queueRewrite();
-              }}
-            >
-              <strong>{zh ? "AI 编辑指令" : "AI instruction"}</strong>
-              <p>
-                {zh
-                  ? "用自然语言修改当前选中的区域。生成结果需要你检查。"
-                  : "Describe a change to the selected section. Check the result."}
-              </p>
-              <textarea
-                maxLength={1000}
-                value={instructions}
-                disabled={!targetBlock || locked}
-                placeholder={
-                  zh
-                    ? "例如：把首屏标题写得更直接，并换一张设备图片"
-                    : "For example: make the hero headline more direct and use an equipment photo"
-                }
-                onChange={(event) => setInstructions(event.target.value)}
-              />
-              <label>
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  disabled={locked}
-                  onChange={(event) => setConsent(event.target.checked)}
-                />
-                <span>{t("consent")}</span>
-              </label>
-              <button
-                type="submit"
-                className="studio-ai-send"
-                disabled={!targetBlock || locked || !consent}
-              >
-                {zh ? "发送" : "Send"}
-              </button>
-            </form>
-          )}
         </aside>
 
         {/* CENTER HERO LIVE CANVAS */}
@@ -887,13 +888,39 @@ function PageEditor({
               <small>{page.path}</small>
             </div>
 
+            <div
+              className="gs-refine-vp-group mac-vp-inline"
+              role="group"
+              aria-label={t("livePreview")}
+            >
+              {(
+                [
+                  ["desktop", Monitor, zh ? "桌面" : "Desktop"],
+                  ["tablet", Tablet, zh ? "平板" : "Tablet"],
+                  ["mobile", Smartphone, zh ? "手机" : "Mobile"],
+                ] as const
+              ).map(([mode, Icon, px]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={viewport === mode}
+                  title={px}
+                  aria-label={px}
+                  onClick={() => setViewport(mode)}
+                >
+                  <Icon size={13} aria-hidden="true" />
+                  <span>{px}</span>
+                </button>
+              ))}
+            </div>
+
             <div className="gs-refine-canvas-actions">
               <span className="gs-refine-sync">
                 {previewSyncing
                   ? t("previewSyncing")
                   : zh
-                    ? "页面预览"
-                    : "Page preview"}
+                    ? "实时预览"
+                    : "Live"}
               </span>
               <button
                 type="button"
@@ -981,33 +1008,6 @@ function PageEditor({
               </div>
             )}
           </div>
-          <div className="gs-refine-preview-tools">
-            <div
-              className="gs-refine-vp-group"
-              role="group"
-              aria-label={t("livePreview")}
-            >
-              {(
-                [
-                  ["desktop", Monitor, zh ? "桌面" : "Desktop"],
-                  ["tablet", Tablet, zh ? "平板" : "Tablet"],
-                  ["mobile", Smartphone, zh ? "手机" : "Mobile"],
-                ] as const
-              ).map(([mode, Icon, px]) => (
-                <button
-                  key={mode}
-                  type="button"
-                  aria-pressed={viewport === mode}
-                  title={px}
-                  aria-label={px}
-                  onClick={() => setViewport(mode)}
-                >
-                  <Icon size={13} aria-hidden="true" />
-                  <span>{px}</span>
-                </button>
-              ))}
-            </div>
-          </div>
         </section>
 
         {/* RIGHT PANE: Properties Inspector (Content / Style / SEO / Review) */}
@@ -1025,10 +1025,70 @@ function PageEditor({
               <span>
                 {targetBlock ? t(targetBlock.type) : page.path}
                 {" · "}
-                {zh ? "修订 " : "rev "}
-                {page.revision}
+                {t(page.status)}
               </span>
             </div>
+          </div>
+          {/* Compact Inline Block Switcher (replaces cramped 4th column) */}
+          <div
+            className="mac-block-strip"
+            role="group"
+            aria-label={zh ? "页面区块切换" : "Page sections"}
+          >
+            <button
+              type="button"
+              className={
+                "mac-block-pill" +
+                (rightPane === "properties" && inspector === "style"
+                  ? " is-active"
+                  : "")
+              }
+              onClick={() => showInspector("style")}
+            >
+              {zh ? "首屏" : "Hero"}
+            </button>
+            {data.blocks.map((b: Row, idx: number) => {
+              const active =
+                rightPane === "properties" &&
+                inspector === "content" &&
+                b.key === selectedBlock;
+              const blockHasIssue = displayedIssues.some(
+                (v: Row) => v.blockKey === b.key,
+              );
+              return (
+                <button
+                  key={b.key}
+                  type="button"
+                  className={"mac-block-pill" + (active ? " is-active" : "")}
+                  title={b.heading || t(b.type)}
+                  onClick={() => {
+                    setEditingBlock(b.key);
+                    showInspector("content");
+                  }}
+                >
+                  <span>{idx + 1}</span>
+                  <span>
+                    {String(b.heading || t(b.type)).slice(0, 14)}
+                    {String(b.heading || t(b.type)).length > 14 ? "…" : ""}
+                  </span>
+                  {blockHasIssue && (
+                    <i className="mac-pill-dot" aria-hidden="true" />
+                  )}
+                </button>
+              );
+            })}
+            {canEdit && data.blocks.length < 20 && (
+              <button
+                type="button"
+                className="mac-block-pill is-add"
+                aria-label={t("addBlock")}
+                title={t("addBlock")}
+                disabled={locked}
+                onClick={addNewBlock}
+              >
+                <Plus size={12} aria-hidden="true" />
+              </button>
+            )}
           </div>
           <div
             className="gs-refine-tabs"
@@ -1064,7 +1124,7 @@ function PageEditor({
                 aria-controls="gs-editor-agent"
                 onClick={() => setRightPane("agent")}
               >
-                {zh ? "AI 助手" : "AI"}
+                AI
               </button>
             )}
           </div>
@@ -1074,8 +1134,33 @@ function PageEditor({
             id="gs-editor-properties"
             hidden={rightPane !== "properties"}
           >
-            <IssueList issues={displayedIssues} t={t} />
-            {dirty && <p className="notice">{t("saveBefore")}</p>}
+            {displayedIssues.length > 0 && (
+              <details className="mac-issues-fold">
+                <summary>
+                  {zh
+                    ? `${displayedIssues.length} 项待核对依据`
+                    : `${displayedIssues.length} items need evidence`}
+                </summary>
+                <IssueList issues={displayedIssues} t={t} />
+              </details>
+            )}
+            {dirty && (
+              <div className="mac-dirty-bar" role="status">
+                <span>
+                  {zh ? "有未保存更改，请先保存后再审核或重写" : t("saveBefore")}
+                </span>
+                {canEdit && (
+                  <button
+                    type="button"
+                    className="gs-btn gs-btn-sm gs-btn-primary"
+                    disabled={locked}
+                    onClick={saveDraft}
+                  >
+                    {zh ? "保存" : "Save"}
+                  </button>
+                )}
+              </div>
+            )}
 
             {canEdit && (
               <details className="catalog-panel" hidden={inspector !== "style"}>
@@ -1516,7 +1601,10 @@ function PageEditor({
                         }}
                       >
                         <option value="">{t("packNone")}</option>
+                        <option value="flagship">{t("packFlagship")}</option>
                         <option value="precision">{t("packPrecision")}</option>
+                        <option value="atelier">{t("packAtelier")}</option>
+                        <option value="monolith">{t("packMonolith")}</option>
                       </select>
                     </label>
                   </div>
@@ -1564,9 +1652,11 @@ function PageEditor({
                     key={b.key}
                     hidden={inspector !== "content"}
                   >
-                    <div className="catalog-heading">
+                    <div className="catalog-heading mac-block-head">
                       <h3>
-                        #{index + 1} · {b.key}
+                        {zh
+                          ? `第 ${index + 1} 段 · ${t(b.type)}`
+                          : `Section ${index + 1} · ${t(b.type)}`}
                       </h3>
                       {canEdit && (
                         <div className="catalog-actions">
@@ -1628,9 +1718,11 @@ function PageEditor({
                           />
                         </label>
                         <label>
-                          {t("type")}
+                          {zh ? "区块类型" : "Section type"}
                           <select
-                            aria-label={t("type") + " " + b.key}
+                            aria-label={
+                              (zh ? "区块类型" : "Section type") + " " + b.key
+                            }
                             value={b.type}
                             onChange={(e) =>
                               blockUpdate(b.key, {
@@ -2182,93 +2274,130 @@ function PageEditor({
               id="gs-editor-agent"
               hidden={rightPane !== "agent"}
             >
-              <div className="gs-refine-agent-context">
-                <Sparkles size={16} aria-hidden="true" />
-                <div>
-                  <strong>{zh ? "页面优化" : "Page refinement"}</strong>
-                  <span>
-                    {targetBlock?.heading ||
-                      (targetBlock
-                        ? t(targetBlock.type)
-                        : zh
-                          ? "请先添加内容区块"
-                          : "Add a content block to start")}
-                  </span>
-                </div>
-              </div>
-              <section className="gs-card gs-refine-ai">
-                <div className="gs-row-between">
-                  <h2 className="gs-mini-title">
-                    <Sparkles size={14} aria-hidden="true" />
-                    {zh ? "页面优化建议" : "AI Suggestions"}
-                  </h2>
-                  <span className="gs-badge gs-badge-accent">
-                    {displayedIssues.length > 0
-                      ? displayedIssues.length
-                      : aiPresets.length}
-                  </span>
-                </div>
-                <div className="gs-refine-ai-list">
-                  {displayedIssues.length > 0
-                    ? displayedIssues
-                        .slice(0, 4)
-                        .map((issue: Row, idx: number) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            className="gs-refine-ai-item is-issue"
-                            onClick={() => {
-                              if (issue.blockKey)
-                                setEditingBlock(issue.blockKey);
-                              showInspector("content");
-                            }}
-                          >
-                            <span
-                              className="gs-refine-ai-dot"
-                              aria-hidden="true"
-                            />
-                            <div>
-                              <strong>
-                                {issue.blockKey || t("metaFields")}
-                              </strong>
-                              <small>
-                                {t(
-                                  issue.code in siteMessages
-                                    ? issue.code
-                                    : "AGENT_FAILED",
-                                )}
-                                {issue.excerpt ? " · " + issue.excerpt : ""}
-                              </small>
-                            </div>
-                          </button>
-                        ))
-                    : aiPresets.map((preset, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          className={
-                            "gs-refine-ai-item" +
-                            (instructions === preset.prompt ? " is-active" : "")
-                          }
-                          onClick={() => {
-                            setInstructions(preset.prompt);
-                          }}
-                        >
-                          <span
-                            className="gs-refine-ai-dot"
-                            aria-hidden="true"
-                          />
-                          <div>
-                            <strong>{preset.title}</strong>
-                            <small>{preset.sub}</small>
-                          </div>
-                        </button>
-                      ))}
-                </div>
-              </section>
+              {(() => {
+                const grouped: Array<{
+                  key: string;
+                  blockKey: string;
+                  blockLabel: string;
+                  code: string;
+                  count: number;
+                  excerpts: string[];
+                }> = [];
+                const seen = new Map<string, number>();
+                for (const issue of displayedIssues) {
+                  const bk = String(issue.blockKey ?? "");
+                  const code = String(issue.code ?? "AGENT_FAILED");
+                  const gk = bk + "::" + code;
+                  const idx = seen.get(gk);
+                  if (idx !== undefined) {
+                    grouped[idx].count += 1;
+                    if (
+                      issue.excerpt &&
+                      grouped[idx].excerpts.length < 2 &&
+                      !grouped[idx].excerpts.includes(String(issue.excerpt))
+                    ) {
+                      grouped[idx].excerpts.push(String(issue.excerpt));
+                    }
+                  } else {
+                    const matched = data.blocks.find((b: Row) => b.key === bk);
+                    seen.set(gk, grouped.length);
+                    grouped.push({
+                      key: gk,
+                      blockKey: bk,
+                      blockLabel:
+                        matched?.heading ||
+                        (matched ? t(matched.type) : t("metaFields")),
+                      code,
+                      count: 1,
+                      excerpts: issue.excerpt ? [String(issue.excerpt)] : [],
+                    });
+                  }
+                }
+                return (
+                  <section className="mac-ai-card">
+                    <div className="mac-ai-card-head">
+                      <h2>
+                        <Sparkles size={13} aria-hidden="true" />
+                        {zh ? "页面优化建议" : "AI Suggestions"}
+                      </h2>
+                      <span className="mac-issue-count">
+                        {displayedIssues.length > 0
+                          ? displayedIssues.length
+                          : aiPresets.length}
+                      </span>
+                    </div>
+                    <div className="gs-refine-ai-list">
+                      {grouped.length > 0
+                        ? grouped.slice(0, 6).map((item) => (
+                            <button
+                              key={item.key}
+                              type="button"
+                              className="gs-refine-ai-item is-issue"
+                              onClick={() => {
+                                if (item.blockKey)
+                                  setEditingBlock(item.blockKey);
+                                showInspector("content");
+                              }}
+                            >
+                              <span
+                                className="gs-refine-ai-dot"
+                                aria-hidden="true"
+                              />
+                              <div className="mac-ai-item-copy">
+                                <div className="mac-ai-item-top">
+                                  <strong>{item.blockLabel}</strong>
+                                  {item.count > 1 && (
+                                    <span className="mac-ai-item-count">
+                                      ×{item.count}
+                                    </span>
+                                  )}
+                                </div>
+                                <small>
+                                  {t(
+                                    item.code in siteMessages
+                                      ? item.code
+                                      : "AGENT_FAILED",
+                                  )}
+                                  {item.excerpts.length > 0
+                                    ? " · " + item.excerpts.join(", ")
+                                    : ""}
+                                </small>
+                              </div>
+                            </button>
+                          ))
+                        : aiPresets.map((preset, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              className={
+                                "gs-refine-ai-item" +
+                                (instructions === preset.prompt
+                                  ? " is-active"
+                                  : "")
+                              }
+                              onClick={() => {
+                                setInstructions(preset.prompt);
+                              }}
+                            >
+                              <span
+                                className="gs-refine-ai-dot"
+                                aria-hidden="true"
+                              />
+                              <div className="mac-ai-item-copy">
+                                <strong>{preset.title}</strong>
+                                <small>{preset.sub}</small>
+                              </div>
+                            </button>
+                          ))}
+                    </div>
+                  </section>
+                );
+              })()}
               {canEdit && targetBlock && (
-                <div className="studio-rewrite-box">
-                  <strong>{t("aiBlockRewrite")}</strong>
+                <div className="studio-rewrite-box mac-ai-card">
+                  <div className="mac-ai-card-head">
+                    <h2>{t("aiBlockRewrite")}</h2>
+                  </div>
                   <div className="studio-chips">
                     {[
                       t("rewriteChipConcise"),
@@ -2278,7 +2407,7 @@ function PageEditor({
                       <button
                         key={chip}
                         type="button"
-                        className="secondary"
+                        className="mac-preset-chip"
                         disabled={locked}
                         onClick={() => setInstructions(chip)}
                       >
@@ -2286,25 +2415,31 @@ function PageEditor({
                       </button>
                     ))}
                   </div>
-                  <label>
-                    {t("rewriteInstructions")}
-                    <input
+                  <label className="mac-field">
+                    <span>{t("rewriteInstructions")}</span>
+                    <textarea
+                      rows={3}
                       maxLength={1000}
+                      placeholder={
+                        zh
+                          ? "输入对当前区块的改写要求，例如更精炼、突出精度参数…"
+                          : "Describe how to refine this block…"
+                      }
                       value={instructions}
                       onChange={(e) => setInstructions(e.target.value)}
                     />
                   </label>
-                  <label className="catalog-check">
+                  <label className="mac-check-row">
                     <input
                       type="checkbox"
                       checked={consent}
                       onChange={(e) => setConsent(e.target.checked)}
                     />
-                    {t("consent")}
+                    <span>{t("consent")}</span>
                   </label>
                   <button
                     type="button"
-                    className="gs-btn gs-btn-sm gs-btn-primary"
+                    className="gs-btn gs-btn-sm gs-btn-primary mac-full-btn"
                     disabled={locked || !consent}
                     onClick={() => void queueRewrite()}
                   >

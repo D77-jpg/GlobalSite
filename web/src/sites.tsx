@@ -1,28 +1,28 @@
 import { rememberSite } from "./current-site";
 import { RunList } from "./agent-tasks";
 export { RunList } from "./agent-tasks";
-import { SiteCopilot } from "./site-copilot";
-import { StudioPageTree } from "./studio-bench";
 import { SiteCanvasWorkspace } from "./site-canvas-workspace";
 import {
-  LaunchWorkflowDock,
   SiteBlueprintCanvas,
   SiteLiveInspector,
-  StudioMasthead,
 } from "./site-studio-visuals";
 import { SiteDesign } from "./site-design";
 import { SiteGuide } from "./site-journey";
 import { BuyerWorkspace, SiteQuality } from "./b2b";
 import { useEffect, useState } from "react";
 import {
-  Activity,
   ArrowRight,
   ArrowUpRight,
   CheckCheck,
   ChevronRight,
-  FileText,
-  Layers3,
+  Globe2,
+  LayoutGrid,
+  Monitor,
   Network,
+  Palette,
+  Plus,
+  Rocket,
+  SlidersHorizontal,
   Workflow,
 } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -33,7 +33,6 @@ import {
   Badge,
   Frame,
   Notice,
-  languageLabels,
   templateLabels,
   useAction,
   useAgentRuns,
@@ -43,6 +42,9 @@ import {
 } from "./sites/shared";
 import { SiteForm } from "./sites/SiteForm";
 import { PlanEditor } from "./sites/PlanEditor";
+import { SiteCardPreview } from "./sites/SiteCardPreview";
+import { SiteSettingsRail } from "./sites/SiteSettingsRail";
+import { SITE_NAV } from "./sites/site-nav";
 import { Interview, IssueList } from "./sites/SiteHelpers";
 import {
   DemoModeBanner,
@@ -78,104 +80,339 @@ export function LatestSitePreview({ locale }: { locale: Locale }) {
     </Frame>
   );
 }
+const themeDisplayNames: Record<string, [string, string]> = {
+  "flagship-minimal": ["瑞士旗舰", "Flagship Minimal"],
+  "precision-industrial": ["精密工业", "Precision Industrial"],
+  "atelier-editorial": ["画册格调", "Atelier Editorial"],
+  "monolith-dark": ["暗黑科技", "Monolith Dark"],
+};
+
 export function SitesPage({ locale, role }: Props) {
   const t = st(locale),
+    zh = locale === "zh",
     [cursorHistory, setCursorHistory] = useState<string[]>([""]),
     cursor = cursorHistory[cursorHistory.length - 1],
-    load = useLoad("/sites" + (cursor ? "?cursor=" + cursor : ""));
+    load = useLoad("/sites" + (cursor ? "?cursor=" + cursor : "")),
+    items: Row[] = load.data?.items ?? [],
+    [selectedId, setSelectedId] = useState<string>("");
+  const activeSite =
+    items.find((s) => s.id === selectedId) ?? items[0] ?? null;
+  const themeLabel = (s: Row) => {
+    const key = String(s.storefrontTheme ?? "");
+    return (
+      themeDisplayNames[key]?.[zh ? 0 : 1] ??
+      templateLabels[s.templateId]?.[zh ? 0 : 1] ??
+      (zh ? "标准风格" : "Standard")
+    );
+  };
   return (
-    <Frame
-      title={t("sites")}
-      banner
-      sub={t("sitesSub")}
-      t={t}
-      error={load.error}
-      actions={
-        role !== "viewer" && (
-          <Link className="button primary" to="/sites/new">
-            {t("create")}
-          </Link>
-        )
-      }
-    >
-      <div className="studio-site-list">
-        {!load.data ? (
-          !load.error && <p role="status">{t("loading")}</p>
-        ) : !load.data.items.length ? (
-          <div className="catalog-empty studio-empty">
-            <Network aria-hidden="true" />
-            <strong>{t("noSites")}</strong>
-            <p>{t(role === "viewer" ? "noSitesViewer" : "noSitesAction")}</p>
+    <div className="catalog mac-split-view mac-sites-split">
+      <section className="mac-main-sheet" aria-label={t("sites")}>
+        <header className="mac-toolbar">
+          <div className="mac-toolbar-left">
+            <h1 className="mac-toolbar-title">{t("sites")}</h1>
+            {items.length > 0 && (
+              <span className="mac-count-badge">
+                {zh ? `${items.length} 个站点` : `${items.length} sites`}
+              </span>
+            )}
           </div>
-        ) : (
-          load.data.items.map((s: Row) => (
-            <article className="studio-site-row" key={s.id}>
-              <div className="sites-brand" aria-hidden="true">
-                {s.name.slice(0, 1)}
-              </div>
-              <div className="studio-site-title">
-                <h2>
-                  <Link to={"/sites/" + s.id}>{s.name}</Link>
-                </h2>
-                <p>
-                  {templateLabels[s.templateId]?.[locale === "zh" ? 0 : 1]} ·{" "}
-                  {s.targetMarkets.join(", ")}
-                </p>
-              </div>
-              <div className="catalog-actions">
-                <Badge status={s.status} t={t} />
-                <Badge
-                  status={s.planConfirmed ? "confirmedPlan" : "unconfirmedPlan"}
-                  t={t}
-                />
-              </div>
-              <div className="studio-site-links">
-                <Link to={"/sites/" + s.id + "/canvas"}>
-                  <Layers3 size={15} aria-hidden="true" />
-                  {locale === "zh" ? "打开画布" : "Open canvas"}
+          <div className="mac-toolbar-right">
+            {role !== "viewer" && (
+              <Link className="gs-btn gs-btn-sm gs-btn-primary" to="/sites/new">
+                <Plus size={14} aria-hidden="true" />
+                {t("create")}
+              </Link>
+            )}
+          </div>
+        </header>
+
+        <div className="mac-sheet-body">
+          <Notice t={t} error={load.error} />
+          {!load.data ? (
+            !load.error && (
+              <p className="mac-empty-inline" role="status">
+                {t("loading")}
+              </p>
+            )
+          ) : !items.length ? (
+            <div className="mac-empty-card">
+              <span className="mac-sq-icon mac-sq-blue" aria-hidden="true">
+                <Globe2 size={20} />
+              </span>
+              <strong>{t("noSites")}</strong>
+              <p>{t(role === "viewer" ? "noSitesViewer" : "noSitesAction")}</p>
+              {role !== "viewer" && (
+                <Link className="button primary" to="/sites/new">
+                  <Plus size={14} aria-hidden="true" />
+                  {t("create")}
                 </Link>
-                <Link to={"/sites/" + s.id + "?tab=runs"}>
-                  <Activity size={15} />
-                  {t("runs")}
-                </Link>
-                <Link to={"/sites/" + s.id + "?tab=pages"}>
-                  <CheckCheck size={15} />
-                  {t("pages")}
+              )}
+            </div>
+          ) : (
+            <div className="mac-sites-grid">
+              {items.map((s: Row) => {
+                const isSelected = activeSite?.id === s.id;
+                const markets: string[] = Array.isArray(s.targetMarkets)
+                  ? s.targetMarkets
+                  : [];
+                return (
+                  <article
+                    key={s.id}
+                    className={
+                      "mac-site-card" + (isSelected ? " is-selected" : "")
+                    }
+                    onClick={() => setSelectedId(s.id)}
+                  >
+                    <div className="mac-site-card-chrome">
+                      <span className="mac-dots" aria-hidden="true">
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                      <span className="mac-site-pill">
+                        {String(s.language ?? "en").toUpperCase()}
+                      </span>
+                      <span className="mac-site-pill is-theme">
+                        {themeLabel(s)}
+                      </span>
+                      <span className="mac-site-status">
+                        <Badge status={s.status} t={t} />
+                      </span>
+                    </div>
+                    <SiteCardPreview
+                      siteId={s.id}
+                      name={s.name}
+                      plannedPages={s.plan?.nodes?.length ?? 0}
+                      locale={locale}
+                    />
+                    <div className="mac-site-card-head">
+                      <div className="mac-site-avatar" aria-hidden="true">
+                        {s.name.slice(0, 1).toUpperCase()}
+                      </div>
+                      <div className="mac-site-title">
+                        <h2>
+                          <Link to={"/sites/" + s.id}>{s.name}</Link>
+                        </h2>
+                        <p>
+                          {templateLabels[s.templateId]?.[zh ? 0 : 1]}
+                          {" · "}
+                          {s.planConfirmed
+                            ? zh
+                              ? "结构已确认"
+                              : "Plan confirmed"
+                            : zh
+                              ? "待确认结构"
+                              : "Plan pending"}
+                        </p>
+                      </div>
+                    </div>
+                    {markets.length > 0 && (
+                      <div className="mac-site-tags">
+                        {markets.slice(0, 4).map((m) => (
+                          <span key={m} className="mac-tag-chip">
+                            {m}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <div className="mac-site-card-foot">
+                      <Link
+                        className="gs-btn gs-btn-sm gs-btn-primary"
+                        to={"/sites/" + s.id + "/canvas"}
+                      >
+                        <Monitor size={13} aria-hidden="true" />
+                        {zh ? "打开画布" : "Open canvas"}
+                      </Link>
+                      <Link
+                        className="gs-btn gs-btn-sm"
+                        to={"/sites/" + s.id + "?tab=pages"}
+                      >
+                        <CheckCheck size={13} aria-hidden="true" />
+                        {t("pages")}
+                      </Link>
+                      <Link
+                        className="gs-btn gs-btn-sm"
+                        to={"/sites/" + s.id + "/preview"}
+                      >
+                        {t("previewSite")}
+                        <ArrowRight size={13} aria-hidden="true" />
+                      </Link>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+
+          {(cursor || load.data?.hasMore) && (
+            <nav className="studio-pagination" aria-label={t("sitePagination")}>
+              <button
+                className="secondary"
+                disabled={!cursor}
+                onClick={() => setCursorHistory((h) => h.slice(0, -1))}
+              >
+                {t("prevPage")}
+              </button>
+              <span>{cursorHistory.length}</span>
+              <button
+                className="secondary"
+                disabled={!load.data?.hasMore}
+                onClick={() =>
+                  setCursorHistory((h) => [...h, load.data.nextCursor])
+                }
+              >
+                {t("nextPage")}
+              </button>
+            </nav>
+          )}
+        </div>
+      </section>
+
+      <aside
+        className="mac-inspector-sheet"
+        aria-label={zh ? "站点详情" : "Site details"}
+      >
+        {activeSite ? (
+          <div className="mac-inspector-body">
+            <div className="mac-inspector-site-hero">
+              <div className="mac-site-avatar is-lg" aria-hidden="true">
+                {activeSite.name.slice(0, 1).toUpperCase()}
+              </div>
+              <div className="mac-inspector-site-copy">
+                <strong>{activeSite.name}</strong>
+                <span>
+                  {templateLabels[activeSite.templateId]?.[zh ? 0 : 1]}
+                </span>
+              </div>
+            </div>
+
+            <div className="mac-inspector-section">
+              <h3>{zh ? "快速入口" : "Quick Actions"}</h3>
+              <div className="mac-launch-list">
+                <Link
+                  className="mac-launch-row"
+                  to={"/sites/" + activeSite.id + "/canvas"}
+                >
+                  <span className="mac-sq-icon mac-sq-blue" aria-hidden="true">
+                    <Monitor size={14} />
+                  </span>
+                  <span>{zh ? "实时画布预览" : "Live Decision Canvas"}</span>
+                  <ChevronRight size={14} aria-hidden="true" />
                 </Link>
                 <Link
-                  className="button secondary"
-                  to={"/sites/" + s.id + "/preview"}
+                  className="mac-launch-row"
+                  to={"/sites/" + activeSite.id + "?tab=guide"}
                 >
-                  {t("previewSite")}
-                  <ArrowRight size={15} />
+                  <span
+                    className="mac-sq-icon mac-sq-indigo"
+                    aria-hidden="true"
+                  >
+                    <LayoutGrid size={14} />
+                  </span>
+                  <span>{zh ? "建站向导" : "Site Guide"}</span>
+                  <ChevronRight size={14} aria-hidden="true" />
+                </Link>
+                <Link
+                  className="mac-launch-row"
+                  to={"/sites/" + activeSite.id + "?tab=planning"}
+                >
+                  <span
+                    className="mac-sq-icon mac-sq-green"
+                    aria-hidden="true"
+                  >
+                    <Network size={14} />
+                  </span>
+                  <span>{zh ? "页面结构与地图" : "Structure & Sitemap"}</span>
+                  <ChevronRight size={14} aria-hidden="true" />
+                </Link>
+                <Link
+                  className="mac-launch-row"
+                  to={"/sites/" + activeSite.id + "/publishing"}
+                >
+                  <span
+                    className="mac-sq-icon mac-sq-amber"
+                    aria-hidden="true"
+                  >
+                    <Rocket size={14} />
+                  </span>
+                  <span>{zh ? "体检与发布上线" : "Preflight & Publish"}</span>
+                  <ChevronRight size={14} aria-hidden="true" />
+                </Link>
+                <Link
+                  className="mac-launch-row"
+                  to={"/sites/" + activeSite.id + "/inquiry-settings"}
+                >
+                  <span
+                    className="mac-sq-icon mac-sq-slate"
+                    aria-hidden="true"
+                  >
+                    <SlidersHorizontal size={14} />
+                  </span>
+                  <span>{zh ? "询盘表单设置" : "Inquiry Settings"}</span>
+                  <ChevronRight size={14} aria-hidden="true" />
                 </Link>
               </div>
-            </article>
-          ))
+            </div>
+
+            <div className="mac-inspector-section">
+              <h3>{zh ? "站点信息" : "Site Information"}</h3>
+              <dl className="gs-inspector-meta">
+                <div>
+                  <dt>{zh ? "视觉风格" : "Style"}</dt>
+                  <dd>{themeLabel(activeSite)}</dd>
+                </div>
+                <div>
+                  <dt>{zh ? "站点语言" : "Language"}</dt>
+                  <dd>{String(activeSite.language ?? "en").toUpperCase()}</dd>
+                </div>
+                <div>
+                  <dt>{zh ? "目标市场" : "Markets"}</dt>
+                  <dd>
+                    {Array.isArray(activeSite.targetMarkets) &&
+                    activeSite.targetMarkets.length
+                      ? activeSite.targetMarkets.join(", ")
+                      : "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{zh ? "选用产品" : "Products"}</dt>
+                  <dd>
+                    {Array.isArray(activeSite.productIds)
+                      ? activeSite.productIds.length
+                      : 0}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{zh ? "站点地图" : "Sitemap"}</dt>
+                  <dd>
+                    {activeSite.planConfirmed
+                      ? zh
+                        ? "已确认"
+                        : "Confirmed"
+                      : zh
+                        ? "待确认"
+                        : "Pending"}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        ) : (
+          <div className="mac-inspector-empty">
+            <span className="mac-sq-icon mac-sq-slate" aria-hidden="true">
+              <Globe2 size={18} />
+            </span>
+            <strong>{zh ? "选择站点查看详情" : "Select a site"}</strong>
+            <p>
+              {zh
+                ? "在左侧选择任意站点，即可快速进入画布、页面审核或发布设置。"
+                : "Select a site on the left to inspect its theme, structure, and publishing status."}
+            </p>
+          </div>
         )}
-      </div>
-      {(cursor || load.data?.hasMore) && (
-        <nav className="studio-pagination" aria-label={t("sitePagination")}>
-          <button
-            className="secondary"
-            disabled={!cursor}
-            onClick={() => setCursorHistory((h) => h.slice(0, -1))}
-          >
-            {t("prevPage")}
-          </button>
-          <span>{cursorHistory.length}</span>
-          <button
-            className="secondary"
-            disabled={!load.data?.hasMore}
-            onClick={() =>
-              setCursorHistory((h) => [...h, load.data.nextCursor])
-            }
-          >
-            {t("nextPage")}
-          </button>
-        </nav>
-      )}
-    </Frame>
+      </aside>
+    </div>
   );
 }
 const workspaceTabs = [
@@ -255,233 +492,46 @@ export function SiteWorkspace({ locale, role }: Props) {
       setTab(["review", "refine"].includes(step) ? "quality" : "runs");
   }
   const zh = locale === "zh";
+  const sectionLabel =
+    SITE_NAV.find((item) => item.target === "tab" && item.tab === tab)?.label[
+      zh ? "zh" : "en"
+    ] ?? t(tab);
   const designRun = (runs.data?.items ?? []).find(
     (item: Row) => item.step === "design" && item.status === "succeeded",
   );
   const directions = designRun?.steps?.[0]?.output?.directions ?? [];
-  const stageGroups = [
-    {
-      key: "prep",
-      num: 1,
-      label: zh ? "选择产品" : "Choose products",
-      tabs: ["guide", "business", "interview", "settings"].filter((k) =>
-        workspaceTabs.includes(k),
-      ),
-      done: (site.productIds?.length ?? 0) > 0,
-    },
-    {
-      key: "blueprint",
-      num: 2,
-      label: zh ? "页面与设计" : "Pages and design",
-      tabs: ["planning", "design"].filter((k) => workspaceTabs.includes(k)),
-      done: Boolean(
-        site.planConfirmed &&
-          (site.templateId !== "adaptive" || site.designDirection),
-      ),
-    },
-    {
-      key: "craft",
-      num: 3,
-      label: zh ? "检查页面" : "Check pages",
-      tabs: ["pages"],
-      done:
-        (site.plan?.nodes?.length ?? 0) > 0 &&
-        (pages.data?.items?.filter(
-          (p: Row) =>
-            p.status === "approved" &&
-            site.plan?.nodes.some((node: Row) => node.key === p.nodeKey),
-        ).length ?? 0) === (site.plan?.nodes?.length ?? 0),
-    },
-    {
-      key: "launch",
-      num: 4,
-      label: zh ? "检查和上线" : "Check & publish",
-      tabs: ["quality", "runs"].filter((k) => workspaceTabs.includes(k)),
-      done: false,
-    },
-  ];
-  const activeGroup =
-    stageGroups.find((g) => g.tabs.includes(tab)) ?? stageGroups[0];
   const isThreeCol = tab === "planning";
-  const showInspector = !["runs", "design", "pages", "quality"].includes(tab);
+  const showInspector = isThreeCol;
   const sitePages = pages.data?.items ?? [];
   const pagesLoaded = Boolean(pages.data);
   const approvedPages = sitePages.filter(
     (page: Row) => page.status === "approved",
   ).length;
   return (
-    <div className="catalog sites-workspace gs-studio-shell" data-tab={tab}>
-      <StudioMasthead
-        eyebrow={
-          site.name +
-          " · " +
-          site.targetMarkets.join(", ") +
-          " · " +
-          (languageLabels[site.language] ?? site.language ?? "English")
-        }
-        title={
-          tab === "planning"
-            ? zh
-              ? "网站需要哪些页面"
-              : "Choose your website pages"
-            : zh
-              ? "建站向导"
-              : "Site guide"
-        }
-        enTitle={
-          tab === "planning" ? "Site Architecture" : "Visual Strategy Studio"
-        }
-        subtitle={
-          tab === "planning"
-            ? zh
-              ? "查看每一页放什么，确认后再采用这套结构。"
-              : "Review what each page contains, then confirm the structure."
-            : zh
-              ? "按当前步骤继续。生成的文字、图片和资料，需要检查后才能上线。"
-              : "Continue from the current step. Check generated text, images, and information before publishing."
-        }
-        action={
-          <div className="gs-row">
-            <Link className="gs-btn gs-btn-sm" to={"/sites/" + id + "/canvas"}>
-              {zh ? "全屏编辑" : "Full-screen editor"}
-            </Link>
+    <div
+      className="catalog sites-workspace mac-split-view mac-site-split"
+      data-tab={tab}
+    >
+      <section className="mac-main-sheet" aria-label={site.name}>
+        <header className="mac-toolbar">
+          <div className="mac-toolbar-left">
+            <h1 className="mac-toolbar-title">{site.name}</h1>
+            <span className="mac-toolbar-section">{sectionLabel}</span>
+          </div>
+          <div className="mac-toolbar-right">
             <Link
-              className="gs-btn gs-btn-sm"
-              to={"/sites/" + id + "/publishing"}
-            >
-              {t("buildPublish")}
-            </Link>
-            <Link
-              className="gs-btn gs-btn-sm"
-              to={"/sites/" + id + "/inquiry-settings"}
-            >
-              {t("inquirySettings")}
-            </Link>
-            <Link
-              className="gs-btn gs-btn-primary"
+              className="gs-btn gs-btn-sm gs-btn-ghost"
               to={"/sites/" + id + "/preview"}
             >
-              {zh ? "查看已生成的网站" : t("previewSite")}
-              <ArrowUpRight size={15} aria-hidden="true" />
+              {zh ? "预览网站" : "Preview"}
+              <ArrowUpRight size={13} aria-hidden="true" />
             </Link>
           </div>
-        }
-      />
-      <DemoModeBanner site={site} locale={locale} />
-      <div
-        className="studio-bench-grid"
-        data-tree={tab === "runs" ? "false" : "true"}
-        data-inspector={showInspector ? "true" : "false"}
-      >
-        {tab !== "runs" && (
-          <StudioPageTree
-            site={site}
-            pages={pages.data?.items}
-            locale={locale}
-            onOpenPlan={() => setTab("planning")}
-          />
-        )}
-        <div className={"gs-studio-stage-main project-tab-" + tab}>
-          <div className="gs-visual-tabs-bar">
-            <details
-              className="soho-more-actions"
-              key={tab}
-              open={[
-                "business",
-                "interview",
-                "quality",
-                "runs",
-                "settings",
-              ].includes(tab)}
-            >
-              <summary>
-                {[
-                  "business",
-                  "interview",
-                  "quality",
-                  "runs",
-                  "settings",
-                ].includes(tab)
-                  ? t(tab)
-                  : zh
-                    ? "其他操作"
-                    : "More options"}
-              </summary>
-              <div className="gs-visual-sublinks">
-                {(
-                  [
-                    "business",
-                    "interview",
-                    "quality",
-                    "runs",
-                    "settings",
-                  ] as const
-                ).map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    className={
-                      "gs-sublink-pill" + (tab === k ? " is-active" : "")
-                    }
-                    onClick={() => setTab(k)}
-                  >
-                    {t(k)}
-                  </button>
-                ))}
-              </div>
-            </details>
-          </div>
-          {!["guide", "runs", "planning"].includes(tab) && (
-            <div
-              className="studio-metrics"
-              role="group"
-              aria-label={t("siteProgress")}
-            >
-              {[
-                {
-                  label: t("planSize"),
-                  count: site.plan?.nodes?.length ?? 0,
-                  icon: Network,
-                  tab: "planning",
-                },
-                {
-                  label: t("draftedPages"),
-                  count: pages.data?.items.length,
-                  icon: FileText,
-                  tab: "pages",
-                },
-                {
-                  label: t("approvedPages"),
-                  count: pages.data?.items.filter(
-                    (p: Row) => p.status === "approved",
-                  ).length,
-                  icon: CheckCheck,
-                  tab: "pages",
-                },
-                {
-                  label: t("recentTasks"),
-                  count: runs.data?.items.length,
-                  icon: Activity,
-                  tab: "runs",
-                },
-              ].map(({ label, count, icon: Icon, tab: target }) => (
-                <button
-                  type="button"
-                  className="studio-metric"
-                  key={label}
-                  onClick={() => setTab(target)}
-                >
-                  <span>
-                    <Icon size={16} />
-                    {label}
-                  </span>
-                  <strong>{count ?? "—"}</strong>
-                </button>
-              ))}
-            </div>
-          )}
-
-          {canEdit && ["interview", "quality"].includes(tab) && (
+        </header>
+        <div className="mac-sheet-body">
+          <DemoModeBanner site={site} locale={locale} />
+          <div className={"gs-studio-stage-main project-tab-" + tab}>
+            {canEdit && ["interview", "quality"].includes(tab) && (
             <label className="catalog-check sites-consent">
               <input
                 type="checkbox"
@@ -509,6 +559,7 @@ export function SiteWorkspace({ locale, role }: Props) {
                 sources={sources.data}
                 pages={pages.data?.items}
                 runs={runs.data?.items}
+                readiness={ready.data}
                 locale={locale}
                 canEdit={canEdit}
                 busy={a.busy}
@@ -538,18 +589,49 @@ export function SiteWorkspace({ locale, role }: Props) {
             </>
           )}
           {tab === "design" && (
-            <SiteDesign
-              site={site}
-              runs={runs.data?.items ?? []}
-              locale={locale}
-              canEdit={canEdit}
-              onSave={() => {
-                load.reload();
-                runs.reload();
-                pages.reload();
-                ready.reload();
-              }}
-            />
+            <>
+              <section className="mac-design-summary">
+                <div className="mac-design-summary-head">
+                  <span className="mac-sq-icon mac-sq-indigo" aria-hidden="true">
+                    <Palette size={16} />
+                  </span>
+                  <div>
+                    <strong>
+                      {zh ? "当前视觉系统" : "Active Visual System"}
+                    </strong>
+                    <p>
+                      {themeDisplayNames[String(site.storefrontTheme ?? "")]?.[
+                        zh ? 0 : 1
+                      ] ??
+                        templateLabels[site.templateId]?.[zh ? 0 : 1] ??
+                        (zh ? "标准 B2B 模板" : "Standard B2B")}
+                      {" · "}
+                      {String(site.language ?? "en").toUpperCase()}
+                    </p>
+                  </div>
+                  <Link
+                    className="gs-btn gs-btn-sm"
+                    to={"/sites/" + id + "/canvas"}
+                  >
+                    <Monitor size={13} aria-hidden="true" />
+                    {zh ? "在画布中试穿风格" : "Preview themes in canvas"}
+                    <ArrowUpRight size={13} aria-hidden="true" />
+                  </Link>
+                </div>
+              </section>
+              <SiteDesign
+                site={site}
+                runs={runs.data?.items ?? []}
+                locale={locale}
+                canEdit={canEdit}
+                onSave={() => {
+                  load.reload();
+                  runs.reload();
+                  pages.reload();
+                  ready.reload();
+                }}
+              />
+            </>
           )}
           {tab === "business" && (
             <BuyerWorkspace
@@ -695,97 +777,89 @@ export function SiteWorkspace({ locale, role }: Props) {
           )}
           {tab === "pages" && (
             <>
-              <header className="studio-page-heading">
-                <div>
-                  <span className="studio-page-eyebrow">
-                    {zh ? "页面内容" : "Page content"}
-                  </span>
-                  <h2>
-                    {zh ? "逐页检查与批准" : "Review and approve pages"}
-                  </h2>
-                  <p>
-                    {zh
-                      ? "打开每个页面检查文字、图片和参数。有问题就修改，确认无误后再批准。"
-                      : "Open each page to check its text, images and details. Fix issues, then approve the pages that are ready."}
-                  </p>
-                </div>
-                <div
-                  className="studio-page-progress"
-                  aria-label={
-                    zh
-                      ? `已批准 ${approvedPages} / ${sitePages.length} 页`
-                      : `${approvedPages} of ${sitePages.length} pages approved`
-                  }
-                >
-                  <strong>
-                    {pagesLoaded ? approvedPages : "—"}
-                    <span>/{pagesLoaded ? sitePages.length : "—"}</span>
-                  </strong>
-                  <span>{zh ? "已批准页面" : "pages approved"}</span>
-                  <progress
-                    value={approvedPages}
-                    max={Math.max(sitePages.length, 1)}
-                    aria-hidden="true"
-                  />
-                </div>
-              </header>
-              <section className="catalog-panel studio-content-toolbar">
-                <div>
-                  <h2>
-                    {zh ? "生成与检查" : "Generate and review"}
-                  </h2>
-                  <p>{t("contentHint")}</p>
-                  <p className="muted">{t("publishingHint")}</p>
-                </div>
-                <div className="studio-content-actions">
-                  {canEdit && (
+              <section className="mac-pages-header-card">
+                <div className="mac-pages-header-top">
+                  <div className="mac-pages-header-copy">
+                    <div className="mac-pages-title-row">
+                      <h2>
+                        {zh ? "逐页检查与批准" : "Review and approve pages"}
+                      </h2>
+                      <span
+                        className="mac-count-badge"
+                        aria-label={
+                          zh
+                            ? `已批准 ${approvedPages} / ${sitePages.length} 页`
+                            : `${approvedPages} of ${sitePages.length} pages approved`
+                        }
+                      >
+                        {pagesLoaded ? approvedPages : "—"} /{" "}
+                        {pagesLoaded ? sitePages.length : "—"}{" "}
+                        {zh ? "已批准" : "approved"}
+                      </span>
+                    </div>
+                    <p>
+                      {zh
+                        ? "打开每个页面检查文字、图片和参数，确认无误后再批准并前往发布。"
+                        : "Review text, images, and specs page by page, then approve before publishing."}
+                    </p>
+                  </div>
+                  <div className="mac-pages-header-actions">
+                    {canEdit && (
+                      <button
+                        className="gs-btn gs-btn-sm gs-btn-primary"
+                        disabled={!consent || !site.planConfirmed || a.busy}
+                        onClick={() => void a.run(() => queue("content"))}
+                      >
+                        {t("generateContent")}
+                      </button>
+                    )}
                     <button
-                      className="gs-btn gs-btn-primary"
-                      disabled={!consent || !site.planConfirmed || a.busy}
-                      onClick={() => void a.run(() => queue("content"))}
+                      className="gs-btn gs-btn-sm"
+                      onClick={() => {
+                        ready.reload();
+                        pages.reload();
+                      }}
                     >
-                      {t("generateContent")}
+                      {t("readiness")}
                     </button>
-                  )}
-                  <button
-                    className="gs-btn"
-                    onClick={() => {
-                      ready.reload();
-                      pages.reload();
-                    }}
-                  >
-                    {t("readiness")}
-                  </button>
+                  </div>
                 </div>
-                {canEdit && (
-                  <label className="catalog-check sites-consent studio-content-consent">
-                    <input
-                      type="checkbox"
-                      checked={consent}
-                      onChange={(e) => setConsent(e.target.checked)}
-                    />
-                    {t("consent")}
-                  </label>
-                )}
-                <details className="studio-readiness">
-                  <summary>
-                    <span>
-                      {t(
-                        ready.data
-                          ? ready.data.ready
-                            ? "ready"
-                            : "notReady"
-                          : "loading",
-                      )}
-                    </span>
-                    <span>
-                      {ready.data?.issues?.length
-                        ? `${ready.data.issues.length}`
-                        : "✓"}
-                    </span>
-                  </summary>
-                  <IssueList issues={ready.data?.issues ?? []} t={t} />
-                </details>
+                <div className="mac-pages-header-meta">
+                  {canEdit && (
+                    <label className="mac-check-row">
+                      <input
+                        type="checkbox"
+                        checked={consent}
+                        onChange={(e) => setConsent(e.target.checked)}
+                      />
+                      <span>{t("consent")}</span>
+                    </label>
+                  )}
+                  <details className="mac-readiness-inline">
+                    <summary>
+                      <span
+                        className={
+                          "mac-status-dot " +
+                          (ready.data?.ready ? "is-approved" : "is-draft")
+                        }
+                      >
+                        {t(
+                          ready.data
+                            ? ready.data.ready
+                              ? "ready"
+                              : "notReady"
+                            : "loading",
+                        )}
+                      </span>
+                      <span className="mac-issue-count">
+                        {ready.data?.issues?.length
+                          ? `${ready.data.issues.length}`
+                          : "✓"}
+                      </span>
+                    </summary>
+                    <IssueList issues={ready.data?.issues ?? []} t={t} />
+                  </details>
+                </div>
               </section>
               {role === "admin" &&
                 (() => {
@@ -825,56 +899,75 @@ export function SiteWorkspace({ locale, role }: Props) {
                     </div>
                   ) : null;
                 })()}
-              <div className="sites-cards">
+              <div className="mac-page-list">
                 {site.plan?.nodes.map((n: Row) => {
                   const p = pages.data?.items.find(
                     (p: Row) => p.nodeKey === n.key,
                   );
+                  const statusKey = p?.status ?? "missing";
+                  const issueCount = p?.issues?.length ?? 0;
                   return (
-                    <article className="catalog-panel" key={n.key}>
-                      <h2>{n.title}</h2>
-                      <p>{n.path}</p>
-                      <Badge status={p?.status ?? "missing"} t={t} />
-                      {canEdit && (
-                        <button
-                          className="secondary"
-                          disabled={!consent || !site.planConfirmed || a.busy}
-                          aria-label={t("generatePage") + " " + n.title}
-                          onClick={() =>
-                            void a.run(() => queue("content", n.key))
-                          }
-                        >
-                          {t("generatePage")}
-                        </button>
-                      )}
-                      {p ? (
-                        <>
+                    <article className="mac-page-row" key={n.key}>
+                      <div className="mac-page-row-head">
+                        <div className="mac-page-row-info">
+                          <h3>{n.title}</h3>
+                          <span className="mac-page-path">{n.path}</span>
+                          <span className={"mac-status-dot is-" + statusKey}>
+                            {t(statusKey)}
+                          </span>
+                        </div>
+                        <div className="mac-page-row-actions">
+                          {canEdit && (
+                            <button
+                              type="button"
+                              className="gs-btn gs-btn-sm"
+                              disabled={!consent || !site.planConfirmed || a.busy}
+                              aria-label={t("generatePage") + " " + n.title}
+                              onClick={() =>
+                                void a.run(() => queue("content", n.key))
+                              }
+                            >
+                              {t("generatePage")}
+                            </button>
+                          )}
+                          {p ? (
+                            <Link
+                              className="gs-btn gs-btn-sm gs-btn-primary"
+                              to={"/pages/" + p.id}
+                            >
+                              {t("editPage")}
+                            </Link>
+                          ) : (
+                            canEdit && (
+                              <button
+                                type="button"
+                                disabled={a.busy}
+                                className="gs-btn gs-btn-sm"
+                                onClick={() =>
+                                  void a.run(async () => {
+                                    await api("/sites/" + id + "/pages", "POST", {
+                                      nodeKey: n.key,
+                                    });
+                                    pages.reload();
+                                    ready.reload();
+                                  })
+                                }
+                              >
+                                {t("newPage")}
+                              </button>
+                            )
+                          )}
+                        </div>
+                      </div>
+                      {p && issueCount > 0 && (
+                        <details className="mac-issues-fold">
+                          <summary>
+                            {zh
+                              ? `${issueCount} 项待核对依据`
+                              : `${issueCount} items need evidence`}
+                          </summary>
                           <IssueList issues={p.issues} t={t} />
-                          <Link
-                            className="button secondary"
-                            to={"/pages/" + p.id}
-                          >
-                            {t("editPage")}
-                          </Link>
-                        </>
-                      ) : (
-                        canEdit && (
-                          <button
-                            disabled={a.busy}
-                            className="secondary"
-                            onClick={() =>
-                              void a.run(async () => {
-                                await api("/sites/" + id + "/pages", "POST", {
-                                  nodeKey: n.key,
-                                });
-                                pages.reload();
-                                ready.reload();
-                              })
-                            }
-                          >
-                            {t("newPage")}
-                          </button>
-                        )
+                        </details>
                       )}
                     </article>
                   );
@@ -907,74 +1000,67 @@ export function SiteWorkspace({ locale, role }: Props) {
           )}
           {tab === "settings" &&
             (canEdit ? (
-              <>
-                <SiteForm
-                  key={site.revision}
-                  site={site}
-                  t={t}
-                  locale={locale}
-                  done={load.set}
-                />
-                <SiteAiOptions
-                  site={site}
-                  role={role}
-                  locale={locale}
-                  t={t}
-                  onSaved={load.set}
-                />
-                <LogoStudio
-                  site={site}
-                  role={role}
-                  locale={locale}
-                  t={t}
-                  onChanged={load.reload}
-                />
-              </>
+              <div className="mac-settings-grid">
+                <div className="mac-settings-column">
+                  <SiteForm
+                    key={site.revision}
+                    site={site}
+                    t={t}
+                    locale={locale}
+                    done={load.set}
+                  />
+                  <SiteAiOptions
+                    site={site}
+                    role={role}
+                    locale={locale}
+                    t={t}
+                    onSaved={load.set}
+                  />
+                  <LogoStudio
+                    site={site}
+                    role={role}
+                    locale={locale}
+                    t={t}
+                    onChanged={load.reload}
+                  />
+                </div>
+                <aside
+                  className="mac-settings-rail"
+                  aria-label={zh ? "站点概况与发布检查" : "Site summary and readiness"}
+                >
+                  <SiteSettingsRail
+                    site={site}
+                    pages={sitePages}
+                    facts={sources.data?.facts ?? []}
+                    readiness={ready.data}
+                    locale={locale}
+                    t={t}
+                    onTab={setTab}
+                  />
+                </aside>
+              </div>
             ) : (
               <p>{t("readOnly")}</p>
             ))}
         </div>
-        {showInspector && (
-          <aside className="studio-inspector" aria-label={zh ? "建站助手" : "Website assistant"}>
-            {isThreeCol ? (
-              <SiteLiveInspector
-                site={site}
-                sources={sources.data}
-                pages={pages.data?.items}
-                runs={runs.data?.items}
-                locale={locale}
-                mode="tree"
-                focusPageId={focusPageId}
-                assets={siteAssets.data?.items ?? []}
-              />
-            ) : (
-              <SiteCopilot
-                site={site}
-                pages={pages.data?.items}
-                runs={runs.data?.items}
-                locale={locale}
-                canEdit={canEdit}
-                busy={a.busy}
-                onQueue={(step, instructions) =>
-                  a.run(() => queue(step, undefined, instructions))
-                }
-                onNavigateTab={(nextTab) => setTab(nextTab)}
-              />
-            )}
-          </aside>
-        )}
-      </div>
-      {tab !== "guide" && (
-        <LaunchWorkflowDock
-          site={site}
-          pages={pages.data?.items}
-          locale={locale}
-          activeStageKey={activeGroup.key}
-          onSelectStage={(stageKey) => {
-            const target = stageGroups.find((g) => g.key === stageKey);
-            setTab(target?.tabs[0] ?? "guide");
-          }}
-        />
+        </div>
+      </section>
+      {showInspector && (
+        <aside
+          className="mac-inspector-sheet studio-inspector"
+          aria-label={zh ? "实时预览与进度" : "Live preview and progress"}
+        >
+          <SiteLiveInspector
+            site={site}
+            sources={sources.data}
+            pages={pages.data?.items}
+            runs={runs.data?.items}
+            locale={locale}
+            mode="tree"
+            focusPageId={focusPageId}
+            assets={siteAssets.data?.items ?? []}
+          />
+        </aside>
       )}
     </div>
   );

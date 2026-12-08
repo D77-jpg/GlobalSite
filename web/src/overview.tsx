@@ -4,7 +4,6 @@ import {
   Activity,
   ArrowRight,
   ArrowUpRight,
-  BookOpenCheck,
   Box,
   Check,
   Files,
@@ -140,22 +139,22 @@ export function MissionOverview({
     sites.data?.items.find((s) => s.id === selected) ?? sites.data?.items[0];
 
   return (
-    <div className="gs-stack studio-home">
-      <section className="gs-hub-hero">
-        <div className="gs-hub-hero-copy">
-          <span className="gs-hub-eyebrow">
-            {zh ? "我的网站工作台" : "My website workspace"}
-          </span>
-          <h1>{organization ?? t.workspace}</h1>
-          <p>
-            {zh
-              ? "从产品和公司资料开始，一步步做好网站。网站上线后，在这里查看客户询盘。"
-              : "Start with your products and company information, build your website step by step, then follow up with customer inquiries here."}
-          </p>
+    <div className="mac-overview-wrap">
+      <header className="mac-toolbar mac-toolbar-flush">
+        <div className="mac-toolbar-left">
+          <h1 className="mac-toolbar-title">
+            {site?.name ?? organization ?? t.workspace}
+          </h1>
+          {site?.language && (
+            <span className="mac-toolbar-count">
+              {site.language.toUpperCase()}
+            </span>
+          )}
         </div>
-        <div className="gs-row">
+        <div className="mac-toolbar-right">
           {sites.data && sites.data.items.length > 1 && site && (
             <select
+              className="mac-inline-select"
               aria-label={t.activeSite}
               value={site.id}
               onChange={(e) => setSelected(e.target.value)}
@@ -167,25 +166,35 @@ export function MissionOverview({
               ))}
             </select>
           )}
-          <Link className="gs-btn" to="/products">
-            <BookOpenCheck size={15} aria-hidden="true" />
-            {zh ? "产品与图片" : "Products & images"}
-          </Link>
+          {site && (
+            <Link
+              className="gs-btn gs-btn-sm"
+              to={"/sites/" + site.id + "/canvas"}
+            >
+              {zh ? "打开画布" : "Open canvas"}
+            </Link>
+          )}
           {site ? (
-            <Link className="gs-btn gs-btn-primary" to={"/sites/" + site.id}>
-              {zh ? "继续建站" : "Continue this site"}
-              <ArrowRight size={15} aria-hidden="true" />
+            <Link
+              className="gs-btn gs-btn-sm gs-btn-primary"
+              to={"/sites/" + site.id}
+            >
+              {zh ? "继续建站" : "Continue site"}
+              <ArrowRight size={13} aria-hidden="true" />
             </Link>
           ) : (
             role !== "viewer" && (
-              <Link className="gs-btn gs-btn-primary" to="/sites/new">
-                <Plus size={15} aria-hidden="true" />
-                {zh ? "创建第一个网站" : "Create my first website"}
+              <Link
+                className="gs-btn gs-btn-sm gs-btn-primary"
+                to="/sites/new"
+              >
+                <Plus size={13} aria-hidden="true" />
+                {zh ? "创建网站" : "Create website"}
               </Link>
             )
           )}
         </div>
-      </section>
+      </header>
 
       {/* Main Command Stage */}
       {!sites.data ? (

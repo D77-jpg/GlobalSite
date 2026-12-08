@@ -1,13 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  ArrowUpRight,
+  BookOpenCheck,
+  Boxes,
   Check,
   ChevronDown,
   ClipboardCheck,
+  FileStack,
+  FileText,
+  Globe2,
+  Inbox,
+  Layers3,
+  LayoutDashboard,
+  LayoutGrid,
   Menu,
   Monitor,
+  Network,
   Palette,
   Rocket,
   RotateCcw,
+  Settings,
+  SlidersHorizontal,
   Smartphone,
   X,
 } from "lucide-react";
@@ -442,11 +455,15 @@ function CanvasWorkspace({
       setRecipe(undefined);
       const nextPages = await api<SitePages>(`/sites/${id}/pages`);
       setPages(nextPages.items);
+      const structuralThemeChange =
+        nextTheme === "flagship-editorial" ||
+        site.storefrontTheme === "flagship-editorial";
       // Sync the new revision without reloading the current iframe or losing its scroll.
       const latest = nextPages.items.find((item) => item.id === page?.page.id);
       // If another writer also changed content, do not pair the saved revision with stale DOM.
       if (
         !recipeChanged &&
+        !structuralThemeChange &&
         latest &&
         page &&
         draft &&
@@ -477,13 +494,15 @@ function CanvasWorkspace({
       setShowCheck(true);
       return;
     }
-    const style = /工业|industrial/i.test(text)
-      ? "precision-industrial"
-      : /批发|wholesale/i.test(text)
-        ? "wholesale-catalog"
-        : /精品|编辑风|editorial/i.test(text)
-          ? "editorial-brand"
-          : null;
+    const style = /旗舰|瑞士|flagship|swiss/i.test(text)
+      ? "flagship-editorial"
+      : /工业|industrial/i.test(text)
+        ? "precision-industrial"
+        : /批发|wholesale/i.test(text)
+          ? "wholesale-catalog"
+          : /精品|编辑风|editorial/i.test(text)
+            ? "editorial-brand"
+            : null;
     if (style && /换|主题|风格|theme|style/i.test(text)) {
       setTheme(style);
       setThemeMenu(true);
@@ -1114,40 +1133,239 @@ function CanvasWorkspace({
         }}
       >
         <div className="decision-drawer-content">
-          <header>
-            <strong>GlobalSite</strong>
+          <header className="dc-drawer-head">
+            <div className="dc-drawer-brand">
+              <span className="dc-brand-mark" aria-hidden="true">
+                GS
+              </span>
+              <div className="dc-brand-text">
+                <strong>GlobalSite</strong>
+                <span>{copy("实时画布", "Live Canvas")}</span>
+              </div>
+            </div>
             <button
-              className="decision-icon"
+              className="decision-icon dc-drawer-close"
               type="button"
               aria-label={copy("关闭菜单", "Close menu")}
               onClick={() => setDrawer(false)}
             >
-              <X size={20} aria-hidden="true" />
+              <X size={15} aria-hidden="true" />
             </button>
           </header>
-          <p>{site?.name ?? copy("建站工作区", "Site workspace")}</p>
-          <nav aria-label={copy("工作区导航", "Workspace navigation")}>
-            <button type="button" onClick={() => visit("/sites")}>
-              {copy("建站", "Sites")}
-            </button>
-            <button type="button" onClick={() => visit("/products")}>
-              {copy("产品库", "Products")}
-            </button>
-            <button type="button" onClick={() => visit("/inquiries")}>
-              {copy("询盘", "Inquiries")}
-            </button>
-            <button type="button" onClick={() => visit("/settings")}>
-              {copy("设置", "Settings")}
-            </button>
-          </nav>
+
           {site && (
-            <button
-              type="button"
-              className="decision-drawer-back"
-              onClick={() => visit("/sites/" + id)}
+            <div className="dc-site-card">
+              <div className="dc-site-card-top">
+                <span className="dc-site-avatar" aria-hidden="true">
+                  {site.name.slice(0, 1).toUpperCase()}
+                </span>
+                <div className="dc-site-meta">
+                  <strong>{site.name}</strong>
+                  <span>
+                    {(site.language ?? "en").toUpperCase()}
+                    {" · "}
+                    {themeChoices.find((c) => c.key === effectiveTheme)?.[
+                      zh ? "zh" : "en"
+                    ] ?? copy("标准风格", "Standard")}
+                  </span>
+                </div>
+              </div>
+              <div className="dc-site-quick">
+                <button
+                  type="button"
+                  onClick={() => visit("/sites/" + id)}
+                >
+                  <LayoutGrid size={13} aria-hidden="true" />
+                  <span>{copy("站点工作台", "Workspace")}</span>
+                </button>
+                {role === "admin" && !site.demoMode && !site.demoOnly && (
+                  <button
+                    type="button"
+                    className="is-accent"
+                    onClick={() => visit("/sites/" + id + "/publishing")}
+                  >
+                    <Rocket size={13} aria-hidden="true" />
+                    <span>{copy("发布上线", "Publish")}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="dc-drawer-scroll">
+            {pages && pages.length > 0 && (
+              <div className="dc-drawer-group">
+                <div className="dc-drawer-label">
+                  <span>{copy("站点页面", "Site Pages")}</span>
+                  <small>{pages.length}</small>
+                </div>
+                <div className="dc-drawer-list">
+                  {pages.map((item) => {
+                    const active = item.id === pageId;
+                    const label =
+                      item.presentation?.navigationLabel || item.title;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className="dc-nav-item"
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => {
+                          selectPage(item.id);
+                          setDrawer(false);
+                        }}
+                      >
+                        <FileText size={14} aria-hidden="true" />
+                        <span className="dc-nav-copy">
+                          <strong>{label}</strong>
+                          <small>{item.path}</small>
+                        </span>
+                        <span
+                          className={
+                            "dc-page-dot " +
+                            (item.status === "approved"
+                              ? "is-ok"
+                              : "is-pending")
+                          }
+                          aria-hidden="true"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {site && (
+              <div className="dc-drawer-group">
+                <div className="dc-drawer-label">
+                  <span>{copy("当前站点", "Current Site")}</span>
+                </div>
+                <div className="dc-drawer-list">
+                  <button
+                    type="button"
+                    className="dc-nav-item"
+                    onClick={() => visit("/sites/" + id + "?tab=guide")}
+                  >
+                    <LayoutGrid size={14} aria-hidden="true" />
+                    <span>{copy("建站向导", "Site Guide")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="dc-nav-item"
+                    onClick={() => visit("/sites/" + id + "?tab=planning")}
+                  >
+                    <Network size={14} aria-hidden="true" />
+                    <span>{copy("页面结构", "Site Structure")}</span>
+                  </button>
+                  {pageId && (
+                    <button
+                      type="button"
+                      className="dc-nav-item"
+                      onClick={() => visit("/pages/" + pageId)}
+                    >
+                      <Layers3 size={14} aria-hidden="true" />
+                      <span>{copy("打开精修编辑器", "Page Editor")}</span>
+                      <ArrowUpRight
+                        size={12}
+                        className="dc-nav-ext"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="dc-nav-item"
+                    onClick={() =>
+                      visit("/sites/" + id + "/inquiry-settings")
+                    }
+                  >
+                    <SlidersHorizontal size={14} aria-hidden="true" />
+                    <span>{copy("询盘表单设置", "Inquiry Settings")}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <nav
+              className="dc-drawer-group"
+              aria-label={copy("工作区导航", "Workspace navigation")}
             >
-              {copy("返回此站工作台", "Open this site workspace")}
-            </button>
+              <div className="dc-drawer-label">
+                <span>{copy("工作区", "Workspace")}</span>
+              </div>
+              <div className="dc-drawer-list">
+                <button
+                  type="button"
+                  className="dc-nav-item"
+                  onClick={() => visit("/workspace")}
+                >
+                  <LayoutDashboard size={14} aria-hidden="true" />
+                  <span>{copy("工作台总览", "Overview")}</span>
+                </button>
+                <button
+                  type="button"
+                  className="dc-nav-item"
+                  onClick={() => visit("/sites")}
+                >
+                  <Globe2 size={14} aria-hidden="true" />
+                  <span>{copy("建站", "Sites")}</span>
+                </button>
+                <button
+                  type="button"
+                  className="dc-nav-item"
+                  onClick={() => visit("/products")}
+                >
+                  <Boxes size={14} aria-hidden="true" />
+                  <span>{copy("产品库", "Products")}</span>
+                </button>
+                <button
+                  type="button"
+                  className="dc-nav-item"
+                  onClick={() => visit("/assets")}
+                >
+                  <FileStack size={14} aria-hidden="true" />
+                  <span>{copy("素材与图片", "Assets")}</span>
+                </button>
+                <button
+                  type="button"
+                  className="dc-nav-item"
+                  onClick={() => visit("/facts")}
+                >
+                  <BookOpenCheck size={14} aria-hidden="true" />
+                  <span>{copy("公司资料", "Company Facts")}</span>
+                </button>
+                <button
+                  type="button"
+                  className="dc-nav-item"
+                  onClick={() => visit("/inquiries")}
+                >
+                  <Inbox size={14} aria-hidden="true" />
+                  <span>{copy("询盘", "Inquiries")}</span>
+                </button>
+                <button
+                  type="button"
+                  className="dc-nav-item"
+                  onClick={() => visit("/settings")}
+                >
+                  <Settings size={14} aria-hidden="true" />
+                  <span>{copy("设置", "Settings")}</span>
+                </button>
+              </div>
+            </nav>
+          </div>
+
+          {site && (
+            <footer className="dc-drawer-foot">
+              <button
+                type="button"
+                className="decision-drawer-back dc-foot-btn"
+                onClick={() => visit("/sites/" + id)}
+              >
+                <LayoutGrid size={14} aria-hidden="true" />
+                <span>{copy("返回此站工作台", "Open this site workspace")}</span>
+              </button>
+            </footer>
           )}
         </div>
       </dialog>

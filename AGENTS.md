@@ -216,7 +216,7 @@
 ## S37 交付与维护约束
 - 见 `docs/design/S37-未完成开发交接.md` 第 7 节与 `docs/design/S37-风格与标杆参照库.md`。
 - 演示模式（`site.demoMode === true`）下所有 `status === "candidate"` 事实（手动录入与 AI 建议）均可引用并满足 readiness 演示缺口，但审批仍被 `409 DEMO_FACTS_UNCONFIRMED` 拦截，`canPublish` 与发布门禁始终只认 `confirmed`（`allowDemoFacts: false`）。
-- 风格包规则模块化存放于 `server/agent-skills/packs/{precision,atelier,monolith}.md`，按 `composition.pack` 白名单经 `site-skill-profile.ts` 加载，保持 `brand-site.md` 远低于 15000 字节测试上限；新增风格包须同步覆盖非拉丁字体回退、RTL、375px 移动端零溢出与 `test:quality`。
+- 风格包规则模块化存放于 `server/agent-skills/packs/{precision,atelier,monolith,flagship}.md`，按 `composition.pack` 白名单经 `site-skill-profile.ts` 加载，保持 `brand-site.md` 远低于 15000 字节测试上限；新增风格包须同步覆盖非拉丁字体回退、RTL、375px 移动端零溢出与 `test:quality`。兜底品牌字标（`brand-mark.service.ts`）禁止使用 `textLength`/`lengthAdjust` 拉伸字形或在窄框内硬塞缩写字母，且 `markStyle` 不得按 `pack` 分叉以维持 S35 既有风格包字节不变性。
 - 询盘垃圾识别与测试连接路径统一接入 S35 `absorbUnknownUsage`，隐私模板须保留平台托管 AI 脱敏处理说明（zh/en）；长任务流式读取（`AI_STREAM_LONG_TASKS`）、审查抽样（`REVIEW_SAMPLE_THRESHOLD`）与自动配图受限并发（`AUTO_IMAGE_CONCURRENCY`）必须保留原 `operationId`、租约围栏与 `reserve/settle` 语义。
 - 非英文页面（全部 8 种语言）与英文页面共用内部审核措辞、FAQ 直接回答与截断型号保护；`BuyerReadiness.enrichmentGaps` 仅作为资料补全引导，不改变发布门禁。
 - 运维基础：Worker 异常须经 `error-monitor.service.ts` 脱敏上报（仅事件码/任务类型/原因码，严禁敏感数据），任务与 AI 指标经 `metrics.service.ts` 记录；MongoDB 与持久卷备份/演练使用 `scripts/ops/backup.mjs` 与 `scripts/ops/restore.mjs`（首次启动 `db.ts` 登记 `s35-s36-v1` 迁移账本）。
@@ -231,7 +231,7 @@
 ## S39 SOHO 店面与整站流水线（提案；S39a 第一步已实施）
 - 见 `docs/design/S39-SOHO店面与整站流水线提案.md`。定位转变：店面（画布）为默认界面，工作室降级为"资料与设置"仓库，能力与权限零删减。实施时约束：先更新 `foundation.openapi.yaml`；空态画布不渲染空 iframe，三步丝带（交底料→出方案→拍板上线）只用真实状态；倒料抽屉复用 S3/S18/S38/J1 既有端点（旧站 `/website-reads` 与参考站 `referenceUrls` 不混用，视觉能力经 `extraction-capabilities` 动态探测）；整站流水线只产出可信画布预览与审查报告，不得提前触发或放宽 `site.build`/demoMode 门禁，S23 试点门禁默认两段式保留（或经 §9 显式授权修订），单站仍串行执行并复查发起人 Membership；检查单与倒料确认保持 `admin` 限定与 S26 修订锁；文案 zh/en 同步且遵守 S36 托管约束（无 Token/服务商/模型名）。
 - 已实施（S39a 第一步）：`web/src/canvas/opening.ts` 丝带状态纯函数 + `OpeningScene` 开张场景（`pages.length===0` 时不渲染空 iframe）+ `IntakeDrawer` 四通道倒料（图片 `POST /assets`、Excel `POST /products/imports`、PDF 资产+`/facts/extractions` 显式同意、旧站 `POST /website-reads`），零新增采集通道；隔离栈 `s38-isolated.mjs` 默认规格过滤器为 `s3[89]-`。
-- benchmark→skill 管线严格区分自动静态采集（沿用 S8–S11/S23 单任务最多 3 站、robots/固定 IPv4/无脚本/无 Cookie，不存原文）与人工离线视觉归类，禁止对外部竞品站运行脚本或 Lighthouse；`brand-site.md` 保持 ≤15000 字节不新增内容，新规则写入 `packs/*.md` 并过 375/RTL/非拉丁与 `test:quality` 回归。整站流水线编排（S39b）与 benchmark 管线（S39c）未实施，开放问题见提案第 9 节。
+- benchmark→skill 管线（S39c）严格区分自动静态采集（沿用 S8–S11/S23 单任务最多 3 站、robots/固定 IPv4/无脚本/无 Cookie，不存原文）与人工离线视觉归类，禁止对外部竞品站运行脚本或 Lighthouse；`brand-site.md` 保持 ≤15000 字节不新增内容，新规则写入 `packs/*.md`（每包 ≤4000 字节）并过 375/RTL/非拉丁与 `test:quality` 回归。S39c V0.1 工业制造 10 站离线标杆库（`docs/benchmarks/v0.1-industrial/`、`scripts/benchmark-analyze.mjs`）、`precision.md` 升级与 `flagship` 旗舰渲染包（`pack-flagship.css` + `packs/flagship.md`）已落地；整站流水线编排（S39b）未实施，开放问题见提案第 9 节。
 
 ## S40 产品官网入口
 - 见 `docs/design/S40-产品官网入口.md`。`/` 为无需登录的公开产品首页，原工作台总览迁至 `/workspace`；`/sites/new` 与 `/sites/:id/canvas` 保持原会话、成员、组织与角色鉴权，未指定目标的登录默认进入 `/workspace`。公开首页不读取组织业务数据，不自动触发 AI，不改变事实、审批、构建与发布门禁。
@@ -252,3 +252,12 @@
 - 见 `docs/design/S43-SOHO上手与后台界面整改.md`。全站工作区使用同一 Studio 外壳：站点路由以 56px 图标轨 + 真实页面树 + 中央任务区 + 属性/助手区组织，资料库、生成记录与账户路由使用五项全局任务导航和横向设置导航；页面编辑沿用同一顶栏与页面树。原有步骤、同意、审批、预览和发布入口仍走原路由，不新增重复入口。
 - 图片文件采用文件区与详情，资料采用筛选和可核对清单；不得恢复假在线、无依据的可信度评语、重复数据卡片和装饰预览。资料类型的显示名称不改变原 API type 值，保留历史和自定义兼容。选产品不等于资料确认，设计未选定不算完成，生成预览不等于上线。
 - `studio-benchmark.css` 在共享主题、炭黑工作空间、编辑器布局与 `soho-workspace.css` 后确定性导入；它只控制工作区外壳、密度与响应式，按钮语义仍在共享主题维护。工作室强调色只使用 `--ui-accent-grad`/`--ui-accent-bright`，`--ui-accent` 继续表示可承载白字的填充色；禁止用浅色强调值填充主按钮。深浅主题须检查默认、hover/focus、选中及禁用。AI 同意、权限、修订、事实/页面审批与发布门禁不变，公开首页与预览 iframe 保持独立。
+
+## macOS Native Desktop 工作区 UI 层
+- `web/src/ui/macos-desktop.css` 在 `web/src/main.tsx` 末尾确定性导入，默认浅色中性桌面画布（`#F2F2F4`）+ 纯白浮动工作区与检查器（`#FFFFFF`、`1px` 细边框、`8–14px` 圆角），完整保留 `data-theme="dark"` 原生深色模式、双语、严格 CSP（无内联样式）、`.product-home` 公开首页与预览 iframe 隔离。
+- `workspace-frame.tsx` 统一为单一可折叠左侧栏（`216px` ↔ `58px`，进入 `/pages/:id` 自动折叠），`/assets`、`/products`、`/facts`、`/sites/:id`、`/sites/:id/publishing`、`/pages/:id` 与 `/agent` 采用两栏或三栏浮动 Sheet 布局；`publishing.tsx` 的上线体检翻译统一兜底 `siteMessages`；全局表单控件保持纯白底与统一高度。所有角色权限、显式 AI 同意、事实确认、页面审批与发布门禁保持不变。
+
+## S44 单侧栏导航与建站门禁清单
+- 见 `docs/design/S44-单侧栏导航与门禁清单.md`。站点内 12 个目的地只在 `web/src/sites/site-nav.ts` 声明，侧栏按「建站 / 站点运维」两组渲染；站点工具栏只保留站点名、当前分区标签（`.mac-toolbar-section`，文案取自同一列表）与一个 ghost 预览入口。禁止在工具栏重新加入分区控件、动作按钮组或把设置/质检/访谈塞回「更多」弹层；深链继续用 `?tab=`，`/pages/:id` 高亮「编辑页面」。
+- 建站向导的进度是与 API 门禁一一对应的清单（资料 / 结构 / 设计 / 试点两页 / 试点截图 / 余页生成 / 逐页批准 / 发布前检查 / 上线），只由真实状态推导，未确认结构与未批准页面不得显示为完成；`.guide-next` 的单一主按钮语义保留。
+- 站点设置页为用途卡片 + 右侧粘性状态栏（真实产品/页面/批准/已确认资料计数、发布前检查阻断项、待确认资料入口、唯一下一步）；禁止恢复单列拉满字段、全宽保存条或无来源的评分类数字。CSS 追加在 `web/src/ui/macos-desktop.css` 末尾，保持确定性导入顺序与严格 CSP。

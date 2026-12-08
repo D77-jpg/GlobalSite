@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   FileText,
   Globe2,
-  GripVertical,
   Home,
   Inbox,
   Maximize2,
@@ -217,9 +216,6 @@ export function SiteBlueprintCanvas({
     ) ?? rawNodes[0];
   const ordered = hasRealPlan ? orderedNodes(rawNodes) : rawNodes;
   const links = linkParents(ordered, rootNode?.key ?? "");
-  const topNodes = ordered.filter(
-    (node) => links.get(node.key) === rootNode?.key,
-  );
   const selectedNode =
     ordered.find((n) => n.key === selectedKey) ?? rootNode ?? ordered[0];
   const matchedPage = (pages ?? []).find(
@@ -242,228 +238,100 @@ export function SiteBlueprintCanvas({
         ? lower
         : type || String(block.key || "");
     };
-    const rootPage = (pages ?? []).find((p) => p.nodeKey === rootNode?.key);
     const selectedIdx = Math.max(
       0,
       ordered.findIndex((n) => n.key === selectedNode?.key),
     );
+    const issueCount = matchedPage?.issues?.length ?? 0;
 
     return (
-      <section className="gs-blueprint-card">
-        {/* Visual Org-Chart Blueprint Tree (Screen 2) */}
-        <div className="gs-blueprint-tree">
-          {rootNode && (
-            <button
-              type="button"
-              className={
-                "gs-tree-root" +
-                (selectedNode?.key === rootNode.key ? " is-selected" : "")
-              }
-              aria-pressed={selectedNode?.key === rootNode.key}
-              onClick={() => setSelectedKey(rootNode.key)}
-            >
-              <div className="gs-tree-root-visual">
-                <img src={pickNodeThumb(rootPage, assetById, 0)} alt="" />
-              </div>
-              <div className="gs-tree-root-meta">
-                <Home size={14} aria-hidden="true" />
-                <div>
-                  <strong>{rootNode.title}</strong>
-                  <span>{rootNode.path}</span>
-                </div>
-                <span
-                  className={"gs-sitemap-dot is-" + pageState(rootPage)}
-                  title={pageMark(rootPage, zh)}
-                />
-              </div>
-            </button>
-          )}
-          {topNodes.length > 0 && (
-            <>
-              <div className="gs-tree-stem" aria-hidden="true" />
-              <div className="gs-tree-children">
-                {topNodes.map((node, idx) => {
-                  const p = (pages ?? []).find((x) => x.nodeKey === node.key);
-                  const kids = ordered.filter(
-                    (child) => links.get(child.key) === node.key,
-                  );
-                  const isBranchSelected =
-                    selectedNode?.key === node.key ||
-                    kids.some((k) => k.key === selectedNode?.key);
-                  return (
-                    <div
-                      key={node.key}
-                      className={
-                        "gs-tree-pillar" +
-                        (isBranchSelected ? " is-selected" : "")
-                      }
-                    >
-                      <button
-                        type="button"
-                        className="gs-tree-child"
-                        aria-pressed={selectedNode?.key === node.key}
-                        onClick={() => setSelectedKey(node.key)}
-                      >
-                        <div className="gs-tree-child-thumb">
-                          <img
-                            src={pickNodeThumb(p, assetById, idx + 1)}
-                            alt=""
-                          />
-                        </div>
-                        <div className="gs-tree-child-info">
-                          <div className="gs-row-between">
-                            <strong>{node.title}</strong>
-                            <span
-                              className={"gs-sitemap-dot is-" + pageState(p)}
-                              title={pageMark(p, zh)}
-                            />
-                          </div>
-                          <small>{node.path}</small>
-                        </div>
-                      </button>
-                      {kids.length > 0 && (
-                        <div className="gs-tree-subchips">
-                          {kids.map((kid) => {
-                            const kp = (pages ?? []).find(
-                              (x) => x.nodeKey === kid.key,
-                            );
-                            return (
-                              <button
-                                key={kid.key}
-                                type="button"
-                                className={
-                                  "gs-tree-subchip" +
-                                  (selectedNode?.key === kid.key
-                                    ? " is-selected"
-                                    : "")
-                                }
-                                onClick={() => setSelectedKey(kid.key)}
-                              >
-                                <span
-                                  className={
-                                    "gs-sitemap-dot is-" + pageState(kp)
-                                  }
-                                />
-                                <span>{kid.title}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Selected Node Section Inspector (Screen 2 Bottom) */}
-        {selectedNode && (
-          <div className="gs-tree-inspector">
-            <div className="gs-row-between">
-              <div>
-                <small className="muted">
-                  {zh ? "当前页面" : "Current page"} · {selectedNode.path}
-                </small>
-                <h3>{selectedNode.title}</h3>
-              </div>
-              <div className="gs-row">
-                {matchedPage ? (
-                  <Link
-                    className="gs-btn gs-btn-sm gs-btn-primary"
-                    to={"/pages/" + matchedPage.id}
-                  >
-                    {zh ? "修改这个网页" : "Edit this page"}{" "}
-                    <ArrowRight size={13} />
-                  </Link>
-                ) : (
+      <section className="gs-blueprint-workbench">
+        <nav className="gs-blueprint-outline" aria-label={zh ? "网站页面结构" : "Website pages"}>
+          <div className="gs-blueprint-outline-head">
+            <h2>{zh ? "页面结构" : "Page structure"}</h2>
+            <span>{hasRealPlan ? ordered.length : "—"}</span>
+          </div>
+          {!hasRealPlan && <p className="muted">{zh ? "建议结构，等待规划确认" : "Suggested structure, awaiting a confirmed plan"}</p>}
+          <ol className="gs-blueprint-page-list">
+            {ordered.map((node) => {
+              const page = (pages ?? []).find((p) => p.nodeKey === node.key);
+              const parent = links.get(node.key);
+              const nested = Boolean(parent && parent !== rootNode?.key);
+              return (
+                <li key={node.key} data-nested={nested}>
                   <button
                     type="button"
-                    className="gs-btn gs-btn-sm"
-                    onClick={() => onSelectTab("pages")}
+                    className="gs-blueprint-page"
+                    aria-pressed={selectedNode?.key === node.key}
+                    onClick={() => setSelectedKey(node.key)}
                   >
-                    {zh ? "去生成页面草稿" : "Generate page draft"}
+                    {node.key === rootNode?.key ? <Home size={17} aria-hidden="true" /> : <FileText size={17} aria-hidden="true" />}
+                    <span className="gs-blueprint-page-copy">
+                      <strong>{node.title}</strong>
+                      <small>{node.path}</small>
+                    </span>
+                    <span className={"gs-sitemap-dot is-" + pageState(page)} title={pageMark(page, zh)} aria-label={pageMark(page, zh)} />
                   </button>
-                )}
-              </div>
-            </div>
+                </li>
+              );
+            })}
+          </ol>
+          <p className="gs-blueprint-legend">{zh ? "选择页面，查看内容与真实预览。" : "Select a page to inspect its content and live preview."}</p>
+        </nav>
 
-            <div className="gs-inspector-split">
-              <div className="gs-inspector-mini-card">
-                <img
-                  src={pickNodeThumb(matchedPage, assetById, selectedIdx)}
-                  alt=""
-                />
-                <span>{pageMark(matchedPage, zh)}</span>
+        {selectedNode && (
+          <article className="gs-blueprint-detail">
+            <header className="gs-blueprint-detail-head">
+              <div>
+                <small className="muted">{zh ? "当前页面" : "Current page"} · {selectedNode.path}</small>
+                <h2>{selectedNode.title}</h2>
               </div>
-              <div className="gs-stack-sm">
-                <strong className="gs-sub-heading">
-                  {zh ? "这个网页的内容顺序" : "Content on this page"}
-                </strong>
-                {sections.length ? (
-                  <div className="gs-section-stack">
-                    {sections.map((block: Row, index: number) => {
-                      const label = labelFor(block);
-                      const heading = String(block.heading || "").trim();
-                      return (
-                        <div
-                          key={block.key ?? index}
-                          className="gs-section-row"
-                        >
-                          <GripVertical size={13} aria-hidden="true" />
-                          <strong>{heading || label}</strong>
-                          <span>{label}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className="muted">
-                    {matchedPage
-                      ? zh
-                        ? "这个网页还没有内容。先生成网页，再打开编辑器修改。"
-                        : "This page has no content yet. Generate it, then open the editor to make changes."
-                      : zh
-                        ? "尚未生成该页草稿。请确认站点结构后运行「生成全站页面内容」。"
-                        : "No page draft yet. Confirm the blueprint and run content generation."}
-                  </p>
-                )}
+              {matchedPage ? (
+                <Link className="gs-btn gs-btn-primary" to={"/pages/" + matchedPage.id}>
+                  {zh ? "修改这个网页" : "Edit this page"}<ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              ) : (
+                <button type="button" className="gs-btn" onClick={() => onSelectTab("pages")}>
+                  {zh ? "去生成页面草稿" : "Generate page draft"}
+                </button>
+              )}
+            </header>
+            <div className="gs-blueprint-page-summary">
+              <div className="gs-blueprint-cover">
+                <img src={pickNodeThumb(matchedPage, assetById, selectedIdx)} alt="" />
               </div>
-              <div className="gs-highlights-box">
-                <strong className="gs-sub-heading">
-                  <Sparkles size={13} aria-hidden="true" />
-                  {zh ? "页面要点" : "Page Highlights"}
-                </strong>
-                <ul className="gs-fact-checks">
-                  <li>
-                    <Check size={12} aria-hidden="true" />
-                    <span>
-                      {zh
-                        ? `状态：${pageMark(matchedPage, true)}`
-                        : `Status: ${pageMark(matchedPage, false)}`}
-                    </span>
-                  </li>
-                  <li>
-                    <Check size={12} aria-hidden="true" />
-                    <span>
-                      {zh
-                        ? `真实区块：${sections.length} 个`
-                        : `Live sections: ${sections.length}`}
-                    </span>
-                  </li>
-                  <li>
-                    <Check size={12} aria-hidden="true" />
-                    <span>
-                      {zh
-                        ? `事实校验问题：${matchedPage?.issues?.length ?? 0} 项`
-                        : `Fact issues: ${matchedPage?.issues?.length ?? 0}`}
-                    </span>
-                  </li>
-                </ul>
-              </div>
+              <dl className="gs-blueprint-stats">
+                <div><dt>{zh ? "页面状态" : "Status"}</dt><dd>{pageMark(matchedPage, zh)}</dd></div>
+                <div><dt>{zh ? "内容区块" : "Content sections"}</dt><dd>{matchedPage ? sections.length : "—"}</dd></div>
+                <div><dt>{zh ? "待解决问题" : "Open issues"}</dt><dd>{matchedPage ? issueCount : "—"}</dd></div>
+              </dl>
             </div>
-          </div>
+            <section className="gs-blueprint-sections">
+              <div className="gs-row-between">
+                <h3>{zh ? "页面内容顺序" : "Page content order"}</h3>
+                <span className="muted">{matchedPage ? sections.length : "—"}</span>
+              </div>
+              {sections.length ? (
+                <ol className="gs-blueprint-section-list">
+                  {sections.map((block: Row, index: number) => (
+                    <li key={block.key ?? index}>
+                      <span className="gs-blueprint-section-index">{String(index + 1).padStart(2, "0")}</span>
+                      <strong>{String(block.heading || "").trim() || labelFor(block)}</strong>
+                      <span>{labelFor(block)}</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="muted">{zh ? "尚无页面内容。确认结构并生成草稿后，可在这里查看区块顺序。" : "No content yet. Confirm the structure and generate a draft to inspect its sections here."}</p>
+              )}
+            </section>
+            {issueCount > 0 && (
+              <div className="gs-blueprint-issue-note" role="status">
+                <ShieldCheck size={17} aria-hidden="true" />
+                <p>{zh ? `有 ${issueCount} 项内容或事实校验问题需要在页面编辑器中处理，处理后仍需审批。` : `${issueCount} content or fact issues need attention in the page editor. Page approval is still required.`}</p>
+              </div>
+            )}
+          </article>
         )}
       </section>
     );
@@ -786,7 +654,7 @@ export function SiteLiveInspector({
               <button
                 key={k}
                 type="button"
-                aria-label={label}
+                aria-label={zh ? ({ desktop: "桌面", tablet: "平板", mobile: "手机" }[k]) : label}
                 aria-pressed={viewport === k}
                 onClick={() => setViewport(k)}
               >

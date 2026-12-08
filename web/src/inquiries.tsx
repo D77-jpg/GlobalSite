@@ -1,6 +1,7 @@
 import { useCatalogueQuery as useLoad } from "./catalog-query";
 import { CrmInquiryPanel } from "./crm";
 import { useEffect, useState } from "react";
+import { Inbox } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { api, ApiError } from "./api";
@@ -331,7 +332,27 @@ function InquiryInbox({
           </p>
         )}
         {load.data && !load.data.items.length ? (
-          <p className="catalog-empty">{t("empty")}</p>
+          <div className="mac-empty-card">
+            <span className="mac-sq-icon mac-sq-blue" aria-hidden="true">
+              <Inbox size={20} />
+            </span>
+            <strong>{t("empty")}</strong>
+            <p>
+              {locale === "zh"
+                ? "在站点中启用在线询盘并发布后，海外买家的留言、联系方式与附件会自动汇总到这里。"
+                : "Once online inquiries are enabled on a published site, buyer messages, contacts, and attachments appear here automatically."}
+            </p>
+            <Link
+              className="gs-btn gs-btn-sm"
+              to={
+                filters.siteId
+                  ? "/sites/" + filters.siteId + "/inquiry-settings"
+                  : "/sites"
+              }
+            >
+              {locale === "zh" ? "配置站点询盘表单" : "Configure inquiry form"}
+            </Link>
+          </div>
         ) : (
           load.data && (() => {
             const activeItem =

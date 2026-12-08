@@ -183,7 +183,7 @@ body {
   margin-left: 24px;
 }
 .ws-shell .content {
-  max-width: 1740px;
+  max-width: none;
   padding: clamp(16px, 2vw, 32px);
   min-width: 0;
 }

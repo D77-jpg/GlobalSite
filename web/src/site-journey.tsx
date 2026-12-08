@@ -638,6 +638,7 @@ export function SiteGuide({
   sources,
   pages,
   runs,
+  readiness,
   locale,
   canEdit,
   busy,
@@ -650,6 +651,7 @@ export function SiteGuide({
   sources?: Record<string, any>;
   pages?: Record<string, any>[];
   runs?: Record<string, any>[];
+  readiness?: Record<string, any> | null;
   locale: Locale;
   canEdit: boolean;
   busy: boolean;
@@ -754,6 +756,179 @@ export function SiteGuide({
     target = "runs";
   }
   const usesAi = ["research", "content"].includes(target);
+  // S44: the rail used to show four coarse "steps" while the real site has nine
+  // independent gates. Each item below is one gate the API also enforces, so the
+  // list cannot claim progress the site does not have.
+  const candidateFacts = (sources.facts ?? []).filter(
+    (f: Record<string, any>) => f.status === "candidate",
+  ).length;
+  const readinessReady = readiness ? Boolean(readiness.ready) : null;
+  const readinessIssues = readiness?.issues?.length ?? 0;
+  type Gate = {
+    key: string;
+    title: string;
+    desc: string;
+    state: "done" | "current" | "later";
+    reason?: string;
+    action?: { label: string; tab?: string; href?: string };
+  };
+  const baseGates: Gate[] = [
+    {
+      key: "sources",
+      title: c.prepare,
+      desc: c.prepareSub,
+      state: hasSources ? "done" : "current",
+      reason: !hasSources
+        ? locale === "zh"
+          ? "至少放一个产品或写一段业务介绍。"
+          : "Add at least one product or a business summary."
+        : candidateFacts > 0
+          ? locale === "zh"
+            ? `${candidateFacts} 条资料仍是候选，未确认前不能用于发布。`
+            : `${candidateFacts} facts are still candidates and cannot be published until confirmed.`
+          : undefined,
+      action: { label: c.settings, tab: "settings" },
+    },
+    {
+      key: "plan",
+      title: locale === "zh" ? "确认页面结构" : "Confirm the page plan",
+      desc:
+        locale === "zh"
+          ? "AI 按你的业务提出栏目，你确认后才会写正文。"
+          : "The agent proposes pages from your business; copy is only written after you confirm.",
+      state: site.planConfirmed && expected > 0 ? "done" : "current",
+      reason: !expected
+        ? locale === "zh"
+          ? "还没有页面结构，先规划。"
+          : "No page plan yet. Plan first."
+        : !site.planConfirmed
+          ? locale === "zh"
+            ? "结构未确认，生成的正文不会被采用。"
+            : "The plan is unconfirmed; generated copy will not be kept."
+          : undefined,
+      action: { label: c.viewPlan, tab: "planning" },
+    },
+    {
+      key: "design",
+      title: locale === "zh" ? "选定设计方向" : "Pick a design direction",
+      desc:
+        locale === "zh"
+          ? "确定首页版式、配色与字体，整站沿用。"
+          : "Choose homepage layout, palette and type; the rest of the site inherits it.",
+      state: needsDesign ? "current" : "done",
+      reason: needsDesign
+        ? locale === "zh"
+          ? "新式站点必须先选定设计才生成页面。"
+          : "Adaptive sites must pick a direction before pages are generated."
+        : undefined,
+      action: needsDesign
+        ? { label: c.design, tab: "design" }
+        : { label: c.design, tab: "design" },
+    },
+    {
+      key: "pilot",
+      title: c.checkPilot,
+      desc: needsPilot
+        ? locale === "zh"
+          ? "先出首页与一个详情页，批准后才铺整站。"
+          : "Generate the homepage and one detail page; the rest follows your approval."
+        : locale === "zh"
+          ? "整站一次生成，无需试点。"
+          : "This site generates in one pass; no pilot needed.",
+      state: !needsPilot || pilotApproved ? "done" : "current",
+      reason:
+        needsPilot && !pilotApproved
+          ? locale === "zh"
+            ? "试点两页未全部批准。"
+            : "The two pilot pages are not both approved."
+          : undefined,
+      action: needsPilot ? { label: c.checkPilot, tab: "pages" } : undefined,
+    },
+    {
+      key: "screens",
+      title: c.checkPilotScreenshots,
+      desc:
+        locale === "zh"
+          ? "管理员确认这两页的真实截图，作为整站扩展前提。"
+          : "An admin confirms both pilot screenshots before the site expands.",
+      state: !needsPilot || pilotReviewRecorded ? "done" : "current",
+      reason:
+        needsPilot && !pilotReviewRecorded
+          ? locale === "zh"
+            ? "还没有已接受的截图审查记录。"
+            : "No accepted screenshot review yet."
+          : undefined,
+      action: needsPilot
+        ? { label: c.checkPilotScreenshots, tab: "quality" }
+        : undefined,
+    },
+    {
+      key: "content",
+      title: locale === "zh" ? "生成其余页面" : "Generate the remaining pages",
+      desc:
+        locale === "zh"
+          ? `已生成 ${drafted.length}/${expected || "—"} 页。`
+          : `${drafted.length}/${expected || "—"} pages drafted.`,
+      state: expected > 0 && drafted.length >= expected ? "done" : "current",
+      reason:
+        expected > 0 && drafted.length >= expected
+          ? undefined
+          : locale === "zh"
+            ? "还有页面没有正文。"
+            : "Some planned pages have no copy yet.",
+      action: { label: c.generate, tab: "pages" },
+    },
+    {
+      key: "approve",
+      title: locale === "zh" ? "逐页批准" : "Approve every page",
+      desc:
+        locale === "zh"
+          ? `已批准 ${approved}/${expected || "—"} 页。`
+          : `${approved}/${expected || "—"} pages approved.`,
+      state: expected > 0 && approved >= expected ? "done" : "current",
+      reason:
+        expected > 0 && approved >= expected
+          ? undefined
+          : locale === "zh"
+            ? "未批准的页面不能构建。"
+            : "Unapproved pages cannot be built.",
+      action: { label: c.review, tab: "pages" },
+    },
+    {
+      key: "readiness",
+      title: locale === "zh" ? "发布前检查" : "Readiness checks",
+      desc:
+        locale === "zh"
+          ? "事实、数字、认证与链接的最后一道门。"
+          : "The last gate for facts, numbers, certifications and links.",
+      state: readinessReady === true ? "done" : "current",
+      reason:
+        readinessReady === null
+          ? locale === "zh"
+            ? "检查结果读取中。"
+            : "Reading check results."
+          : readinessReady
+            ? undefined
+            : locale === "zh"
+              ? `还有 ${readinessIssues} 项阻断。`
+              : `${readinessIssues} blocking checks remain.`,
+      action: { label: t("readiness"), tab: "pages" },
+    },
+    {
+      key: "publish",
+      title: c.publish,
+      desc: c.previewSub,
+      state: "later",
+      action: { label: c.publish, href: "/sites/" + site.id + "/publishing" },
+    },
+  ];
+  // Only the first unfinished gate is "current"; the rest wait their turn.
+  const firstOpen = baseGates.findIndex((gate) => gate.state !== "done");
+  const gates: Gate[] = baseGates.map((gate, i) =>
+    gate.state === "done" || i !== firstOpen
+      ? { ...gate, state: gate.state === "done" ? "done" : "later" }
+      : { ...gate, state: "current" },
+  );
   return (
     <section className="site-guide">
       <header>
@@ -765,54 +940,46 @@ export function SiteGuide({
         <p>{c.guideSub}</p>
       </header>
       <div className="guide-layout">
-        <ol className="guide-steps">
-          {[
-            [c.prepare, c.prepareSub, "settings"],
-            [
-              c.planning,
-              c.planningSub,
-              site.planConfirmed && needsDesign ? "design" : "planning",
-            ],
-            [
-              c.writing,
-              needsPilot ? c.pilotHint : c.writingSub,
-              needsPilot && pilotApproved && !pilotReviewRecorded
-                ? "quality"
-                : "pages",
-            ],
-            [c.preview, c.previewSub, "publishing"],
-          ].map(([title, desc, tab], i) => (
+        <ol className="guide-steps guide-gate-list">
+          {gates.map((gate, i) => (
             <li
-              key={tab}
+              key={gate.key}
               className={
-                i === stage ? "is-current" : i > 0 && i < stage ? "is-done" : ""
+                gate.state === "done"
+                  ? "is-done"
+                  : gate.state === "current"
+                    ? "is-current"
+                    : ""
               }
             >
               <span className="guide-index">
-                {i > 0 && i < stage ? <Check size={17} /> : i + 1}
+                {gate.state === "done" ? <Check size={17} /> : i + 1}
               </span>
               <div>
                 <span className="guide-step-state">
-                  {i === 0 && stage > 0
-                    ? c.sourcesAdded
-                    : i < stage
-                      ? c.done
-                      : i === stage
-                        ? c.current
-                        : c.later}
+                  {gate.state === "done"
+                    ? c.done
+                    : gate.state === "current"
+                      ? c.current
+                      : c.later}
                 </span>
-                <h3>{title}</h3>
-                <p>{desc}</p>
-                <Link
-                  to={
-                    tab === "publishing"
-                      ? "/sites/" + site.id + "/publishing"
-                      : "?tab=" + tab
-                  }
-                >
-                  {c.open}
-                  <ArrowRight size={13} />
-                </Link>
+                <h3>{gate.title}</h3>
+                <p>{gate.desc}</p>
+                {gate.action &&
+                  (gate.action.href ? (
+                    <Link to={gate.action.href}>
+                      {gate.action.label}
+                      <ArrowRight size={13} />
+                    </Link>
+                  ) : (
+                    <Link to={"?" + "tab=" + gate.action.tab}>
+                      {gate.action.label}
+                      <ArrowRight size={13} />
+                    </Link>
+                  ))}
+                {gate.reason && (
+                  <p className="guide-gate-reason">{gate.reason}</p>
+                )}
               </div>
             </li>
           ))}
@@ -861,6 +1028,7 @@ export function SiteGuide({
             </Link>
           ) : (
             <button
+              className="primary"
               disabled={busy || (usesAi && (!canEdit || !consent))}
               onClick={() => (usesAi ? void queue(target) : setTab(target))}
             >
