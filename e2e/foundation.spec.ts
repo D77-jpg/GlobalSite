@@ -90,13 +90,16 @@ test("desktop: register, verify, sign in, organization, invitation, usage and tw
   await authClick(page, "创建账号");
   await expect(page.getByText("请查看邮箱，完成验证后再登录。")).toBeVisible();
   await page.getByRole("link", { name: "返回登录" }).click();
+  await expect(page).toHaveURL(/\/login$/);
   await page.getByRole("link", { name: "重新发送验证邮件" }).click();
+  await expect(page).toHaveURL(/\/resend-verification$/);
   await page.getByLabel("工作邮箱", { exact: true }).fill(email);
   await authClick(page, "继续");
   await page.getByRole("button", { name: "查看开发邮件" }).click();
   await page.locator(".mail-body a").click();
   await expect(page.getByText("邮箱已验证，可以登录了。")).toBeVisible();
   await page.getByRole("link", { name: "返回登录" }).click();
+  await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel("工作邮箱", { exact: true }).fill(email);
   await page.getByLabel("密码", { exact: true }).fill(password);
   await authClick(page, "登录");

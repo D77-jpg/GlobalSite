@@ -268,12 +268,7 @@ test("S8-S11 buyer brief, B2B catalogue, cross-page shortlist and real worker sc
   await moreActions
     .getByRole("button", { name: "检查网站", exact: true })
     .click();
-  await page
-    .getByLabel(
-      "我同意将本站选用资料发送给组织配置的 AI 服务商，并计入 AI 额度。",
-      { exact: true },
-    )
-    .check();
+  await page.locator(".project-tab-quality .sites-consent input").check();
   await page
     .getByRole("button", { name: "截图并检查网站问题", exact: true })
     .click();
