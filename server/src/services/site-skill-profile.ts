@@ -3,7 +3,70 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { AppError } from "../errors";
 
-const ALLOWED_PACKS = new Set(["precision", "atelier", "monolith", "flagship"]);
+export type DesignPack = "precision" | "atelier" | "monolith" | "flagship";
+const ALLOWED_PACKS = new Set<string>(["precision", "atelier", "monolith", "flagship"]);
+
+/**
+ * S45 T3: deterministic industry-to-pack mapping used at `design` queue & prompt
+ * time so two directions receive contrasting, allowlisted pack rules before
+ * `site.designDirection` exists.
+ */
+export function recommendedDesignPacks(site: {
+  storefrontTheme?: string | null;
+  plan?: { strategy?: { buyingJourney?: string | null } | null } | null;
+}): {
+  primary: DesignPack | null;
+  alternate: DesignPack | null;
+  packs: DesignPack[];
+} {
+  const dedupe = (list: Array<DesignPack | null>): DesignPack[] => {
+    const out: DesignPack[] = [];
+    for (const p of list) {
+      if (p && !out.includes(p)) out.push(p);
+    }
+    return out;
+  };
+  if (site.storefrontTheme === "flagship-editorial") {
+    return { primary: "flagship", alternate: "precision", packs: ["flagship", "precision"] };
+  }
+  if (site.storefrontTheme === "precision-industrial") {
+    return { primary: "precision", alternate: "flagship", packs: ["precision", "flagship"] };
+  }
+  if (site.storefrontTheme === "editorial-brand") {
+    return { primary: "atelier", alternate: "flagship", packs: ["atelier", "flagship"] };
+  }
+  const journey = site.plan?.strategy?.buyingJourney;
+  if (journey === "technical-selection") {
+    return {
+      primary: "flagship",
+      alternate: "precision",
+      packs: dedupe(["flagship", "precision"]),
+    };
+  }
+  if (journey === "configured-sourcing") {
+    // Primary: clean light cobalt base composition (no pack); Alternate: dark graphite precision pack.
+    return {
+      primary: null,
+      alternate: "precision",
+      packs: dedupe([null, "precision"]),
+    };
+  }
+  if (journey === "visual-selection") {
+    return {
+      primary: "atelier",
+      alternate: "flagship",
+      packs: dedupe(["atelier", "flagship"]),
+    };
+  }
+  if (journey === "consultation") {
+    return {
+      primary: "flagship",
+      alternate: "monolith",
+      packs: dedupe(["flagship", "monolith"]),
+    };
+  }
+  return { primary: null, alternate: null, packs: [] };
+}
 
 /**
  * S37 §4.1: loads reviewed, allowlisted style-pack guidance from
@@ -27,7 +90,9 @@ export function packSkillGuidance(pack?: string | null): string {
 
 // Reviewed, pinned guidance shipped with the application. No dynamic remote skills,
 // file paths from users, third-party scripts or unbounded code execution.
-export function siteSkillProfile(pack?: string | null) {
+export function siteSkillProfile(
+  pack?: string | null | ReadonlyArray<string | null | undefined>,
+) {
   try {
     const base = fs.readFileSync(
       path.resolve(__dirname, "../../agent-skills/brand-site.md"),
@@ -35,8 +100,19 @@ export function siteSkillProfile(pack?: string | null) {
     );
     if (!base.trim() || Buffer.byteLength(base) > 17000)
       throw new Error("INVALID_PROFILE");
-    const extra = packSkillGuidance(pack);
-    const guidance = extra ? base.trimEnd() + "\n\n" + extra + "\n" : base;
+    const rawList = Array.isArray(pack) ? pack : [pack];
+    const uniquePacks: string[] = [];
+    for (const item of rawList) {
+      if (item && ALLOWED_PACKS.has(item) && !uniquePacks.includes(item)) {
+        uniquePacks.push(item);
+      }
+    }
+    const extras = uniquePacks
+      .map((p) => packSkillGuidance(p))
+      .filter(Boolean);
+    const guidance = extras.length
+      ? base.trimEnd() + "\n\n" + extras.join("\n\n") + "\n"
+      : base;
     return {
       version: "brand-site-v4",
       hash: createHash("sha256").update(guidance).digest("hex"),
