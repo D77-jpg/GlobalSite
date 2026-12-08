@@ -8,7 +8,7 @@ import {
   type Response,
   type NextFunction,
 } from "express";
-import { Site, SitePage, AgentRun, Session, Membership } from "../models";
+import { Site, SitePage, AgentRun, SitePipeline, Session, Membership } from "../models";
 import { runIdentity, runWithTenant } from "../models/tenant-context";
 import { requireRole } from "../middleware/auth.middleware";
 import { objectId, listQuery } from "../validators/catalog.validator";
@@ -25,6 +25,10 @@ import {
 } from "../services/site-media.service";
 import { standaloneWordmarkSvg } from "../services/brand-mark.service";
 import { canvasCheckup } from "../services/canvas-checkup.service";
+import {
+  pipelineDto,
+  type SitePipelineRecord,
+} from "../services/site-pipeline.service";
 const r = Router(),
   edit = requireRole("admin", "editor"),
   admin = requireRole("admin");
@@ -213,6 +217,7 @@ r.get(
     res.flushHeaders?.();
     let closed = false;
     let lastSignature: string | null = null;
+    let lastPipelineSignature: string | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const maxLife = setTimeout(() => {
       if (!closed) {
@@ -260,23 +265,47 @@ r.get(
           return;
         }
         const snapshot = await runWithTenant(orgId, async () => {
-          const rows = await AgentRun.find({ siteId, kind: "site.agent" })
-            .sort({ _id: -1 })
-            .limit(limit + 1);
+          const [rows, latestPipeline] = await Promise.all([
+            AgentRun.find({ siteId, kind: "site.agent" })
+              .sort({ _id: -1 })
+              .limit(limit + 1),
+            SitePipeline.findOne({ siteId }).sort({ _id: -1 }),
+          ]);
           const slice = rows.slice(0, limit);
           const hasMore = rows.length > limit;
           const items = slice.map(agents.agentDto);
-          const hasActive = slice.some((r: any) =>
-            ["queued", "running", "cancelling"].includes(r.status),
-          );
+          const pipelinePayload = latestPipeline
+            ? pipelineDto(latestPipeline as unknown as SitePipelineRecord)
+            : null;
+          const hasActive =
+            slice.some((r: any) =>
+              ["queued", "running", "cancelling"].includes(r.status),
+            ) ||
+            Boolean(
+              pipelinePayload?.active &&
+                [
+                  "researching",
+                  "designing",
+                  "pilot_reviewing",
+                  "generating_content",
+                  "reviewing_site",
+                  "building",
+                  "deploying",
+                ].includes(pipelinePayload.status),
+            );
           const sig = slice
             .map(
               (r: any) =>
                 `${r._id}:${r.status}:${r.updatedAt?.getTime?.() ?? ""}:${(r.steps ?? []).map((s: any) => `${s.key}=${s.status}`).join(",")}`,
             )
             .join("|");
+          const pipelineSig = pipelinePayload
+            ? `${pipelinePayload.id}:${pipelinePayload.status}:${pipelinePayload.updatedAt}:${pipelinePayload.advanceGeneration}:${pipelinePayload.pauseCode ?? ""}:${JSON.stringify(pipelinePayload.runs)}`
+            : "none";
           return {
             sig,
+            pipelineSig,
+            pipelinePayload,
             hasActive,
             payload: {
               items,
@@ -289,6 +318,12 @@ r.get(
         if (snapshot.sig !== lastSignature) {
           lastSignature = snapshot.sig;
           res.write(`event: runs\ndata: ${JSON.stringify(snapshot.payload)}\n\n`);
+        }
+        if (snapshot.pipelineSig !== lastPipelineSignature) {
+          lastPipelineSignature = snapshot.pipelineSig;
+          res.write(
+            `event: pipeline\ndata: ${JSON.stringify({ pipeline: snapshot.pipelinePayload })}\n\n`,
+          );
         }
         timer = setTimeout(() => void push(), snapshot.hasActive ? 800 : 2500);
       } catch {

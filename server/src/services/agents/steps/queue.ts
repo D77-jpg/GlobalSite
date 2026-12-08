@@ -181,6 +181,7 @@ export async function queueAgent(
       const nodes = planNodes.filter(
         (n) =>
           (!data.pageKey || n.key === data.pageKey) &&
+          (!data.pageKeys || data.pageKeys.includes(n.key)) &&
           !(
             data.step === "content" &&
             !data.pageKey &&

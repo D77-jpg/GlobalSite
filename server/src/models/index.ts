@@ -886,7 +886,99 @@ export const CrmOutcome = entity<any>(
   [[{ organizationId: 1, connectionId: 1, eventId: 1 }, { unique: true }]],
 );
 
+export const SitePipeline = entity<any>(
+  "SitePipeline",
+  {
+    siteId: ref,
+    actorId: ref,
+    active: { type: Boolean, default: true },
+    requestKey: String,
+    requestHash: String,
+    status: {
+      type: String,
+      enum: [
+        "researching",
+        "waiting_plan_confirm",
+        "designing",
+        "waiting_design_choice",
+        "pilot_reviewing",
+        "waiting_pilot_approval",
+        "generating_content",
+        "reviewing_site",
+        "ready_to_launch",
+        "building",
+        "deploying",
+        "completed",
+        "paused",
+        "cancelled",
+        "failed",
+      ],
+      default: "researching",
+    },
+    phase: {
+      type: String,
+      enum: ["prepare", "plan", "sample", "launch"],
+      default: "prepare",
+    },
+    instructions: { type: String, default: "" },
+    consentScope: { type: Schema.Types.Mixed, required: true },
+    launchConsent: { type: Schema.Types.Mixed, default: null },
+    runs: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        researchRunId: null,
+        designRunId: null,
+        pilotReviewRunId: null,
+        contentRunId: null,
+        fullReviewRunId: null,
+        versionId: null,
+        deploymentId: null,
+      }),
+    },
+    selectedDirectionKey: {
+      type: String,
+      enum: ["primary", "alternate", null],
+      default: null,
+    },
+    launchOutcome: {
+      type: String,
+      enum: ["preview_export", "deployed", null],
+      default: null,
+    },
+    pauseCode: { type: String, default: null },
+    pauseStage: { type: String, default: null },
+    requiresReconsent: { type: Boolean, default: false },
+    reconsentReason: { type: String, default: null },
+    requiredRole: {
+      type: String,
+      enum: ["admin", "editor", null],
+      default: null,
+    },
+    advanceGeneration: { type: Number, default: 0 },
+    errorCode: { type: String, default: null },
+    completedAt: { type: Date, default: null },
+    cancelledAt: { type: Date, default: null },
+  },
+  {},
+  [
+    [{ organizationId: 1, siteId: 1, createdAt: -1, _id: -1 }],
+    [
+      { organizationId: 1, siteId: 1 },
+      { unique: true, partialFilterExpression: { active: true } },
+    ],
+    [
+      { organizationId: 1, requestKey: 1 },
+      {
+        unique: true,
+        partialFilterExpression: { requestKey: { $type: "string" } },
+      },
+    ],
+    [{ organizationId: 1, active: 1, updatedAt: 1 }],
+  ],
+);
+
 export const models = [
+  SitePipeline,
   CrmConnection,
   CrmSyncState,
   OutboundDelivery,

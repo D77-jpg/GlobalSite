@@ -12,6 +12,7 @@ import {
   assertCoffeeAssetVersions,
   coffeeUsedAssets,
 } from "../../coffee-home-assets";
+import { enqueuePipelineAdvance } from "../../site-pipeline-outbox";
 import type { AgentResult } from "../../site-agent-provider.service";
 import { assertSnapshot, fenceRun, ownRun } from "../runtime";
 import {
@@ -480,6 +481,13 @@ export async function applyUnit(
     r.active = r.status !== "succeeded";
     r.errorCode = null;
     await r.save({ session });
+    if (r.status === "succeeded") {
+      await enqueuePipelineAdvance(
+        String(r.siteId),
+        "agent-done:" + String(r._id),
+        session,
+      );
+    }
     await AuditLog.create(
       [
         {
