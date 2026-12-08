@@ -4,7 +4,7 @@
 
 ## 0. 当前阶段与仓库边界
 
-- 仓库 `D:/Trade/genesis/GlobalSite`。当前主线：S45 SOHO 一站式建站（T0→T4），上一阶段为 S8–S11 B2B 建站与 Agent 质量闭环。
+- 仓库 `D:/Trade/genesis/GlobalSite`。当前主线：S45 SOHO 一站式建站（T0→T4 已交付，实施与验收记录见 `docs/design/S45-SOHO一站式建站实施与验收记录.md`），后续排期 T5–T7。
 - 每条命令、编辑和 git 操作前确认工作目录属于本仓库。GlobalCRM 路径 `D:/Trade/genesis/CRM/GlobalCRM`；J1 双仓任务需分别授权，其他本站任务只读参考，废弃旧目录禁止读取或修改。
 - 分支用 `feat/<任务编号>-<简述>`，不直接推 main。已获持续授权：完成并自测后创建 PR，CI 全绿且无冲突时直接合并。两仓独立分支/提交/PR，不混仓。
 - GlobalSite 只连自己的 globalsite 数据库；CRM 只能经 Integration API，不得 import/npm link 对方代码。复制代码须保留源路径、源 commit、改造说明并补测试。
@@ -14,7 +14,7 @@
 
 - CRM 唯一契约：GlobalCRM `docs/integration/integration-v1.openapi.yaml` 与 `globalsite-对接设计.md`，本站不复制维护。CRM 接口变化须在明确双仓授权任务中按“CRM 契约→CRM 实现→本站调用”推进；发现不一致立即停止受影响工作并汇报。
 - 本站私有契约：`docs/api/foundation.openapi.yaml`；公开询盘网关：`inquiry-gateway.openapi.yaml`。请求/响应变化必须先改契约，再实现，再补真实 HTTP 契约测试。
-- 栈固定：Node >=22.23.4（S5 Astro 安全要求，本机实测 24.x）、Express 4、TypeScript、Mongoose 8、zod；React 18 / Vite / Tailwind / router6 / react-hook-form；`node:test` + `tsx`。不升级无关依赖。
+- 栈固定：Node >=22.23.4（S5 Astro 安全要求，本机实测 24.x）、Express 4、TypeScript、Mongoose 8、zod；React 18 / Vite / Tailwind / react-router-dom 7.18.7（S45 T0 为修复 `GHSA-x8j4-g9rr-8j87` 高危安全漏洞自 6.30.1 升级，兼容 React 18）/ react-hook-form；`node:test` + `tsx`。不升级无关依赖。
 - 所有模型注册 tenant 插件。`User/Organization/Migration/RateLimit` 为受限 identity 模式；`Membership/Session/AuthToken` 只允许有约束的身份查找；其他组织业务必须有 `organizationId`。禁止业务代码用 `Model.collection` 或原始驱动绕过；迁移/测试清理例外须显式说明。
 - 查询必须在 AsyncLocalStorage 上下文内执行，不得把未执行的 Mongoose Query 带出上下文。任务只在专用 scheduler 上下文领取，执行时恢复指定组织；所有完成/续租必须含 `owner` + `fencingToken`。
 - api 与 worker 使用同一主密钥、独立数据库；builder/发布是独立任务；CRM 调用只在独立 `crm.*` Worker 任务执行。

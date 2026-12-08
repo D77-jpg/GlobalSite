@@ -60,7 +60,11 @@ export function useLoad(path: string | null, poll = false) {
     },
   };
 }
-export function useAgentRuns(siteId: string | null, cursor = "") {
+export function useAgentRuns(
+  siteId: string | null,
+  cursor = "",
+  onPipelineChange?: () => void,
+) {
   const path = siteId
     ? "/sites/" +
       siteId +
@@ -76,6 +80,7 @@ export function useAgentRuns(siteId: string | null, cursor = "") {
     if (!siteId || cursor || typeof EventSource === "undefined") return;
     setFallbackPoll(false);
     let live = true;
+    let lastPipeSig: string | null = null;
     const source = new EventSource(
       "/api/v1/sites/" + encodeURIComponent(siteId) + "/agent-runs/stream",
       { withCredentials: true },
@@ -88,47 +93,30 @@ export function useAgentRuns(siteId: string | null, cursor = "") {
         /* ignore malformed frame */
       }
     };
-    source.addEventListener("runs", onRuns as EventListener);
-    source.onerror = () => {
-      if (!live) return;
-      source.close();
-      setFallbackPoll(true);
-    };
-    return () => {
-      live = false;
-      source.removeEventListener("runs", onRuns as EventListener);
-      source.close();
-    };
-  }, [siteId, cursor]);
-  return loaded;
-}
-
-export function useSitePipeline(siteId: string | null) {
-  const path = siteId ? "/sites/" + siteId + "/pipelines" : null;
-  const [fallbackPoll, setFallbackPoll] = useState(
-    () => typeof EventSource === "undefined",
-  );
-  const canStream = Boolean(siteId && !fallbackPoll);
-  const loaded = useLoad(path, !canStream && Boolean(siteId));
-  useEffect(() => {
-    if (!siteId || typeof EventSource === "undefined") return;
-    setFallbackPoll(false);
-    let live = true;
-    const source = new EventSource(
-      "/api/v1/sites/" + encodeURIComponent(siteId) + "/agent-runs/stream",
-      { withCredentials: true },
-    );
     const onPipeline = (event: MessageEvent) => {
-      if (!live) return;
+      if (!live || !onPipelineChange) return;
       try {
-        const frame = JSON.parse(event.data) as { pipeline?: Record<string, any> | null };
-        if (frame && "pipeline" in frame) {
-          loaded.reload();
+        const frame = JSON.parse(event.data) as {
+          pipeline?: {
+            id?: string;
+            status?: string;
+            updatedAt?: string;
+            advanceGeneration?: number;
+          } | null;
+        };
+        const p = frame?.pipeline;
+        const sig = p
+          ? `${p.id ?? ""}:${p.status ?? ""}:${p.updatedAt ?? ""}:${p.advanceGeneration ?? 0}`
+          : "none";
+        if (lastPipeSig !== null && lastPipeSig !== sig) {
+          onPipelineChange();
         }
+        lastPipeSig = sig;
       } catch {
         /* ignore malformed frame */
       }
     };
+    source.addEventListener("runs", onRuns as EventListener);
     source.addEventListener("pipeline", onPipeline as EventListener);
     source.onerror = () => {
       if (!live) return;
@@ -137,11 +125,17 @@ export function useSitePipeline(siteId: string | null) {
     };
     return () => {
       live = false;
+      source.removeEventListener("runs", onRuns as EventListener);
       source.removeEventListener("pipeline", onPipeline as EventListener);
       source.close();
     };
-  }, [siteId]);
+  }, [siteId, cursor]);
   return loaded;
+}
+
+export function useSitePipeline(siteId: string | null) {
+  const path = siteId ? "/sites/" + siteId + "/pipelines" : null;
+  return useLoad(path, typeof EventSource === "undefined" && Boolean(siteId));
 }
 export function useAction() {
   const [error, setError] = useState<unknown>(),
