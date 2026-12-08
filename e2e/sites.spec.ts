@@ -23,7 +23,7 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
   const productId = (await fixture.json()).data.id;
 
   await page.goto("/sites");
-  await page.getByRole("link", { name: "创建网站", exact: true }).click();
+  await page.getByRole("link", { name: "创建网站", exact: true }).first().click();
   await expect(page).toHaveURL(/\/sites\/new$/);
   await page.screenshot({ path: "test-results/s16-create-desktop.png" });
   await page.setViewportSize({ width: 390, height: 844 });
