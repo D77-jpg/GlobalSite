@@ -279,7 +279,7 @@ async function actionContrast(page: Page, onlyIndex: number | null = null) {
             control.matches(':disabled, [aria-disabled="true"]')
           )
             return [];
-          const labels: { text: string; contrast: number }[] = [];
+          const labels: { text: string; contrast: number; cls: string }[] = [];
           const walker = document.createTreeWalker(
             control,
             NodeFilter.SHOW_TEXT,
@@ -300,6 +300,7 @@ async function actionContrast(page: Page, onlyIndex: number | null = null) {
             labels.push({
               text: text.slice(0, 90),
               contrast: textRatio(parent),
+              cls: String(parent.className ?? "").slice(0, 80),
             });
           }
           if (!labels.length) return [];
@@ -332,6 +333,7 @@ async function expectReadableActions(page: Page, context: string) {
         .map((label) => ({
           text: label.text,
           ratio: Number(label.contrast.toFixed(2)),
+          cls: label.cls,
         })),
     );
   expect(failures(samples), `${context}: default text contrast`).toEqual([]);

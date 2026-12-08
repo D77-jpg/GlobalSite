@@ -6848,14 +6848,16 @@ dialog.ws-palette::backdrop {
 }
 
 @media (max-width: 899px) {
-  /* The editor is a three-column grid by default; below 900px it must become
-     one column or the 326px inspector forces horizontal overflow at 375px. */
+  /* The editor is a three-column grid by default; below 900px stack it as a
+     plain block so no column can keep a 326px intrinsic width at 375px. */
   .product-shell.mac-shell .gs-refine-3pane {
-    grid-template-columns: minmax(0, 1fr) !important;
+    display: block !important;
     gap: 10px;
   }
   .product-shell.mac-shell .gs-refine-3pane > * {
+    width: 100% !important;
     min-width: 0 !important;
+    margin-bottom: 10px;
   }
 }
 
@@ -6872,10 +6874,33 @@ dialog.ws-palette::backdrop {
   }
 }
 
+@media (max-width: 480px) {
+  /* Two columns guarantee the strip fits 375px regardless of label widths. */
+  .product-shell.mac-shell .gs-refine-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  /* Layer tree secondary text must stay readable in both themes. */
+  .product-shell.mac-shell .gs-layer-row,
+  .product-shell.mac-shell .gs-layer-row.is-hero,
+  .product-shell.mac-shell .gs-layer-count {
+    color: var(--ui-text-2) !important;
+  }
+  .product-shell.mac-shell .gs-layer-count {
+    background: var(--ui-surface);
+  }
+}
+
 /* Secondary copy (page paths) stays readable at >=4.5:1 on white sheets. */
 .product-shell.mac-shell .gs-sitemap-copy small,
 .product-shell.mac-shell .gs-blueprint-page-copy small {
   color: var(--ui-text-2);
+}
+
+/* Page-editor side panels: any muted label (counters, truncated page names,
+   ellipses) must clear 4.5:1 on both the white sheet and the well. */
+.product-shell.mac-shell .gs-refine-left,
+.product-shell.mac-shell .gs-refine-inspector {
+  --ui-muted: #5f6368;
 }
 
 /* S45: site destinations are folded into one "complete management" folder so
