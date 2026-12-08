@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GlobalSite — macOS Native Desktop App + Minimal Productivity UI
+   GlobalSite 鈥?macOS Native Desktop App + Minimal Productivity UI
    Soft neutral light-gray canvas (#F2F2F4), floating pure-white work sheets
    (#FFFFFF), crisp 1px hairline borders, restrained radii, ultra-weak shadows,
    inline-first inspectors, and authentic macOS Dark Mode support.
@@ -35,7 +35,9 @@
 
   --ui-text: #1d1d1f;
   --ui-text-2: #515155;
-  --ui-muted: #86868b;
+  /* Secondary label: #6e6e73 keeps >=4.5:1 on the white sheets (Apple's
+     secondary label value); #86868b only reached ~3.5:1. */
+  --ui-muted: #6e6e73;
 
   /* Monochrome macOS primary ink + restrained Apple system blue for focus/links */
   --ui-accent: #1d1d1f;
@@ -196,11 +198,14 @@
 
 :root[data-theme="dark"] .product-shell[data-studio-bench="true"],
 :root[data-theme="dark"] .product-shell.workspace.ws-shell {
-  --ui-accent: #2f7cf6;
+  /* Filled primary must carry white text at >=4.5:1; bright blue stays for
+     links and focus rings only. */
+  --ui-accent: #1b5fc1;
   --ui-accent-bright: #5ea0ff;
-  --ui-accent-grad: #2f7cf6;
-  --ui-accent-grad-hover: #1e6ce8;
-  --bench-action: #2f7cf6;
+  --ui-accent-grad: #1b5fc1;
+  --ui-accent-grad-hover: #17529f;
+  --bench-action: #1b5fc1;
+  --bench-action-hover: #17529f;
   --bench-action-hover: #1e6ce8;
 }
 
@@ -883,7 +888,7 @@
 }
 
 /* ==========================================================================
-   4. Assets Library (/assets) — 1:1 Captae Floating Two-Sheet Split Layout
+   4. Assets Library (/assets) 鈥?1:1 Captae Floating Two-Sheet Split Layout
    ========================================================================== */
 
 .product-shell.mac-shell[data-page="assets"] .catalog {
@@ -1207,7 +1212,7 @@
 }
 
 /* ==========================================================================
-   5. Page Editor (/pages/:id) & Agent Tasks (/agent) — Floating Panes
+   5. Page Editor (/pages/:id) & Agent Tasks (/agent) 鈥?Floating Panes
    ========================================================================== */
 
 .product-shell.mac-shell[data-page="pages"] .gs-refine-shell {
@@ -1338,7 +1343,7 @@
 }
 
 /* ==========================================================================
-   7. Decision Canvas (/sites/:id/canvas) — macOS Light Titlebar Chrome
+   7. Decision Canvas (/sites/:id/canvas) 鈥?macOS Light Titlebar Chrome
    ========================================================================== */
 
 .decision-canvas {
@@ -1475,7 +1480,7 @@ dialog.ws-drawer::backdrop {
 }
 
 /* ==========================================================================
-   9. Auth Sheet (/login, /register) — Clean macOS Window Backdrop
+   9. Auth Sheet (/login, /register) 鈥?Clean macOS Window Backdrop
    ========================================================================== */
 
 .auth-page {
@@ -2646,7 +2651,7 @@ dialog.ws-drawer::backdrop {
 }
 
 /* --- D. Site Sub-Tabs (planning, pages, design, business, runs) --- */
-/* 1. Planning tab: fix "选用产品 2" / "已确认事实 6" colliding with right column */
+/* 1. Planning tab: fix "閫夌敤浜у搧 2" / "宸茬‘璁や簨瀹?6" colliding with right column */
 .product-shell.mac-shell .gs-plan-tools {
   display: grid;
   grid-template-columns: minmax(210px, 260px) minmax(0, 1fr);
@@ -2751,7 +2756,7 @@ dialog.ws-drawer::backdrop {
   flex: 0 0 auto;
 }
 
-/* 3. Business tab: kill 120px empty void under "卖给谁，怎么合作" */
+/* 3. Business tab: kill 120px empty void under "鍗栫粰璋侊紝鎬庝箞鍚堜綔" */
 .product-shell.mac-shell .b2b-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -2838,7 +2843,7 @@ dialog.ws-drawer::backdrop {
   flex: 0 0 auto;
 }
 
-/* --- E. Page Editor Left Pane (/pages/:id — Fixes Screenshot 7) --- */
+/* --- E. Page Editor Left Pane (/pages/:id 鈥?Fixes Screenshot 7) --- */
 .product-shell.mac-shell[data-page="pages"] .gs-refine-shell {
   --editor-left-width: 220px;
   --editor-right-width: 296px;
@@ -3443,7 +3448,7 @@ dialog.ws-drawer::backdrop {
   color: #c4c4cc;
 }
 
-/* --- C. Generous Breathing Room — Zero Text Hugging Borders --- */
+/* --- C. Generous Breathing Room 鈥?Zero Text Hugging Borders --- */
 .product-shell.mac-shell .mac-toolbar {
   padding: 0 18px;
   min-height: 50px;
@@ -3514,7 +3519,7 @@ dialog.ws-drawer::backdrop {
   box-shadow: var(--mac-card-depth);
 }
 
-/* Tidy inline disclosure pill for "更多站点设置" */
+/* Tidy inline disclosure pill for "鏇村绔欑偣璁剧疆" */
 .product-shell.mac-shell .gs-visual-tabs-bar {
   margin: 0 0 14px;
   padding: 0;
@@ -4014,7 +4019,7 @@ dialog.ws-drawer::backdrop {
   color: var(--ui-muted);
 }
 
-/* --- G. Canvas Left Sidebar Drawer — Authentic macOS Frosted Sheet --- */
+/* --- G. Canvas Left Sidebar Drawer 鈥?Authentic macOS Frosted Sheet --- */
 .decision-canvas .decision-drawer {
   position: fixed;
   top: 10px;
@@ -4806,7 +4811,7 @@ dialog.ws-drawer::backdrop {
   min-height: 0;
 }
 
-/* --- E. Streamlined Page Editor (/pages/:id — Sidebar Stays Expanded!) --- */
+/* --- E. Streamlined Page Editor (/pages/:id 鈥?Sidebar Stays Expanded!) --- */
 .product-shell.mac-shell[data-page="pages"] .gs-refine-shell {
   --editor-left-width: 196px;
   --editor-right-width: 278px;
@@ -6019,7 +6024,7 @@ dialog.ws-palette::backdrop {
 .product-shell.mac-shell .mac-page-row h3 { font-size: 16px; }
 .product-shell.mac-shell .gs-task-studio { grid-template-columns: 260px minmax(0, 1fr) 320px; }
 
-/* A single, centered form boundary replaces the scattered 820–960px caps. */
+/* A single, centered form boundary replaces the scattered 820鈥?60px caps. */
 .product-shell.mac-shell .gs-hub-shell,
 .product-shell.mac-shell .gs-hub-content,
 .product-shell.mac-shell .ops-workspace,

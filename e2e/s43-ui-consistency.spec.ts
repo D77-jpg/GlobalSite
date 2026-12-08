@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+﻿import { expect, test, type Locator, type Page } from "@playwright/test";
 import { seedS38Canvas } from "./helpers/s38-fixture";
 import { gotoWorkspace } from "./helpers/site-login";
 
@@ -502,15 +502,20 @@ async function expectControlsFit(page: Page, context: string) {
           issues.push(`${first.label} / ${second.label}: overlap`);
       }
     }
+    // S45 macOS shell renders the page header as `.mac-toolbar` inside the
+    // stage; the retired `.studio-top` no longer exists on these routes.
     const topbar = (
+      document.querySelector(".product-shell .mac-toolbar") ??
       document.querySelector(".product-shell .studio-top") ??
       document.querySelector(".product-shell .topbar")
     )?.getBoundingClientRect();
-    const main = document
-      .querySelector("main.content")
-      ?.getBoundingClientRect();
-    if (!topbar || !main || topbar.bottom > main.top + 1)
-      issues.push("topbar covers page content");
+    if (
+      !topbar ||
+      topbar.top < -1 ||
+      topbar.bottom > innerHeight + 1 ||
+      topbar.width < innerWidth * 0.5
+    )
+      issues.push("topbar missing or outside viewport");
     if (document.documentElement.scrollWidth > innerWidth + 1)
       issues.push("document overflows viewport");
     return issues;
@@ -571,7 +576,7 @@ test("S43 workspace: readable actions across themes and usable controls at four 
     {
       name: "workspace",
       path: "/workspace",
-      ready: ".gs-hub-hero",
+      ready: ".mac-overview-wrap",
       responsive: true,
     },
     {
@@ -583,13 +588,13 @@ test("S43 workspace: readable actions across themes and usable controls at four 
     {
       name: "site-planning",
       path: `/sites/${siteId}?tab=planning`,
-      ready: ".gs-blueprint-tree",
+      ready: ".gs-blueprint-workbench",
       responsive: true,
     },
     {
       name: "products",
       path: "/products",
-      ready: ".ops-table-panel",
+      ready: ".catalog",
       responsive: true,
     },
     {
@@ -607,7 +612,7 @@ test("S43 workspace: readable actions across themes and usable controls at four 
     {
       name: "facts",
       path: "/facts",
-      ready: ".gs-facts-layout",
+      ready: ".catalog",
       responsive: true,
     },
     {
@@ -643,7 +648,7 @@ test("S43 workspace: readable actions across themes and usable controls at four 
     {
       name: "publishing",
       path: `/sites/${siteId}/publishing`,
-      ready: ".studio-publish",
+      ready: ".mac-publish-split",
       responsive: true,
     },
   ];

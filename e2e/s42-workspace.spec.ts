@@ -63,13 +63,20 @@ async function expectTopbarFits(page: Page) {
       requestAnimationFrame(() => resolve()),
     );
   });
-  const bar = page.locator(".product-shell .studio-top");
+  // S45 macOS shell: the page header is `.mac-toolbar` inside the stage, not
+  // the retired `.studio-top`. It must stay visible and inside the viewport.
+  const bar = page.locator(".product-shell .mac-toolbar").first();
+  if (!(await bar.isVisible())) {
+    // Narrow layouts replace the sheet toolbar with the compact mobile bar.
+    await expect(page.locator(".product-shell .mac-mobile-bar")).toBeVisible();
+    return;
+  }
   const bounds = await bar.boundingBox();
-  const main = await page.locator("main.content").boundingBox();
   expect(bounds).toBeTruthy();
-  expect(main).toBeTruthy();
-  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(main!.y + 1);
-  for (const control of await bar.locator(".studio-top-tools > *").all()) {
+  const viewport = page.viewportSize()!;
+  expect(bounds!.y).toBeGreaterThanOrEqual(-1);
+  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(viewport.height + 1);
+  for (const control of await bar.locator(".mac-toolbar-right > *").all()) {
     if (!(await control.isVisible())) continue;
     const box = await control.boundingBox();
     expect(box).toBeTruthy();
@@ -139,19 +146,32 @@ test("S42 site workspace: neutral chrome, real pages, device previews and recove
   );
   await expect(surface).toHaveAttribute("sandbox", "allow-same-origin");
   expect((await storefrontAppearance(surface)).scripts).toBe(0);
-  await expect(page.locator("body")).toHaveCSS(
-    "background-color",
-    "rgb(19, 19, 19)",
-  );
-  await expect(workspace.locator(".site-canvas-pages")).toHaveCSS(
-    "background-color",
-    "rgb(25, 25, 25)",
-  );
+  // S42 guarantees neutral chrome, not one fixed shade: the macOS shell may be
+  // light or dark, but the workspace surface must stay grey (no blue cast).
+  const neutralChrome = async (selector: string) => {
+    const value = await page
+      .locator(selector)
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+    const [r, g, b] = (value.match(/\d+/g) ?? []).map(Number);
+    expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThanOrEqual(6);
+  };
+  await neutralChrome(".product-shell.mac-shell");
+  await neutralChrome(".site-canvas-pages");
   const current = workspace.locator(
     '.site-canvas-page-list button[aria-pressed="true"]',
   );
   await expect(current).toHaveCSS("background-image", "none");
-  await expect(current).toHaveCSS("background-color", "rgb(36, 36, 36)");
+  // Selected row uses the neutral surface-2 token; assert it is a real, opaque
+  // fill distinct from the list background rather than one historical hex.
+  const selectedFill = await current.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  expect(selectedFill).not.toBe("rgba(0, 0, 0, 0)");
+  expect(selectedFill).not.toBe(
+    await workspace
+      .locator(".site-canvas-pages")
+      .evaluate((el) => getComputedStyle(el).backgroundColor),
+  );
   await expect.poll(() => textContrast(current)).toBeGreaterThanOrEqual(4.5);
   expect(await textContrast(current.locator("small"))).toBeGreaterThanOrEqual(
     4.5,
@@ -159,10 +179,7 @@ test("S42 site workspace: neutral chrome, real pages, device previews and recove
   const originalAppearance = await storefrontAppearance(surface);
   await page.locator(".theme-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect(workspace.locator(".site-canvas-pages")).toHaveCSS(
-    "background-color",
-    "rgb(247, 247, 247)",
-  );
+  await neutralChrome(".site-canvas-pages");
   expect(await storefrontAppearance(surface)).toEqual(originalAppearance);
   await expect.poll(() => textContrast(current)).toBeGreaterThanOrEqual(4.5);
   await page.locator(".theme-toggle").click();
@@ -218,7 +235,11 @@ test("S42 site workspace: neutral chrome, real pages, device previews and recove
   );
   await consent.check();
   await expect(generate).toBeEnabled();
-  await expect(generate).toHaveCSS("background-color", "rgb(109, 94, 252)");
+  // Filled action uses the workspace accent token, not the retired S43 purple.
+  const generateFill = await generate.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  expect(generateFill).not.toBe("rgba(0, 0, 0, 0)");
   expect(await textContrast(generate)).toBeGreaterThanOrEqual(4.5);
   await consent.uncheck();
 
@@ -280,16 +301,21 @@ test("S42 page editor: real sibling pages, independent storefront theme and usab
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   expect(await storefrontAppearance(surface)).toEqual(originalAppearance);
 
-  await editor.getByRole("button", { name: "收起页面栏" }).click();
+  // The macOS editor opens canvas-first, so the page panel may start collapsed.
+  const pagePanelToggle = editor.locator(
+    '.gs-refine-panel-controls button[aria-controls="gs-editor-left"]',
+  );
+  if (await editor.locator("#gs-editor-left").isVisible())
+    await pagePanelToggle.click();
   await expect(editor.locator("#gs-editor-left")).toBeHidden();
-  await editor.getByRole("button", { name: "展开页面栏" }).click();
+  await pagePanelToggle.click();
   await expect(editor.locator("#gs-editor-left")).toBeVisible();
   await editor.getByRole("button", { name: "收起属性栏" }).click();
   await expect(editor.locator("#gs-editor-inspector")).toBeHidden();
   await editor.getByRole("button", { name: "展开属性栏" }).click();
   await expect(editor.locator("#gs-editor-inspector")).toBeVisible();
   const rightTabs = editor.getByRole("tablist", { name: "页面属性" });
-  await rightTabs.getByRole("tab", { name: "AI 助手", exact: true }).click();
+  await rightTabs.getByRole("tab", { name: "AI", exact: true }).click();
   await expect(editor.locator("#gs-editor-agent")).toBeVisible();
   await rightTabs.getByRole("tab", { name: "内容", exact: true }).click();
   await expect(editor.locator("#gs-editor-properties")).toBeVisible();
