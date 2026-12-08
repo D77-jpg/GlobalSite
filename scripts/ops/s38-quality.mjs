@@ -868,7 +868,11 @@ async function inspectLayout(
         theme: snapshot.site.storefrontTheme,
         type: planPage.type,
         headline: planPage.presentation.headline,
-        heroImage: planPage.blocks.some((b) => b.type === "image" && b.assetId),
+        heroImage:
+          !(
+            snapshot.site.storefrontTheme === "flagship-editorial" &&
+            planPage.type === "category"
+          ) && planPage.blocks.some((b) => b.type === "image" && b.assetId),
         contain: planPage.blocks.some(
           (b) =>
             b.design?.fit === "contain" &&

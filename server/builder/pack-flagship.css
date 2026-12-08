@@ -1039,6 +1039,7 @@ html:is([lang^="zh"], [lang^="ja"], [lang^="ar"])
   border-radius: 0;
   padding: clamp(28px, 3.5vw, 44px) clamp(20px, 2.8vw, 36px);
   box-shadow: none;
+  min-width: 0;
 }
 
 .composed-site.pack-flagship :is(.metric-card, .block-metrics .feature-grid > article):first-child {
@@ -1049,12 +1050,13 @@ html:is([lang^="zh"], [lang^="ja"], [lang^="ar"])
 .composed-site.pack-flagship .metric-card dt,
 .composed-site.pack-flagship .metric-card h3,
 .composed-site.pack-flagship .metric-value {
-  font-size: clamp(38px, 3.9vw, 60px);
+  font-size: clamp(32px, 3.4vw, 56px);
   font-weight: 300;
-  line-height: 1.02;
+  line-height: 1.06;
   letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: break-word;
   color: var(--ink);
   margin: 0 0 14px;
 }
@@ -2111,4 +2113,14 @@ body.composed-site.pack-flagship:has(.gs-cookie:not([hidden])) .quote-bar {
     right: 12px;
     bottom: 12px;
   }
+}
+
+/* Preserve explicit fit="contain" intent across all flagship sections and cards */
+.composed-site.pack-flagship .fit-contain img,
+.composed-site.pack-flagship .fit-contain :is(.feature-grid > article, .product-grid > article, .category-grid > article, .category-grid > a, .b2b-card, .gallery-trigger, .showcase-visual) img,
+.composed-site.pack-flagship main > section.fit-contain > figure img,
+.composed-site.b2b-site.pack-flagship main > section.fit-contain img,
+.composed-site.b2b-site.page-product.pack-flagship .fit-contain .hero-stage img,
+.composed-site.b2b-site.page-product.pack-flagship main > section.hero.has-visual.fit-contain .hero-stage img {
+  object-fit: contain;
 }
