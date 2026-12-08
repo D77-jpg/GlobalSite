@@ -6764,6 +6764,83 @@ dialog.ws-palette::backdrop {
   display: none;
 }
 
+/* Narrow layouts: the site-workspace region switch lived inside a named
+   container that the macOS shell does not establish, so it stayed hidden and
+   the pages/canvas/agent regions were unreachable. Viewport fallback keeps the
+   same three-way switch available below 900px. */
+@media (max-width: 899px) {
+  .product-shell.mac-shell .site-canvas-areas {
+    display: flex;
+    gap: 6px;
+    padding: 7px;
+    border-bottom: 1px solid var(--ui-border);
+    background: var(--ui-sidebar);
+  }
+  .product-shell.mac-shell .catalog .site-canvas-areas button {
+    flex: 1;
+    border: 0;
+    border-radius: 5px;
+    min-height: 34px;
+    padding: 7px;
+    background: transparent;
+    color: var(--ui-muted);
+    box-shadow: none;
+  }
+  .product-shell.mac-shell .catalog .site-canvas-areas button[aria-pressed="true"] {
+    color: var(--ui-text);
+    background: var(--ui-surface-2);
+  }
+  /* Same three-way region switch as the charcoal layout: only the active pane
+     is shown, and picking a page moves the user to its preview. */
+  .product-shell.mac-shell .site-canvas-workspace,
+  .product-shell.mac-shell .site-canvas-workspace[data-hide-pages],
+  .product-shell.mac-shell .site-canvas-workspace[data-hide-agent] {
+    display: block;
+    min-height: 620px;
+  }
+  .product-shell.mac-shell .site-canvas-workspace .site-canvas-pages,
+  .product-shell.mac-shell .site-canvas-workspace .site-canvas-main,
+  .product-shell.mac-shell .site-canvas-workspace .site-canvas-agent {
+    display: none;
+  }
+  .product-shell.mac-shell
+    .site-canvas-workspace[data-area="pages"]
+    .site-canvas-pages,
+  .product-shell.mac-shell
+    .site-canvas-workspace[data-area="canvas"]
+    .site-canvas-main,
+  .product-shell.mac-shell
+    .site-canvas-workspace[data-area="agent"]
+    .site-canvas-agent {
+    display: block;
+  }
+}
+
+@media (max-width: 720px) {
+  .product-shell.mac-shell .gs-refine-vp-group {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .product-shell.mac-shell .gs-refine-vp-group > * {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+  .product-shell.mac-shell .catalog .gs-refine-vp-group button {
+    min-width: 0;
+    padding-inline: 6px;
+    justify-content: center;
+  }
+}
+
+/* Secondary copy (page paths) stays readable at >=4.5:1 on white sheets. */
+.product-shell.mac-shell .gs-sitemap-copy small,
+.product-shell.mac-shell .gs-blueprint-page-copy small {
+  color: var(--ui-text-2);
+}
+
 /* S45: site destinations are folded into one "complete management" folder so
    the one-stop workspace stays the primary entry. All deep links remain. */
 .product-shell.mac-shell .mac-nav-manage {

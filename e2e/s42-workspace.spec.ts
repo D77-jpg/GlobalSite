@@ -65,6 +65,7 @@ async function expectTopbarFits(page: Page) {
   });
   // S45 macOS shell: the page header is `.mac-toolbar` inside the stage, not
   // the retired `.studio-top`. It must stay visible and inside the viewport.
+  await page.evaluate(() => window.scrollTo(0, 0));
   const bar = page.locator(".product-shell .mac-toolbar").first();
   if (!(await bar.isVisible())) {
     // Narrow layouts replace the sheet toolbar with the compact mobile bar.

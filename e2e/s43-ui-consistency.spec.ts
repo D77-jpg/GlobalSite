@@ -1,4 +1,4 @@
-﻿import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { seedS38Canvas } from "./helpers/s38-fixture";
 import { gotoWorkspace } from "./helpers/site-login";
 
@@ -506,6 +506,8 @@ async function expectControlsFit(page: Page, context: string) {
     // stage; the retired `.studio-top` no longer exists on these routes.
     const topbar = (
       document.querySelector(".product-shell .mac-toolbar") ??
+      document.querySelector(".product-shell .mac-mobile-bar") ??
+      document.querySelector(".product-shell .catalog-heading") ??
       document.querySelector(".product-shell .studio-top") ??
       document.querySelector(".product-shell .topbar")
     )?.getBoundingClientRect();

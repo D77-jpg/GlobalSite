@@ -663,6 +663,10 @@ function PageEditor({
             onClick={() => {
               setEditorArea(area);
               if (area !== "canvas") setFocusPreview(false);
+              // Choosing a region must reveal its panel on narrow layouts
+              // instead of leaving the user on a blank canvas column.
+              if (area === "pages") setLeftOpen(true);
+              if (area === "inspector") setRightOpen(true);
             }}
           >
             {label}
