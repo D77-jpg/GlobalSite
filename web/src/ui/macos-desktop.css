@@ -7099,23 +7099,27 @@ dialog.ws-palette::backdrop {
   line-height: 1.5;
   color: var(--ui-text-2);
 }
-.product-shell.mac-shell .s45-estimate-grid {
+.product-shell.mac-shell .site-guide .guide-next .s45-estimate-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin: 0;
-  padding: 10px;
+  padding: 10px 12px;
   border-radius: 8px;
   background: var(--ui-surface-2, var(--ui-surface));
   border: 1px solid var(--ui-border);
 }
-.product-shell.mac-shell .s45-estimate-grid dt {
+.product-shell.mac-shell .site-guide .guide-next .s45-estimate-grid > div {
+  padding: 0;
+}
+.product-shell.mac-shell .site-guide .guide-next .s45-estimate-grid dt {
   font-size: 11px;
   color: var(--ui-text-3);
 }
-.product-shell.mac-shell .s45-estimate-grid dd {
+.product-shell.mac-shell .site-guide .guide-next .s45-estimate-grid dd {
   margin: 2px 0 0;
   font-size: 13px;
+  line-height: 1.4;
   font-weight: 650;
   color: var(--ui-text);
 }

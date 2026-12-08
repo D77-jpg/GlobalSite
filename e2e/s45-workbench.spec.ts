@@ -1,8 +1,45 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type APIResponse, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { gotoWorkspace, login } from "./helpers/site-login";
 
 const origin = process.env.E2E_BASE_URL ?? "http://localhost:5080";
+
+async function cooldownIfLimited(page: Page, headers: Record<string, string>) {
+  const seconds = Number(headers["retry-after"] ?? 60);
+  const delay = Math.min(
+    60000,
+    Math.max(1000, Number.isFinite(seconds) ? seconds * 1000 : 60000),
+  );
+  test.setTimeout(test.info().timeout + delay + 5000);
+  await page.waitForTimeout(delay);
+}
+
+async function apiRetry(page: Page, action: () => Promise<APIResponse>) {
+  let res = await action();
+  if (res.status() === 429) {
+    await cooldownIfLimited(page, res.headers());
+    res = await action();
+  }
+  return res;
+}
+
+async function openGuideWithPipelines(page: Page, siteId: string) {
+  const pipePath = `/api/v1/sites/${siteId}/pipelines`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const pipePromise = page.waitForResponse(
+      (r) =>
+        new URL(r.url()).pathname === pipePath && r.request().method() === "GET",
+    );
+    await gotoWorkspace(page, `/sites/${siteId}?tab=guide`);
+    const pipeRes = await pipePromise;
+    if (pipeRes.status() === 429 && attempt === 0) {
+      await cooldownIfLimited(page, await pipeRes.allHeaders());
+      continue;
+    }
+    expect(pipeRes.status(), "site pipelines response").toBe(200);
+    return;
+  }
+}
 
 async function csrfHeader(page: Parameters<typeof login>[0]) {
   const csrf = (await page.context().cookies()).find(
@@ -48,7 +85,7 @@ test("S45 workbench: intake drawer, one-stop SitePipeline start, refresh recover
   expect(siteRes.status()).toBe(201);
   const siteId = (await siteRes.json()).data.id as string;
 
-  await gotoWorkspace(page, `/sites/${siteId}?tab=guide`);
+  await openGuideWithPipelines(page, siteId);
 
   // Verify 4-step journey ribbon & customer copy hygiene (zero token/model/provider leaks)
   const ribbon = page.locator(".s45-ribbon");
@@ -147,50 +184,56 @@ test("S45 workbench: 0-product brief-only gate & editor RBAC boundaries", async 
   const headers = await csrfHeader(page);
 
   // Create a 0-product site WITH brief but 0 confirmed org facts -> blocked by CONFIRMED_COMPANY_FACT_REQUIRED
-  const siteRes = await page.request.post("/api/v1/sites", {
-    headers,
-    data: {
-      name: "Ningbo Precision OEM",
-      templateId: "adaptive",
-      targetMarkets: ["United States"],
-      language: "en",
-      brandColor: "#12305f",
-      logoId: null,
-      productIds: [],
-      businessBrief:
-        "Custom CNC turned and milled metal parts for overseas OEM assemblies.",
-    },
-  });
+  const siteRes = await apiRetry(page, () =>
+    page.request.post("/api/v1/sites", {
+      headers,
+      data: {
+        name: "Ningbo Precision OEM",
+        templateId: "adaptive",
+        targetMarkets: ["United States"],
+        language: "en",
+        brandColor: "#12305f",
+        logoId: null,
+        productIds: [],
+        businessBrief:
+          "Custom CNC turned and milled metal parts for overseas OEM assemblies.",
+      },
+    }),
+  );
   expect(siteRes.status()).toBe(201);
   const siteId = (await siteRes.json()).data.id as string;
 
-  await gotoWorkspace(page, `/sites/${siteId}?tab=guide`);
+  await openGuideWithPipelines(page, siteId);
   await expect(
     page.getByText("0 产品起步需要至少 1 条已确认的基础公司资料", { exact: true }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15000 });
 
   // Confirm 1 company capability fact -> 0-product start unblocks!
-  const factRes = await page.request.post("/api/v1/facts", {
-    headers,
-    data: {
-      subjectType: "organization",
-      type: "company.capability",
-      value: "CNC turning and milling workshop serving export OEM orders.",
-      source: { kind: "manual", label: "Owner brief", quote: "CNC workshop" },
-    },
-  });
+  const factRes = await apiRetry(page, () =>
+    page.request.post("/api/v1/facts", {
+      headers,
+      data: {
+        subjectType: "organization",
+        type: "company.capability",
+        value: "CNC turning and milling workshop serving export OEM orders.",
+        source: { kind: "manual", label: "Owner brief", quote: "CNC workshop" },
+      },
+    }),
+  );
   expect(factRes.status()).toBe(201);
   const fact = (await factRes.json()).data;
-  const confRes = await page.request.post(`/api/v1/facts/${fact.id}/confirm`, {
-    headers,
-    data: { revision: fact.revision },
-  });
+  const confRes = await apiRetry(page, () =>
+    page.request.post(`/api/v1/facts/${fact.id}/confirm`, {
+      headers,
+      data: { revision: fact.revision },
+    }),
+  );
   expect(confRes.status()).toBe(200);
 
-  await gotoWorkspace(page, `/sites/${siteId}?tab=guide`);
+  await openGuideWithPipelines(page, siteId);
   await expect(
     page.getByRole("button", { name: "开始建站", exact: true }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15000 });
 
   // Invite an editor into the same organization and verify RBAC gates return 403 (never 500)
   const editorEmail = "ed-" + randomBytes(6).toString("hex") + "@example.invalid";

@@ -9,7 +9,7 @@ import {
 import { SiteDesign } from "./site-design";
 import { SohoWorkbench } from "./sites/SohoWorkbench";
 import { BuyerWorkspace, SiteQuality } from "./b2b";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -463,13 +463,25 @@ export function SiteWorkspace({ locale, role }: Props) {
   const runFingerprint = runs.data?.items
     .map((r: Row) => r.id + ":" + r.status)
     .join("|");
+  const prevRunFingerprint = useRef<{ siteId?: string; fp?: string }>({});
   useEffect(() => {
+    if (prevRunFingerprint.current.siteId !== id) {
+      prevRunFingerprint.current = { siteId: id, fp: runFingerprint };
+      return;
+    }
+    if (runFingerprint === undefined) return;
+    if (prevRunFingerprint.current.fp === undefined) {
+      prevRunFingerprint.current.fp = runFingerprint;
+      return;
+    }
+    if (prevRunFingerprint.current.fp === runFingerprint) return;
+    prevRunFingerprint.current.fp = runFingerprint;
     load.reload();
     pages.reload();
     ready.reload();
     sources.reload();
     pipelineList.reload();
-  }, [runFingerprint]);
+  }, [id, runFingerprint]);
   if (!load.data)
     return (
       <Frame title={t("sites")} t={t} error={load.error}>
@@ -551,7 +563,8 @@ export function SiteWorkspace({ locale, role }: Props) {
               runs.error ??
               pages.error ??
               ready.error ??
-              sources.error
+              sources.error ??
+              pipelineList.error
             }
             saved={a.saved}
           />
