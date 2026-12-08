@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   SITE_NAV,
+  SITE_NAV_FOLDER,
   SITE_NAV_GROUPS,
   isSiteNavActive,
   siteNavHref,
@@ -36,6 +37,18 @@ test("site navigation declares every destination exactly once", () => {
   for (const item of SITE_NAV) {
     assert.ok(item.label.zh.length > 0 && item.label.en.length > 0);
     assert.ok(Object.hasOwn(SITE_NAV_GROUPS, item.group));
+  }
+});
+
+test("S45 folds every site destination into one complete-management folder", () => {
+  // The one-stop workspace is the primary entry; folding must not drop entries.
+  assert.equal(SITE_NAV_FOLDER.zh.length > 0, true);
+  assert.equal(SITE_NAV_FOLDER.en.length > 0, true);
+  assert.equal(SITE_NAV.length, 12);
+  for (const item of SITE_NAV) {
+    // Each entry still resolves to a real deep link when the folder opens.
+    const href = siteNavHref(item, SITE);
+    assert.ok(href.startsWith(`/sites/${SITE}`), href);
   }
 });
 

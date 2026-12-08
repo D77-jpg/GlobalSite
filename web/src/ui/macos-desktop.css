@@ -6758,6 +6758,45 @@ dialog.ws-palette::backdrop {
 .product-shell.mac-shell[data-nav-collapsed="true"] .mac-nav-subheading {
   display: none;
 }
+
+/* S45: site destinations are folded into one "complete management" folder so
+   the one-stop workspace stays the primary entry. All deep links remain. */
+.product-shell.mac-shell .mac-nav-manage {
+  margin-top: 2px;
+}
+.product-shell.mac-shell .mac-nav-manage > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 8px 8px 5px;
+  border-radius: 6px;
+  user-select: none;
+}
+.product-shell.mac-shell .mac-nav-manage > summary::-webkit-details-marker {
+  display: none;
+}
+.product-shell.mac-shell .mac-nav-manage > summary:hover {
+  background: var(--mac-nav-hover);
+  color: var(--ui-text);
+}
+.product-shell.mac-shell .mac-nav-manage-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.product-shell.mac-shell .mac-nav-manage-summary svg {
+  transition: transform 120ms ease;
+}
+.product-shell.mac-shell .mac-nav-manage[open] > .mac-nav-manage-summary svg {
+  transform: rotate(90deg);
+}
+.product-shell.mac-shell[data-nav-collapsed="true"] .mac-nav-manage {
+  display: none;
+}
 .product-shell.mac-shell .site-guide .guide-gate-reason {
   margin: 6px 0 0;
   padding: 5px 9px;

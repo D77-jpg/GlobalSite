@@ -8,6 +8,7 @@ import {
   Briefcase,
   Building2,
   ChartNoAxesCombined,
+  ChevronRight,
   FileStack,
   Globe2,
   Inbox,
@@ -38,6 +39,7 @@ import {
 import { api } from "./api";
 import {
   SITE_NAV,
+  SITE_NAV_FOLDER,
   SITE_NAV_GROUPS,
   isSiteNavActive,
   siteNavHref,
@@ -460,12 +462,8 @@ export function WorkspaceFrame({
                 </select>
               </div>
             )}
-            {(["build", "operate"] as SiteNavGroup[]).map((group) => (
-              <div className="mac-nav-subgroup" key={group}>
-                <div className="mac-nav-subheading">
-                  {SITE_NAV_GROUPS[group][locale === "zh" ? "zh" : "en"]}
-                </div>
-                {SITE_NAV.filter((item) => item.group === group).map((item) =>
+            {collapsed
+              ? SITE_NAV.map((item) =>
                   renderLink(
                     item.key === "pages" && readPage(currentSiteId)
                       ? refinePath
@@ -474,9 +472,33 @@ export function WorkspaceFrame({
                     siteNavIcon[item.key] ?? Layers3,
                     isSiteNavActive(item, location.pathname, tab),
                   ),
+                )
+              : (
+                  <details className="mac-nav-manage">
+                    <summary className="mac-nav-heading mac-nav-manage-summary">
+                      <span>{SITE_NAV_FOLDER[locale === "zh" ? "zh" : "en"]}</span>
+                      <ChevronRight size={13} aria-hidden="true" />
+                    </summary>
+                    {(["build", "operate"] as SiteNavGroup[]).map((group) => (
+                      <div className="mac-nav-subgroup" key={group}>
+                        <div className="mac-nav-subheading">
+                          {SITE_NAV_GROUPS[group][locale === "zh" ? "zh" : "en"]}
+                        </div>
+                        {SITE_NAV.filter((item) => item.group === group).map(
+                          (item) =>
+                            renderLink(
+                              item.key === "pages" && readPage(currentSiteId)
+                                ? refinePath
+                                : siteNavHref(item, currentSiteId),
+                              item.label[locale === "zh" ? "zh" : "en"],
+                              siteNavIcon[item.key] ?? Layers3,
+                              isSiteNavActive(item, location.pathname, tab),
+                            ),
+                        )}
+                      </div>
+                    ))}
+                  </details>
                 )}
-              </div>
-            ))}
           </div>
         )}
 

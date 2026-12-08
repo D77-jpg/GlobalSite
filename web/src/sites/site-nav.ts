@@ -112,6 +112,17 @@ export const SITE_NAV_GROUPS: Record<SiteNavGroup, { zh: string; en: string }> =
   operate: { zh: "站点运维", en: "Site operations" },
 };
 
+/**
+ * S45: the one-stop workspace is the primary entry, so these destinations are
+ * folded into a single "complete management" folder. The list itself stays the
+ * single source of truth: every deep link below keeps working, nothing is
+ * removed and no permission or gate changes.
+ */
+export const SITE_NAV_FOLDER = {
+  zh: "完整管理",
+  en: "Complete management",
+} as const;
+
 export function siteNavHref(item: SiteNavItem, siteId: string) {
   if (item.target === "canvas") return `/sites/${siteId}/canvas`;
   if (item.target === "publishing") return `/sites/${siteId}/publishing`;
