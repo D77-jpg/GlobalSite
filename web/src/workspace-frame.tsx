@@ -5,42 +5,56 @@ import {
   ArrowUpRight,
   BookOpenCheck,
   Boxes,
+  Briefcase,
   Building2,
   ChartNoAxesCombined,
   ChevronRight,
-  Cpu,
   FileStack,
   Globe2,
   Inbox,
   Layers3,
   LayoutDashboard,
   LayoutGrid,
-  Network,
   LogOut,
   Menu,
+  MessageSquarePlus,
+  Monitor,
+  Network,
+  Palette,
   PanelLeftClose,
   PanelLeftOpen,
   Plug,
   Plus,
+  Rocket,
+  ScanSearch,
   Search,
   Settings,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Users,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { api } from "./api";
+import {
+  SITE_NAV,
+  SITE_NAV_FOLDER,
+  SITE_NAV_GROUPS,
+  isSiteNavActive,
+  siteNavHref,
+  type SiteNavGroup,
+} from "./sites/site-nav";
 import { rememberSite, readPage, readSite } from "./current-site";
 import { messages, type Locale, type Key } from "./i18n";
-import { StudioRail, StudioTop } from "./studio-bench";
 
-type Item = {
-  path: string;
-  label: string;
-  sublabel: string;
-  icon: LucideIcon;
-  match?: (pathname: string) => boolean;
+type SiteSummary = {
+  id: string;
+  name: string;
+  productIds?: string[];
+  planConfirmed?: boolean;
+  storefrontTheme?: string | null;
+  designDirection?: { key?: string } | null;
 };
 
 type Props = {
@@ -56,30 +70,28 @@ type Props = {
 const copy = {
   zh: {
     work: "工作空间",
-    studio: "建站向导",
-    studioSub: "当前步骤与下一步",
-    blueprint: "页面结构",
-    blueprintSub: "栏目与路径",
-    refine: "编辑页面",
-    refineSub: "文字、图片与版式",
-    currentSite: "当前站点",
+    hub: "工作台",
     allSites: "我的网站",
-    hub: "工作台首页",
-    hubSub: "Workspace home",
-    products: "产品与图片",
-    productsSub: "Products & images",
-    facts: "公司资料",
-    factsSub: "Company information",
-    leads: "客户询盘",
-    library: "资料",
-    account: "账户",
-    leadsSub: "Customer inquiries",
-    ai: "AI 设置",
-    aiSub: "AI settings",
-    team: "账号与团队",
-    teamSub: "Account & team",
-    newSite: "新建网站",
     agent: "生成记录",
+    currentSite: "当前站点",
+    canvas: "实时画布",
+    studio: "建站向导",
+    blueprint: "页面结构",
+    refine: "精修与审核",
+    publish: "发布上线",
+    library: "资料库",
+    products: "产品库",
+    assets: "素材与图片",
+    facts: "公司资料",
+    leads: "客户询盘",
+    website: "旧站抓取",
+    checklist: "建站清单",
+    stepProducts: "准备产品与图片",
+    stepPlan: "确认站点结构",
+    stepCanvas: "画布查看与微调",
+    ai: "AI 设置",
+    team: "账户与团队",
+    newSite: "新建",
     search: "查找功能",
     searchLabel: "搜索页面、站点功能或设置…",
     noResults: "没有匹配的功能",
@@ -87,45 +99,59 @@ const copy = {
     skip: "跳到主要内容",
     menu: "打开导航",
     logoutError: "退出失败，请重试。",
-    expandNav: "展开主导航",
-    collapseNav: "收起主导航",
+    expandNav: "展开侧栏",
+    collapseNav: "收起侧栏",
   },
   en: {
     work: "Workspace",
-    studio: "Site guide",
-    studioSub: "Current step and what is next",
-    blueprint: "Page structure",
-    blueprintSub: "Sections and paths",
-    refine: "Edit pages",
-    refineSub: "Text, images and layout",
+    hub: "Overview",
+    allSites: "My sites",
+    agent: "Runs",
     currentSite: "Current site",
-    allSites: "My websites",
-    hub: "Workspace home",
-    hubSub: "Progress & inquiries",
-    products: "Products & images",
-    productsSub: "Add and organize products",
-    facts: "Company information",
-    factsSub: "Add and check your details",
-    leads: "Customer inquiries",
+    canvas: "Canvas",
+    studio: "Site guide",
+    blueprint: "Pages",
+    refine: "Edit page",
+    publish: "Publishing",
     library: "Library",
-    account: "Account",
-    leadsSub: "Read and follow up",
+    products: "Products",
+    assets: "Assets",
+    facts: "Facts",
+    leads: "Inquiries",
+    website: "Website reads",
+    checklist: "Site checklist",
+    stepProducts: "Add products & media",
+    stepPlan: "Confirm site structure",
+    stepCanvas: "Inspect on canvas",
     ai: "AI settings",
-    aiSub: "Services & models",
     team: "Account & team",
-    teamSub: "Members & access",
-    newSite: "New website",
-    agent: "Generation history",
-    search: "Find a feature",
+    newSite: "New",
+    search: "Quick find",
     searchLabel: "Search workspaces, tools, or settings…",
     noResults: "No matching pages",
     close: "Close",
     skip: "Skip to content",
     menu: "Open navigation",
     logoutError: "Could not sign out. Please retry.",
-    expandNav: "Expand navigation",
-    collapseNav: "Collapse navigation",
+    expandNav: "Expand sidebar",
+    collapseNav: "Collapse sidebar",
   },
+};
+
+/** Icons for the one site destination list (see sites/site-nav.ts). */
+const siteNavIcon: Record<string, LucideIcon> = {
+  guide: LayoutGrid,
+  planning: Network,
+  pages: Layers3,
+  design: Palette,
+  business: Briefcase,
+  interview: MessageSquarePlus,
+  quality: ScanSearch,
+  canvas: Monitor,
+  publishing: Rocket,
+  runs: Activity,
+  settings: Settings,
+  inquiry: SlidersHorizontal,
 };
 
 function Modal({
@@ -179,169 +205,67 @@ export function WorkspaceFrame({
   const [popup, setPopup] = useState<"menu" | "search" | null>(null);
   const [query, setQuery] = useState("");
   const [logoutError, setLogoutError] = useState(false);
-  const [sites, setSites] = useState<Array<{ id: string; name: string }>>([]);
+  const [sites, setSites] = useState<SiteSummary[]>([]);
+  const [navPref, setNavPref] = useState<boolean | null>(null);
+
   const routeSite =
     location.pathname.match(/^\/sites\/([a-f0-9]{24})(?:\/|$)/)?.[1] ?? "";
   const storedSite = readSite();
   const knownStored = sites.some((site) => site.id === storedSite);
   const currentSiteId =
     routeSite || (knownStored ? storedSite : "") || sites[0]?.id || "";
-  const [navPreference, setNavPreference] = useState<boolean | null>(null);
-  const collapsed = navPreference ?? false;
-  const libraryBench =
-    /^\/(?:assets|facts|products|inquiries|website-reads)(?:\/|$)/.test(
-      location.pathname,
-    );
-  const accountBench =
-    /^\/(?:organization|members|usage|security|ai|crm|settings)(?:\/|$)/.test(
-      location.pathname,
-    );
-  const studioBench =
-    libraryBench ||
-    accountBench ||
-    location.pathname === "/workspace" ||
+
+  const tab = new URLSearchParams(location.search).get("tab") ?? "guide";
+  const onSiteRoot =
+    /^\/sites\/[a-f0-9]{24}\/?$/.test(location.pathname);
+  const onPageEditor = /^\/pages\/[a-f0-9]{24}(?:\/|$)/.test(
+    location.pathname,
+  );
+  // Keep sidebar spatial state stable across all routes (never auto-collapse on Page Editor)
+  const collapsed = navPref ?? false;
+
+  // Split-pane routes float their white main & inspector cards directly on #F2F2F4
+  const splitStage =
     location.pathname === "/sites" ||
-    location.pathname === "/sites/new" ||
+    location.pathname === "/assets" ||
+    location.pathname === "/products" ||
+    location.pathname === "/facts" ||
     location.pathname === "/agent" ||
-    /^\/sites\/[a-f0-9]{24}(?:\/(?:preview|publishing|inquiry-settings))?\/?$/.test(
+    /^\/sites\/[a-f0-9]{24}\/publishing\/?$/.test(location.pathname) ||
+    onSiteRoot ||
+    onPageEditor;
+
+  const groupedCanvas =
+    location.pathname === "/workspace" ||
+    /^\/(?:organization|ai|members|usage|security|crm|inquiries|website-reads)(?:\/|$)/.test(
       location.pathname,
     ) ||
-    /^\/pages\/[a-f0-9]{24}(?:\/|$)/.test(location.pathname);
-  const siteBench =
-    Boolean(routeSite) ||
-    /^\/pages\/[a-f0-9]{24}(?:\/|$)/.test(location.pathname);
-  const benchTab = new URLSearchParams(location.search).get("tab") ?? "guide";
+    location.pathname === "/sites/new" ||
+    /^\/products\/[a-f0-9]{24}(?:\/|$)/.test(location.pathname) ||
+    /^\/sites\/[a-f0-9]{24}\/inquiry-settings\/?$/.test(location.pathname);
 
-  // Navigation follows the selected language; detailed routes remain in Ctrl K.
-  const navItems = useMemo<Item[]>(() => {
-    const tab = new URLSearchParams(location.search).get("tab") ?? "guide";
-    const sitePath = (nextTab: string) =>
-      currentSiteId ? `/sites/${currentSiteId}?tab=${nextTab}` : "/sites";
-    const refinePath = currentSiteId
-      ? readPage(currentSiteId)
-        ? `/pages/${readPage(currentSiteId)}`
-        : sitePath("pages")
-      : "/sites";
-    const onSite =
-      location.pathname.startsWith("/sites/") &&
-      !location.pathname.startsWith("/sites/new");
-    const base: Item[] = [
-      {
-        path: sitePath("guide"),
-        label: c.studio,
-        sublabel: c.studioSub,
-        icon: LayoutGrid,
-        match: (p) =>
-          onSite &&
-          !["planning", "pages"].includes(tab) &&
-          !p.startsWith("/pages"),
-      },
-      {
-        path: sitePath("planning"),
-        label: c.blueprint,
-        sublabel: c.blueprintSub,
-        icon: Network,
-        match: () => onSite && tab === "planning",
-      },
-      {
-        path: refinePath,
-        label: c.refine,
-        sublabel: c.refineSub,
-        icon: Layers3,
-        match: (p) => p.startsWith("/pages/") || (onSite && tab === "pages"),
-      },
-      {
-        path: "/workspace",
-        label: c.hub,
-        sublabel: c.hubSub,
-        icon: LayoutDashboard,
-        match: (p) => p === "/workspace",
-      },
-      {
-        path: "/products",
-        label: c.products,
-        sublabel: c.productsSub,
-        icon: Boxes,
-        match: (p) =>
-          p.startsWith("/assets") ||
-          p.startsWith("/products") ||
-          p === "/knowledge",
-      },
-      {
-        path: "/facts",
-        label: c.facts,
-        sublabel: c.factsSub,
-        icon: BookOpenCheck,
-        match: (p) => p.startsWith("/facts") || p.startsWith("/website-reads"),
-      },
-      {
-        path: "/inquiries",
-        label: c.leads,
-        sublabel: c.leadsSub,
-        icon: Inbox,
-        match: (p) => p.startsWith("/inquiries"),
-      },
-    ];
-    if (role === "admin") {
-      base.push({
-        path: "/ai",
-        label: c.ai,
-        sublabel: c.aiSub,
-        icon: Cpu,
-        match: (p) => p.startsWith("/ai"),
-      });
-    }
-    base.push({
-      path: "/organization",
-      label: c.team,
-      sublabel: c.teamSub,
-      icon: Users,
-      match: (p) =>
-        [
-          "/organization",
-          "/members",
-          "/usage",
-          "/security",
-          "/crm",
-          "/settings",
-        ].some((prefix) => p.startsWith(prefix)),
-    });
-    return base;
-  }, [c, role, location.pathname, location.search, currentSiteId]);
-
-  // Full deep-link directory preserved inside Ctrl+K Command Palette.
   const paletteItems = useMemo(() => {
     const items: Array<{ path: string; label: string; icon: LucideIcon }> = [
       { path: "/workspace", label: c.hub, icon: LayoutDashboard },
+      { path: "/sites", label: c.allSites, icon: Globe2 },
       ...(currentSiteId
-        ? [
-            {
-              path: `/sites/${currentSiteId}?tab=guide`,
-              label: c.studio,
-              icon: LayoutGrid,
-            },
-            {
-              path: `/sites/${currentSiteId}?tab=planning`,
-              label: c.blueprint,
-              icon: Network,
-            },
-            {
-              path: readPage(currentSiteId)
+        ? SITE_NAV.map((item) => ({
+            path:
+              item.key === "pages" && readPage(currentSiteId)
                 ? `/pages/${readPage(currentSiteId)}`
-                : `/sites/${currentSiteId}?tab=pages`,
-              label: c.refine,
-              icon: Layers3,
-            },
-          ]
-        : [{ path: "/sites", label: c.studio, icon: LayoutGrid }]),
+                : siteNavHref(item, currentSiteId),
+            label: item.label[locale === "zh" ? "zh" : "en"],
+            icon: siteNavIcon[item.key] ?? Layers3,
+          }))
+        : []),
       ...(role !== "viewer"
         ? [{ path: "/sites/new", label: c.newSite, icon: Plus }]
         : []),
       { path: "/agent", label: c.agent, icon: Activity },
       { path: "/products", label: c.products, icon: Boxes },
-      { path: "/assets", label: t("assets"), icon: FileStack },
+      { path: "/assets", label: c.assets, icon: FileStack },
       { path: "/facts", label: c.facts, icon: BookOpenCheck },
-      { path: "/website-reads", label: t("website"), icon: Globe2 },
+      { path: "/website-reads", label: c.website, icon: Globe2 },
       { path: "/inquiries", label: c.leads, icon: Inbox },
       { path: "/organization", label: t("organization"), icon: Building2 },
       { path: "/members", label: t("members"), icon: Users },
@@ -355,10 +279,7 @@ export function WorkspaceFrame({
         : []),
     ];
     return items;
-  }, [c, role, locale, t, currentSiteId]);
-
-  const activeNav =
-    navItems.find((item) => item.match?.(location.pathname)) ?? navItems[0];
+  }, [c, role, t, currentSiteId, locale]);
 
   const results = paletteItems.filter(
     (item) =>
@@ -373,7 +294,7 @@ export function WorkspaceFrame({
 
   useEffect(() => {
     let alive = true;
-    api<{ items: Array<{ id: string; name: string }> }>("/sites?limit=50")
+    api<{ items: SiteSummary[] }>("/sites?limit=50")
       .then((res) => {
         if (alive) setSites(res.items ?? []);
       })
@@ -406,310 +327,320 @@ export function WorkspaceFrame({
     void api("/auth/logout", "POST")
       .then(() => navigate("/login"))
       .catch(() => setLogoutError(true));
-  const sidebar = (
+
+  const refinePath = currentSiteId
+    ? readPage(currentSiteId)
+      ? `/pages/${readPage(currentSiteId)}`
+      : `/sites/${currentSiteId}?tab=pages`
+    : "/sites";
+
+  const currentSectionLabel =
+    paletteItems.find(
+      (item) =>
+        location.pathname === item.path ||
+        (item.path !== "/workspace" &&
+          item.path !== "/sites" &&
+          location.pathname.startsWith(item.path.split("?")[0])),
+    )?.label ?? c.hub;
+
+  const renderLink = (
+    to: string,
+    label: string,
+    Icon: LucideIcon,
+    active: boolean,
+    badge?: string | number,
+  ) => (
+    <NavLink
+      key={to + label}
+      to={to}
+      aria-label={label}
+      title={label}
+      className={"mac-nav-item" + (active ? " is-active" : "")}
+      onClick={() => setPopup(null)}
+    >
+      <Icon size={15} aria-hidden="true" />
+      <span className="mac-nav-label">{label}</span>
+      {badge !== undefined && <span className="mac-nav-count">{badge}</span>}
+    </NavLink>
+  );
+
+  const sidebarContent = (
     <>
-      <Link
-        to="/workspace"
-        className="brand"
-        aria-label="GlobalSite"
-        onClick={() => setPopup(null)}
-      >
-        <span className="brand-icon">
-          <Globe2 size={16} />
-        </span>
-        <span className="brand-name">GlobalSite</span>
-        <span className="brand-pill">STUDIO</span>
-      </Link>
-      <Link
-        to="/organization"
-        className="workspace-label"
-        aria-label={t("workspace") + " " + (organizationName || userName)}
-        title={organizationName || userName}
-        onClick={() => setPopup(null)}
-      >
-        <span className="workspace-avatar">
-          <Building2 size={15} />
-        </span>
-        <div>
-          <small>{c.work}</small>
-          <strong>{organizationName || userName}</strong>
-        </div>
-        <ChevronRight size={14} />
-      </Link>
-      {sites.length > 0 && (
-        <label className="site-switcher">
-          <small>{c.currentSite}</small>
-          <select
-            aria-label={c.currentSite}
-            value={currentSiteId}
-            onChange={(event) => {
-              const next = event.target.value;
-              rememberSite(next);
-              const tab = new URLSearchParams(location.search).get("tab");
-              const keep = location.pathname.startsWith("/pages/")
-                ? "pages"
-                : tab === "planning" || tab === "pages"
-                  ? tab
-                  : "guide";
-              navigate(`/sites/${next}?tab=${keep}`);
-              setPopup(null);
+      <div className="mac-sidebar-head">
+        <Link
+          to="/workspace"
+          className="mac-brand"
+          aria-label="GlobalSite"
+          onClick={() => setPopup(null)}
+        >
+          <span className="mac-brand-mark" aria-hidden="true">
+            GS
+          </span>
+          <span className="mac-brand-name">GlobalSite</span>
+        </Link>
+        <div className="mac-sidebar-head-tools">
+          <button
+            type="button"
+            className="mac-icon-btn mac-search-trigger"
+            aria-label={c.search}
+            title={`${c.search} (Ctrl K)`}
+            onClick={() => {
+              setQuery("");
+              setPopup("search");
             }}
           >
-            {sites.map((site) => (
-              <option key={site.id} value={site.id}>
-                {site.name}
-              </option>
-            ))}
-          </select>
-          <Link to="/sites" onClick={() => setPopup(null)}>
-            {c.allSites}
-          </Link>
-        </label>
-      )}
-      <nav aria-label={t("workspace")}>
-        <div className="ws-group">
-          {navItems.map(({ path, icon: Icon, label, match }) => (
-            <NavLink
-              key={label}
-              to={path}
-              aria-label={label}
-              title={label}
-              end={path === "/workspace"}
-              className={() => (match?.(location.pathname) ? "active" : "")}
-              onClick={() => setPopup(null)}
-            >
-              <Icon size={17} aria-hidden="true" />
-              <span className="nav-item-text">
-                <span className="nav-item-label">{label}</span>
-              </span>
-            </NavLink>
-          ))}
+            <Search size={14} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="mac-icon-btn"
+            aria-label={collapsed ? c.expandNav : c.collapseNav}
+            aria-expanded={!collapsed}
+            title={collapsed ? c.expandNav : c.collapseNav}
+            onClick={() => setNavPref(!collapsed)}
+          >
+            {collapsed ? (
+              <PanelLeftOpen size={14} aria-hidden="true" />
+            ) : (
+              <PanelLeftClose size={14} aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      <nav className="mac-sidebar-scroll" aria-label={t("workspace")}>
+        <div className="mac-nav-section">
+          {renderLink(
+            "/workspace",
+            c.hub,
+            LayoutDashboard,
+            location.pathname === "/workspace",
+          )}
+          {renderLink(
+            "/sites",
+            c.allSites,
+            Globe2,
+            location.pathname === "/sites" || location.pathname === "/sites/new",
+            sites.length > 0 ? sites.length : undefined,
+          )}
+          {renderLink(
+            "/agent",
+            c.agent,
+            Activity,
+            location.pathname === "/agent",
+          )}
+        </div>
+
+        {currentSiteId && (
+          <div className="mac-nav-section">
+            <div className="mac-nav-heading">
+              <span>{c.currentSite}</span>
+              {role !== "viewer" && (
+                <Link to="/sites/new" onClick={() => setPopup(null)}>
+                  + {c.newSite}
+                </Link>
+              )}
+            </div>
+            {sites.length > 1 && (
+              <div className="mac-site-select-wrap">
+                <select
+                  className="mac-site-select"
+                  aria-label={c.currentSite}
+                  value={currentSiteId}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    rememberSite(next);
+                    navigate(`/sites/${next}?tab=guide`);
+                    setPopup(null);
+                  }}
+                >
+                  {sites.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {collapsed
+              ? SITE_NAV.map((item) =>
+                  renderLink(
+                    item.key === "pages" && readPage(currentSiteId)
+                      ? refinePath
+                      : siteNavHref(item, currentSiteId),
+                    item.label[locale === "zh" ? "zh" : "en"],
+                    siteNavIcon[item.key] ?? Layers3,
+                    isSiteNavActive(item, location.pathname, tab),
+                  ),
+                )
+              : (
+                  <details className="mac-nav-manage">
+                    <summary className="mac-nav-heading mac-nav-manage-summary">
+                      <span>{SITE_NAV_FOLDER[locale === "zh" ? "zh" : "en"]}</span>
+                      <ChevronRight size={13} aria-hidden="true" />
+                    </summary>
+                    {(["build", "operate"] as SiteNavGroup[]).map((group) => (
+                      <div className="mac-nav-subgroup" key={group}>
+                        <div className="mac-nav-subheading">
+                          {SITE_NAV_GROUPS[group][locale === "zh" ? "zh" : "en"]}
+                        </div>
+                        {SITE_NAV.filter((item) => item.group === group).map(
+                          (item) =>
+                            renderLink(
+                              item.key === "pages" && readPage(currentSiteId)
+                                ? refinePath
+                                : siteNavHref(item, currentSiteId),
+                              item.label[locale === "zh" ? "zh" : "en"],
+                              siteNavIcon[item.key] ?? Layers3,
+                              isSiteNavActive(item, location.pathname, tab),
+                            ),
+                        )}
+                      </div>
+                    ))}
+                  </details>
+                )}
+          </div>
+        )}
+
+        <div className="mac-nav-section">
+          <div className="mac-nav-heading">
+            <span>{c.library}</span>
+          </div>
+          {renderLink(
+            "/products",
+            c.products,
+            Boxes,
+            location.pathname.startsWith("/products"),
+          )}
+          {renderLink(
+            "/assets",
+            c.assets,
+            FileStack,
+            location.pathname.startsWith("/assets"),
+          )}
+          {renderLink(
+            "/facts",
+            c.facts,
+            BookOpenCheck,
+            location.pathname.startsWith("/facts"),
+          )}
+          {renderLink(
+            "/inquiries",
+            c.leads,
+            Inbox,
+            location.pathname.startsWith("/inquiries"),
+          )}
+          {renderLink(
+            "/website-reads",
+            c.website,
+            Globe2,
+            location.pathname.startsWith("/website-reads"),
+          )}
         </div>
       </nav>
-      <div className="account-box">
-        <span className="avatar">{userName.slice(0, 1).toUpperCase()}</span>
-        <div>
-          <strong>{userName}</strong>
-          <small>{t(role)}</small>
-        </div>
+
+      <footer className="mac-sidebar-foot">
         <Link
-          to="/security"
-          className="gs-icon-link"
-          aria-label={t("security")}
-          title={t("security")}
+          to="/organization"
+          className="mac-foot-org"
+          title={`${organizationName || userName} · ${t(role)}`}
+          onClick={() => setPopup(null)}
         >
-          <Settings size={15} />
+          <span className="mac-live-dot" aria-hidden="true" />
+          <span>{organizationName || userName}</span>
         </Link>
-        <button
-          aria-label={t("signOut")}
-          title={t("signOut")}
-          onClick={signOut}
-        >
-          <LogOut size={15} />
-        </button>
-      </div>
+        <div className="mac-foot-actions">
+          {themeButton}
+          {languageButton}
+          <Link
+            to={role === "admin" ? "/ai" : "/organization"}
+            aria-label={t("settings")}
+            title={t("settings")}
+            onClick={() => setPopup(null)}
+          >
+            <Settings size={14} aria-hidden="true" />
+          </Link>
+          <button
+            type="button"
+            aria-label={t("signOut")}
+            title={t("signOut")}
+            onClick={signOut}
+          >
+            <LogOut size={14} aria-hidden="true" />
+          </button>
+        </div>
+      </footer>
       {logoutError && <p role="alert">{c.logoutError}</p>}
     </>
   );
 
   return (
     <div
-      className="workspace ws-shell product-shell"
+      className="workspace ws-shell product-shell mac-shell"
       data-page={location.pathname.split("/")[1] || "overview"}
+      data-content-layout={/^\/(?:settings|organization|ai|security|crm)(?:\/|$)/.test(location.pathname) || /\/inquiry-settings\/?$/.test(location.pathname) ? "form" : "workbench"}
       data-nav-collapsed={collapsed}
-      data-studio-bench={studioBench ? "true" : "false"}
-      data-site-rail={studioBench && siteBench ? "true" : "false"}
-      data-library={libraryBench ? "true" : "false"}
-      data-account={accountBench ? "true" : "false"}
-      data-site-workspace={
-        /^\/(?:sites|pages)\/[a-f0-9]{24}/.test(location.pathname)
-          ? "true"
-          : "false"
-      }
+      data-split-stage={splitStage ? "true" : "false"}
+      data-grouped-canvas={groupedCanvas ? "true" : "false"}
+      data-studio-bench="false"
     >
       <a className="skip-link" href="#main">
         {c.skip}
       </a>
-      {!studioBench && <aside className="sidebar">{sidebar}</aside>}
-      <div className="main-shell">
-        {studioBench && (
-          <StudioTop
-            locale={locale}
-            siteId={currentSiteId}
-            siteName={
-              sites.find((site) => site.id === currentSiteId)?.name ?? ""
-            }
-            sites={sites}
-            mode={
-              libraryBench
-                ? "library"
-                : accountBench
-                  ? "account"
-                  : /^\/(?:sites|pages)\/[a-f0-9]{24}/.test(location.pathname)
-                    ? "site"
-                    : "global"
-            }
-            userName={userName}
-            roleLabel={t(role)}
-            languageButton={languageButton}
-            themeButton={themeButton}
-            onSearch={() => {
-              setQuery("");
-              setPopup("search");
-            }}
-            onSignOut={signOut}
-            onPickSite={(next) => {
-              rememberSite(next);
-              if (
-                /^\/(?:sites|pages)\/[a-f0-9]{24}/.test(location.pathname)
-              ) {
-                navigate(
-                  `/sites/${next}?tab=${
-                    benchTab === "planning" || benchTab === "pages"
-                      ? benchTab
-                      : "guide"
-                  }`,
-                );
-                return;
-              }
-              if (location.pathname === "/agent") {
-                navigate("/agent?site=" + next);
-              }
-            }}
-          />
-        )}
-        {studioBench && siteBench && (
-          <StudioRail locale={locale} siteId={currentSiteId} />
-        )}
-        {accountBench && (
-          <nav className="studio-library-nav" aria-label={c.account}>
-            {(
-              [
-                ...(role === "admin"
-                  ? ([
-                      ["/ai", t("ai")],
-                      ["/crm", t("crm")],
-                    ] as const)
-                  : []),
-                ["/organization", t("organization")],
-                ["/members", t("members")],
-                ["/usage", t("usage")],
-                ["/security", t("security")],
-              ] as const
-            ).map(([path, label]) => (
-              <Link
-                key={path}
-                to={path}
-                aria-current={
-                  location.pathname === path ||
-                  location.pathname.startsWith(path + "/")
-                    ? "page"
-                    : undefined
-                }
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
-        )}
-        {libraryBench && (
-          <nav className="studio-library-nav" aria-label={c.library}>
-            {(
-              [
-                ["/products", c.products],
-                ["/assets", t("assets")],
-                ["/facts", c.facts],
-                ["/inquiries", c.leads],
-                ["/website-reads", t("website")],
-              ] as const
-            ).map(([path, label]) => (
-              <Link
-                key={path}
-                to={path}
-                aria-current={
-                  location.pathname === path ||
-                  location.pathname.startsWith(path + "/")
-                    ? "page"
-                    : undefined
-                }
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
-        )}
-        {!studioBench && (
-        <header className="topbar">
-          <button
-            className="nav-collapse"
-            aria-label={collapsed ? c.expandNav : c.collapseNav}
-            aria-expanded={!collapsed}
-            onClick={() => setNavPreference(!collapsed)}
-          >
-            {collapsed ? (
-              <PanelLeftOpen size={17} />
-            ) : (
-              <PanelLeftClose size={17} />
-            )}
-          </button>
-          <button
-            className="mobile-menu"
-            aria-expanded={popup === "menu"}
-            aria-label={c.menu}
-            onClick={() => setPopup("menu")}
-          >
-            <Menu size={19} />
-          </button>
-          <div className="breadcrumb" aria-label={activeNav.label}>
-            <strong>{activeNav.label}</strong>
-            {currentSiteId &&
-              (routeSite || location.pathname.startsWith("/pages/")) && (
-                <span className="breadcrumb-project">
-                  {sites.find((site) => site.id === currentSiteId)?.name}
-                </span>
-              )}
-          </div>
-          <div className="topbar-right">
-            <button
-              className="ws-search"
-              onClick={() => {
-                setQuery("");
-                setPopup("search");
-              }}
-            >
-              <Search size={15} />
-              <span>{c.search}</span>
-              <kbd>Ctrl K</kbd>
-            </button>
-            {role !== "viewer" && (
-              <Link to="/sites/new" className="gs-btn gs-btn-sm">
-                <Plus size={14} aria-hidden="true" />
-                <span>{c.newSite}</span>
-              </Link>
-            )}
-            {themeButton}
-            {languageButton}
-          </div>
-        </header>
-        )}
+
+      <header className="mac-mobile-bar">
+        <button
+          type="button"
+          className="mac-icon-btn"
+          aria-expanded={popup === "menu"}
+          aria-label={c.menu}
+          onClick={() => setPopup("menu")}
+        >
+          <Menu size={18} aria-hidden="true" />
+        </button>
+        <div className="mac-mobile-title">
+          <span className="mac-brand-mark" aria-hidden="true">
+            GS
+          </span>
+          <span>{currentSectionLabel}</span>
+        </div>
+        <button
+          type="button"
+          className="mac-icon-btn"
+          aria-label={c.search}
+          onClick={() => {
+            setQuery("");
+            setPopup("search");
+          }}
+        >
+          <Search size={16} aria-hidden="true" />
+        </button>
+      </header>
+
+      <aside className="mac-sidebar">{sidebarContent}</aside>
+
+      <div className="main-shell mac-stage">
         <main className="content" id="main" tabIndex={-1}>
           {children}
         </main>
       </div>
+
       {popup === "menu" && (
         <Modal label={t("workspace")} close={() => setPopup(null)} drawer>
-          <div className="sidebar">
+          <div className="mac-sidebar">
             <button
+              type="button"
               className="ws-close"
               aria-label={c.close}
               onClick={() => setPopup(null)}
             >
               <X size={18} />
             </button>
-            {sidebar}
+            {sidebarContent}
           </div>
         </Modal>
       )}
+
       {popup === "search" && (
         <Modal label={c.searchLabel} close={() => setPopup(null)}>
           <div className="ws-search-field">
@@ -728,7 +659,11 @@ export function WorkspaceFrame({
                 }
               }}
             />
-            <button aria-label={c.close} onClick={() => setPopup(null)}>
+            <button
+              type="button"
+              aria-label={c.close}
+              onClick={() => setPopup(null)}
+            >
               <X size={16} />
             </button>
           </div>
@@ -736,6 +671,7 @@ export function WorkspaceFrame({
             {results.map(({ path, label, icon: Icon }) => (
               <li key={path}>
                 <button
+                  type="button"
                   data-path={path}
                   onClick={() => {
                     setPopup(null);

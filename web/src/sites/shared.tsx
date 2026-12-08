@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type React from "react";
-import { api, ApiError } from "../api";
+import { api, ApiError, readQueryCache, writeQueryCache } from "../api";
 import { st, siteMessages } from "../sites-i18n";
 import type { Locale } from "../i18n";
 
@@ -9,7 +9,12 @@ export type Row = Record<string, any>;
 export type T = ReturnType<typeof st>;
 
 export function useLoad(path: string | null, poll = false) {
-  const [state, setState] = useState<{ path: string; value: any }>(),
+  const [state, setState] = useState<{ path: string; value: any } | undefined>(
+      () => {
+        const cached = readQueryCache(path);
+        return path && cached !== undefined ? { path, value: cached } : undefined;
+      },
+    ),
     [error, setError] = useState<unknown>(),
     [version, setVersion] = useState(0);
   useEffect(() => {
@@ -17,10 +22,13 @@ export function useLoad(path: string | null, poll = false) {
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     setError(undefined);
+    const cached = readQueryCache(path);
+    if (cached !== undefined) setState({ path, value: cached });
     const load = () =>
       api(path)
         .then((value) => {
           if (live) {
+            writeQueryCache(path, value);
             setState({ path, value });
             setError(undefined);
           }
@@ -37,11 +45,19 @@ export function useLoad(path: string | null, poll = false) {
       clearTimeout(timer);
     };
   }, [path, poll, version]);
+  const liveData =
+    state?.path === path ? state?.value : readQueryCache(path);
   return {
-    data: state?.path === path ? state?.value : undefined,
+    data: liveData,
+    previousData: state?.value,
     error,
     reload: () => setVersion((v) => v + 1),
-    set: (value: any) => path && setState({ path, value }),
+    set: (value: any) => {
+      if (path) {
+        writeQueryCache(path, value);
+        setState({ path, value });
+      }
+    },
   };
 }
 export function useAgentRuns(siteId: string | null, cursor = "") {

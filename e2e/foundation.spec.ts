@@ -119,10 +119,7 @@ test("desktop: register, verify, sign in, organization, invitation, usage and tw
     path: "test-results/desktop-workspace.png",
     fullPage: true,
   });
-  await page
-    .getByRole("navigation", { name: "工作区" })
-    .getByRole("link", { name: "账户", exact: true })
-    .click();
+  await page.locator(".mac-sidebar .mac-foot-org").click();
   await page
     .getByLabel("企业 / 组织名称", { exact: true })
     .fill("Demo Export Team");
@@ -130,7 +127,10 @@ test("desktop: register, verify, sign in, organization, invitation, usage and tw
   await expect(
     page.getByRole("status").filter({ hasText: "已保存" }),
   ).toBeVisible();
-  const settingsNav = page.getByRole("navigation", { name: "账户", exact: true });
+  const settingsNav = page.getByRole("navigation", {
+    name: "工作空间设置",
+    exact: true,
+  });
   await settingsNav.getByRole("link", { name: "成员管理" }).click();
   await page.locator(".member-invite > summary").click();
   await page
@@ -158,8 +158,7 @@ test("desktop: register, verify, sign in, organization, invitation, usage and tw
   await authClick(page, "启用");
   await expect(page.getByText("已启用", { exact: true })).toBeVisible();
   await expect(page.getByText("当前会话", { exact: true })).toBeVisible();
-  await page.getByLabel("账户菜单").click();
-  await page.getByRole("button", { name: "退出登录" }).click();
+  await page.locator(".mac-sidebar").getByRole("button", { name: "退出登录" }).click();
   await page.getByLabel("工作邮箱", { exact: true }).fill(email);
   await page.getByLabel("密码", { exact: true }).fill(password);
   await authClick(page, "登录");
@@ -172,7 +171,9 @@ test("desktop: register, verify, sign in, organization, invitation, usage and tw
   )![0];
   await page.getByLabel("六位验证码").fill(loginCode);
   await authClick(page, "验证并继续");
-  await expect(page.getByRole("navigation")).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "工作空间", exact: true }),
+  ).toBeVisible();
   expect(failures).toEqual([]);
 });
 test("mobile: sign in, navigate settings, switch language and avoid horizontal overflow", async ({
@@ -197,14 +198,14 @@ test("mobile: sign in, navigate settings, switch language and avoid horizontal o
     path: "test-results/mobile-workspace.png",
     fullPage: true,
   });
-  await page.getByLabel("账户菜单").click();
-  await page
-    .getByRole("link", { name: "个人安全", exact: true })
-    .click();
+  await page.locator(".mac-mobile-bar").getByRole("button", { name: "查找功能", exact: true }).click();
+  await page.getByRole("dialog").locator('button[data-path="/security"]').click();
   await expect(
     page.getByRole("heading", { name: "个人安全", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "切换语言" }).click();
+  await page.locator(".mac-mobile-bar").getByRole("button", { name: "打开导航", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "切换语言" }).click();
+  await page.keyboard.press("Escape");
   await expect(
     page.getByRole("heading", { name: "Personal security", exact: true }),
   ).toBeVisible();

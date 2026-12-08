@@ -3,11 +3,12 @@ import composition from "../../server/builder/composition.css?url";
 import precision from "../../server/builder/pack-precision.css?url";
 import atelier from "../../server/builder/pack-atelier.css?url";
 import monolith from "../../server/builder/pack-monolith.css?url";
+import flagship from "../../server/builder/pack-flagship.css?url";
 import storefrontPresets from "../../server/builder/storefront-presets.css?url";
 // S35: scoped "Illustrative" image labels and the private demo-content banner.
 import notes from "../../server/builder/concept.css?url";
 // Only developer-owned bundled styles; no model CSS/JS or relaxed parent CSP.
-// S35/S37: pack-*.css files are fully scoped to .composed-site.pack-<name>, so
+// S35/S37/S39c: pack-*.css files are fully scoped to .composed-site.pack-<name>, so
 // loading them for every preview leaves pages without composition.pack unchanged.
 export function trustedPreview(html: string) {
   const clean = html
@@ -25,6 +26,8 @@ export function trustedPreview(html: string) {
       atelier +
       '"><link rel="stylesheet" href="' +
       monolith +
+      '"><link rel="stylesheet" href="' +
+      flagship +
       '"><link rel="stylesheet" href="' +
       notes +
       '"><link rel="stylesheet" href="' +

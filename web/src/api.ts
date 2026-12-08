@@ -1,4 +1,25 @@
 let refresh: Promise<Response> | undefined;
+const queryCache = new Map<string, any>();
+const MAX_CACHE_ENTRIES = 80;
+
+export function readQueryCache<T = any>(key: string | null): T | undefined {
+  return key ? (queryCache.get(key) as T | undefined) : undefined;
+}
+
+export function writeQueryCache(key: string | null, value: any): void {
+  if (!key) return;
+  if (queryCache.has(key)) queryCache.delete(key);
+  queryCache.set(key, value);
+  if (queryCache.size > MAX_CACHE_ENTRIES) {
+    const oldest = queryCache.keys().next().value;
+    if (oldest !== undefined) queryCache.delete(oldest);
+  }
+}
+
+export function clearQueryCache(): void {
+  queryCache.clear();
+}
+
 export class ApiError extends Error {
   constructor(
     public code: string,
@@ -19,6 +40,13 @@ export async function api<T = any>(
   data?: unknown,
   headers: Record<string, string> = {},
 ): Promise<T> {
+  if (
+    ["/auth/logout", "/auth/login", "/auth/register", "/auth/2fa/verify"].includes(
+      path,
+    )
+  ) {
+    clearQueryCache();
+  }
   const run = () =>
     fetch("/api/v1" + path, {
       method,
@@ -48,6 +76,7 @@ export async function api<T = any>(
     });
     if ((await refresh).ok) response = await run();
   }
+  if (response.status === 401) clearQueryCache();
   const body = await response.json().catch(() => ({}));
   if (!response.ok)
     throw new ApiError(body.error?.code ?? "INTERNAL_ERROR", response.status);

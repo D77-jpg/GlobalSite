@@ -307,8 +307,8 @@ test("S6 preview: privacy choices, multi-product inquiry with attachment, manage
     fullPage: false,
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator(".studio-top")).toBeVisible();
-  await expect(page.getByLabel("账户菜单")).toBeVisible();
+  await expect(page.locator(".mac-mobile-bar")).toBeVisible();
+  await expect(page.getByRole("button", { name: "打开导航", exact: true })).toBeVisible();
   await expect(page.getByLabel("状态", { exact: true })).toBeVisible();
   await page.goto("/inquiries?siteId=" + site.id);
   await page

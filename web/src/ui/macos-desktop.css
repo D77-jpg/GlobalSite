@@ -1,0 +1,6937 @@
+/* ==========================================================================
+   GlobalSite 鈥?macOS Native Desktop App + Minimal Productivity UI
+   Soft neutral light-gray canvas (#F2F2F4), floating pure-white work sheets
+   (#FFFFFF), crisp 1px hairline borders, restrained radii, ultra-weak shadows,
+   inline-first inspectors, and authentic macOS Dark Mode support.
+   Strict CSP compliant (zero inline styles).
+   Public homepage (.product-home) and storefront iframes stay isolated.
+   ========================================================================== */
+
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --mac-font:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --product-font: var(--mac-font);
+  --font-editorial: var(--mac-font);
+
+  /* Light macOS Desktop Palette */
+  --ui-bg: #f2f2f4;
+  --ui-bg-aura: none;
+  --ui-sidebar: #f2f2f4;
+  --ui-topbar: #ffffff;
+  --ui-rail: #f2f2f4;
+  --ui-surface: #ffffff;
+  --ui-surface-2: #f5f5f7;
+  --ui-surface-hover: #ebebf0;
+  --ui-well: #efeff2;
+  --ui-glass: #ffffff;
+
+  --ui-border: #e6e6ea;
+  --ui-border-strong: #d6d6dc;
+  --ui-border-glow: #c2c2ca;
+  --ui-specular: 0 0 0 transparent;
+
+  --ui-text: #1d1d1f;
+  --ui-text-2: #515155;
+  /* Secondary label: #6e6e73 keeps >=4.5:1 on the white sheets (Apple's
+     secondary label value); #86868b only reached ~3.5:1. */
+  --ui-muted: #6e6e73;
+
+  /* Monochrome macOS primary ink + restrained Apple system blue for focus/links */
+  --ui-accent: #1d1d1f;
+  --ui-accent-bright: #0066d6;
+  --ui-accent-fg: #ffffff;
+  --ui-accent-soft: #e6e6eb;
+  --ui-accent-border: #d0d0d7;
+  --ui-accent-grad: #1d1d1f;
+  --ui-accent-grad-hover: #323236;
+  --ui-accent-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+
+  --ui-ok: #1a7f37;
+  --ui-ok-bg: #eefaf1;
+  --ui-ok-border: #c5e8ce;
+  --ui-warn: #9a6700;
+  --ui-warn-bg: #fef8e7;
+  --ui-warn-border: #f2dfa8;
+  --ui-info: #0066d6;
+  --ui-info-bg: #eef5ff;
+  --ui-info-border: #c9defc;
+  --ui-danger: #c62828;
+  --ui-danger-bg: #fef1f1;
+  --ui-danger-border: #f5c9c9;
+  --ui-danger-action: #c62828;
+  --ui-danger-action-hover: #a61e1e;
+  --ui-disabled-bg: #f3f3f6;
+  --ui-disabled-text: #9a9aa0;
+  --ui-disabled-border: #e5e5ea;
+
+  --ui-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.03);
+  --ui-shadow-md: 0 4px 14px -4px rgba(0, 0, 0, 0.07);
+  --ui-shadow-lg: 0 14px 36px -10px rgba(0, 0, 0, 0.14);
+  --ui-backdrop: rgba(18, 18, 22, 0.28);
+
+  --mac-sheet-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.03), 0 0 0 0.5px rgba(0, 0, 0, 0.02);
+  --mac-pill-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  --mac-nav-active: #e4e4e9;
+  --mac-nav-hover: rgba(0, 0, 0, 0.042);
+  --mac-link: #0066d6;
+  --mac-dot-live: #28a745;
+
+  --ink: var(--ui-text);
+  --primary: var(--ui-accent);
+  --brand: var(--ui-accent-bright);
+  --muted: var(--ui-muted);
+  --line: var(--ui-border);
+  --card: var(--ui-surface);
+  --ws-bg: var(--ui-bg);
+  --ws-tint: var(--ui-accent-soft);
+  --ws-border: var(--ui-border);
+  --ws-focus: var(--ui-accent-bright);
+  --surface-active: var(--mac-nav-active);
+  --gs-surface-tint: var(--ui-surface-2);
+  --gs-surface-elevated: var(--ui-surface);
+  --gs-shadow-sm: var(--ui-shadow-sm);
+  --gs-shadow-md: var(--ui-shadow-md);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --mac-font:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --product-font: var(--mac-font);
+  --font-editorial: var(--mac-font);
+
+  /* Authentic macOS Dark Mode Palette */
+  --ui-bg: #161618;
+  --ui-bg-aura: none;
+  --ui-sidebar: #161618;
+  --ui-topbar: #1e1e21;
+  --ui-rail: #161618;
+  --ui-surface: #1e1e21;
+  --ui-surface-2: #27272b;
+  --ui-surface-hover: #2f2f34;
+  --ui-well: #252529;
+  --ui-glass: #1e1e21;
+
+  --ui-border: #2e2e33;
+  --ui-border-strong: #3e3e44;
+  --ui-border-glow: #52525a;
+
+  --ui-text: #f5f5f7;
+  --ui-text-2: #c5c5cb;
+  --ui-muted: #8e8e96;
+
+  --ui-accent: #2f7cf6;
+  --ui-accent-bright: #5ea0ff;
+  --ui-accent-fg: #ffffff;
+  --ui-accent-soft: #2a2a30;
+  --ui-accent-border: #44444d;
+  --ui-accent-grad: #2f7cf6;
+  --ui-accent-grad-hover: #1e6ce8;
+  --ui-accent-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+
+  --ui-ok: #32d74b;
+  --ui-ok-bg: rgba(50, 215, 75, 0.13);
+  --ui-ok-border: rgba(50, 215, 75, 0.28);
+  --ui-warn: #ffd60a;
+  --ui-warn-bg: rgba(255, 214, 10, 0.13);
+  --ui-warn-border: rgba(255, 214, 10, 0.28);
+  --ui-info: #5ea0ff;
+  --ui-info-bg: rgba(94, 160, 255, 0.14);
+  --ui-info-border: rgba(94, 160, 255, 0.3);
+  --ui-danger: #ff6961;
+  --ui-danger-bg: rgba(255, 105, 97, 0.14);
+  --ui-danger-border: rgba(255, 105, 97, 0.3);
+  --ui-danger-action: #d9383a;
+  --ui-danger-action-hover: #bf2b2d;
+  --ui-disabled-bg: #232327;
+  --ui-disabled-text: #6e6e76;
+  --ui-disabled-border: #323237;
+
+  --mac-sheet-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.28), 0 0 0 0.5px rgba(255, 255, 255, 0.04);
+  --mac-pill-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --mac-nav-active: #2c2c31;
+  --mac-nav-hover: rgba(255, 255, 255, 0.055);
+  --mac-link: #64a6ff;
+  --mac-dot-live: #32d74b;
+}
+
+/* Neutralize S43 purple tokens across all workspace modes */
+.product-shell[data-studio-bench="true"],
+:root[data-theme="dark"] .product-shell[data-studio-bench="true"],
+.product-shell.workspace.ws-shell {
+  --ui-accent: #1d1d1f;
+  --ui-accent-bright: #0066d6;
+  --ui-accent-soft: var(--mac-nav-active);
+  --ui-accent-border: var(--ui-border-strong);
+  --ui-accent-grad: #1d1d1f;
+  --ui-accent-grad-hover: #323236;
+  --primary: var(--ui-accent);
+  --brand: var(--ui-accent-bright);
+  --ws-focus: var(--ui-accent-bright);
+  --surface-active: var(--mac-nav-active);
+  --bench: var(--ui-text);
+  --bench-link: var(--mac-link);
+  --bench-action: var(--ui-accent);
+  --bench-action-hover: var(--ui-accent-grad-hover);
+  --bench-soft: var(--mac-nav-active);
+  --bench-bg: var(--ui-bg);
+  --bench-surface: var(--ui-surface);
+  --bench-surface-2: var(--ui-surface-2);
+  --bench-well: var(--ui-well);
+  --bench-line: var(--ui-border);
+  --bench-line-strong: var(--ui-border-strong);
+  --bench-text: var(--ui-text);
+  --bench-text-2: var(--ui-text-2);
+  --bench-muted: var(--ui-muted);
+  font-family: var(--mac-font);
+  font-feature-settings: "cv05" 1, "ss01" 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:root[data-theme="dark"] .product-shell[data-studio-bench="true"],
+:root[data-theme="dark"] .product-shell.workspace.ws-shell {
+  /* Filled primary must carry white text at >=4.5:1; bright blue stays for
+     links and focus rings only. */
+  --ui-accent: #1b5fc1;
+  --ui-accent-bright: #5ea0ff;
+  --ui-accent-grad: #1b5fc1;
+  --ui-accent-grad-hover: #17529f;
+  --bench-action: #1b5fc1;
+  --bench-action-hover: #17529f;
+  --bench-action-hover: #1e6ce8;
+}
+
+/* ==========================================================================
+   1. macOS Native Desktop Window Shell (.mac-shell)
+   ========================================================================== */
+
+.product-shell.mac-shell {
+  --mac-sidebar-w: 240px;
+  --mac-inspector-w: clamp(340px, 22vw, 420px);
+  display: grid;
+  grid-template-columns: var(--mac-sidebar-w) minmax(0, 1fr);
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--ui-bg);
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell[data-nav-collapsed="true"] {
+  --mac-sidebar-w: 64px;
+}
+
+/* Left Finder / Captae Sidebar */
+.product-shell.mac-shell > .mac-sidebar {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-width: 0;
+  padding: 12px 10px 10px;
+  background: var(--ui-sidebar);
+  color: var(--ui-text);
+  user-select: none;
+  overflow: hidden;
+  border-right: 0;
+}
+
+.mac-sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 4px 10px;
+  min-height: 36px;
+}
+
+.mac-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ui-text);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.mac-brand:hover {
+  color: var(--ui-text);
+  text-decoration: none;
+}
+
+.mac-brand-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: #1d1d1f;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+:root[data-theme="dark"] .mac-brand-mark {
+  background: #f5f5f7;
+  color: #161618;
+}
+
+.mac-brand-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mac-sidebar-head-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.product-shell.mac-shell .mac-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ui-text-2);
+  cursor: pointer;
+  box-shadow: none;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.product-shell.mac-shell .mac-icon-btn:hover {
+  background: var(--mac-nav-hover);
+  color: var(--ui-text);
+  border-color: transparent;
+}
+
+/* Scrollable Navigation Area inside Sidebar */
+.mac-sidebar-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 2px 0 8px;
+}
+
+.mac-nav-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mac-nav-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 4px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ui-muted);
+  letter-spacing: 0.01em;
+}
+
+.mac-nav-heading a {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ui-muted);
+  text-decoration: none;
+}
+
+.mac-nav-heading a:hover {
+  color: var(--ui-text);
+}
+
+.mac-site-select-wrap {
+  padding: 0 2px 4px;
+}
+
+.product-shell.mac-shell .mac-site-select {
+  width: 100%;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 550;
+  box-shadow: var(--ui-shadow-sm);
+}
+
+.product-shell.mac-shell .mac-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 31px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  color: var(--ui-text-2);
+  font-size: 14px;
+  font-weight: 480;
+  text-decoration: none;
+  transition: background 110ms ease, color 110ms ease;
+}
+
+.product-shell.mac-shell .mac-nav-item svg {
+  flex: 0 0 15px;
+  color: var(--ui-muted);
+  stroke-width: 1.75;
+}
+
+.product-shell.mac-shell .mac-nav-item:hover {
+  background: var(--mac-nav-hover);
+  color: var(--ui-text);
+  text-decoration: none;
+}
+
+.product-shell.mac-shell .mac-nav-item:hover svg {
+  color: var(--ui-text-2);
+}
+
+.product-shell.mac-shell .mac-nav-item.is-active {
+  background: var(--mac-nav-active);
+  color: var(--ui-text);
+  font-weight: 560;
+  box-shadow: none;
+}
+
+.product-shell.mac-shell .mac-nav-item.is-active svg {
+  color: var(--ui-text);
+}
+
+.mac-nav-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mac-nav-count {
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mac-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--mac-dot-live);
+  flex: 0 0 6px;
+}
+
+/* Pinned Onboarding / Readiness Card (Captae-style white card in sidebar) */
+.mac-checklist-card {
+  margin: 6px 2px 8px;
+  padding: 10px 11px;
+  border: 1px solid var(--ui-border);
+  border-radius: 11px;
+  background: var(--ui-surface);
+  box-shadow: var(--mac-sheet-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.mac-checklist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-text);
+}
+
+.mac-checklist-head small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mac-checklist-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mac-checklist-list li a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--ui-text-2);
+  text-decoration: none;
+  line-height: 1.35;
+}
+
+.mac-checklist-list li a:hover {
+  color: var(--ui-text);
+}
+
+.mac-checklist-list li.is-done a {
+  color: var(--ui-muted);
+  text-decoration: line-through;
+}
+
+.mac-check-ring {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ui-border-strong);
+  display: grid;
+  place-items: center;
+  color: transparent;
+}
+
+.mac-checklist-list li.is-done .mac-check-ring {
+  border-color: var(--ui-text);
+  background: var(--ui-text);
+  color: var(--ui-surface);
+}
+
+/* Bottom Single-Row Status & Utility Footer */
+.mac-sidebar-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 4px 2px;
+  border-top: 1px solid var(--ui-border);
+  min-height: 36px;
+}
+
+.mac-foot-org {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--ui-text-2);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.mac-foot-org:hover {
+  color: var(--ui-text);
+  text-decoration: none;
+}
+
+.mac-foot-org span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mac-foot-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.product-shell.mac-shell .mac-foot-actions button,
+.product-shell.mac-shell .mac-foot-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: none;
+}
+
+.product-shell.mac-shell .mac-foot-actions :is(button, a):hover {
+  background: var(--mac-nav-hover);
+  color: var(--ui-text);
+  border-color: transparent;
+}
+
+/* Collapsed Sidebar Mode */
+.product-shell.mac-shell[data-nav-collapsed="true"] .mac-sidebar {
+  padding-inline: 8px;
+}
+
+.product-shell.mac-shell[data-nav-collapsed="true"]
+  :is(
+    .mac-brand-name,
+    .mac-nav-heading,
+    .mac-nav-label,
+    .mac-nav-count,
+    .mac-site-select-wrap,
+    .mac-checklist-card,
+    .mac-foot-org span,
+    .mac-search-trigger
+  ) {
+  display: none;
+}
+
+.product-shell.mac-shell[data-nav-collapsed="true"] .mac-sidebar-head {
+  flex-direction: column;
+  gap: 6px;
+  padding-inline: 0;
+}
+
+.product-shell.mac-shell[data-nav-collapsed="true"] .mac-nav-item {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.product-shell.mac-shell[data-nav-collapsed="true"] .mac-sidebar-foot {
+  flex-direction: column;
+  gap: 4px;
+  padding-inline: 0;
+}
+
+.product-shell.mac-shell[data-nav-collapsed="true"] .mac-foot-actions {
+  flex-direction: column;
+}
+
+/* Mobile Header (Hidden on Desktop >= 900px) */
+.mac-mobile-bar {
+  display: none;
+}
+
+/* ==========================================================================
+   2. Right Desktop Stage & Floating White Workspace Sheet (.mac-stage)
+   ========================================================================== */
+
+.product-shell.mac-shell > .mac-stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100dvh;
+  padding: 10px 10px 10px 0;
+  background: var(--ui-bg);
+  overflow: hidden;
+  margin-left: 0;
+  width: auto;
+}
+
+.product-shell.mac-shell > .mac-stage > main.content {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  max-width: none;
+  margin: 0;
+  padding: 20px 24px 28px;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--mac-sheet-shadow);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* Split-pane routes sit directly on the #F2F2F4 canvas so their left/center/right
+   panels float as crisp separate white macOS cards (1:1 Captae geometry) */
+.product-shell.mac-shell[data-split-stage="true"] > .mac-stage > main.content {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ==========================================================================
+   3. Native macOS Controls: Buttons, Inputs, Segmented Controls, Cards
+   ========================================================================== */
+
+.product-shell.mac-shell :is(h1, h2, h3, h4) {
+  color: var(--ui-text);
+  letter-spacing: -0.02em;
+}
+
+.product-shell.mac-shell h1 {
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.product-shell.mac-shell h2 {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.product-shell.mac-shell h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.product-shell.mac-shell :is(.gs-btn, .button, button.secondary, a.button) {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 8px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 520;
+  box-shadow: var(--ui-shadow-sm);
+  transition: background 110ms ease, border-color 110ms ease, color 110ms ease;
+}
+
+.product-shell.mac-shell
+  :is(.gs-btn, .button, button.secondary, a.button):hover:not(:disabled):not(
+    [aria-disabled="true"]
+  ) {
+  background: var(--ui-surface-2);
+  border-color: var(--ui-border-glow);
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell
+  :is(.gs-btn-primary, .button.primary, button.primary, a.button.primary) {
+  background: var(--ui-accent-grad);
+  border-color: var(--ui-accent-grad);
+  color: var(--ui-accent-fg);
+  font-weight: 550;
+  box-shadow: var(--ui-accent-shadow);
+}
+
+.product-shell.mac-shell
+  :is(.gs-btn-primary, .button.primary, button.primary, a.button.primary):hover:not(
+    :disabled
+  ):not([aria-disabled="true"]) {
+  background: var(--ui-accent-grad-hover);
+  border-color: var(--ui-accent-grad-hover);
+  color: var(--ui-accent-fg);
+}
+
+.product-shell.mac-shell .gs-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--ui-text-2);
+}
+
+.product-shell.mac-shell .gs-btn-ghost:hover:not(:disabled) {
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell .gs-btn-sm {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 13px;
+  border-radius: 7px;
+}
+
+.product-shell.mac-shell .gs-btn-danger,
+.product-shell.mac-shell button.danger {
+  background: var(--ui-surface);
+  border-color: var(--ui-danger-border);
+  color: var(--ui-danger);
+}
+
+.product-shell.mac-shell .gs-btn-danger:hover:not(:disabled),
+.product-shell.mac-shell button.danger:hover:not(:disabled) {
+  background: var(--ui-danger-bg);
+  border-color: var(--ui-danger);
+  color: var(--ui-danger);
+}
+
+/* Native macOS Inputs & Search Fields */
+.product-shell.mac-shell
+  :is(
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="url"],
+    input[type="search"],
+    input[type="number"],
+    select,
+    textarea
+  ) {
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 8px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-size: 14px;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.02);
+  transition: border-color 120ms ease, box-shadow 120ms ease, background 120ms ease;
+}
+
+.product-shell.mac-shell input[type="search"] {
+  background: var(--ui-surface-2);
+  border-color: var(--ui-border);
+}
+
+.product-shell.mac-shell
+  :is(input, select, textarea):focus {
+  outline: none;
+  border-color: var(--ui-accent-bright);
+  background: var(--ui-surface);
+  box-shadow: 0 0 0 3px rgba(0, 102, 214, 0.14);
+}
+
+/* Native macOS Segmented Controls */
+.product-shell.mac-shell .asset-filters,
+.product-shell.mac-shell .gs-visual-tabs,
+.product-shell.mac-shell .gs-subnav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--ui-well);
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.product-shell.mac-shell .asset-filters button,
+.product-shell.mac-shell .gs-visual-tabs button,
+.product-shell.mac-shell .gs-subnav a {
+  min-height: 27px;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ui-text-2);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: none;
+  text-decoration: none;
+}
+
+.product-shell.mac-shell .asset-filters button:hover,
+.product-shell.mac-shell .gs-visual-tabs button:hover,
+.product-shell.mac-shell .gs-subnav a:hover {
+  color: var(--ui-text);
+  background: transparent;
+}
+
+.product-shell.mac-shell .asset-filters button[aria-pressed="true"],
+.product-shell.mac-shell .gs-visual-tabs button.is-active,
+.product-shell.mac-shell .gs-visual-tabs button[aria-pressed="true"],
+.product-shell.mac-shell .gs-subnav a.active {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-weight: 580;
+  box-shadow: var(--mac-pill-shadow);
+}
+
+/* Flatten SettingsHub into clean top segmented bar inside the white sheet */
+.product-shell.mac-shell .gs-hub-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.product-shell.mac-shell .gs-subnav-title {
+  display: none;
+}
+
+.product-shell.mac-shell .gs-hub-content {
+  min-width: 0;
+}
+
+/* Clean Cards inside White Workspace Sheets */
+.product-shell.mac-shell :is(.card, .gs-card, .panel) {
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  box-shadow: none;
+}
+
+.product-shell.mac-shell .gs-kpi-card {
+  border: 1px solid var(--ui-border);
+  border-radius: 11px;
+  background: var(--ui-surface-2);
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   4. Assets Library (/assets) 鈥?1:1 Captae Floating Two-Sheet Split Layout
+   ========================================================================== */
+
+.product-shell.mac-shell[data-page="assets"] .catalog {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  gap: 10px;
+}
+
+.product-shell.mac-shell[data-page="assets"] .catalog > .catalog-head,
+.product-shell.mac-shell[data-page="assets"] .catalog > .gs-studio-masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  margin: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--mac-sheet-shadow);
+  flex: 0 0 auto;
+}
+
+.product-shell.mac-shell[data-page="assets"] .catalog > form.card,
+.product-shell.mac-shell[data-page="assets"] .catalog > .asset-upload {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  box-shadow: var(--mac-sheet-shadow);
+  flex: 0 0 auto;
+}
+
+.product-shell.mac-shell .gs-dam-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.product-shell.mac-shell .gs-dam-center,
+.product-shell.mac-shell .gs-dam-inspector {
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--mac-sheet-shadow);
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.product-shell.mac-shell .gs-dam-center {
+  padding: 14px 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.product-shell.mac-shell .gs-dam-inspector {
+  padding: 14px;
+  position: static;
+  max-height: none;
+}
+
+.product-shell.mac-shell .asset-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ui-border);
+  margin: 0;
+}
+
+.mac-dam-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.mac-dam-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--ui-text);
+  white-space: nowrap;
+}
+
+.mac-dam-count {
+  font-size: 13px;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.product-shell.mac-shell .asset-search-input {
+  height: 30px;
+  min-height: 30px;
+  padding: 0 10px;
+  width: 150px;
+  min-width: 130px;
+  font-size: 13px;
+}
+
+.product-shell.mac-shell .gs-dam-filmstrip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.product-shell.mac-shell .gs-dam-strip-thumb {
+  width: 100%;
+  height: 40px;
+  border-radius: 7px;
+  overflow: hidden;
+  padding: 0;
+}
+
+.mac-inspector-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mac-inspector-sub {
+  font-size: 13px;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mac-inspector-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.mac-inspector-action-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.product-shell.mac-shell .mac-inspector-delete,
+.product-shell.mac-shell .catalog button.mac-inspector-delete {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ui-muted);
+}
+
+.product-shell.mac-shell .mac-inspector-delete:hover:not(:disabled),
+.product-shell.mac-shell .catalog button.mac-inspector-delete:hover:not(:disabled) {
+  color: var(--ui-danger);
+  background: var(--ui-danger-bg);
+  border-color: transparent;
+}
+
+.mac-inspector-section-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-muted);
+  margin-top: 4px;
+}
+
+.product-shell.mac-shell .asset-view-options {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.product-shell.mac-shell .asset-search-input {
+  height: 30px;
+  min-height: 30px;
+  padding: 0 10px;
+  min-width: 190px;
+  font-size: 13px;
+}
+
+.product-shell.mac-shell .asset-view-options [role="group"] {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--ui-well);
+  gap: 2px;
+}
+
+.product-shell.mac-shell .asset-view-options [role="group"] button {
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-muted);
+  box-shadow: none;
+}
+
+.product-shell.mac-shell
+  .asset-view-options
+  [role="group"]
+  button[aria-pressed="true"] {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  box-shadow: var(--mac-pill-shadow);
+}
+
+/* Captae-style Clean Rounded Media Cards */
+.product-shell.mac-shell .asset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.product-shell.mac-shell .asset-tile {
+  border: 1px solid var(--ui-border);
+  border-radius: 11px;
+  background: var(--ui-surface);
+  overflow: hidden;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+  box-shadow: none;
+}
+
+.product-shell.mac-shell .asset-tile:hover {
+  border-color: var(--ui-border-strong);
+  box-shadow: var(--ui-shadow-sm);
+}
+
+.product-shell.mac-shell .asset-tile.is-selected {
+  border-color: var(--ui-accent-bright);
+  box-shadow: 0 0 0 2px rgba(0, 102, 214, 0.14);
+}
+
+.product-shell.mac-shell .gs-dam-center .asset-thumbnail {
+  aspect-ratio: 16 / 10;
+  background: var(--ui-surface-2);
+  border-bottom: 1px solid var(--ui-border);
+  border-radius: 0;
+}
+
+.product-shell.mac-shell .gs-dam-center .asset-type {
+  background: rgba(20, 20, 22, 0.76);
+  color: #ffffff;
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 2px 6px;
+  letter-spacing: 0.02em;
+}
+
+.product-shell.mac-shell .asset-tile-info {
+  padding: 9px 11px 10px;
+}
+
+.product-shell.mac-shell .asset-tile-info h3 {
+  font-size: 14px;
+  font-weight: 560;
+}
+
+.product-shell.mac-shell .asset-tile-info p {
+  font-size: 13px;
+  color: var(--ui-muted);
+  margin-top: 2px;
+}
+
+/* Right Inspector Typography & Metadata Table */
+.product-shell.mac-shell .gs-inspector-frame {
+  border-radius: 10px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-2);
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+}
+
+.product-shell.mac-shell .gs-inspector-title {
+  font-size: 14px;
+  font-weight: 620;
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell .gs-inspector-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 4px 0;
+  padding: 8px 0;
+  border-top: 1px solid var(--ui-border);
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.product-shell.mac-shell .gs-inspector-meta > div {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  padding: 5px 0;
+  border: 0;
+}
+
+.product-shell.mac-shell .gs-inspector-meta dt {
+  font-size: 13px;
+  color: var(--ui-muted);
+  font-weight: 450;
+}
+
+.product-shell.mac-shell .gs-inspector-meta dd {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-text);
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+
+/* ==========================================================================
+   5. Page Editor (/pages/:id) & Agent Tasks (/agent) 鈥?Floating Panes
+   ========================================================================== */
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-shell {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-bar {
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  box-shadow: var(--mac-sheet-shadow);
+  min-height: 48px;
+  padding: 8px 14px;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-3pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 10px;
+  background: transparent;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-left,
+.product-shell.mac-shell[data-page="pages"] .gs-refine-canvas-col,
+.product-shell.mac-shell[data-page="pages"] .gs-refine-inspector {
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--mac-sheet-shadow);
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-left {
+  overflow-y: auto;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-inspector-head {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--ui-border);
+  flex: 0 0 auto;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-inspector-body,
+.product-shell.mac-shell[data-page="pages"] .gs-refine-agent-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  padding: 14px;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-inspector-body > * {
+  position: static;
+  flex: 0 0 auto;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-stage {
+  background: var(--ui-surface-2);
+}
+
+/* Align Products / Facts search filter bar heights */
+.product-shell.mac-shell .catalog .toolbar :is(input, select, button) {
+  height: 32px;
+  min-height: 32px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* Agent History Master-Detail Split */
+.product-shell.mac-shell[data-page="agent"] .agent-shell {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.product-shell.mac-shell[data-page="agent"] .agent-master-detail {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 10px;
+}
+
+.product-shell.mac-shell[data-page="agent"]
+  :is(.agent-list-panel, .agent-detail-panel) {
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--mac-sheet-shadow);
+  overflow-y: auto;
+}
+
+/* ==========================================================================
+   6. Site Workspace & Overview Polish
+   ========================================================================== */
+
+.product-shell.mac-shell .studio-site-row {
+  padding: 14px 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.product-shell.mac-shell .studio-site-row:hover {
+  border-color: var(--ui-border-strong);
+  background: var(--ui-surface-2);
+}
+
+.product-shell.mac-shell .sites-brand {
+  border-radius: 9px;
+  background: var(--ui-well);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-border);
+  font-weight: 650;
+}
+
+/* ==========================================================================
+   7. Decision Canvas (/sites/:id/canvas) 鈥?macOS Light Titlebar Chrome
+   ========================================================================== */
+
+.decision-canvas {
+  --decision-toolbar: var(--ui-bg);
+  --decision-button: var(--ui-surface);
+  --decision-line: var(--ui-border);
+  --decision-text: var(--ui-text);
+  --decision-muted: var(--ui-text-2);
+  --decision-accent: var(--ui-accent);
+  font-family: var(--mac-font);
+  grid-template-rows: 50px minmax(0, 1fr);
+  background: var(--ui-bg);
+}
+
+.decision-canvas .decision-toolbar {
+  background: var(--ui-bg);
+  border-bottom: 1px solid var(--ui-border);
+  padding-inline: 14px;
+}
+
+.decision-canvas button,
+.decision-canvas select {
+  font-family: var(--mac-font);
+  font-size: 13px;
+  font-weight: 520;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-border-strong);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  box-shadow: var(--ui-shadow-sm);
+}
+
+.decision-canvas .decision-icon {
+  width: 30px;
+  padding: 0;
+}
+
+.decision-canvas .decision-theme-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--ui-well);
+  border: 1px solid var(--ui-border);
+}
+
+.decision-canvas .decision-theme-picker button {
+  min-height: 24px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-text-2);
+  box-shadow: none;
+  font-size: 13px;
+}
+
+.decision-canvas .decision-theme-picker button[aria-pressed="true"] {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-weight: 580;
+  box-shadow: var(--mac-pill-shadow);
+}
+
+.decision-canvas .decision-drawer,
+.decision-canvas .decision-theme-panel,
+.decision-canvas .decision-checkup {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  box-shadow: var(--ui-shadow-lg);
+}
+
+.decision-canvas .decision-theme-panel button[aria-pressed="true"] {
+  background: var(--mac-nav-active);
+  border-color: var(--ui-border-strong);
+  color: var(--ui-text);
+  font-weight: 600;
+}
+
+.decision-canvas .decision-command {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 12px;
+  box-shadow: var(--ui-shadow-md);
+}
+
+/* Ensure LangButton / ThemeButton fit cleanly in macOS sidebar footer */
+.product-shell.mac-shell .mac-foot-actions :is(.lang-toggle, .theme-toggle) {
+  min-width: 26px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-muted);
+  box-shadow: none;
+  gap: 3px;
+}
+
+.product-shell.mac-shell .mac-foot-actions .locale-label,
+.product-shell.mac-shell .mac-foot-actions .lang-toggle span {
+  display: none;
+}
+
+.product-shell.mac-shell
+  .mac-foot-actions
+  :is(.lang-toggle, .theme-toggle):hover {
+  background: var(--mac-nav-hover);
+  color: var(--ui-text);
+  border-color: transparent;
+}
+
+/* ==========================================================================
+   8. Command Palette & Native Sheet Dialogs
+   ========================================================================== */
+
+dialog.ws-palette {
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 14px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  box-shadow: var(--ui-shadow-lg);
+}
+
+dialog.ws-palette::backdrop,
+dialog.ws-drawer::backdrop {
+  background: var(--ui-backdrop);
+  backdrop-filter: blur(2px);
+}
+
+/* ==========================================================================
+   9. Auth Sheet (/login, /register) 鈥?Clean macOS Window Backdrop
+   ========================================================================== */
+
+.auth-page {
+  --ui-accent: #1d1d1f;
+  --ui-accent-bright: #0066d6;
+  --ui-accent-grad: #1d1d1f;
+  --ui-accent-grad-hover: #323236;
+  --brand: #0066d6;
+  --primary: #1d1d1f;
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  font-family: var(--mac-font);
+}
+
+:root[data-theme="dark"] .auth-page {
+  --ui-accent: #2f7cf6;
+  --ui-accent-bright: #5ea0ff;
+  --ui-accent-grad: #2f7cf6;
+  --ui-accent-grad-hover: #1e6ce8;
+  --brand: #64a6ff;
+  --primary: #2f7cf6;
+}
+
+.auth-page .auth-story {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  border-right: 1px solid var(--ui-border);
+}
+
+.auth-page .auth-story .brand {
+  color: var(--ui-text);
+}
+
+.auth-page .auth-story .brand-icon {
+  background: #1d1d1f;
+  color: #ffffff;
+  border-radius: 9px;
+}
+
+:root[data-theme="dark"] .auth-page .auth-story .brand-icon {
+  background: #f5f5f7;
+  color: #161618;
+}
+
+.auth-page .auth-story .story-content h1 {
+  color: var(--ui-text);
+}
+
+.auth-page .auth-story .brand-dot,
+.auth-page .auth-story .story-lead,
+.auth-page .auth-story .auth-workflow li,
+.auth-page .auth-story .story-footer,
+.auth-page .auth-story .story-content h2,
+.auth-page .auth-story .auth-workflow li::before {
+  color: var(--ui-text-2);
+}
+
+.auth-page .auth-story .auth-workflow,
+.auth-page .auth-story .auth-workflow li {
+  border-color: var(--ui-border);
+}
+
+.auth-page .auth-story .eyebrow,
+.auth-page .story-content .eyebrow {
+  background: var(--ui-surface-2);
+  border-color: var(--ui-border);
+  color: var(--ui-text-2);
+}
+
+.auth-page .auth-main {
+  background: var(--ui-bg);
+}
+
+.auth-page .auth-form,
+.auth-page .auth-card {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: 16px;
+  box-shadow: var(--mac-sheet-shadow);
+}
+
+.auth-page .auth-form a {
+  color: var(--mac-link);
+}
+
+.auth-page .auth-form button[type="submit"],
+.auth-page .auth-form button.primary {
+  background: var(--ui-accent-grad);
+  border-color: var(--ui-accent-grad);
+  color: #ffffff;
+  border-radius: 9px;
+  box-shadow: var(--ui-accent-shadow);
+}
+
+.auth-page .auth-form button[type="submit"]:hover:not(:disabled),
+.auth-page .auth-form button.primary:hover:not(:disabled) {
+  background: var(--ui-accent-grad-hover);
+  border-color: var(--ui-accent-grad-hover);
+}
+
+/* ==========================================================================
+   10. Responsive Breakpoints (Tablet 768px & Mobile 375/390px)
+   ========================================================================== */
+
+@media (max-width: 1100px) {
+  .product-shell.mac-shell .gs-dam-layout {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+}
+
+@media (max-width: 900px) {
+  .product-shell.mac-shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: 48px minmax(0, 1fr);
+  }
+
+  .product-shell.mac-shell > .mac-sidebar {
+    display: none;
+  }
+
+  .mac-mobile-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 12px;
+    background: var(--ui-bg);
+    border-bottom: 1px solid var(--ui-border);
+  }
+
+  .mac-mobile-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ui-text);
+  }
+
+  .mac-mobile-title span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .product-shell.mac-shell > .mac-stage {
+    height: auto;
+    min-height: 0;
+    padding: 8px;
+  }
+
+  .product-shell.mac-shell > .mac-stage > main.content {
+    padding: 16px;
+    border-radius: 12px;
+  }
+
+  .product-shell.mac-shell[data-split-stage="true"] > .mac-stage > main.content {
+    overflow-y: auto;
+    display: block;
+  }
+
+  .product-shell.mac-shell[data-page="assets"] .catalog {
+    height: auto;
+  }
+
+  .product-shell.mac-shell .gs-dam-layout {
+    grid-template-columns: 1fr;
+    flex: 0 0 auto;
+    min-height: auto;
+  }
+
+  .product-shell.mac-shell .gs-dam-center,
+  .product-shell.mac-shell .gs-dam-inspector {
+    overflow: visible;
+    height: auto;
+  }
+
+  .product-shell.mac-shell .asset-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   11. Unified macOS Native Desktop Primitives (Split View, 48px Toolbar,
+       Master-Inspector Lists, Captae Media Cards, Calm Overview & Editor)
+   ========================================================================== */
+
+.product-shell.mac-shell {
+  --mac-sidebar-w: 240px;
+}
+
+.product-shell.mac-shell[data-nav-collapsed="true"] {
+  --mac-sidebar-w: 64px;
+}
+
+/* Unified Two-Sheet Floating Split View (Assets, Products, Facts, Site) */
+.product-shell.mac-shell .mac-split-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--mac-inspector-w);
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+}
+
+.product-shell.mac-shell .mac-split-view:not(:has(> .mac-inspector-sheet)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.product-shell.mac-shell .mac-main-sheet,
+.product-shell.mac-shell .mac-inspector-sheet {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--mac-sheet-shadow);
+  overflow: hidden;
+}
+
+.product-shell.mac-shell .mac-inspector-sheet {
+  overflow-y: auto;
+}
+
+.product-shell.mac-shell .mac-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Single-Row 48px Native macOS Window Toolbar */
+.product-shell.mac-shell .mac-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 50px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+
+.product-shell.mac-shell .mac-toolbar.mac-toolbar-flush {
+  margin: -20px -24px 16px;
+  padding: 9px 22px;
+}
+
+.product-shell.mac-shell .mac-toolbar-left,
+.product-shell.mac-shell .mac-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.product-shell.mac-shell .mac-toolbar-right {
+  flex: 0 0 auto;
+}
+
+.product-shell.mac-shell .mac-toolbar-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--ui-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.product-shell.mac-shell .mac-toolbar-count {
+  font-size: 13px;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Native macOS Segmented Control */
+.product-shell.mac-shell .mac-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2.5px;
+  border-radius: 8px;
+  background: var(--ui-well);
+  flex: 0 0 auto;
+}
+
+.product-shell.mac-shell .mac-segmented button {
+  min-height: 25px;
+  height: 25px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-text-2);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.product-shell.mac-shell .mac-segmented button:hover {
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell
+  .mac-segmented
+  button:is([aria-pressed="true"], [aria-selected="true"]) {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-weight: 580;
+  box-shadow: var(--mac-pill-shadow);
+}
+
+/* Compact Pill Search & Inline Select */
+.product-shell.mac-shell .mac-search-form {
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+
+.product-shell.mac-shell .mac-search-input {
+  height: 29px;
+  min-height: 29px;
+  width: 152px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
+  font-size: 13px;
+  box-shadow: none;
+}
+
+.product-shell.mac-shell .mac-inline-select,
+.product-shell.mac-shell .catalog select.mac-inline-select,
+.product-shell.mac-shell .mac-toolbar select.mac-inline-select {
+  width: auto;
+  min-width: 84px;
+  height: 29px;
+  min-height: 29px;
+  padding: 0 24px 0 9px !important;
+  line-height: 27px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 8px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Captae-style 30x30 Square Icon Action Buttons */
+.product-shell.mac-shell .mac-square-btn,
+.product-shell.mac-shell .catalog :is(button, a).mac-square-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 8px;
+  background: var(--ui-surface);
+  color: var(--ui-text-2);
+  text-decoration: none;
+  box-shadow: var(--ui-shadow-sm);
+  cursor: pointer;
+  flex: 0 0 30px;
+}
+
+.product-shell.mac-shell .mac-square-btn:hover:not(:disabled),
+.product-shell.mac-shell .catalog :is(button, a).mac-square-btn:hover:not(:disabled) {
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
+  border-color: var(--ui-border-glow);
+}
+
+/* Clean Hairline Master List Rows (Products, Facts) */
+.product-shell.mac-shell .mac-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  border-bottom-color: var(--ui-border);
+  cursor: pointer;
+  transition: background 110ms ease, border-color 110ms ease;
+}
+
+.product-shell.mac-shell .mac-list-row:hover {
+  background: var(--ui-surface-2);
+}
+
+.product-shell.mac-shell .mac-list-row.is-selected {
+  background: var(--ui-info-bg);
+  border-color: var(--ui-info-border);
+}
+
+.product-shell.mac-shell .mac-row-lead {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.product-shell.mac-shell .mac-row-lead .ops-thumb {
+  width: 44px;
+  height: 34px;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  flex: 0 0 44px;
+}
+
+.product-shell.mac-shell .mac-row-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.product-shell.mac-shell .mac-row-copy strong {
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--ui-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.product-shell.mac-shell .mac-row-copy small {
+  font-size: 13px;
+  color: var(--ui-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.product-shell.mac-shell .mac-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 0 0 auto;
+  font-size: 13px;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Quiet Semantic Status Dots (Replaces Loud Pill Badges) */
+.product-shell.mac-shell .mac-status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ui-text-2);
+  white-space: nowrap;
+}
+
+.product-shell.mac-shell .mac-status-dot::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ui-muted);
+}
+
+.product-shell.mac-shell .mac-status-dot:is(.is-active, .is-confirmed)::before {
+  background: var(--mac-dot-live);
+}
+
+.product-shell.mac-shell .mac-status-dot:is(.is-candidate, .is-draft)::before {
+  background: var(--ui-warn);
+}
+
+.product-shell.mac-shell .mac-status-dot.is-rejected::before {
+  background: var(--ui-danger);
+}
+
+/* Right Inspector Internal Rhythm */
+.product-shell.mac-shell .mac-inspector-inner {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.product-shell.mac-shell .catalog .mac-inspector-preview .ops-product-thumb,
+.product-shell.mac-shell .mac-inspector-preview .ops-product-thumb {
+  width: 100%;
+  max-width: none;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  border-radius: 10px;
+  border: 1px solid var(--ui-border);
+  overflow: hidden;
+  display: block;
+}
+
+.product-shell.mac-shell .mac-inspector-preview .ops-product-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.product-shell.mac-shell .mac-inspector-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ui-text-2);
+}
+
+.product-shell.mac-shell .mac-inspector-fact-val {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--ui-surface-2);
+  border: 1px solid var(--ui-border);
+  font-size: 14px;
+  font-weight: 540;
+  line-height: 1.5;
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell .mac-source-box {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--ui-surface-2);
+  border: 1px solid var(--ui-border);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ui-text-2);
+}
+
+.product-shell.mac-shell .mac-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.product-shell.mac-shell .mac-tag {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--ui-surface-2);
+  border: 1px solid var(--ui-border);
+  font-size: 13px;
+  color: var(--ui-text-2);
+}
+
+/* Captae-Grade Media Cards in /assets (Full-Bleed Image, Zero Clutter) */
+.product-shell.mac-shell .gs-dam-center {
+  padding: 0;
+  gap: 0;
+}
+
+.product-shell.mac-shell .gs-dam-center .asset-toolbar {
+  padding: 8px 16px;
+  min-height: 50px;
+  border-bottom: 1px solid var(--ui-border);
+  flex-wrap: nowrap;
+}
+
+.product-shell.mac-shell .gs-dam-center > :not(.asset-toolbar) {
+  margin-inline: 16px;
+}
+
+.product-shell.mac-shell .gs-dam-center > .asset-grid {
+  margin: 14px 16px 20px;
+}
+
+.product-shell.mac-shell .gs-dam-center .asset-thumbnail {
+  padding: 0;
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+}
+
+.product-shell.mac-shell .gs-dam-center .asset-thumbnail img {
+  border-radius: 0;
+}
+
+.product-shell.mac-shell .gs-dam-center .asset-type {
+  left: auto;
+  top: auto;
+  right: 8px;
+  bottom: 8px;
+  background: rgba(18, 18, 22, 0.62);
+  backdrop-filter: blur(6px);
+  border: 0;
+  color: #ffffff;
+  font-size: 13px;
+  padding: 2px 6px;
+}
+
+.product-shell.mac-shell .gs-dam-center .asset-tile-info {
+  padding: 8px 11px 10px;
+}
+
+.product-shell.mac-shell .gs-dam-center .asset-menu {
+  top: 8px;
+  right: 8px;
+  bottom: auto;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.product-shell.mac-shell .gs-dam-center .asset-tile:is(:hover, :focus-within) .asset-menu {
+  opacity: 1;
+}
+
+.product-shell.mac-shell .gs-dam-center .asset-tile:has(.asset-menu-trigger[aria-expanded="true"]) {
+  overflow: visible;
+  z-index: 25;
+}
+
+.product-shell.mac-shell .gs-dam-center .asset-menu-content {
+  top: calc(100% + 5px);
+  bottom: auto;
+  z-index: 30;
+}
+
+.product-shell.mac-shell .gs-dam-center .asset-menu-trigger {
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  color: #1d1d1f;
+}
+
+/* Calm macOS Workspace Overview (/workspace) */
+.product-shell.mac-shell .mac-overview-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.product-shell.mac-shell .gs-metric-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  padding: 12px 0;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-surface-2);
+}
+
+.product-shell.mac-shell .gs-metric-strip .gs-kpi-card {
+  border: 0;
+  border-right: 1px solid var(--ui-border);
+  border-radius: 0;
+  background: transparent;
+  padding: 4px 18px;
+}
+
+.product-shell.mac-shell .gs-metric-strip .gs-kpi-card:last-child {
+  border-right: 0;
+}
+
+.product-shell.mac-shell .gs-metric-strip .gs-kpi-value {
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.product-shell.mac-shell .gs-pipeline-step {
+  border-radius: 9px;
+  padding: 11px 12px;
+}
+
+.product-shell.mac-shell .gs-pipeline-step .gs-badge,
+.product-shell.mac-shell .gs-list-row .gs-badge {
+  background: var(--ui-surface-2);
+  border: 1px solid var(--ui-border);
+  color: var(--ui-text-2);
+  font-weight: 500;
+}
+
+/* Site Workspace Clean Guide & Copilot Inspector (/sites/:id) */
+.product-shell.mac-shell .mac-site-split .site-guide,
+.product-shell.mac-shell .mac-site-split .guide-steps li,
+.product-shell.mac-shell .mac-site-split .guide-next {
+  background: transparent;
+}
+
+.product-shell.mac-shell .mac-site-split .site-guide {
+  padding-top: 4px;
+}
+
+.product-shell.mac-shell .mac-site-split .guide-layout {
+  gap: 28px;
+}
+
+.product-shell.mac-shell .mac-site-split .studio-inspector .gs-copilot-rail {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 14px;
+}
+
+.product-shell.mac-shell .mac-site-split .gs-goal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--ui-well);
+}
+
+.product-shell.mac-shell .catalog.mac-site-split button.gs-goal-tile {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 28px;
+  padding: 4px 5px;
+  gap: 4px;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.product-shell.mac-shell
+  .catalog.mac-site-split
+  button.gs-goal-tile
+  .gs-goal-copy
+  > span,
+.product-shell.mac-shell
+  .catalog.mac-site-split
+  button.gs-goal-tile
+  > svg:last-child {
+  display: none;
+}
+
+.product-shell.mac-shell
+  .catalog.mac-site-split
+  button.gs-goal-tile
+  strong {
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.product-shell.mac-shell
+  .catalog.mac-site-split
+  button.gs-goal-tile
+  > svg:first-child {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+}
+
+.product-shell.mac-shell
+  .catalog.mac-site-split
+  button.gs-goal-tile[aria-pressed="true"] {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  box-shadow: var(--mac-pill-shadow);
+  border: 0;
+}
+
+/* Page Editor Clean Single-Row Tabs & Collapsible Issues (/pages/:id) */
+.product-shell.mac-shell[data-page="pages"] .gs-refine-bottom {
+  display: none;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  margin: 10px 12px 0;
+  padding: 2.5px;
+  border-radius: 8px;
+  background: var(--ui-well);
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-tabs button {
+  min-height: 26px;
+  height: 26px;
+  padding: 0 4px;
+  font-size: 13px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.product-shell.mac-shell[data-page="pages"]
+  .gs-refine-tabs
+  button[aria-selected="true"] {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-weight: 580;
+  box-shadow: var(--mac-pill-shadow);
+}
+
+.product-shell.mac-shell .mac-issues-fold {
+  border: 1px solid var(--ui-warn-border);
+  border-radius: 9px;
+  background: var(--ui-warn-bg);
+  padding: 7px 10px;
+}
+
+.product-shell.mac-shell .mac-issues-fold > summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--ui-warn);
+}
+
+.product-shell.mac-shell .mac-issues-fold[open] .sites-issues {
+  margin-top: 8px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+@media (max-width: 1180px) {
+  .product-shell.mac-shell .mac-toolbar {
+    flex-wrap: wrap;
+  }
+  .product-shell.mac-shell .mac-split-view {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+}
+
+@media (max-width: 900px) {
+  .product-shell.mac-shell .mac-split-view {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+  .product-shell.mac-shell .mac-main-sheet,
+  .product-shell.mac-shell .mac-inspector-sheet {
+    overflow: visible;
+    height: auto;
+  }
+  .product-shell.mac-shell .gs-metric-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .product-shell.mac-shell .gs-metric-strip .gs-kpi-card {
+    border-right: 0;
+    border-bottom: 1px solid var(--ui-border);
+  }
+}
+
+/* ==========================================================================
+   12. Production-Grade Polish Across ALL 26 Routes & Sub-Tabs
+       (Global Form Discipline, Settings Subnav, CRM, Publishing, Site Tabs,
+        Page Editor Left Pane, Agent Runs, Site Creation, Inquiry Settings)
+   ========================================================================== */
+
+/* --- A. Global macOS Form & Field Discipline (No 44px gray slabs!) --- */
+.product-shell.mac-shell
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(
+        [type="range"]
+      ):not([type="color"]):not([type="hidden"]):not([type="button"]):not(
+        [type="submit"]
+      ),
+    select
+  ):not(.mac-search-input):not(.mac-site-select):not(.mac-inline-select),
+.auth-page
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
+    [type="button"]
+  ):not([type="submit"]) {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 8px;
+  background: var(--ui-surface) !important;
+  color: var(--ui-text);
+  font-size: 14px;
+  font-weight: 450 !important;
+  line-height: 32px;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.02);
+}
+
+.product-shell.mac-shell textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 8px;
+  background: var(--ui-surface) !important;
+  color: var(--ui-text);
+  font-size: 14px;
+  font-weight: 450 !important;
+  line-height: 1.55;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.02);
+}
+
+.product-shell.mac-shell fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.product-shell.mac-shell legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  min-width: 15px;
+  min-height: 15px;
+  accent-color: var(--ui-accent);
+  cursor: pointer;
+}
+
+.product-shell.mac-shell .mac-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.product-shell.mac-shell .mac-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.product-shell.mac-shell .mac-field > span {
+  font-size: 13px;
+  font-weight: 520;
+  color: var(--ui-text-2);
+}
+
+.product-shell.mac-shell .mac-check-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0;
+  font-size: 13px;
+  color: var(--ui-text-2);
+  cursor: pointer;
+}
+
+.product-shell.mac-shell .mac-full-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+/* --- B. Settings Sub-Navigation & CRM Full-Width Fix (CRITICAL) --- */
+.product-shell.mac-shell .gs-hub-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  align-items: stretch;
+  width: 100%;
+}
+
+.product-shell.mac-shell .gs-subnav {
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center;
+  width: fit-content !important;
+  max-width: 100%;
+  min-width: 0;
+  gap: 2px;
+  padding: 3px;
+  margin: 0;
+  border: 0;
+  border-radius: 9px;
+  background: var(--ui-well);
+  box-shadow: none;
+}
+
+.product-shell.mac-shell .gs-subnav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 7px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.product-shell.mac-shell .gs-hub-content {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+
+.product-shell.mac-shell .ops-workspace.crm,
+.product-shell.mac-shell .catalog.crm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: none;
+}
+
+.product-shell.mac-shell .ops-workspace.crm .ops-section-nav {
+  position: static;
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: fit-content;
+  border: 0;
+  padding: 0;
+}
+
+.product-shell.mac-shell .ops-workspace.crm .ops-section-nav a {
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: var(--ui-surface-2);
+  border: 1px solid var(--ui-border);
+  font-size: 13px;
+  color: var(--ui-text-2);
+  text-decoration: none;
+}
+
+/* --- C. Publishing Two-Sheet Split View (/sites/:id/publishing) --- */
+.product-shell.mac-shell .mac-publish-split {
+  grid-template-columns: minmax(0, 1fr) var(--mac-inspector-w);
+}
+
+.product-shell.mac-shell .mac-publish-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.product-shell.mac-shell .mac-publish-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.product-shell.mac-shell .mac-publish-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.product-shell.mac-shell .mac-publish-status h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.product-shell.mac-shell .mac-publish-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.product-shell.mac-shell .mac-publish-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+
+.product-shell.mac-shell .mac-issue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ui-border);
+  border-radius: 11px;
+  overflow: hidden;
+}
+
+.product-shell.mac-shell .mac-issue-item {
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+}
+
+.product-shell.mac-shell .mac-issue-item:last-child {
+  border-bottom: 0;
+}
+
+.product-shell.mac-shell .mac-issue-item details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 520;
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell .mac-issue-item details > summary:hover {
+  background: var(--ui-surface-2);
+}
+
+.product-shell.mac-shell .mac-issue-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--ui-well);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.product-shell.mac-shell .mac-issue-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 14px 12px;
+}
+
+.product-shell.mac-shell .mac-publish-inspector {
+  padding: 16px 16px 32px;
+  gap: 12px;
+}
+
+.product-shell.mac-shell .mac-publish-inspector-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.product-shell.mac-shell .mac-publish-inspector-head strong {
+  font-size: 14px;
+  font-weight: 620;
+  margin-right: auto;
+}
+
+.product-shell.mac-shell .mac-inspector-fold {
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-surface-2);
+  padding: 8px 11px;
+}
+
+.product-shell.mac-shell .mac-inspector-fold > summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell .mac-inspector-fold-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+}
+
+/* --- D. Site Sub-Tabs (planning, pages, design, business, runs) --- */
+/* 1. Planning tab: fix "閫夌敤浜у搧 2" / "宸茬‘璁や簨瀹?6" colliding with right column */
+.product-shell.mac-shell .gs-plan-tools {
+  display: grid;
+  grid-template-columns: minmax(210px, 260px) minmax(0, 1fr);
+  gap: 18px 36px;
+  align-items: start;
+  padding: 16px 0 8px;
+}
+
+.product-shell.mac-shell .gs-plan-tools .studio-rail-heading {
+  grid-column: 1 / -1;
+  padding-bottom: 10px;
+}
+
+.product-shell.mac-shell .gs-plan-tools > section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.product-shell.mac-shell .gs-plan-tools dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.product-shell.mac-shell .gs-plan-tools dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.product-shell.mac-shell .gs-plan-tools dt {
+  font-size: 13px;
+  color: var(--ui-text-2);
+}
+
+.product-shell.mac-shell .gs-plan-tools dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 2. Pages tab: clean full-width macOS Page Register (replaces 5 squeezed columns) */
+.product-shell.mac-shell .mac-page-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.product-shell.mac-shell .mac-page-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: 11px;
+  background: var(--ui-surface);
+}
+
+.product-shell.mac-shell .mac-page-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.product-shell.mac-shell .mac-page-row-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.product-shell.mac-shell .mac-page-row-info h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell .mac-page-path {
+  font-size: 13px;
+  color: var(--ui-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.product-shell.mac-shell .mac-page-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+/* 3. Business tab: kill 120px empty void under "鍗栫粰璋侊紝鎬庝箞鍚堜綔" */
+.product-shell.mac-shell .b2b-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.product-shell.mac-shell .b2b-workspace > .catalog-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-surface);
+}
+
+.product-shell.mac-shell .b2b-workspace > .catalog-panel > h2 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 620;
+}
+
+.product-shell.mac-shell .b2b-workspace > .catalog-panel > p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ui-muted);
+}
+
+.product-shell.mac-shell .b2b-workspace label {
+  margin: 8px 0 0;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--ui-text-2);
+}
+
+.product-shell.mac-shell .b2b-workspace .catalog-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* 4. Design tab: balanced desktop container */
+.product-shell.mac-shell .project-tab-design {
+  max-width: none;
+}
+
+/* 5. Agent & Site Runs: eliminate nested box + clipped footer */
+.product-shell.mac-shell .agent-studio {
+  height: calc(100dvh - 110px);
+  min-height: 520px;
+  max-height: none;
+  grid-template-columns: 220px minmax(0, 1fr) 292px;
+  gap: 10px;
+  border: 0;
+  background: transparent;
+}
+
+.product-shell.mac-shell[data-page="agent"] .agent-studio {
+  height: calc(100dvh - 76px);
+}
+
+.product-shell.mac-shell .agent-studio .task-navigation,
+.product-shell.mac-shell .agent-studio .task-detail,
+.product-shell.mac-shell .agent-studio .task-control {
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--mac-sheet-shadow);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.product-shell.mac-shell .agent-studio .task-navigation {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.product-shell.mac-shell .agent-studio .task-footer {
+  padding: 10px 12px;
+  border-top: 1px solid var(--ui-border);
+  flex: 0 0 auto;
+}
+
+/* --- E. Page Editor Left Pane (/pages/:id 鈥?Fixes Screenshot 7) --- */
+.product-shell.mac-shell[data-page="pages"] .gs-refine-shell {
+  --editor-left-width: 220px;
+  --editor-right-width: 296px;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-page-list {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-list-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-muted);
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-page-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-page-tools > label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-page-tools > label > svg {
+  position: absolute;
+  left: 8px;
+  color: var(--ui-muted);
+  pointer-events: none;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-page-tools input {
+  width: 100%;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 8px 0 28px !important;
+  border: 1px solid var(--ui-border) !important;
+  border-radius: 7px !important;
+  background: var(--ui-surface-2) !important;
+  font-size: 12px !important;
+  line-height: 26px !important;
+  box-shadow: none !important;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-page-tools > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 7px;
+  background: var(--ui-surface);
+  color: var(--ui-text-2);
+  text-decoration: none;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-page-tools > a:hover {
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-page-list > a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--ui-text-2);
+  text-decoration: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-page-list > a::before {
+  display: none;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-page-list > a:hover {
+  background: var(--mac-nav-hover);
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell[data-page="pages"]
+  .gs-refine-page-list
+  > a[aria-current="page"] {
+  background: var(--mac-nav-active);
+  color: var(--ui-text);
+  font-weight: 560;
+  box-shadow: none;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-layers {
+  border: 0;
+  border-radius: 0;
+  padding: 10px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-layer-item {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  box-shadow: none !important;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-layer-item.is-active {
+  background: var(--ui-info-bg);
+  border-color: var(--ui-info-border);
+  box-shadow: none !important;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-layer-item::before,
+.product-shell.mac-shell[data-page="pages"] .gs-layer-row::before {
+  display: none !important;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-layer-moves {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 0 0 auto;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-layer-moves button.gs-layer-move,
+.product-shell.mac-shell[data-page="pages"] .gs-layer-actions button {
+  width: 22px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 5px;
+  background: transparent !important;
+  color: var(--ui-muted);
+  box-shadow: none !important;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.product-shell.mac-shell[data-page="pages"]
+  .gs-layer-moves
+  button.gs-layer-move:disabled {
+  opacity: 0.26;
+  cursor: default;
+}
+
+.product-shell.mac-shell[data-page="pages"]
+  .gs-layer-moves
+  button.gs-layer-move:hover:not(:disabled),
+.product-shell.mac-shell[data-page="pages"]
+  .gs-layer-actions
+  button:hover:not(:disabled) {
+  background: var(--mac-nav-hover) !important;
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-inspector-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-inspector-head strong {
+  font-size: 14px;
+  font-weight: 620;
+  color: var(--ui-text);
+  line-height: 1.3;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-inspector-head span {
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--ui-muted);
+}
+
+/* --- F. Site Creation (/sites/new), Business Checklist, Agent Center, Forms --- */
+.product-shell.mac-shell .creation-steps li[aria-current="step"] > span {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: var(--ui-accent-fg);
+}
+
+.product-shell.mac-shell .site-creation svg {
+  color: var(--ui-text-2);
+}
+
+.product-shell.mac-shell .site-creation .button.primary svg {
+  color: inherit;
+}
+
+.product-shell.mac-shell .site-creation .creation-actions,
+.product-shell.mac-shell .site-creation .wizard-footer {
+  background: transparent;
+  border-top: 1px solid var(--ui-border);
+  border-radius: 0;
+  padding: 14px 0 0;
+  box-shadow: none;
+}
+
+/* Business Tab: single-line crisp missing-fact rows */
+.product-shell.mac-shell .b2b-gap-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.product-shell.mac-shell .b2b-gap-list > li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.product-shell.mac-shell .b2b-gap-list > li:last-child {
+  border-bottom: 0;
+}
+
+.product-shell.mac-shell .b2b-gap-list > li > strong {
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 580;
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell .b2b-gap-list > li > small {
+  flex: 1 1 110px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+
+.product-shell.mac-shell .b2b-gap-list > li > button {
+  margin-left: auto;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.product-shell.mac-shell .b2b-gap-list > li > .gap-quick-form {
+  flex: 1 0 100%;
+  margin-top: 6px;
+  padding: 10px;
+  border-radius: 9px;
+  background: var(--ui-surface-2);
+  border: 1px solid var(--ui-border);
+}
+
+/* Agent Center header & centered empty state */
+.product-shell.mac-shell .agent-workbench .agent-mast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 2px 4px;
+}
+
+.product-shell.mac-shell .agent-workbench .agent-mast-actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.product-shell.mac-shell .agent-studio .task-no-selection {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 40px 24px;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--mac-sheet-shadow);
+  min-height: 0;
+}
+
+.product-shell.mac-shell .agent-studio .task-no-selection svg {
+  color: var(--ui-muted);
+  opacity: 0.72;
+}
+
+/* Inquiries filter bar baseline + Website-Reads non-wrapping field + Ops width */
+.product-shell.mac-shell .inquiry-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+}
+
+.product-shell.mac-shell .inquiry-filters .catalog-grid {
+  margin: 0;
+}
+
+.product-shell.mac-shell .inquiry-filters label {
+  margin: 0;
+}
+
+.product-shell.mac-shell .ops-workspace {
+  max-width: none;
+}
+
+.product-shell.mac-shell[data-page="website-reads"] fieldset .catalog-grid {
+  grid-template-columns: minmax(0, 1fr) 172px;
+}
+
+.product-shell.mac-shell[data-page="website-reads"] fieldset label {
+  white-space: nowrap;
+}
+
+/* --- G. Responsive safety for new Split Views, Toolbars & Mobile 390px --- */
+@media (max-width: 1100px) {
+  .product-shell.mac-shell .b2b-workspace,
+  .product-shell.mac-shell .gs-plan-tools {
+    grid-template-columns: 1fr;
+  }
+  .product-shell.mac-shell .agent-studio {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+}
+
+@media (max-width: 900px) {
+  .product-shell.mac-shell .mac-publish-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .product-shell.mac-shell .mac-toolbar {
+    height: auto !important;
+    min-height: 44px;
+    padding: 10px 12px !important;
+    flex-wrap: wrap !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  .product-shell.mac-shell .mac-toolbar-left,
+  .product-shell.mac-shell .mac-toolbar-right {
+    width: 100%;
+    flex-wrap: wrap !important;
+    gap: 8px;
+  }
+
+  .product-shell.mac-shell .mac-title {
+    white-space: nowrap;
+  }
+
+  .product-shell.mac-shell .mac-segmented {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .product-shell.mac-shell .mac-segmented > button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .product-shell.mac-shell .mac-search {
+    flex: 1 1 160px;
+    min-width: 120px;
+    max-width: none;
+  }
+
+  .product-shell.mac-shell[data-page="website-reads"] fieldset .catalog-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   13. Authentic macOS Native Desktop Craftsmanship Layer
+       - Frosted Glass Canvas Sidebar Drawer (.decision-drawer / .dc-*)
+       - Elevated White Active Sidebar Pill + Apple Blue Icon Accent
+       - macOS System Settings Inset Grouped Canvas (data-grouped-canvas)
+       - Rich Sites Split Gallery + Colored Squircle Launchpad
+       - Generous Breathing Room & Zero Text Hugging Borders
+   ========================================================================== */
+
+:root {
+  --mac-window-bg: #ececf0;
+  --mac-sidebar-bg: linear-gradient(180deg, #f3f3f7 0%, #ededf1 100%);
+  --mac-grouped-bg: #f5f5f7;
+  --mac-sheet-depth:
+    0 0 0 0.5px rgba(0, 0, 0, 0.065),
+    0 1px 2px rgba(0, 0, 0, 0.03),
+    0 8px 24px -14px rgba(0, 0, 0, 0.08);
+  --mac-card-depth:
+    0 0 0 0.5px rgba(0, 0, 0, 0.06),
+    0 1px 2.5px rgba(0, 0, 0, 0.03);
+  --mac-pill-active-shadow:
+    0 1px 2.5px rgba(0, 0, 0, 0.085),
+    0 0 0 0.5px rgba(0, 0, 0, 0.055),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.9);
+  --mac-apple-blue: #007aff;
+}
+
+:root[data-theme="dark"] {
+  --mac-window-bg: #161618;
+  --mac-sidebar-bg: linear-gradient(180deg, #1d1d21 0%, #19191c 100%);
+  --mac-grouped-bg: #1b1b1e;
+  --mac-sheet-depth:
+    0 0 0 0.5px rgba(255, 255, 255, 0.08),
+    0 2px 6px rgba(0, 0, 0, 0.32),
+    0 14px 32px -16px rgba(0, 0, 0, 0.48);
+  --mac-card-depth:
+    0 0 0 0.5px rgba(255, 255, 255, 0.07),
+    0 1px 3px rgba(0, 0, 0, 0.25);
+  --mac-pill-active-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.35),
+    0 0 0 0.5px rgba(255, 255, 255, 0.1),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.08);
+  --mac-apple-blue: #0a84ff;
+}
+
+/* --- A. Elevated macOS Window Chrome, Sidebar Active Pill & Sheet Depth --- */
+.product-shell.mac-shell {
+  background: var(--mac-window-bg);
+}
+
+.product-shell.mac-shell > .mac-sidebar {
+  background: var(--mac-sidebar-bg);
+  padding: 12px 10px 10px;
+}
+
+.product-shell.mac-shell .mac-nav-item {
+  padding: 6px 10px;
+  border-radius: 8px;
+  gap: 9px;
+  transition:
+    background 120ms ease,
+    box-shadow 120ms ease,
+    color 120ms ease;
+}
+
+.product-shell.mac-shell .mac-nav-item.is-active,
+.product-shell.mac-shell .mac-nav-item[aria-current="page"].is-active {
+  background: var(--ui-surface) !important;
+  color: var(--ui-text) !important;
+  font-weight: 560;
+  box-shadow: var(--mac-pill-active-shadow) !important;
+}
+
+:root[data-theme="dark"] .product-shell.mac-shell .mac-nav-item.is-active,
+:root[data-theme="dark"]
+  .product-shell.mac-shell
+  .mac-nav-item[aria-current="page"].is-active {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+.product-shell.mac-shell .mac-nav-item.is-active svg {
+  color: var(--mac-apple-blue) !important;
+}
+
+.product-shell.mac-shell .mac-main-sheet,
+.product-shell.mac-shell .mac-inspector-sheet,
+.product-shell.mac-shell > .mac-stage > main.content,
+.product-shell.mac-shell .agent-studio .task-navigation,
+.product-shell.mac-shell .agent-studio .task-detail,
+.product-shell.mac-shell .agent-studio .task-control,
+.product-shell.mac-shell .agent-studio .task-no-selection,
+.product-shell.mac-shell[data-page="pages"] .gs-refine-bar,
+.product-shell.mac-shell[data-page="pages"] .gs-refine-left,
+.product-shell.mac-shell[data-page="pages"] .gs-refine-canvas-col,
+.product-shell.mac-shell[data-page="pages"] .gs-refine-inspector {
+  border-color: transparent;
+  box-shadow: var(--mac-sheet-depth);
+}
+
+.product-shell.mac-shell[data-split-stage="true"] > .mac-stage > main.content {
+  box-shadow: none;
+}
+
+/* Tactile recessed segmented track + crisp elevated active pill */
+.product-shell.mac-shell .mac-segmented,
+.product-shell.mac-shell .gs-subnav {
+  background: rgba(118, 118, 128, 0.11);
+  box-shadow: inset 0 1px 1.5px rgba(0, 0, 0, 0.045);
+  padding: 3px;
+  border-radius: 9px;
+}
+
+:root[data-theme="dark"] .product-shell.mac-shell .mac-segmented,
+:root[data-theme="dark"] .product-shell.mac-shell .gs-subnav {
+  background: rgba(255, 255, 255, 0.065);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.product-shell.mac-shell .mac-segmented > button[aria-selected="true"],
+.product-shell.mac-shell .mac-segmented > button[aria-pressed="true"],
+.product-shell.mac-shell .gs-subnav a[aria-current="page"] {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-weight: 580;
+  box-shadow: var(--mac-pill-active-shadow);
+}
+
+:root[data-theme="dark"]
+  .product-shell.mac-shell
+  .mac-segmented
+  > button[aria-selected="true"],
+:root[data-theme="dark"]
+  .product-shell.mac-shell
+  .mac-segmented
+  > button[aria-pressed="true"],
+:root[data-theme="dark"]
+  .product-shell.mac-shell
+  .gs-subnav
+  a[aria-current="page"] {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.product-shell.mac-shell .gs-subnav a[aria-current="page"] svg {
+  color: var(--mac-apple-blue);
+}
+
+/* --- B. macOS Colored Squircle Icon System --- */
+.mac-sq-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+}
+
+.mac-sq-blue {
+  background: rgba(0, 122, 255, 0.12);
+  color: #007aff;
+}
+.mac-sq-indigo {
+  background: rgba(88, 86, 214, 0.12);
+  color: #5856d6;
+}
+.mac-sq-green {
+  background: rgba(52, 199, 89, 0.14);
+  color: #1f9d45;
+}
+.mac-sq-amber {
+  background: rgba(255, 149, 0, 0.14);
+  color: #c96f00;
+}
+.mac-sq-slate {
+  background: rgba(118, 118, 128, 0.13);
+  color: #54545c;
+}
+
+:root[data-theme="dark"] .mac-sq-blue {
+  background: rgba(10, 132, 255, 0.22);
+  color: #5ea8ff;
+}
+:root[data-theme="dark"] .mac-sq-indigo {
+  background: rgba(94, 92, 230, 0.24);
+  color: #9b99ff;
+}
+:root[data-theme="dark"] .mac-sq-green {
+  background: rgba(48, 209, 88, 0.2);
+  color: #4cd964;
+}
+:root[data-theme="dark"] .mac-sq-amber {
+  background: rgba(255, 159, 10, 0.22);
+  color: #ffb340;
+}
+:root[data-theme="dark"] .mac-sq-slate {
+  background: rgba(255, 255, 255, 0.1);
+  color: #c4c4cc;
+}
+
+/* --- C. Generous Breathing Room 鈥?Zero Text Hugging Borders --- */
+.product-shell.mac-shell .mac-toolbar {
+  padding: 0 18px;
+  min-height: 50px;
+  height: 50px;
+}
+
+.product-shell.mac-shell .mac-sheet-body {
+  padding: 20px 24px 28px;
+  gap: 18px;
+}
+
+.product-shell.mac-shell .mac-inspector-body {
+  padding: 18px 20px 28px;
+  gap: 16px;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-inspector-head {
+  padding: 15px 18px 13px;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-inspector-body,
+.product-shell.mac-shell[data-page="pages"] .gs-refine-agent-body {
+  padding: 16px 18px 24px;
+  gap: 16px;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-page-list,
+.product-shell.mac-shell[data-page="pages"] .gs-refine-layers {
+  padding: 12px;
+}
+
+.product-shell.mac-shell
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(
+        [type="range"]
+      ):not([type="color"]):not([type="hidden"]):not([type="button"]):not(
+        [type="submit"]
+      ),
+    select
+  ):not(.mac-search-input):not(.mac-site-select):not(.mac-inline-select),
+.auth-page
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(
+    [type="button"]
+  ):not([type="submit"]) {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  line-height: 34px;
+}
+
+.product-shell.mac-shell textarea {
+  padding: 10px 12px;
+}
+
+.product-shell.mac-shell .mac-page-row {
+  padding: 15px 18px;
+  border-radius: 12px;
+  box-shadow: var(--mac-card-depth);
+}
+
+.product-shell.mac-shell .mac-issue-item details > summary {
+  padding: 12px 16px;
+}
+
+.product-shell.mac-shell .b2b-workspace > .catalog-panel {
+  padding: 20px 22px;
+  border-radius: 14px;
+  box-shadow: var(--mac-card-depth);
+}
+
+/* Tidy inline disclosure pill for "鏇村绔欑偣璁剧疆" */
+.product-shell.mac-shell .gs-visual-tabs-bar {
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+
+.product-shell.mac-shell .soho-more-actions > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  background: var(--ui-surface-2);
+  border: 1px solid var(--ui-border);
+  font-size: 13px;
+  font-weight: 520;
+  color: var(--ui-text-2);
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.product-shell.mac-shell .soho-more-actions > summary:hover {
+  background: var(--mac-nav-hover);
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell .soho-more-actions .gs-visual-sublinks {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--ui-surface-2);
+  border: 1px solid var(--ui-border);
+}
+
+/* --- D. macOS System Settings Inset Grouped Canvas (Settings, Inquiries, Forms) --- */
+.product-shell.mac-shell[data-grouped-canvas="true"]
+  > .mac-stage
+  > main.content {
+  background: var(--mac-grouped-bg);
+  padding: 26px 34px 48px;
+}
+
+.product-shell.mac-shell[data-grouped-canvas="true"] .gs-hub-shell,
+.product-shell.mac-shell[data-grouped-canvas="true"] .ops-workspace,
+.product-shell.mac-shell[data-grouped-canvas="true"] .site-creation,
+.product-shell.mac-shell[data-grouped-canvas="true"] > .mac-stage > main.content > .catalog {
+  max-width: none;
+  margin-inline: auto;
+}
+
+/* Kill wasted 260px empty left column inside Settings cards -> clean Inset Grouped Cards */
+.product-shell.mac-shell .panel.settings-section,
+.product-shell.mac-shell .account-page .panel,
+.product-shell.mac-shell .ops-workspace .catalog-panel,
+.product-shell.mac-shell .ops-workspace > form,
+.product-shell.mac-shell .site-creation .creation-card,
+.product-shell.mac-shell .site-creation section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px 24px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: var(--ui-surface);
+  box-shadow: var(--mac-card-depth);
+}
+
+.product-shell.mac-shell .panel.settings-section .settings-section-heading {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ui-border);
+  width: 100%;
+  max-width: none;
+}
+
+.product-shell.mac-shell .panel.settings-section .settings-section-body {
+  width: 100%;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.product-shell.mac-shell .panel.settings-section .detail-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-top: 0 !important;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.product-shell.mac-shell .panel.settings-section .detail-row:last-of-type {
+  border-bottom: 0;
+}
+
+.product-shell.mac-shell .ops-workspace > form.inquiry-filters {
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  align-items: flex-end !important;
+  justify-content: flex-start !important;
+  gap: 12px 14px;
+}
+
+.product-shell.mac-shell .ops-workspace.crm .catalog-badge {
+  align-self: flex-start;
+  width: fit-content;
+}
+
+.product-shell.mac-shell .ops-workspace.crm details.crm-connection-editor,
+.product-shell.mac-shell .ops-workspace.crm details.crm-connection-editor form {
+  width: 100%;
+  max-width: none;
+}
+
+.product-shell.mac-shell .website-reader-output {
+  padding: 22px 24px;
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--mac-card-depth);
+  min-height: 180px;
+}
+
+/* Usage Page: macOS Storage-style Inset Grouped Ledger */
+.product-shell.mac-shell .account-usage .usage-ledger {
+  background: var(--ui-surface);
+  border-radius: 14px;
+  box-shadow: var(--mac-card-depth);
+  padding: 8px 24px;
+  overflow: hidden;
+}
+
+.product-shell.mac-shell .account-usage .usage-line {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.product-shell.mac-shell .account-usage .usage-line:last-child {
+  border-bottom: 0;
+}
+
+.product-shell.mac-shell .account-usage progress,
+.product-shell.mac-shell .studio-coverage progress {
+  height: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  appearance: none;
+  background: var(--ui-well);
+}
+
+.product-shell.mac-shell .account-usage progress::-webkit-progress-bar,
+.product-shell.mac-shell .studio-coverage progress::-webkit-progress-bar {
+  background: var(--ui-well);
+  border-radius: 999px;
+}
+
+.product-shell.mac-shell .account-usage progress::-webkit-progress-value {
+  background: var(--mac-apple-blue);
+  border-radius: 999px;
+}
+
+.product-shell.mac-shell .account-usage .usage-upgrade {
+  margin-top: 16px;
+  padding: 18px 24px;
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--mac-card-depth);
+}
+
+/* Clean macOS empty state cards (Inquiries, Website Reads, Sites, Agent) */
+.product-shell.mac-shell .mac-empty-card,
+.product-shell.mac-shell .catalog-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 44px 28px;
+  border-radius: 14px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  box-shadow: var(--mac-card-depth);
+}
+
+.product-shell.mac-shell .mac-empty-card .mac-sq-icon {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 12px;
+}
+
+.product-shell.mac-shell .mac-empty-card strong {
+  font-size: 14.5px;
+  font-weight: 620;
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell .mac-empty-card p {
+  margin: 0;
+  max-width: 360px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ui-muted);
+}
+
+/* --- E. My Sites Split Gallery + Launchpad Inspector (/sites) --- */
+.product-shell.mac-shell .mac-count-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ui-well);
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--ui-text-2);
+}
+
+.product-shell.mac-shell .mac-sites-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+
+.product-shell.mac-shell .mac-site-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  box-shadow: var(--mac-card-depth);
+  overflow: hidden;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
+}
+
+.product-shell.mac-shell .mac-site-card:hover {
+  border-color: var(--ui-border-strong);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.05),
+    0 12px 28px -16px rgba(0, 0, 0, 0.12);
+}
+
+.product-shell.mac-shell .mac-site-card.is-selected {
+  border-color: var(--mac-apple-blue);
+  box-shadow:
+    0 0 0 2.5px rgba(0, 122, 255, 0.14),
+    0 4px 14px -6px rgba(0, 122, 255, 0.18);
+}
+
+.product-shell.mac-shell .mac-site-card-chrome {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 16px;
+  background: var(--ui-surface-2);
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.product-shell.mac-shell .mac-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 6px;
+}
+
+.product-shell.mac-shell .mac-dots > i {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(118, 118, 128, 0.28);
+}
+
+.product-shell.mac-shell .mac-site-card.is-selected .mac-dots > i:nth-child(1) {
+  background: #ff5f57;
+}
+.product-shell.mac-shell .mac-site-card.is-selected .mac-dots > i:nth-child(2) {
+  background: #febc2e;
+}
+.product-shell.mac-shell .mac-site-card.is-selected .mac-dots > i:nth-child(3) {
+  background: #28c840;
+}
+
+.product-shell.mac-shell .mac-site-pill {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--ui-text-2);
+}
+
+.product-shell.mac-shell .mac-site-pill.is-theme {
+  color: var(--mac-apple-blue);
+  background: rgba(0, 122, 255, 0.08);
+  border-color: rgba(0, 122, 255, 0.18);
+}
+
+.product-shell.mac-shell .mac-site-status {
+  margin-left: auto;
+}
+
+.product-shell.mac-shell .mac-site-card-head {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 2px 18px 0;
+}
+
+.product-shell.mac-shell .mac-site-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #2c2c30 0%, #151517 100%);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 660;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.16);
+}
+
+.product-shell.mac-shell .mac-site-avatar.is-lg {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 11px;
+  font-size: 18px;
+}
+
+.product-shell.mac-shell .mac-site-title {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.product-shell.mac-shell .mac-site-title h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 640;
+  line-height: 1.3;
+}
+
+.product-shell.mac-shell .mac-site-title h2 a {
+  color: var(--ui-text);
+  text-decoration: none;
+}
+
+.product-shell.mac-shell .mac-site-title p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+
+.product-shell.mac-shell .mac-site-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 18px;
+}
+
+.product-shell.mac-shell .mac-tag-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--ui-surface-2);
+  border: 1px solid var(--ui-border);
+  font-size: 13px;
+  color: var(--ui-text-2);
+}
+
+.product-shell.mac-shell .mac-site-card-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 18px 15px;
+  margin-top: auto;
+  border-top: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+}
+
+.product-shell.mac-shell .mac-inspector-site-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.product-shell.mac-shell .mac-inspector-site-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.product-shell.mac-shell .mac-inspector-site-copy strong {
+  font-size: 14.5px;
+  font-weight: 640;
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell .mac-inspector-site-copy span {
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+
+.product-shell.mac-shell .mac-inspector-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.product-shell.mac-shell .mac-inspector-section h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 620;
+  letter-spacing: 0.02em;
+  color: var(--ui-muted);
+}
+
+.product-shell.mac-shell .mac-launch-list {
+  display: flex;
+  flex-direction: column;
+  border-radius: 11px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-2);
+  overflow: hidden;
+}
+
+.product-shell.mac-shell .mac-launch-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--ui-border);
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 520;
+  text-decoration: none;
+  transition: background 120ms ease;
+}
+
+.product-shell.mac-shell .mac-launch-row:last-child {
+  border-bottom: 0;
+}
+
+.product-shell.mac-shell .mac-launch-row:hover {
+  background: var(--ui-surface);
+}
+
+.product-shell.mac-shell .mac-launch-row > svg:last-child {
+  margin-left: auto;
+  color: var(--ui-muted);
+}
+
+/* --- F. Active Visual System Summary Card on Site Design Tab --- */
+.product-shell.mac-shell .mac-design-summary {
+  padding: 16px 20px;
+  margin-bottom: 16px;
+  border-radius: 13px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-2);
+}
+
+.product-shell.mac-shell .mac-design-summary-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.product-shell.mac-shell .mac-design-summary-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-right: auto;
+}
+
+.product-shell.mac-shell .mac-design-summary-head strong {
+  font-size: 14px;
+  font-weight: 620;
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell .mac-design-summary-head p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+
+/* --- G. Canvas Left Sidebar Drawer 鈥?Authentic macOS Frosted Sheet --- */
+.decision-canvas .decision-drawer {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  bottom: 10px;
+  margin: 0;
+  padding: 0;
+  width: 280px;
+  max-width: calc(100vw - 20px);
+  height: calc(100dvh - 20px);
+  max-height: calc(100dvh - 20px);
+  border-radius: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  background: rgba(246, 246, 249, 0.94);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  box-shadow:
+    0 24px 60px -16px rgba(0, 0, 0, 0.24),
+    0 4px 16px -4px rgba(0, 0, 0, 0.1),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.9);
+  overflow: hidden;
+  color: var(--ui-text);
+  font-family: var(--mac-font);
+}
+
+:root[data-theme="dark"] .decision-canvas .decision-drawer {
+  background: rgba(30, 30, 34, 0.94);
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 28px 64px -16px rgba(0, 0, 0, 0.65),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.08);
+}
+
+.decision-canvas .decision-drawer::backdrop {
+  background: rgba(15, 16, 20, 0.24);
+  backdrop-filter: blur(3px);
+}
+
+.decision-canvas .decision-drawer-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+  gap: 0;
+  background: transparent;
+}
+
+.decision-canvas .dc-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 14px 12px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.065);
+  flex: 0 0 auto;
+}
+
+:root[data-theme="dark"] .decision-canvas .dc-drawer-head {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.decision-canvas .dc-drawer-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.decision-canvas .dc-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #1d1d1f;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+
+:root[data-theme="dark"] .decision-canvas .dc-brand-mark {
+  background: #f5f5f7;
+  color: #161618;
+}
+
+.decision-canvas .dc-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.decision-canvas .dc-brand-text strong {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ui-text);
+}
+
+.decision-canvas .dc-brand-text span {
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+
+.decision-canvas .dc-drawer-close {
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ui-muted);
+  box-shadow: none;
+}
+
+.decision-canvas .dc-drawer-close:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--ui-text);
+}
+
+.decision-canvas .dc-site-card {
+  margin: 12px 12px 4px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--ui-surface);
+  border: 1px solid rgba(0, 0, 0, 0.065);
+  box-shadow: var(--mac-card-depth);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+:root[data-theme="dark"] .decision-canvas .dc-site-card {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.decision-canvas .dc-site-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.decision-canvas .dc-site-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: 8px;
+  background: linear-gradient(145deg, #2d2d32 0%, #161618 100%);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 660;
+}
+
+.decision-canvas .dc-site-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.decision-canvas .dc-site-meta strong {
+  font-size: 14px;
+  font-weight: 620;
+  color: var(--ui-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.decision-canvas .dc-site-meta span {
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+
+.decision-canvas .dc-site-quick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.decision-canvas .dc-site-quick button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 540;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
+  box-shadow: none;
+}
+
+.decision-canvas .dc-site-quick button:hover {
+  background: var(--mac-nav-hover);
+}
+
+.decision-canvas .dc-site-quick button.is-accent {
+  background: #1d1d1f;
+  border-color: #1d1d1f;
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .decision-canvas .dc-site-quick button.is-accent {
+  background: #0a84ff;
+  border-color: #0a84ff;
+}
+
+.decision-canvas .dc-drawer-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.decision-canvas .dc-drawer-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.decision-canvas .dc-drawer-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 3px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ui-muted);
+}
+
+.decision-canvas .dc-drawer-label small {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.decision-canvas .dc-drawer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.decision-canvas .dc-nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start !important;
+  gap: 9px;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ui-text-2);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background 110ms ease, color 110ms ease;
+}
+
+.decision-canvas .dc-nav-item > svg {
+  flex: 0 0 auto;
+  color: var(--ui-muted);
+}
+
+.decision-canvas .dc-nav-item:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--ui-text);
+}
+
+:root[data-theme="dark"] .decision-canvas .dc-nav-item:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.decision-canvas .dc-nav-item[aria-current="page"] {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-weight: 580;
+  box-shadow: var(--mac-pill-active-shadow);
+}
+
+:root[data-theme="dark"] .decision-canvas .dc-nav-item[aria-current="page"] {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.decision-canvas .dc-nav-item[aria-current="page"] > svg {
+  color: var(--mac-apple-blue);
+}
+
+.decision-canvas .dc-nav-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+  line-height: 1.25;
+}
+
+.decision-canvas .dc-nav-copy strong {
+  font-size: 13px;
+  font-weight: inherit;
+  color: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.decision-canvas .dc-nav-copy small {
+  font-size: 13px;
+  color: var(--ui-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.decision-canvas .dc-page-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex: 0 0 6px;
+}
+
+.decision-canvas .dc-page-dot.is-ok {
+  background: #34c759;
+}
+
+.decision-canvas .dc-page-dot.is-pending {
+  background: #ff9f0a;
+}
+
+.decision-canvas .dc-nav-ext {
+  margin-left: auto;
+  opacity: 0.65;
+}
+
+.decision-canvas .dc-drawer-foot {
+  padding: 10px 12px 12px;
+  border-top: 1px solid rgba(0, 0, 0, 0.065);
+  flex: 0 0 auto;
+}
+
+:root[data-theme="dark"] .decision-canvas .dc-drawer-foot {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+.decision-canvas .dc-foot-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  height: 34px;
+  min-height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--ui-border-strong);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 560;
+  box-shadow: var(--mac-card-depth);
+}
+
+.decision-canvas .dc-foot-btn:hover {
+  background: var(--ui-surface-2);
+}
+
+@media (max-width: 900px) {
+  .product-shell.mac-shell[data-grouped-canvas="true"]
+    > .mac-stage
+    > main.content {
+    padding: 16px 14px 32px;
+  }
+
+  .product-shell.mac-shell .mac-sites-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .product-shell.mac-shell .mac-sheet-body {
+    padding: 16px;
+  }
+}
+
+/* ==========================================================================
+   14. Flagship Product Typography, Unified Page Harmony & Zero-Demo Discipline
+       - Local Inter (300/400/500/600) + Crisp CJK Non-Faux-Bold Scale
+       - Symmetric Overview Cockpit Cards
+       - Site Toolbar "More" Popover & Unified Pages Header Card
+       - Calm Restrained Status Pills (No Screaming Yellow/Red Boxes)
+       - Streamlined Page Editor (Sidebar Stays Expanded, Zero Chrome Clutter)
+       - Agent Floating macOS Header Bar
+   ========================================================================== */
+
+@font-face {
+  font-family: "GSInter";
+  src: url("/assets/fonts/inter-300.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "GSInter";
+  src: url("/assets/fonts/inter-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "GSInter";
+  src: url("/assets/fonts/inter-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "GSInter";
+  src: url("/assets/fonts/inter-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --mac-font:
+    "GSInter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei UI", "Segoe UI", sans-serif;
+}
+
+/* Global typography calm & crisp Windows CJK rendering (Kill chunky 700/800 faux-bold) */
+.product-shell.mac-shell,
+.decision-canvas,
+.auth-page {
+  font-family: var(--mac-font) !important;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.product-shell.mac-shell :is(h1, h2, h3, h4, strong, th, legend) {
+  font-family: var(--mac-font) !important;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+
+.product-shell.mac-shell h1 {
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.product-shell.mac-shell .mac-toolbar-title {
+  font-size: 14.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.014em;
+}
+
+.product-shell.mac-shell h2 {
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+
+.product-shell.mac-shell h3 {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+/* --- A. Symmetric Overview Cockpit (/workspace) --- */
+.product-shell.mac-shell .mac-overview-wrap {
+  max-width: none;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.product-shell.mac-shell .mac-overview-wrap > .mac-toolbar-flush {
+  height: 52px;
+  min-height: 52px;
+  padding: 0 20px;
+  margin: 0;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: var(--ui-surface);
+  box-shadow: var(--mac-card-depth);
+}
+
+.product-shell.mac-shell .mac-overview-wrap .gs-metric-strip {
+  margin: 0;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: var(--ui-surface);
+  box-shadow: var(--mac-card-depth);
+  overflow: hidden;
+}
+
+.product-shell.mac-shell .mac-overview-wrap .gs-kpi-card {
+  padding: 18px 20px;
+  background: transparent;
+}
+
+.product-shell.mac-shell .mac-overview-wrap .gs-kpi-val {
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+
+.product-shell.mac-shell .mac-overview-wrap .gs-hub-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.product-shell.mac-shell .mac-overview-wrap .gs-card {
+  padding: 20px 22px !important;
+  border-radius: 14px !important;
+  border: 1px solid transparent !important;
+  background: var(--ui-surface) !important;
+  box-shadow: var(--mac-card-depth) !important;
+}
+
+.product-shell.mac-shell .mac-overview-wrap .gs-card-header {
+  padding-bottom: 14px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.product-shell.mac-shell .mac-overview-wrap .gs-card-title {
+  font-size: 14px;
+  font-weight: 600;
+  gap: 8px;
+}
+
+.product-shell.mac-shell .mac-overview-wrap .gs-pipeline-step {
+  padding: 12px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+}
+
+.product-shell.mac-shell .mac-overview-wrap .gs-pipeline-step:hover {
+  background: var(--ui-surface-2);
+}
+
+.product-shell.mac-shell .mac-overview-wrap .gs-list-row {
+  padding: 11px 6px;
+}
+
+/* --- B. Site Toolbar "More" Popover (Replaces Awkward Body Toggle) --- */
+.product-shell.mac-shell .mac-more-menu {
+  position: relative;
+}
+
+.product-shell.mac-shell .mac-more-menu > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-border-strong);
+  background: var(--ui-surface);
+  color: var(--ui-text-2);
+  font-size: 13px;
+  font-weight: 520;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: var(--ui-shadow-sm);
+}
+
+.product-shell.mac-shell .mac-more-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.product-shell.mac-shell .mac-more-menu > summary:hover {
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell .mac-more-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  min-width: 168px;
+  padding: 5px;
+  border-radius: 11px;
+  border: 1px solid var(--ui-border-strong);
+  background: var(--ui-surface);
+  box-shadow:
+    0 12px 32px -8px rgba(0, 0, 0, 0.16),
+    0 2px 6px rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.product-shell.mac-shell .mac-more-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 480;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.product-shell.mac-shell .mac-more-item:hover {
+  background: var(--mac-nav-hover);
+}
+
+.product-shell.mac-shell .mac-more-item.is-active {
+  background: rgba(0, 122, 255, 0.1);
+  color: var(--mac-apple-blue);
+  font-weight: 560;
+}
+
+/* --- C. Unified Pages Header Card & Calm Restrained Issue Rows --- */
+.product-shell.mac-shell .mac-pages-header-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 13px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-2);
+}
+
+.product-shell.mac-shell .mac-pages-header-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.product-shell.mac-shell .mac-pages-header-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.product-shell.mac-shell .mac-pages-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.product-shell.mac-shell .mac-pages-title-row h2 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.product-shell.mac-shell .mac-pages-header-copy p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+
+.product-shell.mac-shell .mac-pages-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.product-shell.mac-shell .mac-pages-header-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--ui-border);
+}
+
+.product-shell.mac-shell .mac-readiness-inline > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+  color: var(--ui-text-2);
+}
+
+/* Calm subtle warm-neutral issue fold (kill screaming yellow alert boxes!) */
+.product-shell.mac-shell .mac-issues-fold {
+  border-radius: 9px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-2);
+  padding: 7px 12px;
+}
+
+.product-shell.mac-shell .mac-issues-fold > summary {
+  font-size: 13px;
+  font-weight: 520;
+  color: var(--ui-text-2);
+}
+
+/* Calm micro-badges on Business gap list (kill screaming saturated red/yellow pills!) */
+.product-shell.mac-shell .b2b-gap-list .catalog-badge {
+  font-size: 13px;
+  font-weight: 540;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 0;
+}
+
+.product-shell.mac-shell .b2b-gap-list .catalog-badge.blocked {
+  background: rgba(255, 59, 48, 0.1);
+  color: #c92a2a;
+}
+
+.product-shell.mac-shell .b2b-gap-list .catalog-badge.draft {
+  background: rgba(255, 149, 0, 0.12);
+  color: #9c5700;
+}
+
+:root[data-theme="dark"] .product-shell.mac-shell .b2b-gap-list .catalog-badge.blocked {
+  background: rgba(255, 69, 58, 0.18);
+  color: #ff8a80;
+}
+
+:root[data-theme="dark"] .product-shell.mac-shell .b2b-gap-list .catalog-badge.draft {
+  background: rgba(255, 159, 10, 0.2);
+  color: #ffbe5c;
+}
+
+.product-shell.mac-shell .studio-coverage progress::-webkit-progress-value {
+  background: var(--mac-apple-blue);
+  border-radius: 999px;
+}
+
+/* --- D. Agent Center Floating White Toolbar (/agent) --- */
+.product-shell.mac-shell .agent-workbench {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+}
+
+.product-shell.mac-shell .agent-workbench .agent-mast {
+  height: 50px;
+  min-height: 50px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--mac-sheet-depth);
+}
+
+.product-shell.mac-shell .agent-workbench .agent-mast h1 {
+  font-size: 14.5px;
+  margin: 0;
+}
+
+.product-shell.mac-shell[data-page="agent"] .agent-studio {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+
+/* --- E. Streamlined Page Editor (/pages/:id 鈥?Sidebar Stays Expanded!) --- */
+.product-shell.mac-shell[data-page="pages"] .gs-refine-shell {
+  --editor-left-width: 196px;
+  --editor-right-width: 278px;
+  gap: 10px;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-bar {
+  min-height: 48px;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 14px;
+}
+
+/* Hide redundant bottom dock & redundant overlay chip when inspector is open */
+.product-shell.mac-shell[data-page="pages"] .gs-refine-dock {
+  display: none;
+}
+
+.product-shell.mac-shell[data-page="pages"]
+  .gs-refine-shell[data-right-open="true"]
+  .studio-selection-chip {
+  display: none;
+}
+
+/* Calm subtle warning pill inside Page Editor inspector */
+.product-shell.mac-shell[data-page="pages"] .gs-refine-inspector .mac-issues-fold,
+.product-shell.mac-shell[data-page="pages"] .gs-refine-inspector details.studio-issue-fold {
+  border-radius: 9px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-2);
+}
+
+@media (max-width: 1080px) {
+  .product-shell.mac-shell .mac-overview-wrap .gs-hub-main {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   15. Deep Sub-Tab & Micro-Component Craftsmanship
+       - Site Guide: Single-Column Top Progress Banner + Full-Width Step Cards
+       - Site "More" Popover: Authentic Left-Aligned macOS NSMenu
+       - Blueprint Detail Card: Crisp Thumbnail Caption & Inset Surface
+       - Page Editor Left Pane: Unified Selection + Hover-Reveal Reorder Arrows
+       - Page Editor AI Tab: Left-Aligned Grouped Suggestions & Clean Rewrite Card
+   ========================================================================== */
+
+/* --- A. Site Guide (tab=guide): Eliminate 3-Column Cramped Duplication --- */
+.product-shell.mac-shell .site-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.product-shell.mac-shell .site-guide > header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.product-shell.mac-shell .site-guide > header .journey-eyebrow {
+  display: none;
+}
+
+.product-shell.mac-shell .site-guide > header h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.product-shell.mac-shell .site-guide > header p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+
+.product-shell.mac-shell .site-guide .guide-layout {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.85fr);
+  align-items: start;
+}
+
+.product-shell.mac-shell .site-guide .guide-next {
+  width: 100%;
+  max-width: none;
+  padding: 18px 20px !important;
+  border: 1px solid var(--ui-border) !important;
+  border-left: 1px solid var(--ui-border) !important;
+  border-radius: 13px !important;
+  background: var(--ui-surface-2) !important;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.product-shell.mac-shell .site-guide .guide-next > svg:first-child {
+  display: none;
+}
+
+.product-shell.mac-shell .site-guide .guide-next > h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.product-shell.mac-shell .site-guide .guide-next > p:first-of-type {
+  margin: -10px 0 0;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+
+.product-shell.mac-shell .site-guide .guide-next dl {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin: 0 !important;
+}
+
+.product-shell.mac-shell .site-guide .guide-next dl > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+}
+
+.product-shell.mac-shell .site-guide .guide-next dt {
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+
+.product-shell.mac-shell .site-guide .guide-next dd {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--ui-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.product-shell.mac-shell .site-guide .guide-consent {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-text-2);
+}
+
+.product-shell.mac-shell .site-guide .guide-next > button,
+.product-shell.mac-shell .site-guide .guide-next > a.button {
+  align-self: flex-start;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.product-shell.mac-shell .site-guide .guide-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+
+.product-shell.mac-shell .site-guide .guide-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ui-border);
+  font-size: 13px;
+}
+
+.product-shell.mac-shell .site-guide .guide-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.product-shell.mac-shell .site-guide .guide-steps > li {
+  display: grid !important;
+  grid-template-columns: 30px minmax(0, 1fr) !important;
+  gap: 14px !important;
+  align-items: start;
+  padding: 16px 18px !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--ui-border) !important;
+  background: var(--ui-surface) !important;
+  box-shadow: var(--mac-card-depth);
+}
+
+.product-shell.mac-shell .site-guide .guide-steps > li.is-current {
+  border-color: rgba(0, 122, 255, 0.28) !important;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 122, 255, 0.035) 0%,
+    var(--ui-surface) 35%
+  ) !important;
+}
+
+.product-shell.mac-shell .site-guide .guide-steps > li > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto;
+  column-gap: 16px;
+  row-gap: 3px;
+  align-items: center;
+}
+
+.product-shell.mac-shell .site-guide .guide-steps > li .guide-step-state {
+  grid-column: 1;
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--ui-muted);
+}
+
+.product-shell.mac-shell .site-guide .guide-steps > li.is-current .guide-step-state {
+  color: var(--mac-apple-blue);
+}
+
+.product-shell.mac-shell .site-guide .guide-steps > li h3 {
+  grid-column: 1;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.product-shell.mac-shell .site-guide .guide-steps > li p {
+  grid-column: 1;
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ui-muted);
+}
+
+.product-shell.mac-shell .site-guide .guide-steps > li a {
+  grid-column: 2;
+  grid-row: 1 / 4;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-border-strong);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 520;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: var(--ui-shadow-sm);
+}
+
+.product-shell.mac-shell .site-guide .guide-steps > li a:hover {
+  background: var(--ui-surface-2);
+}
+
+.product-shell.mac-shell .soho-preview-fold,
+.product-shell.mac-shell .gs-studio-fold {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-2);
+}
+
+.product-shell.mac-shell .soho-preview-fold > summary,
+.product-shell.mac-shell .gs-studio-fold > summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--ui-text-2);
+}
+
+/* --- B. Site "More" Popover Menu: Authentic Left-Aligned macOS NSMenu --- */
+.product-shell.mac-shell .mac-more-popover {
+  min-width: 176px;
+  padding: 5px;
+}
+
+.product-shell.mac-shell .mac-more-item {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 9px !important;
+  width: 100% !important;
+  min-height: 32px;
+  padding: 6px 11px !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  color: var(--ui-text) !important;
+  font-size: 12.5px !important;
+  font-weight: 480 !important;
+  text-align: left !important;
+  text-decoration: none;
+  box-shadow: none !important;
+}
+
+.product-shell.mac-shell .mac-more-item > svg {
+  flex: 0 0 auto;
+  color: var(--ui-muted);
+}
+
+.product-shell.mac-shell .mac-more-item:hover {
+  background: var(--mac-nav-hover) !important;
+}
+
+.product-shell.mac-shell .mac-more-item.is-active {
+  background: rgba(0, 122, 255, 0.1) !important;
+  color: var(--mac-apple-blue) !important;
+  font-weight: 560 !important;
+}
+
+.product-shell.mac-shell .mac-more-item.is-active > svg {
+  color: var(--mac-apple-blue);
+}
+
+/* --- C. Blueprint Detail Card (tab=planning) --- */
+.product-shell.mac-shell .gs-tree-inspector {
+  margin-top: 18px;
+  padding: 20px 22px;
+  border-radius: 13px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-2);
+}
+
+.product-shell.mac-shell .gs-inspector-mini-card {
+  border-radius: 10px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  overflow: hidden;
+  padding: 0 !important;
+}
+
+.product-shell.mac-shell .gs-inspector-mini-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.product-shell.mac-shell .gs-inspector-mini-card span {
+  display: block;
+  padding: 7px 10px;
+  font-size: 13px;
+  font-weight: 520;
+  color: var(--ui-text-2);
+}
+
+.product-shell.mac-shell .gs-highlights-box {
+  padding: 14px 16px;
+  border-radius: 11px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+}
+
+/* --- D. Page Editor Left Pane: Unified Selection + Hover-Reveal Reorder Arrows --- */
+.product-shell.mac-shell[data-page="pages"] .gs-refine-shell {
+  --editor-left-width: 224px;
+  --editor-right-width: 288px;
+}
+
+.product-shell.mac-shell[data-page="pages"]
+  .gs-refine-page-list
+  > a[aria-current="page"] {
+  background: rgba(0, 122, 255, 0.09);
+  border: 1px solid rgba(0, 122, 255, 0.22);
+  color: var(--ui-text);
+  font-weight: 560;
+}
+
+.product-shell.mac-shell[data-page="pages"]
+  .gs-refine-page-list
+  > a[aria-current="page"]
+  svg {
+  color: var(--mac-apple-blue);
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-layer-row.is-hero {
+  background: var(--ui-surface-2);
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  margin-bottom: 4px;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-layer-row.is-hero.is-active,
+.product-shell.mac-shell[data-page="pages"] .gs-layer-item.is-active {
+  background: rgba(0, 122, 255, 0.09) !important;
+  border-color: rgba(0, 122, 255, 0.22) !important;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-layer-item.is-active .gs-layer-idx {
+  color: var(--mac-apple-blue);
+  font-weight: 600;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-layer-moves {
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-width 140ms ease, opacity 140ms ease;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-layer-item:hover .gs-layer-moves,
+.product-shell.mac-shell[data-page="pages"] .gs-layer-item:focus-within .gs-layer-moves,
+.product-shell.mac-shell[data-page="pages"] .gs-layer-item.is-active .gs-layer-moves {
+  max-width: 22px;
+  opacity: 1;
+}
+
+/* --- E. Page Editor Right Pane AI Tab: Crisp Left-Aligned Grouped Cards --- */
+.product-shell.mac-shell[data-page="pages"] .mac-ai-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-2);
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-ai-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-ai-card-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-ai-card-head h2 svg {
+  color: var(--mac-apple-blue);
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-ai-list {
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  overflow: hidden;
+  gap: 0;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-ai-item {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  gap: 9px !important;
+  width: 100% !important;
+  padding: 10px 12px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ui-border) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  text-align: left !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-ai-item:last-child {
+  border-bottom: 0 !important;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-ai-item:hover {
+  background: var(--ui-surface-2) !important;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-ai-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex: 0 0 6px;
+  margin-top: 6px;
+  background: #ff9f0a;
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-ai-item-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-ai-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-ai-item-copy strong {
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--ui-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-ai-item-count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--ui-well);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-text-2);
+  font-variant-numeric: tabular-nums;
+  flex: 0 0 auto;
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-ai-item-copy small {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ui-muted);
+  word-break: break-word;
+}
+
+.product-shell.mac-shell[data-page="pages"] .studio-rewrite-box .studio-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-preset-chip {
+  height: auto !important;
+  min-height: 26px !important;
+  padding: 4px 9px !important;
+  border-radius: 7px !important;
+  border: 1px solid var(--ui-border-strong) !important;
+  background: var(--ui-surface) !important;
+  color: var(--ui-text-2) !important;
+  font-size: 11.5px !important;
+  font-weight: 480 !important;
+  text-align: left !important;
+  box-shadow: none !important;
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-preset-chip:hover:not(:disabled) {
+  background: var(--mac-nav-hover) !important;
+  color: var(--ui-text) !important;
+}
+
+@media (max-width: 900px) {
+  .product-shell.mac-shell .site-guide .guide-next dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .product-shell.mac-shell .site-guide .guide-steps > li > div {
+    grid-template-columns: 1fr;
+  }
+  .product-shell.mac-shell .site-guide .guide-steps > li a {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: 8px;
+  }
+}
+
+/* --- F. Hidden "More" Tabs Polish (interview / quality / settings) --- */
+.product-shell.mac-shell .project-tab-quality,
+.product-shell.mac-shell .project-tab-interview {
+  max-width: none;
+}
+
+.product-shell.mac-shell .project-tab-interview .catalog-panel > button {
+  align-self: flex-start;
+  width: auto;
+}
+
+.product-shell.mac-shell .project-tab-settings .catalog-grid {
+  align-items: start !important;
+}
+
+.product-shell.mac-shell .project-tab-settings .catalog-grid > label {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+.product-shell.mac-shell .project-tab-settings .catalog-grid > label:has(textarea) {
+  grid-column: 1 / -1;
+}
+
+/* ==========================================================================
+   16. Codex-Grade 3-Column Page Editor & Zero-Flash Navigation
+       - Fits cleanly on 1280px, 1366px, 1440px, and 1920px (ZERO right clipping!)
+       - Spacious 376px Right Inspector + Horizontal Block Switcher Strip
+       - Crisp Top-Bar Page Switcher + Compact Dirty Save Bar
+       - Zero-Flash Route Transitions
+   ========================================================================== */
+
+.mac-route-pending {
+  min-height: 240px;
+}
+
+/* Smooth subtle transition while switching pages (never flash white!) */
+.product-shell.mac-shell[data-page="pages"] .gs-refine-shell[data-switching="true"] {
+  opacity: 0.92;
+  transition: opacity 120ms ease;
+}
+
+/* Kill legacy minmax(540px, 1fr) overflow so Page Editor NEVER clips on 1280/1366px */
+.product-shell.mac-shell[data-page="pages"] .gs-refine-shell {
+  --editor-left-width: 212px;
+  --editor-right-width: 376px;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-3pane {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) var(--editor-right-width) !important;
+  gap: 10px !important;
+  min-width: 0;
+}
+
+.product-shell.mac-shell[data-page="pages"]
+  .gs-refine-shell[data-left-open="true"]
+  .gs-refine-3pane {
+  grid-template-columns:
+    var(--editor-left-width)
+    minmax(0, 1fr)
+    var(--editor-right-width) !important;
+}
+
+.product-shell.mac-shell[data-page="pages"]
+  .gs-refine-shell[data-right-open="false"]
+  .gs-refine-3pane {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.product-shell.mac-shell[data-page="pages"]
+  .gs-refine-shell[data-left-open="true"][data-right-open="false"]
+  .gs-refine-3pane {
+  grid-template-columns: var(--editor-left-width) minmax(0, 1fr) !important;
+}
+
+.product-shell.mac-shell[data-page="pages"]
+  .gs-refine-shell[data-left-open="false"]
+  .gs-refine-left {
+  display: none !important;
+}
+
+.product-shell.mac-shell[data-page="pages"]
+  .gs-refine-shell[data-right-open="false"]
+  .gs-refine-inspector {
+  display: none !important;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-left,
+.product-shell.mac-shell[data-page="pages"] .gs-refine-canvas-col,
+.product-shell.mac-shell[data-page="pages"] .gs-refine-inspector {
+  grid-column: auto !important;
+  grid-row: auto !important;
+  min-width: 0 !important;
+  max-width: 100%;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  position: relative;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-preview-tools {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  justify-content: center;
+  padding: 10px 14px;
+  border-top: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+}
+
+/* Top bar crisp Page Switcher */
+.product-shell.mac-shell[data-page="pages"] .mac-editor-page-select {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 26px 0 10px !important;
+  border: 1px solid var(--ui-border-strong) !important;
+  border-radius: 8px !important;
+  background: var(--ui-surface) !important;
+  color: var(--ui-text) !important;
+  font-size: 12.5px !important;
+  font-weight: 560 !important;
+  max-width: 240px;
+}
+
+/* Horizontal Block Switcher Strip inside spacious Right Inspector */
+.product-shell.mac-shell[data-page="pages"] .mac-block-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-surface-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: 0 0 auto;
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-block-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-block-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text-2);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background 110ms ease, border-color 110ms ease, color 110ms ease;
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-block-pill:hover {
+  border-color: var(--ui-border-strong);
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-block-pill.is-active {
+  background: rgba(0, 122, 255, 0.1);
+  border-color: rgba(0, 122, 255, 0.3);
+  color: #0058b8;
+  font-weight: 580;
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-block-pill.is-add {
+  width: 26px;
+  padding: 0;
+  justify-content: center;
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-pill-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #ff9f0a;
+}
+
+/* Compact Inline Dirty Save Bar + Compact Block Header (zero bulky boxes!) */
+.product-shell.mac-shell[data-page="pages"] .mac-dirty-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(0, 122, 255, 0.22);
+  background: rgba(0, 122, 255, 0.06);
+  font-size: 13px;
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-block-head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-block-head .catalog-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-block-head button {
+  height: 26px;
+  min-height: 26px;
+  padding: 0 9px;
+  font-size: 13px;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-inspector .sites-block {
+  border: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-inspector .mac-issues-fold {
+  padding: 7px 12px;
+}
+
+@media (max-width: 1320px) {
+  .product-shell.mac-shell[data-page="pages"] .gs-refine-shell {
+    --editor-right-width: 340px;
+  }
+}
+
+@media (max-width: 1040px) {
+  .product-shell.mac-shell[data-page="pages"] .gs-refine-3pane {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ==========================================================================
+   17. SOHO Calm Stage, Guided Publishing, Unified Editor Bar,
+       Native macOS Sheet Modals & Comprehensive Dark Mode Parity
+   ========================================================================== */
+
+/* --- A. Focused Single-Pane Site Tabs (After Removing Duplicate SiteCopilot) --- */
+.product-shell.mac-shell .mac-site-split:not(:has(> .mac-inspector-sheet))
+  :is(
+    .project-tab-guide,
+    .project-tab-design,
+    .project-tab-settings,
+    .project-tab-interview,
+    .project-tab-quality
+  ) {
+  max-width: none;
+  margin-inline: auto;
+  width: 100%;
+}
+
+.product-shell.mac-shell .mac-site-split:not(:has(> .mac-inspector-sheet))
+  .project-tab-business {
+  max-width: none;
+  margin-inline: auto;
+  width: 100%;
+}
+
+/* --- B. Guided Publishing SOHO Banner & Direct Action Tags --- */
+.product-shell.mac-shell .mac-publish-guide {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 122, 255, 0.2);
+  background: rgba(0, 122, 255, 0.05);
+}
+
+:root[data-theme="dark"] .product-shell.mac-shell .mac-publish-guide {
+  background: rgba(10, 132, 255, 0.12);
+  border-color: rgba(10, 132, 255, 0.28);
+}
+
+.product-shell.mac-shell .mac-publish-guide-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.product-shell.mac-shell .mac-publish-guide-copy strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-text);
+}
+
+.product-shell.mac-shell .mac-publish-guide-copy p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ui-text-2);
+}
+
+.product-shell.mac-shell .mac-publish-guide-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.product-shell.mac-shell .mac-tag.is-action {
+  background: rgba(0, 122, 255, 0.1);
+  border-color: rgba(0, 122, 255, 0.24);
+  color: var(--mac-apple-blue);
+  font-weight: 560;
+  text-decoration: none;
+}
+
+.product-shell.mac-shell .mac-tag.is-action:hover {
+  background: rgba(0, 122, 255, 0.16);
+}
+
+/* --- C. Unified Page Editor Top Preview Bar (Inline Desktop/Tablet/Mobile) --- */
+.product-shell.mac-shell[data-page="pages"] .gs-refine-canvas-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+}
+
+.product-shell.mac-shell[data-page="pages"] .gs-refine-canvas-actions {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-vp-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: rgba(118, 118, 128, 0.11);
+  box-shadow: inset 0 1px 1.5px rgba(0, 0, 0, 0.045);
+}
+
+:root[data-theme="dark"]
+  .product-shell.mac-shell[data-page="pages"]
+  .mac-vp-inline {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.product-shell.mac-shell[data-page="pages"] .mac-vp-inline button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-text-2);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.product-shell.mac-shell[data-page="pages"]
+  .mac-vp-inline
+  button[aria-pressed="true"] {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-weight: 580;
+  box-shadow: var(--mac-pill-active-shadow);
+}
+
+:root[data-theme="dark"]
+  .product-shell.mac-shell[data-page="pages"]
+  .mac-vp-inline
+  button[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* --- D. Unified Native macOS Sheet Modals (Dialogs, Palette, Catalog Modals) --- */
+.product-shell.mac-shell dialog,
+dialog.catalog-modal,
+dialog.ws-palette {
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  border-radius: 16px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  box-shadow:
+    0 24px 64px -16px rgba(0, 0, 0, 0.24),
+    0 4px 16px -4px rgba(0, 0, 0, 0.1);
+  font-family: var(--mac-font);
+}
+
+:root[data-theme="dark"] .product-shell.mac-shell dialog,
+:root[data-theme="dark"] dialog.catalog-modal,
+:root[data-theme="dark"] dialog.ws-palette {
+  border-color: rgba(255, 255, 255, 0.11);
+  background: #232327;
+  box-shadow:
+    0 28px 72px -16px rgba(0, 0, 0, 0.72),
+    0 0 0 0.5px rgba(255, 255, 255, 0.08);
+}
+
+.product-shell.mac-shell dialog::backdrop,
+dialog.catalog-modal::backdrop,
+dialog.ws-palette::backdrop {
+  background: rgba(15, 16, 22, 0.32);
+  backdrop-filter: blur(4px);
+}
+
+/* --- E. Comprehensive Dark Mode Parity Across All Routes --- */
+:root[data-theme="dark"] .product-shell.mac-shell .mac-site-card-chrome,
+:root[data-theme="dark"] .product-shell.mac-shell .mac-design-summary,
+:root[data-theme="dark"] .product-shell.mac-shell .mac-pages-header-card,
+:root[data-theme="dark"] .product-shell.mac-shell .gs-tree-inspector,
+:root[data-theme="dark"] .product-shell.mac-shell .mac-ai-card,
+:root[data-theme="dark"] .product-shell.mac-shell .mac-launch-list,
+:root[data-theme="dark"] .product-shell.mac-shell .site-guide .guide-next {
+  background: #1d1d21 !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+:root[data-theme="dark"] .product-shell.mac-shell .mac-site-card,
+:root[data-theme="dark"] .product-shell.mac-shell .mac-page-row,
+:root[data-theme="dark"] .product-shell.mac-shell .site-guide .guide-next dl > div,
+:root[data-theme="dark"] .product-shell.mac-shell .site-guide .guide-steps > li,
+:root[data-theme="dark"] .product-shell.mac-shell .gs-highlights-box,
+:root[data-theme="dark"] .product-shell.mac-shell .gs-inspector-mini-card,
+:root[data-theme="dark"] .product-shell.mac-shell .gs-refine-ai-list,
+:root[data-theme="dark"] .product-shell.mac-shell .mac-empty-card {
+  background: #242429 !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+:root[data-theme="dark"] .product-shell.mac-shell .mac-more-popover {
+  background: #28282d;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 44px -10px rgba(0, 0, 0, 0.65);
+}
+
+:root[data-theme="dark"] .product-shell.mac-shell .mac-block-strip {
+  background: #1d1d21;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="dark"] .product-shell.mac-shell .mac-block-pill {
+  background: #28282d;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #c8c8d0;
+}
+
+:root[data-theme="dark"] .product-shell.mac-shell .mac-block-pill.is-active {
+  background: rgba(10, 132, 255, 0.2);
+  border-color: rgba(10, 132, 255, 0.42);
+  color: #6cb4ff;
+}
+
+:root[data-theme="dark"] .product-shell.mac-shell .mac-dirty-bar {
+  background: rgba(10, 132, 255, 0.16);
+  border-color: rgba(10, 132, 255, 0.34);
+}
+
+/* Desktop workspace geometry. Workbenches fill the viewport; only forms have
+   a reading width. Keep this layer last, out of storefront preview documents. */
+.product-shell.mac-shell {
+  font-size: 14px;
+  line-height: 1.5;
+  --ui-bg: #f4f5f7;
+  --ui-sidebar: #f4f5f7;
+  --ui-surface: #fff;
+  --ui-surface-2: #f6f7f9;
+  --ui-muted: #626b79;
+  --ui-text-2: #475163;
+  --ui-border: rgba(15, 23, 42, 0.09);
+  --mac-card-depth: 0 2px 8px rgba(15, 23, 42, 0.035);
+}
+
+:root[data-theme="dark"] .product-shell.mac-shell {
+  --ui-bg: #0f1115;
+  --ui-sidebar: #0f1115;
+  --ui-surface: #16191f;
+  --ui-surface-2: #1d2129;
+  --ui-muted: #a0a8b6;
+  --ui-text-2: #c3cbd8;
+  --ui-border: rgba(226, 232, 240, 0.1);
+  --mac-card-depth: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.product-shell.mac-shell > .mac-stage {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  padding: 12px 12px 12px 0;
+}
+
+.product-shell.mac-shell > .mac-stage > main.content {
+  width: 100%;
+  max-width: none;
+  padding: 24px;
+}
+
+.product-shell.mac-shell[data-split-stage="true"] > .mac-stage > main.content {
+  padding: 0;
+}
+
+.product-shell.mac-shell[data-grouped-canvas="true"] > .mac-stage > main.content {
+  padding: 24px;
+  background: var(--ui-bg);
+}
+
+.product-shell.mac-shell .mac-sidebar {
+  padding: 18px 12px 12px;
+}
+
+.product-shell.mac-shell .mac-sidebar-head {
+  min-height: 44px;
+  padding-bottom: 18px;
+}
+
+.product-shell.mac-shell .mac-brand { font-size: 16px; gap: 10px; }
+.product-shell.mac-shell .mac-nav-section { gap: 4px; }
+.product-shell.mac-shell .mac-sidebar-scroll { gap: 22px; }
+.product-shell.mac-shell .mac-nav-heading { font-size: 13px; padding-bottom: 8px; }
+.product-shell.mac-shell .mac-nav-item {
+  min-height: 38px;
+  padding: 8px 10px;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ui-text-2);
+}
+.product-shell.mac-shell .mac-nav-item svg {
+  width: 17px; height: 17px; flex-basis: 17px;
+  color: currentColor;
+}
+.product-shell.mac-shell .mac-sidebar-foot { min-height: 52px; padding-top: 12px; }
+.product-shell.mac-shell :is(.mac-icon-btn, .mac-foot-actions button, .mac-foot-actions a) {
+  min-width: 32px; width: 32px; height: 32px; min-height: 32px;
+}
+.product-shell.mac-shell .mac-site-select { height: 36px; min-height: 36px; font-size: 14px; }
+
+.product-shell.mac-shell h1 { font-size: 22px; }
+.product-shell.mac-shell h2 { font-size: 18px; }
+.product-shell.mac-shell h3 { font-size: 16px; }
+.product-shell.mac-shell :is(.muted, small, .ops-caption, .mac-inspector-desc) {
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+.product-shell.mac-shell :is(.gs-btn, .button, button.primary, button.secondary, .mac-more-menu > summary) {
+  min-height: 36px;
+  height: auto;
+  padding: 7px 14px;
+  font-size: 14px;
+  line-height: 20px;
+  border-radius: 10px;
+}
+.product-shell.mac-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select) {
+  height: 38px;
+  min-height: 38px;
+  padding-block: 7px;
+  font-size: 14px;
+  border-radius: 10px;
+}
+.product-shell.mac-shell textarea { font-size: 14px; padding: 12px; border-radius: 10px; line-height: 1.6; }
+.product-shell.mac-shell :is(label, .mac-field, .mac-check-row, .catalog-check) { font-size: 14px; }
+.product-shell.mac-shell :is(input, select, textarea, button, a, summary):focus-visible {
+  outline: 2px solid var(--ui-accent-bright);
+  outline-offset: 3px;
+}
+.product-shell.mac-shell :is(button, input, select, textarea):disabled {
+  color: var(--ui-disabled-text);
+  cursor: not-allowed;
+}
+
+.product-shell.mac-shell .mac-split-view { gap: 12px; width: 100%; max-width: none; }
+.product-shell.mac-shell .mac-main-sheet,
+.product-shell.mac-shell .mac-inspector-sheet { border-radius: 16px; }
+.product-shell.mac-shell .mac-toolbar,
+.product-shell.mac-shell .mac-overview-wrap > .mac-toolbar-flush {
+  min-height: 60px;
+  height: auto;
+  padding: 10px 22px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.product-shell.mac-shell .mac-toolbar-left { flex-wrap: wrap; gap: 16px; flex: 1 1 auto; }
+.product-shell.mac-shell .mac-toolbar-right { margin-left: auto; flex-wrap: wrap; gap: 8px; }
+.product-shell.mac-shell h1.mac-toolbar-title { font-size: 17px; font-weight: 600; }
+.product-shell.mac-shell .mac-segmented { padding: 3px; gap: 2px; max-width: 100%; overflow-x: auto; }
+.product-shell.mac-shell .mac-segmented button {
+  height: 34px; min-height: 34px; padding: 0 13px; font-size: 14px;
+}
+.product-shell.mac-shell .mac-sheet-body { padding: 24px; gap: 22px; }
+.product-shell.mac-shell .mac-inspector-inner { padding: 24px; gap: 20px; }
+.product-shell.mac-shell .mac-inspector-head strong { font-size: 20px; }
+.product-shell.mac-shell .mac-master-row { padding: 16px; min-height: 76px; }
+.product-shell.mac-shell .mac-row-copy strong { font-size: 15px; }
+.product-shell.mac-shell .mac-row-meta { gap: 16px; font-size: 13px; }
+.product-shell.mac-shell .mac-page-row { padding: 20px; }
+.product-shell.mac-shell .mac-page-row h3 { font-size: 16px; }
+.product-shell.mac-shell .gs-task-studio { grid-template-columns: 260px minmax(0, 1fr) 320px; }
+
+/* A single, centered form boundary replaces the scattered 820鈥?60px caps. */
+.product-shell.mac-shell .gs-hub-shell,
+.product-shell.mac-shell .gs-hub-content,
+.product-shell.mac-shell .ops-workspace,
+.product-shell.mac-shell .mac-overview-wrap,
+.product-shell.mac-shell .project-tab-design,
+.product-shell.mac-shell .project-tab-quality,
+.product-shell.mac-shell .project-tab-runs,
+.product-shell.mac-shell .website-reader-workspace { width: 100%; max-width: none; }
+.product-shell.mac-shell[data-content-layout="form"] > .mac-stage > main.content > *,
+.product-shell.mac-shell .mac-site-split .project-tab-settings,
+.product-shell.mac-shell .mac-site-split .project-tab-business,
+.product-shell.mac-shell .mac-site-split .project-tab-interview,
+.product-shell.mac-shell .site-creation {
+  width: 100%; max-width: 1240px; margin-inline: auto;
+}
+.product-shell.mac-shell .mac-site-split .project-tab-guide { max-width: 1360px; margin-inline: auto; width: 100%; }
+.product-shell.mac-shell .settings-section-body { max-width: none !important; }
+.product-shell.mac-shell .gs-hub-content :is(.account-page, .catalog, .panel form) { max-width: none; }
+.product-shell.mac-shell .panel.settings-section {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.7fr) minmax(0, 1.5fr);
+  gap: 32px;
+  align-items: start;
+}
+.product-shell.mac-shell .panel.settings-section .settings-section-heading { border: 0; }
+.product-shell.mac-shell .b2b-workspace { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 24px; }
+
+/* Overview and galleries use all available width, with real data only. */
+.product-shell.mac-shell .mac-overview-wrap { gap: 24px; }
+.product-shell.mac-shell .mac-overview-wrap .gs-kpi-card { padding: 24px; }
+.product-shell.mac-shell .mac-overview-wrap .gs-kpi-val,
+.product-shell.mac-shell .funnel-value { font-size: 32px; font-variant-numeric: tabular-nums; }
+.product-shell.mac-shell .mac-overview-wrap .gs-card-title { font-size: 18px; }
+.product-shell.mac-shell .mac-overview-wrap .gs-hub-main { gap: 24px; }
+.product-shell.mac-shell .mac-sites-grid { grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 24px; }
+.product-shell.mac-shell .mac-site-preview-group { display: grid; gap: 12px; padding: 14px 16px 4px; }
+.product-shell.mac-shell .mac-site-card-preview {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 16 / 10;
+  height: auto;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-2);
+}
+.product-shell.mac-shell .mac-site-card-preview iframe {
+  --card-preview-width: 1440px;
+  --card-preview-scale: calc(100cqw / var(--card-preview-width));
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--card-preview-width);
+  height: 900px;
+  border: 0;
+  pointer-events: none;
+  transform: scale(var(--card-preview-scale));
+  transform-origin: top left;
+}
+.product-shell.mac-shell .mac-site-preview-empty {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+.product-shell.mac-shell .mac-site-approval { display: grid; gap: 6px; }
+.product-shell.mac-shell .mac-site-approval > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+.product-shell.mac-shell .mac-site-approval strong {
+  color: var(--ui-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.product-shell.mac-shell .mac-site-approval progress {
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--ui-surface-2);
+}
+.product-shell.mac-shell .mac-site-approval progress::-webkit-progress-bar {
+  background: var(--ui-surface-2);
+  border-radius: 999px;
+}
+.product-shell.mac-shell .mac-site-approval progress::-webkit-progress-value {
+  background: var(--ui-accent, #007AFF);
+  border-radius: 999px;
+}
+.product-shell.mac-shell .mac-site-approval progress::-moz-progress-bar {
+  background: var(--ui-accent, #007AFF);
+  border-radius: 999px;
+}
+.product-shell.mac-shell .mac-site-card-head h2 { font-size: 19px; }
+.product-shell.mac-shell .mac-assets-grid { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 20px; }
+.product-shell.mac-shell .gs-inbox-split { grid-template-columns: minmax(280px, 0.6fr) minmax(0, 1.4fr); }
+.product-shell.mac-shell .inquiry-reading-layout { grid-template-columns: minmax(0, 1fr) var(--mac-inspector-w); }
+.product-shell.mac-shell .funnel-strip { gap: 16px; }
+
+/* The existing guide is one workflow plus one action card, side by side. */
+.product-shell.mac-shell .site-guide > header h2 { font-size: 22px; }
+.product-shell.mac-shell .site-guide > header p { font-size: 14px; }
+.product-shell.mac-shell .site-guide .guide-steps { gap: 16px; }
+.product-shell.mac-shell .site-guide .guide-steps > li { padding: 22px !important; box-shadow: none; }
+.product-shell.mac-shell .site-guide .guide-steps > li h3 { font-size: 17px; }
+.product-shell.mac-shell .site-guide .guide-steps > li p { font-size: 14px; }
+.product-shell.mac-shell .site-guide .guide-steps > li a { min-height: 36px; height: auto; font-size: 14px; }
+.product-shell.mac-shell .site-guide .guide-next {
+  padding: 24px !important; gap: 20px; background: var(--ui-surface) !important;
+}
+.product-shell.mac-shell .site-guide .guide-next > h3 { font-size: 20px; }
+.product-shell.mac-shell .site-guide .guide-next dl { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 0 !important; }
+.product-shell.mac-shell .site-guide .guide-next dl > div { border: 0; border-radius: 0; padding: 16px 0; background: transparent; }
+.product-shell.mac-shell .site-guide .guide-next dd { font-size: 30px; }
+.product-shell.mac-shell .site-guide .guide-next > button,
+.product-shell.mac-shell .site-guide .guide-next > a.button { width: 100%; min-height: 42px; height: auto; justify-content: center; font-size: 14px; }
+.product-shell.mac-shell .site-guide :is(.guide-consent, .guide-hint) { font-size: 13px; line-height: 1.6; }
+
+/* Planning: navigable outline + selected-page content + actual live preview.
+   No placeholder architecture art, no four-deep card nesting. */
+.product-shell.mac-shell .gs-blueprint-workbench {
+  display: grid;
+  grid-template-columns: clamp(220px, 17vw, 280px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  min-width: 0;
+}
+.product-shell.mac-shell .gs-blueprint-outline { min-width: 0; padding-right: 24px; border-right: 1px solid var(--ui-border); }
+.product-shell.mac-shell .gs-blueprint-outline-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.product-shell.mac-shell .gs-blueprint-outline-head h2 { font-size: 16px; margin: 0; }
+.product-shell.mac-shell .gs-blueprint-outline-head > span { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ui-muted); }
+.product-shell.mac-shell .gs-blueprint-page-list { list-style: none; display: grid; gap: 6px; margin: 0; padding: 0; }
+.product-shell.mac-shell .gs-blueprint-page-list > li { min-width: 0; }
+.product-shell.mac-shell .gs-blueprint-page-list > li[data-nested="true"] { margin-left: 18px; border-left: 1px solid var(--ui-border); padding-left: 4px; }
+.product-shell.mac-shell .catalog button.gs-blueprint-page {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 68px;
+  padding: 12px; border: 1px solid transparent; border-radius: 10px;
+  background: transparent; color: var(--ui-text-2); text-align: left; box-shadow: none;
+}
+.product-shell.mac-shell .catalog button.gs-blueprint-page:hover { background: var(--ui-surface-2); }
+.product-shell.mac-shell .catalog button.gs-blueprint-page[aria-pressed="true"] {
+  background: var(--ui-accent-soft); color: var(--ui-text); border-color: var(--ui-accent-border);
+}
+.product-shell.mac-shell .gs-blueprint-page > svg { flex: 0 0 17px; }
+.product-shell.mac-shell .gs-blueprint-page-copy { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.product-shell.mac-shell .gs-blueprint-page-copy strong { font-size: 14px; font-weight: 550; line-height: 1.45; overflow-wrap: anywhere; }
+.product-shell.mac-shell .gs-blueprint-page-copy small { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.product-shell.mac-shell .gs-blueprint-legend { font-size: 13px; color: var(--ui-muted); margin: 24px 8px 0; }
+.product-shell.mac-shell .gs-blueprint-detail { min-width: 0; }
+.product-shell.mac-shell .gs-blueprint-detail-head { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+.product-shell.mac-shell .gs-blueprint-detail-head > div { flex: 1 1 200px; min-width: 0; }
+.product-shell.mac-shell .gs-blueprint-detail-head h2 { font-size: 22px; line-height: 1.3; margin: 8px 0 0; overflow-wrap: anywhere; }
+.product-shell.mac-shell .gs-blueprint-detail-head small { overflow-wrap: anywhere; }
+.product-shell.mac-shell .gs-blueprint-page-summary { display: grid; grid-template-columns: minmax(180px, 1.25fr) minmax(150px, 1fr); gap: 24px; align-items: center; margin-bottom: 28px; }
+.product-shell.mac-shell .gs-blueprint-cover { aspect-ratio: 16 / 10; overflow: hidden; border-radius: 12px; background: var(--ui-surface-2); }
+.product-shell.mac-shell .gs-blueprint-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.product-shell.mac-shell .gs-blueprint-stats { display: grid; margin: 0; gap: 14px; }
+.product-shell.mac-shell .gs-blueprint-stats > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--ui-border); padding-bottom: 12px; }
+.product-shell.mac-shell .gs-blueprint-stats dt { color: var(--ui-muted); font-size: 13px; }
+.product-shell.mac-shell .gs-blueprint-stats dd { margin: 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.product-shell.mac-shell .gs-blueprint-sections { border-top: 1px solid var(--ui-border); padding-top: 20px; }
+.product-shell.mac-shell .gs-blueprint-sections h3 { font-size: 16px; margin: 0; }
+.product-shell.mac-shell .gs-blueprint-section-list { list-style: none; margin: 16px 0 0; padding: 0; }
+.product-shell.mac-shell .gs-blueprint-section-list li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--ui-border); }
+.product-shell.mac-shell .gs-blueprint-section-list strong { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.product-shell.mac-shell .gs-blueprint-section-list li > span { font-size: 13px; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+.product-shell.mac-shell .gs-blueprint-issue-note { display: flex; gap: 10px; align-items: start; padding: 16px 0; color: var(--ui-warn); }
+.product-shell.mac-shell .gs-blueprint-issue-note svg { flex-shrink: 0; margin-top: 3px; }
+.product-shell.mac-shell .gs-blueprint-issue-note p { margin: 0; font-size: 13px; }
+.product-shell.mac-shell .studio-inspector .gs-live-inspector { padding: 22px; gap: 24px; }
+.product-shell.mac-shell .studio-inspector .gs-card { padding: 0; border: 0; box-shadow: none; background: transparent; border-radius: 0; }
+.product-shell.mac-shell .studio-inspector .gs-card + .gs-card { padding-top: 22px; border-top: 1px solid var(--ui-border); }
+.product-shell.mac-shell .gs-live-preview-card > .gs-row-between { flex-wrap: wrap; gap: 12px; }
+.product-shell.mac-shell .gs-live-preview-card h2 { font-size: 16px; }
+.product-shell.mac-shell .gs-viewport-bar :is(button, a) { width: 32px; min-height: 32px; height: 32px; }
+.product-shell.mac-shell .gs-preview-stage {
+  container-type: inline-size;
+  height: clamp(300px, 43vh, 470px);
+  width: 100%; max-width: none; margin-top: 18px;
+}
+.product-shell.mac-shell .gs-preview-stage.is-tablet { max-width: 340px; }
+.product-shell.mac-shell .gs-preview-stage.is-mobile { max-width: 260px; }
+.product-shell.mac-shell .gs-preview-scale-wrap { --preview-width: 1440px; }
+.product-shell.mac-shell .gs-preview-scale-wrap.is-tablet { --preview-width: 768px; }
+.product-shell.mac-shell .gs-preview-scale-wrap.is-mobile { --preview-width: 390px; }
+.product-shell.mac-shell .gs-preview-scale-wrap,
+.product-shell.mac-shell .gs-preview-scale-wrap.is-tablet,
+.product-shell.mac-shell .gs-preview-scale-wrap.is-mobile {
+  --preview-scale: calc(100cqw / var(--preview-width));
+  width: var(--preview-width); height: calc(100% / var(--preview-scale));
+  transform: scale(var(--preview-scale)); transform-origin: top left;
+}
+.product-shell.mac-shell .gs-live-frame { height: 1800px; }
+.product-shell.mac-shell .gs-preview-foot { flex-wrap: wrap; align-items: start; gap: 10px; padding-top: 14px; }
+.product-shell.mac-shell .gs-preview-foot small { flex: 1 1 180px; }
+.product-shell.mac-shell .gs-build-tasks { gap: 12px; }
+.product-shell.mac-shell .gs-build-tasks li { min-height: 44px; font-size: 14px; }
+.product-shell.mac-shell .mac-issue-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 0 24px; align-items: start; }
+.product-shell.mac-shell .mac-issue-item { padding: 20px 0; }
+
+/* Page editor: the document remains 1440px wide internally; pane collapse and
+   fullscreen provide a larger stage without changing the site's layout. */
+.product-shell.mac-shell[data-page="pages"] .gs-refine-shell { --editor-left-width: 232px; --editor-right-width: clamp(340px, 22vw, 420px); }
+.product-shell.mac-shell[data-page="pages"] .gs-refine-bar { min-height: 60px; padding: 10px 18px; }
+.product-shell.mac-shell[data-page="pages"] .gs-refine-stage { padding: 16px; }
+.product-shell.mac-shell[data-page="pages"] .gs-refine-frame { max-width: var(--editor-preview-width); width: 100%; }
+.product-shell.mac-shell[data-page="pages"] .gs-refine-inspector-body,
+.product-shell.mac-shell[data-page="pages"] .gs-refine-agent-body { padding: 20px; }
+.product-shell.mac-shell[data-page="pages"] .gs-refine-page-list > a { min-height: 40px; font-size: 14px; }
+.product-shell.mac-shell[data-page="pages"] .gs-refine-panel-tabs button { min-height: 36px; font-size: 14px; }
+
+@media (min-width: 1600px) {
+  .product-shell.mac-shell .mac-site-split .project-tab-pages .mac-page-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+}
+@media (max-width: 1400px) {
+  .product-shell.mac-shell { --mac-inspector-w: 320px; }
+  .product-shell.mac-shell .mac-sheet-body { padding: 20px; }
+  .product-shell.mac-shell .gs-blueprint-workbench { grid-template-columns: 1fr; gap: 24px; }
+  .product-shell.mac-shell .gs-blueprint-outline { padding: 0 0 20px; border: 0; border-bottom: 1px solid var(--ui-border); }
+  .product-shell.mac-shell .gs-blueprint-page-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .product-shell.mac-shell .gs-blueprint-legend { margin-top: 12px; }
+  .product-shell.mac-shell .gs-task-studio { grid-template-columns: 230px minmax(0, 1fr); }
+  .product-shell.mac-shell .site-guide .guide-layout { grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.85fr); }
+}
+@media (max-width: 1180px) {
+  .product-shell.mac-shell .site-guide .guide-layout { grid-template-columns: 1fr; }
+  .product-shell.mac-shell .site-guide .guide-next dl { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  .product-shell.mac-shell .mac-split-view { grid-template-columns: minmax(0, 1fr) 300px; }
+  .product-shell.mac-shell .mac-split-view:not(:has(> .mac-inspector-sheet)) { grid-template-columns: 1fr; }
+  .product-shell.mac-shell .panel.settings-section { grid-template-columns: 1fr; gap: 16px; }
+  .product-shell.mac-shell .b2b-workspace { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .product-shell.mac-shell > .mac-stage { padding: 0; }
+  .product-shell.mac-shell .mac-split-view { grid-template-columns: 1fr; height: auto; }
+  .product-shell.mac-shell[data-split-stage="true"] > .mac-stage > main.content { overflow-y: auto; }
+  .product-shell.mac-shell .mac-main-sheet { overflow: visible; }
+  .product-shell.mac-shell .mac-sheet-body { overflow: visible; }
+  .product-shell.mac-shell .mac-inspector-sheet { overflow: visible; }
+  .product-shell.mac-shell .mac-sites-grid { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+  .product-shell.mac-shell .gs-task-studio,
+  .product-shell.mac-shell .inquiry-reading-layout,
+  .product-shell.mac-shell .gs-inbox-split { grid-template-columns: 1fr; }
+  .product-shell.mac-shell .mac-toolbar { padding: 14px 16px; }
+  .product-shell.mac-shell .mac-toolbar-left { gap: 12px; width: 100%; }
+  .product-shell.mac-shell .mac-segmented { flex-shrink: 1; }
+  .product-shell.mac-shell .mac-toolbar-right { margin-left: 0; }
+  .product-shell.mac-shell .mac-sheet-body,
+  .product-shell.mac-shell[data-grouped-canvas="true"] > .mac-stage > main.content { padding: 16px; }
+}
+@media (max-width: 600px) {
+  .product-shell.mac-shell .gs-blueprint-page-list { grid-template-columns: 1fr; }
+  .product-shell.mac-shell .gs-blueprint-page-summary { grid-template-columns: 1fr; gap: 16px; }
+  .product-shell.mac-shell .gs-blueprint-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .product-shell.mac-shell .gs-blueprint-stats > div { display: grid; gap: 6px; }
+  .product-shell.mac-shell .gs-blueprint-section-list li { grid-template-columns: 24px minmax(0, 1fr); }
+  .product-shell.mac-shell .gs-blueprint-section-list li > span:last-child { grid-column: 2; }
+  .product-shell.mac-shell .site-guide .guide-next dl { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .product-shell.mac-shell .site-guide .guide-steps > li > div { grid-template-columns: 1fr; }
+  .product-shell.mac-shell .site-guide .guide-steps > li a { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 8px; }
+  .product-shell.mac-shell :is(.mac-toolbar .gs-btn, .mac-segmented button, .mac-icon-btn) { min-height: 44px; }
+  .product-shell.mac-shell .mac-overview-wrap .gs-metric-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ==========================================================================
+   Settings workspace: grouped form cards + sticky state rail.
+   The settings screen used to be one stretched CRUD column, so a 20-character
+   field claimed half the viewport and nothing on screen said what state the
+   site was in. Here the form is grouped into purpose cards with content-sized
+   fields, and the rail restates real site state plus one honest next step.
+   Tokens only, so dark mode inherits without extra rules.
+   ========================================================================== */
+.product-shell.mac-shell .mac-settings-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 304px;
+  gap: 18px;
+  align-items: start;
+}
+.product-shell.mac-shell .mac-settings-column {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.product-shell.mac-shell .mac-settings-rail {
+  position: sticky;
+  top: 10px;
+  min-width: 0;
+}
+.product-shell.mac-shell .mac-settings-form .mac-form-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+}
+
+/* Purpose cards ---------------------------------------------------------- */
+.product-shell.mac-shell .mac-form-card {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  box-shadow: var(--ui-shadow-sm);
+  overflow: hidden;
+}
+.product-shell.mac-shell .mac-form-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 18px 0;
+}
+.product-shell.mac-shell .mac-form-card-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ui-text);
+}
+.product-shell.mac-shell .mac-form-card-head p {
+  margin: 4px 0 0;
+  max-width: 68ch;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ui-muted);
+}
+.product-shell.mac-shell .mac-form-card-body {
+  padding: 13px 18px 17px;
+}
+.product-shell.mac-shell .mac-form-count {
+  flex: none;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-muted);
+}
+.product-shell.mac-shell .mac-form-count strong {
+  font-size: 15px;
+  color: var(--ui-text);
+}
+
+/* Fields ----------------------------------------------------------------- */
+.product-shell.mac-shell .mac-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(212px, 1fr));
+  gap: 14px 16px;
+  align-items: start;
+}
+.product-shell.mac-shell .mac-form-grid.is-compact {
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+}
+.product-shell.mac-shell .mac-form-grid > .is-wide {
+  grid-column: 1 / -1;
+}
+.product-shell.mac-shell .mac-settings-form label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ui-text-2);
+}
+.product-shell.mac-shell .mac-settings-form label > small {
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--ui-muted);
+}
+.product-shell.mac-shell
+  .mac-settings-form
+  :is(input:not([type="checkbox"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  height: 33px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 7px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  box-shadow: none;
+}
+.product-shell.mac-shell
+  .mac-settings-form
+  :is(input:not([type="checkbox"]), select, textarea):focus-visible {
+  outline: 2px solid var(--ui-accent-bright);
+  outline-offset: 1px;
+  border-color: var(--ui-accent-border);
+}
+.product-shell.mac-shell .mac-settings-form textarea {
+  height: auto;
+  min-height: 128px;
+  padding: 9px 10px;
+  line-height: 1.55;
+  resize: vertical;
+}
+.product-shell.mac-shell .mac-form-counter {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Product picker --------------------------------------------------------- */
+.product-shell.mac-shell .mac-product-picker {
+  display: grid;
+  gap: 10px;
+}
+.product-shell.mac-shell .mac-product-filter {
+  max-width: 280px;
+}
+.product-shell.mac-shell .mac-product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
+  gap: 6px;
+  max-height: 264px;
+  overflow: auto;
+  padding: 2px;
+}
+.product-shell.mac-shell .mac-product-option {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ui-text);
+  cursor: pointer;
+  background: var(--ui-surface);
+}
+.product-shell.mac-shell .mac-product-option:hover {
+  background: var(--ui-surface-hover);
+}
+.product-shell.mac-shell .mac-product-option.is-picked {
+  border-color: var(--ui-accent-border);
+  background: var(--ui-info-bg);
+}
+.product-shell.mac-shell .mac-product-option input {
+  flex: none;
+  margin: 0;
+}
+.product-shell.mac-shell .mac-product-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.product-shell.mac-shell .mac-product-sku {
+  flex: none;
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-muted);
+}
+.product-shell.mac-shell .mac-form-empty {
+  margin: 0;
+  padding: 10px 2px;
+  font-size: 12.5px;
+  color: var(--ui-muted);
+}
+
+/* Action bar ------------------------------------------------------------- */
+.product-shell.mac-shell .mac-form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 10px 2px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--ui-bg) 30%
+  );
+}
+.product-shell.mac-shell .mac-form-state {
+  font-size: 12px;
+  color: var(--ui-muted);
+}
+.product-shell.mac-shell .mac-form-actions .gs-btn {
+  width: auto;
+  min-width: 108px;
+  justify-content: center;
+}
+
+/* State rail ------------------------------------------------------------- */
+.product-shell.mac-shell .mac-rail-stack {
+  display: grid;
+  gap: 12px;
+}
+.product-shell.mac-shell .mac-rail-card {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  box-shadow: var(--ui-shadow-sm);
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+}
+.product-shell.mac-shell .mac-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.product-shell.mac-shell .mac-rail-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+.product-shell.mac-shell .mac-rail-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ui-text);
+  overflow-wrap: anywhere;
+}
+.product-shell.mac-shell .mac-rail-sub {
+  margin: -4px 0 0;
+  font-size: 12px;
+  color: var(--ui-muted);
+}
+.product-shell.mac-shell .mac-rail-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin: 2px 0 0;
+}
+.product-shell.mac-shell .mac-rail-metrics > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.product-shell.mac-shell .mac-rail-metrics dt {
+  font-size: 11.5px;
+  color: var(--ui-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.product-shell.mac-shell .mac-rail-metrics dd {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--ui-text);
+}
+.product-shell.mac-shell .mac-rail-metrics dd span {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ui-muted);
+}
+.product-shell.mac-shell .mac-rail-tag {
+  margin: 0;
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.product-shell.mac-shell .mac-rail-tag.is-warn {
+  background: var(--ui-warn-bg);
+  border: 1px solid var(--ui-warn-border);
+  color: var(--ui-warn);
+}
+.product-shell.mac-shell .mac-rail-state {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.product-shell.mac-shell .mac-rail-state.is-ok {
+  background: var(--ui-ok-bg);
+  border: 1px solid var(--ui-ok-border);
+  color: var(--ui-ok);
+}
+.product-shell.mac-shell .mac-rail-state.is-warn {
+  background: var(--ui-warn-bg);
+  border: 1px solid var(--ui-warn-border);
+  color: var(--ui-warn);
+}
+.product-shell.mac-shell .mac-rail-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ui-text-2);
+}
+.product-shell.mac-shell .mac-rail-note.is-ok {
+  color: var(--ui-ok);
+}
+.product-shell.mac-shell .mac-rail-issues {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 3px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ui-text-2);
+}
+.product-shell.mac-shell .mac-rail-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--mac-link);
+  text-decoration: none;
+}
+.product-shell.mac-shell .mac-rail-link:hover {
+  text-decoration: underline;
+}
+.product-shell.mac-shell .mac-rail-cta {
+  width: 100%;
+  justify-content: center;
+}
+.product-shell.mac-shell .mac-rail-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 2px;
+  border-top: 1px solid var(--ui-border);
+  margin-top: 2px;
+}
+.product-shell.mac-shell .mac-rail-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-top: 8px;
+  font-size: 12px;
+  color: var(--ui-text-2);
+  text-decoration: none;
+}
+.product-shell.mac-shell .mac-rail-links a:hover {
+  color: var(--ui-text);
+  text-decoration: underline;
+}
+
+@media (max-width: 1180px) {
+  .product-shell.mac-shell .mac-settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .product-shell.mac-shell .mac-settings-rail {
+    position: static;
+    order: -1;
+  }
+  .product-shell.mac-shell .mac-rail-stack {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    align-items: start;
+  }
+  .product-shell.mac-shell .mac-rail-links {
+    gap: 10px;
+  }
+}
+
+@media (max-width: 720px) {
+  .product-shell.mac-shell .mac-form-card-head,
+  .product-shell.mac-shell .mac-form-card-body {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .product-shell.mac-shell .mac-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .product-shell.mac-shell .mac-product-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .product-shell.mac-shell .mac-form-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .product-shell.mac-shell .mac-form-actions .gs-btn {
+    width: 100%;
+  }
+}
+
+/* ==========================================================================
+   Site workspace: one navigation (sidebar) + a quiet toolbar.
+   The toolbar used to carry a second copy of the site sections plus three
+   action buttons, so the same five destinations appeared three times and the
+   heaviest button was "Preview". Sections now live in one list (see
+   web/src/sites/site-nav.ts); the toolbar keeps the site name, the current
+   section and a single ghost preview affordance.
+   ========================================================================== */
+.product-shell.mac-shell .mac-toolbar-section {
+  flex: none;
+  padding: 1px 7px;
+  border: 1px solid var(--ui-border);
+  border-radius: 5px;
+  background: var(--ui-surface-2);
+  font-size: 11.5px;
+  font-weight: 550;
+  line-height: 1.5;
+  color: var(--ui-text-2);
+  white-space: nowrap;
+}
+.product-shell.mac-shell .mac-nav-subgroup {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.product-shell.mac-shell .mac-nav-subgroup + .mac-nav-subgroup {
+  margin-top: 3px;
+}
+.product-shell.mac-shell .mac-nav-subheading {
+  padding: 8px 8px 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+.product-shell.mac-shell[data-nav-collapsed="true"] .mac-nav-subheading {
+  display: none;
+}
+
+/* Narrow layouts: the site-workspace region switch lived inside a named
+   container that the macOS shell does not establish, so it stayed hidden and
+   the pages/canvas/agent regions were unreachable. Viewport fallback keeps the
+   same three-way switch available below 900px. */
+@media (max-width: 899px) {
+  .product-shell.mac-shell .site-canvas-areas {
+    display: flex;
+    gap: 6px;
+    padding: 7px;
+    border-bottom: 1px solid var(--ui-border);
+    background: var(--ui-sidebar);
+  }
+  .product-shell.mac-shell .catalog .site-canvas-areas button {
+    flex: 1;
+    border: 0;
+    border-radius: 5px;
+    min-height: 34px;
+    padding: 7px;
+    background: transparent;
+    color: var(--ui-muted);
+    box-shadow: none;
+  }
+  .product-shell.mac-shell .catalog .site-canvas-areas button[aria-pressed="true"] {
+    color: var(--ui-text);
+    background: var(--ui-surface-2);
+  }
+  /* Same three-way region switch as the charcoal layout: only the active pane
+     is shown, and picking a page moves the user to its preview. */
+  .product-shell.mac-shell .site-canvas-workspace,
+  .product-shell.mac-shell .site-canvas-workspace[data-hide-pages],
+  .product-shell.mac-shell .site-canvas-workspace[data-hide-agent] {
+    display: block;
+    min-height: 620px;
+  }
+  .product-shell.mac-shell .site-canvas-workspace .site-canvas-pages,
+  .product-shell.mac-shell .site-canvas-workspace .site-canvas-main,
+  .product-shell.mac-shell .site-canvas-workspace .site-canvas-agent {
+    display: none;
+  }
+  .product-shell.mac-shell
+    .site-canvas-workspace[data-area="pages"]
+    .site-canvas-pages,
+  .product-shell.mac-shell
+    .site-canvas-workspace[data-area="canvas"]
+    .site-canvas-main,
+  .product-shell.mac-shell
+    .site-canvas-workspace[data-area="agent"]
+    .site-canvas-agent {
+    display: block;
+  }
+}
+
+@media (max-width: 720px) {
+  .gs-refine-vp-group,
+  .mac-vp-inline,
+  .product-shell[data-page="pages"] .mac-vp-inline {
+    display: flex !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    flex-wrap: wrap !important;
+    gap: 3px;
+  }
+  .gs-refine-vp-group > *,
+  .mac-vp-inline > * {
+    min-width: 0 !important;
+    flex: 1 1 0 !important;
+  }
+  .gs-refine-vp-group button,
+  .product-shell[data-page="pages"] .mac-vp-inline button {
+    min-width: 0 !important;
+    flex: 1 1 0 !important;
+    padding-inline: 6px !important;
+    justify-content: center;
+  }
+  /* Canvas chrome keeps 44px touch targets on phones. */
+  .decision-toolbar button,
+  .decision-toolbar .decision-icon-btn,
+  .decision-toolbar select {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@container (max-width: 899px) {
+  .product-shell.mac-shell[data-page="pages"] .gs-refine-bar {
+    flex: 0 0 auto;
+    height: auto;
+  }
+  /* The region switch shows one pane at a time. Match the page-scoped desktop
+     grid selector so fixed tracks cannot widen the pane. */
+  .product-shell.mac-shell[data-page="pages"] .gs-refine-3pane {
+    display: block !important;
+  }
+  .product-shell.mac-shell[data-page="pages"]
+    .gs-refine-shell:not([data-editor-area="pages"]) .gs-refine-left,
+  .product-shell.mac-shell[data-page="pages"]
+    .gs-refine-shell:not([data-editor-area="canvas"]) .gs-refine-canvas-col,
+  .product-shell.mac-shell[data-page="pages"]
+    .gs-refine-shell:not([data-editor-area="inspector"]) .gs-refine-inspector {
+    display: none;
+  }
+}
+
+/* Secondary copy (page paths) stays readable at >=4.5:1 on white sheets. */
+.product-shell.mac-shell .gs-sitemap-copy small,
+.product-shell.mac-shell .gs-blueprint-page-copy small {
+  color: var(--ui-text-2);
+}
+
+/* S45: site destinations are folded into one "complete management" folder so
+   the one-stop workspace stays the primary entry. All deep links remain. */
+.product-shell.mac-shell .mac-nav-manage {
+  margin-top: 2px;
+}
+.product-shell.mac-shell .mac-nav-manage > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 8px 8px 5px;
+  border-radius: 6px;
+  user-select: none;
+}
+.product-shell.mac-shell .mac-nav-manage > summary::-webkit-details-marker {
+  display: none;
+}
+.product-shell.mac-shell .mac-nav-manage > summary:hover {
+  background: var(--mac-nav-hover);
+  color: var(--ui-text);
+}
+.product-shell.mac-shell .mac-nav-manage-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.product-shell.mac-shell .mac-nav-manage-summary svg {
+  transition: transform 120ms ease;
+}
+.product-shell.mac-shell .mac-nav-manage[open] > .mac-nav-manage-summary svg {
+  transform: rotate(90deg);
+}
+.product-shell.mac-shell[data-nav-collapsed="true"] .mac-nav-manage {
+  display: none;
+}
+.product-shell.mac-shell .site-guide .guide-gate-reason {
+  margin: 6px 0 0;
+  padding: 5px 9px;
+  border-left: 2px solid var(--ui-warn-border);
+  border-radius: 0 6px 6px 0;
+  background: var(--ui-warn-bg);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ui-text-2);
+}
+.product-shell.mac-shell .site-guide .guide-gate-list > li.is-current .guide-gate-reason {
+  border-left-color: var(--ui-warn);
+}

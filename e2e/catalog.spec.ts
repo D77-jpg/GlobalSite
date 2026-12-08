@@ -36,7 +36,10 @@ test("catalog desktop: image upload, product/spec/table editing, import worker, 
       "base64",
     ),
   });
-  await page.getByRole("button", { name: "上传", exact: true }).click();
+  await page
+    .locator("form")
+    .getByRole("button", { name: "上传", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { name: "fixture.png", exact: true }),
   ).toBeVisible();
@@ -132,7 +135,10 @@ test("catalog desktop: image upload, product/spec/table editing, import worker, 
       "name,sku,material\nImported Pump,IMPORT-E2E,Steel\n,INVALID-E2E,Steel",
     ),
   });
-  await page.getByRole("button", { name: "上传", exact: true }).click();
+  await page
+    .locator("form")
+    .getByRole("button", { name: "上传", exact: true })
+    .click();
   await expect(
     page.getByText("总行数: 2 · 有效行: 1 · 错误行: 1", { exact: true }),
   ).toBeVisible();
@@ -149,7 +155,7 @@ test("catalog desktop: image upload, product/spec/table editing, import worker, 
   ).toBeVisible({ timeout: 20000 });
   await page.goto("/products");
   await expect(
-    page.getByRole("link", { name: "Imported Pump", exact: true }),
+    page.locator(".mac-list-row", { hasText: "Imported Pump" }).first(),
   ).toBeVisible();
   await gotoWorkspace(page, "/facts");
   await page
@@ -178,20 +184,20 @@ test("catalog desktop: image upload, product/spec/table editing, import worker, 
     await page.waitForTimeout(delay);
     await page.getByRole("button", { name: "保存", exact: true }).click();
   }
-  const factsTable = page.locator(".gs-facts-table");
-  await expect(factsTable).toContainText("1998");
-  await factsTable
+  const factsList = page.locator(".mac-fact-list");
+  await expect(factsList).toContainText("1998");
+  await factsList.locator(".mac-list-row", { hasText: "1998" }).first().click();
+  const factInspector = page.locator(".mac-inspector-sheet");
+  await factInspector
     .getByRole("button", { name: "确认", exact: true })
     .first()
     .click();
-  await page
-    .getByRole("group", { name: "状态", exact: true })
-    .getByRole("button", { name: "已核对", exact: true })
-    .click();
+  await page.getByLabel("状态", { exact: true }).selectOption("confirmed");
   await expect(
-    factsTable.getByText("已核对", { exact: true }).first(),
+    factsList.getByText("已核对", { exact: true }).first(),
   ).toBeVisible();
-  await factsTable
+  await factsList.locator(".mac-list-row", { hasText: "1998" }).first().click();
+  await factInspector
     .getByRole("button", { name: "历史记录", exact: true })
     .first()
     .click();
@@ -269,7 +275,7 @@ test("catalog mobile: usable source review and upload/import layout without hori
     savedFact = await submitFact();
   }
   expect(savedFact.status()).toBe(201);
-  await expect(page.locator(".gs-facts-table")).toContainText("100 units");
+  await expect(page.locator(".mac-fact-list")).toContainText("100 units");
   await page.screenshot({
     path: "test-results/s3-facts-mobile.png",
     fullPage: true,

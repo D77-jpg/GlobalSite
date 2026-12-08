@@ -2,10 +2,44 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { api } from "../api";
 import type { Locale } from "../i18n";
-import { Notice, languageLabels, split, useAction, useLoad, type Row, type T } from "./shared";
+import {
+  Notice,
+  languageLabels,
+  split,
+  useAction,
+  useLoad,
+  type Row,
+  type T,
+} from "./shared";
+
+function FormCard({
+  title,
+  hint,
+  children,
+  aside,
+}: {
+  title: string;
+  hint?: string;
+  children: React.ReactNode;
+  aside?: React.ReactNode;
+}) {
+  return (
+    <section className="mac-form-card">
+      <header className="mac-form-card-head">
+        <div>
+          <h2>{title}</h2>
+          {hint && <p>{hint}</p>}
+        </div>
+        {aside}
+      </header>
+      <div className="mac-form-card-body">{children}</div>
+    </section>
+  );
+}
 
 export function SiteForm({
   site,
+  locale,
   t,
   done,
 }: {
@@ -14,11 +48,14 @@ export function SiteForm({
   t: T;
   done: (r: any) => void;
 }) {
-  const a = useAction(),
+  const zh = locale === "zh",
+    text = (a: string, b: string) => (zh ? a : b),
+    a = useAction(),
     products = useLoad("/products?limit=100"),
     assets = useLoad("/assets?limit=100"),
     [ids, setIds] = useState<string[]>(site?.productIds ?? []),
-    { register, handleSubmit } = useForm<any>({
+    [filter, setFilter] = useState(""),
+    { register, handleSubmit, watch, formState } = useForm<any>({
       defaultValues: site
         ? {
             ...site,
@@ -47,12 +84,30 @@ export function SiteForm({
             channelYoutube: "",
           },
     });
+  const brief = String(watch("businessBrief") ?? "");
+  const available = (products.data?.items ?? []).filter(
+    (p: Row) => p.status !== "archived",
+  );
+  const needle = filter.trim().toLowerCase();
+  const shown = needle
+    ? available.filter((p: Row) =>
+        `${p.name} ${p.sku ?? ""}`.toLowerCase().includes(needle),
+      )
+    : available;
+  const channels = [
+    ["channelWhatsapp", t("whatsapp"), 20],
+    ["channelPhone", t("directPhone"), 32],
+    ["channelEmail", t("directEmail"), 160],
+    ["channelWechat", t("wechat"), 60],
+    ["channelLinkedin", t("linkedin"), 240],
+    ["channelYoutube", t("youtube"), 240],
+  ] as const;
   return (
     <form
-      className="catalog-panel"
+      className="mac-settings-form"
       onSubmit={handleSubmit((v) =>
         a.run(async () => {
-          const channels = Object.fromEntries(
+          const picked = Object.fromEntries(
             Object.entries({
               whatsapp: (v.channelWhatsapp ?? "").trim(),
               phone: (v.channelPhone ?? "").trim(),
@@ -70,7 +125,9 @@ export function SiteForm({
             language: v.language || site?.language || "en",
             brandColor: site?.brandColor ?? "#126a54",
             ...(site?.buyerProfile ? { buyerProfile: site.buyerProfile } : {}),
-            ...(Object.keys(channels).length ? { brandChannels: channels } : {}),
+            ...(Object.keys(picked).length
+              ? { brandChannels: picked }
+              : {}),
             logoId: v.logoId || null,
             productIds: ids,
             status: v.status,
@@ -85,119 +142,205 @@ export function SiteForm({
         }),
       )}
     >
-      <fieldset disabled={a.busy}>
-        <div className="catalog-grid">
-          <label>
-            {t("name")}
-            <input
-              aria-label={t("name")}
-              required
-              maxLength={120}
-              {...register("name")}
-            />
-            <small>{t("nameHint")}</small>
-          </label>
-          <label>
-            {t("language")}
-            <select aria-label={t("language")} {...register("language")}>
-              {Object.entries(languageLabels).map(([code, label]) => (
-                <option key={code} value={code}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t("businessBrief")}
-            <textarea
-              rows={4}
-              maxLength={2000}
-              {...register("businessBrief")}
-            />
-          </label>
-          <label>
-            {t("markets")}
-            <input required {...register("targetMarkets")} />
-          </label>
-          <label>
-            {t("logo")}
-            <select aria-label={t("logo")} {...register("logoId")}>
-              <option value="">{t("none")}</option>
-              {assets.data?.items
-                .filter((a: Row) => a.mime.startsWith("image/"))
-                .map((a: Row) => (
-                  <option key={a.id} value={a.id}>
-                    {a.fileName}
+      <fieldset className="mac-form-fieldset" disabled={a.busy}>
+        <FormCard
+          title={text("站点身份", "Site identity")}
+          hint={text(
+            "客户在浏览器标签、搜索结果和页面页眉里看到的名字。",
+            "The name customers see in the browser tab, search results and page header.",
+          )}
+        >
+          <div className="mac-form-grid">
+            <label className="is-wide">
+              {t("name")}
+              <input
+                aria-label={t("name")}
+                required
+                maxLength={120}
+                {...register("name")}
+              />
+              <small>{t("nameHint")}</small>
+            </label>
+            <label>
+              {t("language")}
+              <select aria-label={t("language")} {...register("language")}>
+                {Object.entries(languageLabels).map(([code, label]) => (
+                  <option key={code} value={code}>
+                    {label}
                   </option>
                 ))}
-            </select>
-          </label>
-          {site && (
-            <label>
-              {t("type")}
-              <select aria-label={t("type")} {...register("status")}>
-                <option value="draft">{t("draft")}</option>
-                <option value="archived">{t("archived")}</option>
               </select>
             </label>
+            <label>
+              {t("logo")}
+              <select aria-label={t("logo")} {...register("logoId")}>
+                <option value="">{t("none")}</option>
+                {assets.data?.items
+                  .filter((a: Row) => a.mime.startsWith("image/"))
+                  .map((a: Row) => (
+                    <option key={a.id} value={a.id}>
+                      {a.fileName}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            {site && (
+              <label>
+                {text("站点状态", "Site status")}
+                <select
+                  aria-label={text("站点状态", "Site status")}
+                  {...register("status")}
+                >
+                  <option value="draft">{t("draft")}</option>
+                  <option value="archived">{t("archived")}</option>
+                </select>
+              </label>
+            )}
+          </div>
+        </FormCard>
+
+        <FormCard
+          title={text("市场与业务", "Markets and business")}
+          hint={text(
+            "这两项决定 AI 写什么、按哪个市场的采购习惯排页面。改动后需要重新确认页面结构。",
+            "These steer what the agent writes and how pages are ordered for your buyers. Changing them asks you to confirm the page plan again.",
           )}
-        </div>
-        <details>
-          <summary>{t("brandChannels")}</summary>
-          <p className="muted">{t("brandChannelsHint")}</p>
-          <div className="catalog-grid">
-            <label>
-              {t("whatsapp")}
-              <input maxLength={20} {...register("channelWhatsapp")} />
+        >
+          <div className="mac-form-grid">
+            <label className="is-wide">
+              {t("markets")}
+              <input
+                required
+                aria-label={t("markets")}
+                placeholder={text(
+                  "Germany, Switzerland, United States",
+                  "Germany, Switzerland, United States",
+                )}
+                {...register("targetMarkets")}
+              />
             </label>
-            <label>
-              {t("directPhone")}
-              <input maxLength={32} {...register("channelPhone")} />
-            </label>
-            <label>
-              {t("directEmail")}
-              <input type="email" maxLength={160} {...register("channelEmail")} />
-            </label>
-            <label>
-              {t("wechat")}
-              <input maxLength={60} {...register("channelWechat")} />
-            </label>
-            <label>
-              {t("linkedin")}
-              <input type="url" maxLength={240} {...register("channelLinkedin")} />
-            </label>
-            <label>
-              {t("youtube")}
-              <input type="url" maxLength={240} {...register("channelYoutube")} />
+            <label className="is-wide">
+              {t("businessBrief")}
+              <textarea
+                rows={6}
+                maxLength={2000}
+                aria-label={t("businessBrief")}
+                placeholder={text(
+                  "你做什么产品、给谁用、怎么交付、和同行有什么不同。",
+                  "What you make, who buys it, how you deliver, and what sets you apart.",
+                )}
+                {...register("businessBrief")}
+              />
+              <small className="mac-form-counter">
+                {brief.length}/2000 ·{" "}
+                {text(
+                  "只用于生成内容和规划，不会原样发布。",
+                  "Used for planning and drafting only; never published verbatim.",
+                )}
+              </small>
             </label>
           </div>
-        </details>
-        <details open>
-          <summary>
-            {t("products")} ({ids.length}/50)
-          </summary>
-          <div className="sites-choice-list">
-            {products.data?.items
-              .filter((p: Row) => p.status !== "archived")
-              .map((p: Row) => (
-                <label key={p.id} className="catalog-check">
-                  <input
-                    type="checkbox"
-                    checked={ids.includes(p.id)}
-                    onChange={(e) =>
-                      setIds((old) =>
-                        e.target.checked
-                          ? [...old, p.id]
-                          : old.filter((x) => x !== p.id),
-                      )
+        </FormCard>
+
+        <FormCard
+          title={text("选用产品", "Products on this site")}
+          hint={text(
+            "选中的产品才会生成详情页、规格表和询价入口。此处选择不等于资料已确认。",
+            "Only selected products get detail pages, spec tables and inquiry entry points. Selecting is not the same as confirming facts.",
+          )}
+          aside={
+            <span className="mac-form-count">
+              <strong>{ids.length}</strong>/50
+            </span>
+          }
+        >
+          <div className="mac-product-picker">
+            <input
+              className="mac-product-filter"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              aria-label={text("筛选产品", "Filter products")}
+              placeholder={text("筛选产品名称或型号", "Filter by name or SKU")}
+            />
+            <div className="mac-product-grid" role="group" aria-label={t("products")}>
+              {!products.data ? (
+                <p className="mac-form-empty" role="status">
+                  {t("loading")}
+                </p>
+              ) : !available.length ? (
+                <p className="mac-form-empty">
+                  {text(
+                    "资料库里还没有产品。先导入产品或跳过，稍后再选。",
+                    "No products yet. Import them or skip and choose later.",
+                  )}
+                </p>
+              ) : !shown.length ? (
+                <p className="mac-form-empty">{t("empty")}</p>
+              ) : (
+                shown.map((p: Row) => (
+                  <label
+                    key={p.id}
+                    className={
+                      "mac-product-option" +
+                      (ids.includes(p.id) ? " is-picked" : "")
                     }
-                  />
-                  {p.name} <small>{p.sku}</small>
-                </label>
-              ))}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={ids.includes(p.id)}
+                      onChange={(e) =>
+                        setIds((old) =>
+                          e.target.checked
+                            ? [...old, p.id]
+                            : old.filter((x) => x !== p.id),
+                        )
+                      }
+                    />
+                    <span className="mac-product-name">{p.name}</span>
+                    <span className="mac-product-sku">{p.sku}</span>
+                  </label>
+                ))
+              )}
+            </div>
           </div>
-        </details>
-        <button disabled={a.busy}>{a.busy ? t("working") : t("save")}</button>
+        </FormCard>
+
+        <FormCard
+          title={text("直链渠道", "Direct channels")}
+          hint={t("brandChannelsHint")}
+        >
+          <div className="mac-form-grid is-compact">
+            {channels.map(([field, label, max]) => (
+              <label key={field}>
+                {label}
+                <input
+                  maxLength={max}
+                  type={
+                    field === "channelEmail"
+                      ? "email"
+                      : field === "channelLinkedin" ||
+                          field === "channelYoutube"
+                        ? "url"
+                        : "text"
+                  }
+                  aria-label={label}
+                  {...register(field)}
+                />
+              </label>
+            ))}
+          </div>
+        </FormCard>
+
+        <div className="mac-form-actions">
+          <span className="mac-form-state">
+            {formState.isDirty
+              ? text("有未保存的修改", "Unsaved changes")
+              : text("已与服务器同步", "Saved")}
+          </span>
+          <button className="gs-btn gs-btn-primary" disabled={a.busy}>
+            {a.busy ? t("working") : t("save")}
+          </button>
+        </div>
       </fieldset>
       <Notice t={t} error={a.error} saved={a.saved} />
     </form>

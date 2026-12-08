@@ -1,5 +1,4 @@
 import { AssetTile } from "./asset-library";
-import { StudioMasthead } from "./site-studio-visuals";
 import { useCatalogueQuery as useLoad } from "./catalog-query";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -256,10 +255,12 @@ function ProductThumb({ assetId }: { assetId?: string }) {
   );
 }
 export function ProductsPage({ locale, role }: Props) {
-  const t = catalogText(locale),
+  const zh = locale === "zh",
+    t = catalogText(locale),
     [q, setQ] = useState(""),
     [query, setQuery] = useState(""),
     [status, setStatus] = useState(""),
+    [selectedId, setSelectedId] = useState<string>(""),
     pages = useCursor(),
     { cursor } = pages;
   const { data, error } = useLoad(
@@ -271,144 +272,237 @@ export function ProductsPage({ locale, role }: Props) {
       }),
   );
   const rows: Item[] = data?.items ?? [];
-  const drafts = rows.filter((row) => row.status === "draft");
-  const needsSpecs = rows.filter(
-    (row) => !row.specs?.length && !row.specTable?.rows?.length,
-  );
+  const inspected =
+    rows.find((row) => row.id === selectedId) ?? rows[0] ?? null;
+
   return (
-    <Frame
-      title={t("products")}
-      sub={t("productsSub")}
-      t={t}
-      error={error}
-      actions={
-        role !== "viewer" && (
-          <>
-            <Link className="button secondary" to="/products/imports">
-              {t("importExcel")}
-            </Link>
-            <Link className="button" to="/products/new">
-              {t("addProduct")}
-            </Link>
-          </>
-        )
-      }
-    >
-      <form
-        className="catalog-toolbar"
-        onSubmit={(e) => {
-          e.preventDefault();
-          pages.reset();
-          setQuery(q);
-        }}
-      >
-        <input
-          aria-label={t("search")}
-          placeholder={t("search")}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <select
-          aria-label={t("status")}
-          value={status}
-          onChange={(e) => {
-            pages.reset();
-            setStatus(e.target.value);
-          }}
-        >
-          <option value="">{t("all")}</option>
-          {["draft", "active", "archived"].map((s) => (
-            <option key={s} value={s}>
-              {t(s)}
-            </option>
-          ))}
-        </select>
-        <button className="secondary">
-          {locale === "zh" ? "搜索" : "Search"}
-        </button>
-      </form>
-      <aside className="catalog-summary-strip">
-        <span>{t("catalogReview")}</span>
-        {data && (
-          <>
-            <div className="ops-counts">
-              <div>
-                <strong>{drafts.length}</strong>
-                <span>{t("draft")}</span>
-              </div>
-              <div>
-                <strong>{needsSpecs.length}</strong>
-                <span>{t("missingSpecs")}</span>
-              </div>
-            </div>
-            <p className="ops-caption">{t("pageScope")}</p>
-          </>
-        )}
-        <Link className="ops-task ops-facts-link" to="/facts?status=candidate">
-          <FileCheck2 size={16} aria-hidden="true" />
-          <span>{t("viewFacts")}</span>
-          <ArrowUpRight size={15} aria-hidden="true" />
-        </Link>
-      </aside>
-      <div className="catalog-register">
-        <section className="ops-table-panel" aria-label={t("products")}>
-          <div className="ops-panel-title">
-            <h2>{t("productList")}</h2>
+    <div className="catalog mac-split-view">
+      <section className="mac-main-sheet" aria-label={t("products")}>
+        <header className="mac-toolbar">
+          <div className="mac-toolbar-left">
+            <h1 className="mac-toolbar-title">{t("products")}</h1>
             {data && (
-              <span>
-                {rows.length} {t("thisPage")}
+              <span className="mac-toolbar-count">
+                {rows.length} {zh ? "项" : "items"}
               </span>
             )}
-          </div>
-          {rows.length > 0 && (
-            <div className="ops-product-line ops-colheads" aria-hidden="true">
-              <span>{t("name")}</span>
-              <span>{t("category")}</span>
-              <span>{t("source")}</span>
-              <span>{t("status")}</span>
-              <span>{t("updated")}</span>
+            <div className="mac-segmented" role="group" aria-label={t("status")}>
+              {(["", "active", "draft", "archived"] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={status === s}
+                  onClick={() => {
+                    pages.reset();
+                    setStatus(s);
+                  }}
+                >
+                  {t(s || "all")}
+                </button>
+              ))}
             </div>
-          )}
+          </div>
+          <div className="mac-toolbar-right">
+            <form
+              className="mac-search-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                pages.reset();
+                setQuery(q);
+              }}
+            >
+              <input
+                type="search"
+                className="mac-search-input"
+                aria-label={t("search")}
+                placeholder={zh ? "搜索产品名或编号…" : "Search name or SKU…"}
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+            </form>
+            {role !== "viewer" && (
+              <>
+                <Link className="gs-btn gs-btn-sm" to="/products/imports">
+                  {t("importExcel")}
+                </Link>
+                <Link
+                  className="gs-btn gs-btn-sm gs-btn-primary"
+                  to="/products/new"
+                >
+                  <Plus size={13} aria-hidden="true" />
+                  {t("addProduct")}
+                </Link>
+              </>
+            )}
+          </div>
+        </header>
+
+        <Notice error={error} t={t} />
+
+        <div className="mac-sheet-body">
           {!error && (
             <Rows items={data?.items} error={error} t={t}>
               {(product) => (
-                <article className="ops-product-line" key={product.id}>
-                  <div className="ops-product-id">
+                <div
+                  key={product.id}
+                  role="button"
+                  tabIndex={0}
+                  className={
+                    "mac-list-row" +
+                    (inspected?.id === product.id ? " is-selected" : "")
+                  }
+                  onClick={() => setSelectedId(product.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedId(product.id);
+                    }
+                  }}
+                >
+                  <div className="mac-row-lead">
                     <ProductThumb
                       key={product.assetIds?.[0]}
                       assetId={product.assetIds?.[0]}
                     />
-                    <div>
-                      <Link
-                        className="catalog-name"
-                        to={"/products/" + product.id}
-                      >
-                        {product.name}
-                      </Link>
-                      <small>{product.sku || "—"}</small>
+                    <div className="mac-row-copy">
+                      <strong>{product.name}</strong>
+                      <small>
+                        {product.sku || "—"}
+                        {product.category ? ` · ${product.category}` : ""}
+                      </small>
                     </div>
                   </div>
-                  <span className="ops-category">
-                    {product.category || "—"}
-                  </span>
-                  <span>
-                    <Badge value={product.source} t={t} />
-                  </span>
-                  <span>
-                    <Badge value={product.status} t={t} />
-                  </span>
-                  <time className="ops-updated" dateTime={product.updatedAt}>
-                    {t("updated")} ·{" "}
-                    {new Date(product.updatedAt).toLocaleDateString(locale)}
-                  </time>
-                </article>
+                  <div className="mac-row-meta">
+                    <span className={"mac-status-dot is-" + (product.status || "draft")}>
+                      {t(product.status || "draft")}
+                    </span>
+                    <time dateTime={product.updatedAt}>
+                      {new Date(product.updatedAt).toLocaleDateString(locale)}
+                    </time>
+                  </div>
+                </div>
               )}
             </Rows>
           )}
           <Pager list={data} pages={pages} t={t} />
-        </section>
-      </div>
-    </Frame>
+        </div>
+      </section>
+
+      <aside className="mac-inspector-sheet" aria-label={t("productList")}>
+        {inspected ? (
+          <div className="mac-inspector-inner">
+            <div className="mac-inspector-preview">
+              <ProductThumb
+                key={inspected.assetIds?.[0] ?? inspected.id}
+                assetId={inspected.assetIds?.[0]}
+              />
+            </div>
+            <div className="mac-inspector-head">
+              <strong className="gs-inspector-title">{inspected.name}</strong>
+              <span className="mac-inspector-sub">
+                {inspected.sku || "—"} · {t(inspected.status || "draft")}
+              </span>
+            </div>
+            {inspected.description && (
+              <p className="mac-inspector-desc">{inspected.description}</p>
+            )}
+            <div className="mac-inspector-actions">
+              <div className="mac-inspector-action-group">
+                <Link
+                  className="gs-btn gs-btn-sm gs-btn-primary"
+                  to={"/products/" + inspected.id}
+                >
+                  {zh ? "编辑产品" : "Edit product"}
+                </Link>
+                <Link
+                  className="gs-btn gs-btn-sm"
+                  to="/facts?status=candidate"
+                >
+                  {zh ? "核对资料" : "Check facts"}
+                </Link>
+              </div>
+            </div>
+
+            <div className="mac-inspector-section-label">
+              {zh ? "基本信息" : "Information"}
+            </div>
+            <dl className="gs-inspector-meta">
+              <div>
+                <dt>{t("category")}</dt>
+                <dd>{inspected.category || "—"}</dd>
+              </div>
+              <div>
+                <dt>{t("source")}</dt>
+                <dd>{t(inspected.source || "manual")}</dd>
+              </div>
+              {inspected.moq && (
+                <div>
+                  <dt>MOQ</dt>
+                  <dd>{inspected.moq}</dd>
+                </div>
+              )}
+              {inspected.leadTime && (
+                <div>
+                  <dt>{zh ? "交期" : "Lead time"}</dt>
+                  <dd>{inspected.leadTime}</dd>
+                </div>
+              )}
+              {inspected.material && (
+                <div>
+                  <dt>{zh ? "材质" : "Material"}</dt>
+                  <dd>{inspected.material}</dd>
+                </div>
+              )}
+              <div>
+                <dt>{t("updated")}</dt>
+                <dd>
+                  {new Date(inspected.updatedAt).toLocaleDateString(locale)}
+                </dd>
+              </div>
+            </dl>
+
+            {inspected.specs?.length > 0 && (
+              <>
+                <div className="mac-inspector-section-label">
+                  {zh ? "技术规格" : "Specifications"}
+                </div>
+                <dl className="gs-inspector-meta">
+                  {inspected.specs.slice(0, 6).map((sp: Item) => (
+                    <div key={sp.code}>
+                      <dt>{sp.name}</dt>
+                      <dd>
+                        {sp.value}
+                        {sp.unit ? " " + sp.unit : ""}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </>
+            )}
+
+            {inspected.certifications?.length > 0 && (
+              <div className="mac-tag-row">
+                {inspected.certifications.map((cert: string) => (
+                  <span key={cert} className="mac-tag">
+                    {cert}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="gs-inspector-empty">
+            <Box size={24} aria-hidden="true" />
+            <h3>{t("products")}</h3>
+            <p>
+              {zh
+                ? "选择左侧产品以查看规格、材质与关联资料。"
+                : "Select a product to inspect its specifications and details."}
+            </p>
+          </div>
+        )}
+      </aside>
+    </div>
   );
 }
 function Extraction({
@@ -1391,175 +1485,42 @@ export function AssetsPage({ locale, role }: Props) {
 
   return (
     <div className="catalog gs-stack">
-      <StudioMasthead
-        eyebrow={zh ? "网站资料" : "Website files"}
-        title={t("assets")}
-        enTitle="Images & files"
-        subtitle={
-          zh
-            ? "上传产品图片、画册和证书。选中文件，就能查看、下载或整理其中的资料。"
-            : t("assetLibrarySub")
-        }
-        action={
-          role !== "viewer" && (
-            <div className="gs-row">
-              <button
-                type="button"
-                className="gs-btn"
-                aria-expanded={studioOpen}
-                onClick={() => setStudioOpen(!studioOpen)}
-              >
-                <Sparkles size={15} aria-hidden="true" />
-                {t("imageStudio")}
-              </button>
-              <button
-                type="button"
-                className="gs-btn gs-btn-primary"
-                aria-expanded={uploadOpen}
-                onClick={() => setUploadOpen(!uploadOpen)}
-              >
-                <UploadCloud size={15} aria-hidden="true" />
-                {t("uploadAssets")}
-              </button>
-            </div>
-          )
-        }
-      />
-      <Notice error={load.error ?? a.error} saved={a.saved} t={t} />
-      {role !== "viewer" && studioOpen && (
-        <ImageStudio
-          locale={locale}
-          role={role}
-          onGenerated={() => {
-            setKind("");
-            pages.reset();
-            load.reload();
-          }}
-        />
-      )}
-      {role !== "viewer" && uploadOpen && (
-        <form
-          className="asset-upload-panel"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void a.run(async () => {
-              if (!file) return;
-              const body = new FormData();
-              body.set("kind", uploadKind);
-              body.set("file", file);
-              await api("/assets", "POST", body);
-              setFile(undefined);
-              if (input.current) input.current.value = "";
-              pages.reset();
-              load.reload();
-            });
-          }}
-        >
-          <div
-            className={"asset-dropzone" + (dragging ? " is-dragging" : "")}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragging(false);
-              pick(e.dataTransfer.files);
-            }}
-          >
-            <UploadCloud size={26} />
-            <div>
-              <strong>{file ? file.name : t("assetDropTitle")}</strong>
-              <p>{t("fileHint")}</p>
-            </div>
-            <label className="button secondary asset-file-label">
-              {file ? t("replaceFile") : t("chooseFile")}
-              <input
-                ref={input}
-                aria-label={t("file")}
-                type="file"
-                disabled={a.busy}
-                accept="image/png,image/jpeg,image/webp,application/pdf"
-                onChange={(e) => pick(e.target.files)}
-              />
-            </label>
-          </div>
-          <div className="asset-upload-footer">
-            <label>
-              {t("kind")}
-              <select
-                value={uploadKind}
-                disabled={a.busy}
-                onChange={(e) => setUploadKind(e.target.value)}
-              >
-                {["image", "document", "certificate"].map((k) => (
-                  <option key={k} value={k}>
-                    {t(k)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div>
-              <button
-                type="button"
-                className="secondary"
-                disabled={a.busy}
-                onClick={() => setUploadOpen(false)}
-              >
-                {t("close")}
-              </button>
-              <button disabled={!file || a.busy}>
-                {a.busy ? t("saving") : t("upload")}
-              </button>
-            </div>
-          </div>
-          {fileError && (
-            <p role="alert" className="notice error">
-              {t("assetOneFile")}
-            </p>
-          )}
-        </form>
-      )}
-
-      {/* Files and selected-file details */}
       <div className="gs-dam-layout">
-        {/* Center: Category Filter Bar + Visual Thumbnail Grid */}
+        {/* Center: Integrated macOS Toolbar + Inline Upload + Visual Grid */}
         <section className="gs-card gs-dam-center">
-          <div className="asset-toolbar">
-            <div className="asset-filters" role="group" aria-label={t("kind")}>
-              {["", "image", "document", "certificate"].map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  aria-pressed={kind === k}
-                  onClick={() => {
-                    pages.reset();
-                    setKind(k);
-                  }}
-                >
-                  {t(k || "all")}
-                </button>
-              ))}
+          <div className="asset-toolbar mac-toolbar">
+            <div className="mac-toolbar-left">
+              <h1 className="mac-toolbar-title">{t("assets")}</h1>
+              {load.data && (
+                <span className="mac-toolbar-count">
+                  {filteredAssets.length} {zh ? "项" : "items"}
+                </span>
+              )}
+              <div className="asset-filters" role="group" aria-label={t("kind")}>
+                {["", "image", "document", "certificate"].map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={kind === k}
+                    onClick={() => {
+                      pages.reset();
+                      setKind(k);
+                    }}
+                  >
+                    {t(k || "all")}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="asset-view-options">
+            <div className="asset-view-options mac-toolbar-right">
               <input
                 type="search"
-                className="asset-search-input"
+                className="asset-search-input mac-search-input"
                 value={search}
-                placeholder={
-                  zh
-                    ? "搜索当前页文件名称或格式…"
-                    : "Search files on this page…"
-                }
+                placeholder={zh ? "搜索文件…" : "Search…"}
                 aria-label={zh ? "搜索文件" : "Search files"}
                 onChange={(e) => setSearch(e.target.value)}
               />
-              {load.data && (
-                <span>
-                  {filteredAssets.length} {t("assetsOnPage")}
-                </span>
-              )}
               <div role="group" aria-label={t("assetView")}>
                 <button
                   type="button"
@@ -1567,7 +1528,7 @@ export function AssetsPage({ locale, role }: Props) {
                   aria-pressed={view === "grid"}
                   onClick={() => setView("grid")}
                 >
-                  <LayoutGrid size={17} />
+                  <LayoutGrid size={14} />
                 </button>
                 <button
                   type="button"
@@ -1575,11 +1536,130 @@ export function AssetsPage({ locale, role }: Props) {
                   aria-pressed={view === "list"}
                   onClick={() => setView("list")}
                 >
-                  <List size={18} />
+                  <List size={14} />
                 </button>
               </div>
+              {role !== "viewer" && (
+                <>
+                  <button
+                    type="button"
+                    className="mac-square-btn"
+                    title={t("imageStudio")}
+                    aria-label={t("imageStudio")}
+                    aria-expanded={studioOpen}
+                    onClick={() => setStudioOpen(!studioOpen)}
+                  >
+                    <Sparkles size={14} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="gs-btn gs-btn-sm gs-btn-primary"
+                    aria-expanded={uploadOpen}
+                    onClick={() => setUploadOpen(!uploadOpen)}
+                  >
+                    <UploadCloud size={13} aria-hidden="true" />
+                    {zh ? "上传" : "Upload"}
+                  </button>
+                </>
+              )}
             </div>
           </div>
+          <Notice error={load.error ?? a.error} saved={a.saved} t={t} />
+          {role !== "viewer" && studioOpen && (
+            <ImageStudio
+              locale={locale}
+              role={role}
+              onGenerated={() => {
+                setKind("");
+                pages.reset();
+                load.reload();
+              }}
+            />
+          )}
+          {role !== "viewer" && uploadOpen && (
+            <form
+              className="asset-upload-panel"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void a.run(async () => {
+                  if (!file) return;
+                  const body = new FormData();
+                  body.set("kind", uploadKind);
+                  body.set("file", file);
+                  await api("/assets", "POST", body);
+                  setFile(undefined);
+                  if (input.current) input.current.value = "";
+                  pages.reset();
+                  load.reload();
+                });
+              }}
+            >
+              <div
+                className={"asset-dropzone" + (dragging ? " is-dragging" : "")}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragging(true);
+                }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDragging(false);
+                  pick(e.dataTransfer.files);
+                }}
+              >
+                <UploadCloud size={24} />
+                <div>
+                  <strong>{file ? file.name : t("assetDropTitle")}</strong>
+                  <p>{t("fileHint")}</p>
+                </div>
+                <label className="button secondary asset-file-label">
+                  {file ? t("replaceFile") : t("chooseFile")}
+                  <input
+                    ref={input}
+                    aria-label={t("file")}
+                    type="file"
+                    disabled={a.busy}
+                    accept="image/png,image/jpeg,image/webp,application/pdf"
+                    onChange={(e) => pick(e.target.files)}
+                  />
+                </label>
+              </div>
+              <div className="asset-upload-footer">
+                <label>
+                  {t("kind")}
+                  <select
+                    value={uploadKind}
+                    disabled={a.busy}
+                    onChange={(e) => setUploadKind(e.target.value)}
+                  >
+                    {["image", "document", "certificate"].map((k) => (
+                      <option key={k} value={k}>
+                        {t(k)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={a.busy}
+                    onClick={() => setUploadOpen(false)}
+                  >
+                    {t("close")}
+                  </button>
+                  <button className="primary" disabled={!file || a.busy}>
+                    {a.busy ? t("saving") : t("upload")}
+                  </button>
+                </div>
+              </div>
+              {fileError && (
+                <p role="alert" className="notice error">
+                  {t("assetOneFile")}
+                </p>
+              )}
+            </form>
+          )}
           {!load.data && !load.error && (
             <div className="asset-loading" role="status">
               {t("loading")}
@@ -1652,24 +1732,13 @@ export function AssetsPage({ locale, role }: Props) {
           )}
         </section>
 
-        {/* Right: Persistent Live Asset Inspector + Filmstrip Carousel (Screen 4) */}
+        {/* Right: Persistent Live macOS Asset Inspector */}
         <aside
           className="gs-card gs-dam-inspector"
           aria-label={t("assetDetails")}
         >
           {inspected ? (
             <div className="gs-stack-sm">
-              <div className="gs-row-between">
-                <strong
-                  className="gs-inspector-title"
-                  title={inspected.fileName}
-                >
-                  {inspected.fileName}
-                </strong>
-                <span className="gs-badge gs-badge-accent">
-                  {t(inspected.kind)}
-                </span>
-              </div>
               <div className="gs-inspector-frame">
                 {inspected.mime?.startsWith("image/") ? (
                   <img
@@ -1683,34 +1752,57 @@ export function AssetsPage({ locale, role }: Props) {
                   </div>
                 )}
               </div>
-              {allAssets.length > 1 && (
-                <div
-                  className="gs-dam-filmstrip"
-                  aria-label={zh ? "切换文件" : "Choose a file"}
+              <div className="mac-inspector-head">
+                <strong
+                  className="gs-inspector-title"
+                  title={inspected.fileName}
                 >
-                  {allAssets.slice(0, 5).map((item) => (
+                  {inspected.fileName}
+                </strong>
+                <span className="mac-inspector-sub">
+                  {t(inspected.kind)} ·{" "}
+                  {inspected.bytes
+                    ? `${Math.max(1, Math.round(inspected.bytes / 1024))} KB`
+                    : "—"}
+                </span>
+              </div>
+              <div className="mac-inspector-actions">
+                <div className="mac-inspector-action-group">
+                  {role !== "viewer" && (
                     <button
-                      key={item.id}
                       type="button"
-                      className={
-                        "gs-dam-strip-thumb" +
-                        (item.id === inspected.id ? " is-active" : "")
-                      }
-                      title={item.fileName}
-                      onClick={() => setSelected(item)}
+                      className="mac-square-btn"
+                      title={t("extract")}
+                      aria-label={t("extract")}
+                      onClick={() => setExtractId(inspected.id)}
                     >
-                      {item.mime?.startsWith("image/") ? (
-                        <img
-                          src={item.thumbnailUrl ?? item.url}
-                          alt={item.fileName}
-                        />
-                      ) : (
-                        <FileText size={14} aria-hidden="true" />
-                      )}
+                      <Sparkles size={14} aria-hidden="true" />
                     </button>
-                  ))}
+                  )}
+                  <a
+                    className="mac-square-btn"
+                    href={"/api/v1/assets/" + inspected.id + "/download"}
+                    title={zh ? "下载原件" : "Download"}
+                    aria-label={zh ? "下载原件" : "Download"}
+                  >
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </a>
                 </div>
-              )}
+                {role !== "viewer" && (
+                  <button
+                    type="button"
+                    className="gs-btn gs-btn-sm gs-btn-ghost mac-inspector-delete"
+                    disabled={a.busy}
+                    onClick={() => void remove(inspected)}
+                  >
+                    <Trash2 size={13} aria-hidden="true" />
+                    {zh ? "移到废纸篓" : t("delete")}
+                  </button>
+                )}
+              </div>
+              <div className="mac-inspector-section-label">
+                {zh ? "信息" : "Details"}
+              </div>
               <dl className="gs-inspector-meta">
                 <div>
                   <dt>{zh ? "文件类型" : "Type"}</dt>
@@ -1741,37 +1833,34 @@ export function AssetsPage({ locale, role }: Props) {
                   <dd>{t(inspected.status ?? "ready")}</dd>
                 </div>
               </dl>
-              <div className="gs-stack-sm">
-                {role !== "viewer" && (
-                  <button
-                    type="button"
-                    className="gs-btn gs-btn-primary"
-                    onClick={() => setExtractId(inspected.id)}
-                  >
-                    <Sparkles size={14} aria-hidden="true" />
-                    {t("extract")}
-                  </button>
-                )}
-                <div className="gs-row">
-                  <a
-                    className="gs-btn gs-btn-sm"
-                    href={"/api/v1/assets/" + inspected.id + "/download"}
-                  >
-                    {zh ? "下载原件" : "Download"} <ArrowUpRight size={12} />
-                  </a>
-                  {role !== "viewer" && (
+              {allAssets.length > 1 && (
+                <div
+                  className="gs-dam-filmstrip"
+                  aria-label={zh ? "切换文件" : "Choose a file"}
+                >
+                  {allAssets.slice(0, 5).map((item) => (
                     <button
+                      key={item.id}
                       type="button"
-                      className="gs-btn gs-btn-sm gs-btn-danger"
-                      disabled={a.busy}
-                      onClick={() => void remove(inspected)}
+                      className={
+                        "gs-dam-strip-thumb" +
+                        (item.id === inspected.id ? " is-active" : "")
+                      }
+                      title={item.fileName}
+                      onClick={() => setSelected(item)}
                     >
-                      <Trash2 size={12} aria-hidden="true" />
-                      {t("delete")}
+                      {item.mime?.startsWith("image/") ? (
+                        <img
+                          src={item.thumbnailUrl ?? item.url}
+                          alt={item.fileName}
+                        />
+                      ) : (
+                        <FileText size={14} aria-hidden="true" />
+                      )}
                     </button>
-                  )}
+                  ))}
                 </div>
-              </div>
+              )}
             </div>
           ) : (
             <div className="gs-inspector-empty">
@@ -1836,112 +1925,99 @@ export function FactsPage({ locale, role }: Props) {
     (f) => f.subjectType === "product",
   ).length;
 
+  const [selectedFactId, setSelectedFactId] = useState<string>("");
+  const inspectedFact =
+    visibleFacts.find((f) => f.id === selectedFactId) ?? visibleFacts[0] ?? null;
+
   return (
-    <div className="catalog gs-stack">
-      <StudioMasthead
-        eyebrow={zh ? "网站使用的信息" : "Information for your website"}
-        title={t("facts")}
-        enTitle="Company information"
-        subtitle={
-          zh
-            ? "把公司和产品信息核对清楚，网站才不会写错。请管理员查看资料来源，确认后再用于网站。"
-            : t("factsSub")
-        }
-        action={
-          <div className="gs-row">
+    <div className="catalog mac-split-view">
+      <section className="mac-main-sheet" aria-label={t("facts")}>
+        <header className="mac-toolbar">
+          <div className="mac-toolbar-left">
+            <h1 className="mac-toolbar-title">{t("facts")}</h1>
+            <span className="mac-toolbar-count">
+              {visibleFacts.length} {zh ? "条" : "items"}
+            </span>
+            <div
+              className="mac-segmented"
+              role="tablist"
+              aria-label={zh ? "资料分类" : "Information categories"}
+            >
+              {(
+                [
+                  ["all", zh ? "全部" : "All", allLoaded.length],
+                  ["org", zh ? "企业" : "Company", orgFactsCount],
+                  ["product", zh ? "产品" : "Products", prodFactsCount],
+                  ["cert", zh ? "认证" : "Certs", certFacts.length],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={categoryTab === key}
+                  onClick={() => setCategoryTab(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="mac-toolbar-right">
+            <select
+              className="mac-inline-select"
+              aria-label={t("status")}
+              value={aiOnly ? "__ai__" : status}
+              onChange={(e) => {
+                pages.reset();
+                setSelectedIds([]);
+                if (e.target.value === "__ai__") {
+                  setStatus("");
+                  setAiOnly(true);
+                } else {
+                  setAiOnly(false);
+                  setStatus(e.target.value);
+                }
+              }}
+            >
+              <option value="">{t("all")}</option>
+              <option value="candidate">{t("candidate")}</option>
+              <option value="confirmed">{t("confirmed")}</option>
+              <option value="rejected">{t("rejected")}</option>
+              <option value="__ai__">{t("aiSuggestedFilter")}</option>
+            </select>
+            <Link
+              className="mac-square-btn"
+              to="/website-reads"
+              title={zh ? "从旧网站整理资料" : "Extract from website"}
+              aria-label={zh ? "从旧网站整理资料" : "Extract from website"}
+            >
+              <Globe2 size={14} aria-hidden="true" />
+            </Link>
+            <Link
+              className="mac-square-btn"
+              to="/assets"
+              title={zh ? "从 PDF 或证书整理资料" : "Extract from files"}
+              aria-label={zh ? "从 PDF 或证书整理资料" : "Extract from files"}
+            >
+              <FileCheck2 size={14} aria-hidden="true" />
+            </Link>
             {role !== "viewer" && (
               <button
                 type="button"
-                className="gs-btn gs-btn-primary"
+                className="gs-btn gs-btn-sm gs-btn-primary"
                 onClick={() => setEditing(null)}
               >
-                <Plus size={15} aria-hidden="true" />
+                <Plus size={13} aria-hidden="true" />
                 {t("addFact")}
               </button>
             )}
-            <Link className="gs-btn" to="/sites">
-              {zh ? "查看我的网站" : "View my websites"}
-              <ArrowUpRight size={15} aria-hidden="true" />
-            </Link>
           </div>
-        }
-      />
-      <Notice error={load.error ?? a.error} saved={a.saved} t={t} />
+        </header>
 
-      {/* Filter, check, and manage company information */}
-      <div className="gs-facts-layout">
-        <div className="catalog-toolbar gs-facts-toolbar">
-          <div className="gs-segmented" role="group" aria-label={t("status")}>
-            {(["", "candidate", "confirmed", "rejected"] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={status === s}
-                onClick={() => {
-                  pages.reset();
-                  setSelectedIds([]);
-                  setStatus(s);
-                }}
-              >
-                {t(s || "all")}
-              </button>
-            ))}
-            <button
-              type="button"
-              aria-pressed={aiOnly}
-              onClick={() => {
-                pages.reset();
-                setSelectedIds([]);
-                setAiOnly((v) => !v);
-              }}
-            >
-              <Sparkles size={12} aria-hidden="true" /> {t("aiSuggestedFilter")}
-            </button>
-          </div>
-          <div className="catalog-actions">
-            <Link className="gs-btn gs-btn-sm" to="/website-reads">
-              <Globe2 size={15} aria-hidden="true" />
-              {zh ? "从旧网站整理资料" : "Use an existing website"}
-            </Link>
-            <Link className="gs-btn gs-btn-sm" to="/assets">
-              <FileCheck2 size={15} aria-hidden="true" />
-              {zh ? "从 PDF 或证书整理资料" : "Use PDFs or certificates"}
-            </Link>
-          </div>
+        <div className="mac-sheet-body">
+          <Notice error={load.error ?? a.error} saved={a.saved} t={t} />
           {aiOnly && <p className="muted">{t("aiSuggestedHint")}</p>}
-        </div>
-
-        {/* Information categories and source records */}
-        <section className="gs-stack">
-          <div
-            className="gs-facts-tabs"
-            role="tablist"
-            aria-label={zh ? "资料分类" : "Information categories"}
-          >
-            {(
-              [
-                ["all", zh ? "全部资料" : "All information", allLoaded.length],
-                ["org", zh ? "企业信息" : "Company", orgFactsCount],
-                ["product", zh ? "产品信息" : "Products", prodFactsCount],
-                [
-                  "cert",
-                  zh ? "认证与标准" : "Certifications",
-                  certFacts.length,
-                ],
-              ] as const
-            ).map(([key, label, count]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={categoryTab === key}
-                onClick={() => setCategoryTab(key)}
-              >
-                <span>{label}</span>
-                <small>{count}</small>
-              </button>
-            ))}
-          </div>
 
           {editing !== undefined && (
             <FactForm
@@ -1961,7 +2037,7 @@ export function FactsPage({ locale, role }: Props) {
               <div className="catalog-actions">
                 <button
                   type="button"
-                  className="secondary"
+                  className="gs-btn gs-btn-sm"
                   disabled={a.busy}
                   onClick={() => setSelectedIds(confirmable.map((f) => f.id))}
                 >
@@ -1970,7 +2046,7 @@ export function FactsPage({ locale, role }: Props) {
                 {activeSelected.length > 0 && (
                   <button
                     type="button"
-                    className="secondary"
+                    className="gs-btn gs-btn-sm"
                     disabled={a.busy}
                     onClick={() => setSelectedIds([])}
                   >
@@ -2000,167 +2076,181 @@ export function FactsPage({ locale, role }: Props) {
             </div>
           )}
 
-          {/* Source records and review actions */}
-          <section className="gs-card gs-facts-table-card">
-            <div className="gs-row-between">
-              <h2 className="gs-mini-title">
-                <FileCheck2 size={14} aria-hidden="true" />
-                {zh ? "资料清单" : "Information list"}
-              </h2>
-              <span className="gs-badge">
-                {visibleFacts.length} {zh ? "条记录" : "items"}
+          {visibleFacts.length > 0 ? (
+            <div className="mac-fact-list">
+              {visibleFacts.map((f) => (
+                <div
+                  key={f.id}
+                  role="button"
+                  tabIndex={0}
+                  className={
+                    "mac-list-row" +
+                    (inspectedFact?.id === f.id ? " is-selected" : "")
+                  }
+                  onClick={() => setSelectedFactId(f.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedFactId(f.id);
+                    }
+                  }}
+                >
+                  <div className="mac-row-lead">
+                    {role === "admin" && f.status === "candidate" && !f.demoOnly && (
+                      <input
+                        type="checkbox"
+                        aria-label={t("select") + " " + t(f.type)}
+                        checked={selectedIds.includes(f.id)}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) =>
+                          setSelectedIds((old) =>
+                            e.target.checked
+                              ? [...new Set([...old, f.id])]
+                              : old.filter((x) => x !== f.id),
+                          )
+                        }
+                      />
+                    )}
+                    <div className="mac-row-copy">
+                      <strong>
+                        {f.value}
+                        {f.unit ? " " + f.unit : ""}
+                      </strong>
+                      <small>
+                        {t(f.type)} · {t(f.subjectType)} · v{f.revision}
+                      </small>
+                    </div>
+                  </div>
+                  <div className="mac-row-meta">
+                    <span className={"mac-status-dot is-" + f.status}>
+                      {t(f.status)}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <Rows items={load.data?.items} error={load.error} t={t}>
+              {() => null}
+            </Rows>
+          )}
+          <Pager list={load.data} pages={pages} t={t} />
+        </div>
+      </section>
+
+      <aside className="mac-inspector-sheet" aria-label={zh ? "资料详情" : "Fact details"}>
+        {inspectedFact ? (
+          <div className="mac-inspector-inner">
+            <div className="mac-inspector-head">
+              <strong className="gs-inspector-title">
+                {t(inspectedFact.type)}
+              </strong>
+              <span className="mac-inspector-sub">
+                {t(inspectedFact.subjectType)} · v{inspectedFact.revision} ·{" "}
+                {t(inspectedFact.status)}
               </span>
             </div>
-            {visibleFacts.length > 0 ? (
-              <div className="gs-facts-table-wrap">
-                <table className="gs-facts-table">
-                  <thead>
-                    <tr>
-                      {role === "admin" && <th aria-label={t("select")} />}
-                      <th>{zh ? "资料内容" : t("type")}</th>
-                      <th>{zh ? "填写的信息和来源" : t("value")}</th>
-                      <th>{t("status")}</th>
-                      <th>{zh ? "操作" : "Actions"}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleFacts.map((f) => (
-                      <tr key={f.id}>
-                        {role === "admin" && (
-                          <td className="gs-facts-check-col">
-                            {f.status === "candidate" && !f.demoOnly ? (
-                              <input
-                                type="checkbox"
-                                aria-label={t("select") + " " + t(f.type)}
-                                checked={selectedIds.includes(f.id)}
-                                onChange={(e) =>
-                                  setSelectedIds((old) =>
-                                    e.target.checked
-                                      ? [...new Set([...old, f.id])]
-                                      : old.filter((x) => x !== f.id),
-                                  )
-                                }
-                              />
-                            ) : null}
-                          </td>
-                        )}
-                        <td className="gs-facts-type-col">
-                          <strong>{t(f.type)}</strong>
-                          {f.source?.kind === "ai-suggested" && (
-                            <span className="gs-chip">{t("ai-suggested")}</span>
-                          )}
-                          {f.demoOnly && (
-                            <span className="gs-chip">
-                              {zh
-                                ? "演示资料 · 不可确认"
-                                : "Demo only · Cannot be confirmed"}
-                            </span>
-                          )}
-                          <small>
-                            {t(f.subjectType)} · v{f.revision}
-                          </small>
-                        </td>
-                        <td className="gs-facts-val-col">
-                          <div className="gs-facts-val-main">
-                            {f.value}
-                            {f.unit ? " " + f.unit : ""}
-                          </div>
-                          <details className="gs-facts-quote-fold">
-                            <summary>
-                              {t(f.source?.kind ?? "manual")}
-                              {f.source?.label ? " · " + f.source.label : ""}
-                            </summary>
-                            <Source fact={f} t={t} />
-                          </details>
-                          {historyId === f.id && (
-                            <FactHistory id={f.id} t={t} />
-                          )}
-                        </td>
-                        <td>
-                          <Badge value={f.status} t={t} />
-                        </td>
-                        <td className="gs-facts-actions-col">
-                          <div className="gs-facts-row-btns">
-                            {role === "admin" &&
-                              !f.demoOnly &&
-                              f.status !== "confirmed" && (
-                                <button
-                                  type="button"
-                                  className="gs-btn gs-btn-sm gs-btn-primary"
-                                  disabled={a.busy}
-                                  onClick={() =>
-                                    void a.run(async () => {
-                                      await api(
-                                        "/facts/" + f.id + "/confirm",
-                                        "POST",
-                                        {
-                                          revision: f.revision,
-                                        },
-                                      );
-                                      load.reload();
-                                    })
-                                  }
-                                >
-                                  {t("confirm")}
-                                </button>
-                              )}
-                            {role === "admin" && f.status !== "rejected" && (
-                              <button
-                                type="button"
-                                className="gs-btn gs-btn-sm"
-                                disabled={a.busy}
-                                onClick={() =>
-                                  void a.run(async () => {
-                                    await api(
-                                      "/facts/" + f.id + "/reject",
-                                      "POST",
-                                      {
-                                        revision: f.revision,
-                                      },
-                                    );
-                                    load.reload();
-                                  })
-                                }
-                              >
-                                {t("reject")}
-                              </button>
-                            )}
-                            {role !== "viewer" && !f.demoOnly && (
-                              <button
-                                type="button"
-                                className="gs-btn gs-btn-sm"
-                                onClick={() => setEditing(f)}
-                              >
-                                {t("edit")}
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              className="gs-btn gs-btn-sm"
-                              onClick={() =>
-                                setHistoryId(
-                                  historyId === f.id ? undefined : f.id,
-                                )
-                              }
-                            >
-                              {t("history")}
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+
+            <p className="mac-inspector-fact-val">
+              {inspectedFact.value}
+              {inspectedFact.unit ? " " + inspectedFact.unit : ""}
+            </p>
+
+            <div className="mac-inspector-actions">
+              <div className="mac-inspector-action-group">
+                {role === "admin" &&
+                  !inspectedFact.demoOnly &&
+                  inspectedFact.status !== "confirmed" && (
+                    <button
+                      type="button"
+                      className="gs-btn gs-btn-sm gs-btn-primary"
+                      disabled={a.busy}
+                      onClick={() =>
+                        void a.run(async () => {
+                          await api(
+                            "/facts/" + inspectedFact.id + "/confirm",
+                            "POST",
+                            { revision: inspectedFact.revision },
+                          );
+                          load.reload();
+                        })
+                      }
+                    >
+                      {t("confirm")}
+                    </button>
+                  )}
+                {role !== "viewer" && !inspectedFact.demoOnly && (
+                  <button
+                    type="button"
+                    className="gs-btn gs-btn-sm"
+                    onClick={() => setEditing(inspectedFact)}
+                  >
+                    {t("edit")}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="gs-btn gs-btn-sm"
+                  onClick={() =>
+                    setHistoryId(
+                      historyId === inspectedFact.id
+                        ? undefined
+                        : inspectedFact.id,
+                    )
+                  }
+                >
+                  {t("history")}
+                </button>
               </div>
-            ) : (
-              <Rows items={load.data?.items} error={load.error} t={t}>
-                {() => null}
-              </Rows>
+              {role === "admin" && inspectedFact.status !== "rejected" && (
+                <button
+                  type="button"
+                  className="gs-btn gs-btn-sm gs-btn-ghost mac-inspector-delete"
+                  disabled={a.busy}
+                  onClick={() =>
+                    void a.run(async () => {
+                      await api(
+                        "/facts/" + inspectedFact.id + "/reject",
+                        "POST",
+                        { revision: inspectedFact.revision },
+                      );
+                      load.reload();
+                    })
+                  }
+                >
+                  {t("reject")}
+                </button>
+              )}
+            </div>
+
+            <div className="mac-inspector-section-label">
+              {zh ? "来源与核验依据" : "Source & verification"}
+            </div>
+            <div className="mac-source-box">
+              <Source fact={inspectedFact} t={t} />
+            </div>
+
+            {historyId === inspectedFact.id && (
+              <>
+                <div className="mac-inspector-section-label">
+                  {t("history")}
+                </div>
+                <FactHistory id={inspectedFact.id} t={t} />
+              </>
             )}
-          </section>
-          <Pager list={load.data} pages={pages} t={t} />
-        </section>
-      </div>
+          </div>
+        ) : (
+          <div className="gs-inspector-empty">
+            <FileCheck2 size={24} aria-hidden="true" />
+            <h3>{t("facts")}</h3>
+            <p>
+              {zh
+                ? "选择左侧条目以查看完整证据来源、审核状态或修订记录。"
+                : "Select a record to inspect its source evidence and history."}
+            </p>
+          </div>
+        )}
+      </aside>
     </div>
   );
 }

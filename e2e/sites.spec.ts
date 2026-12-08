@@ -1,4 +1,4 @@
-﻿import { test, expect } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { login, gotoWorkspace } from "./helpers/site-login";
 
 test("site desktop: create, edit and confirm map, blocked facts, safe preview, approval invalidation and paused AI", async ({
@@ -23,7 +23,7 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
   const productId = (await fixture.json()).data.id;
 
   await page.goto("/sites");
-  await page.getByRole("link", { name: "创建网站", exact: true }).click();
+  await page.getByRole("link", { name: "创建网站", exact: true }).first().click();
   await expect(page).toHaveURL(/\/sites\/new$/);
   await page.screenshot({ path: "test-results/s16-create-desktop.png" });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -90,18 +90,28 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
   );
   expect(siteData.buyerProfile.audiences).toEqual(["Wholesale buyers"]);
 
-  await expect(page.locator("main h1").first()).toContainText("建站向导");
+  await expect(page.locator(".mac-toolbar-section")).toHaveText("建站向导");
   await expect(page.locator(".site-guide")).toBeVisible();
   await expect(page.locator(".soho-preview-fold")).not.toHaveAttribute("open");
   await page.screenshot({ path: "test-results/s16-guide-desktop.png" });
-  await page
-    .locator(".gs-visual-tabs")
-    .getByRole("button", { name: /页面结构/ })
-    .click();
-  await expect(page.locator("main h1").first()).toContainText(
-    "网站需要哪些页面",
-  );
-  await expect(page.locator(".gs-studio-masthead")).toContainText(
+  const clickSiteNav = async (label: string) => {
+    const mobileBar = page.locator(".mac-mobile-bar");
+    const isMobile = await mobileBar.isVisible();
+    const container = isMobile
+      ? page.getByRole("dialog")
+      : page.locator(".mac-sidebar");
+    if (isMobile) {
+      await mobileBar.getByRole("button", { name: "打开导航", exact: true }).click();
+    }
+    const manage = container.locator(".mac-nav-manage");
+    if ((await manage.getAttribute("open")) === null) {
+      await manage.locator(".mac-nav-manage-summary").click();
+    }
+    await manage.getByRole("link", { name: label, exact: true }).click();
+  };
+  await clickSiteNav("网站栏目");
+  await expect(page.locator(".mac-toolbar-section")).toHaveText("网站栏目");
+  await expect(page.locator(".mac-toolbar-title")).toContainText(
     "Fixture Export",
   );
   await page.getByText("编辑栏目、路径与策略字段", { exact: true }).click();
@@ -119,10 +129,7 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
     path: "test-results/s4-sitemap-desktop.png",
     fullPage: true,
   });
-  await page
-    .locator(".gs-visual-tabs")
-    .getByRole("button", { name: /编辑页面/ })
-    .click();
+  await clickSiteNav("编辑页面");
   await page
     .getByRole("button", { name: "手工创建页面", exact: true })
     .first()
@@ -132,7 +139,8 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
     .first()
     .click();
   await page.getByLabel("段落正文", { exact: true }).fill("Founded in 1998.");
-  await page.getByRole("button", { name: "保存", exact: true }).click();
+  await page.getByRole("button", { name: "保存", exact: true }).first().click();
+  await page.getByText(/项待核对依据/).click();
   await expect(
     page.getByText("数字缺少匹配的已确认依据 · 1998").first(),
   ).toBeVisible();
@@ -146,7 +154,7 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
   await page
     .getByLabel("段落正文", { exact: true })
     .fill("Contact our team to discuss your project.");
-  await page.getByRole("button", { name: "保存", exact: true }).click();
+  await page.getByRole("button", { name: "保存", exact: true }).first().click();
   await expect(
     page.getByRole("button", { name: "批准页面", exact: true }),
   ).toBeEnabled();
@@ -165,7 +173,7 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
   await page
     .getByLabel("首屏简介", { exact: true })
     .fill("Explore our products and share your requirements.");
-  await page.getByRole("button", { name: "保存", exact: true }).click();
+  await page.getByRole("button", { name: "保存", exact: true }).first().click();
   await page.reload();
   await page.getByRole("tab", { name: "样式", exact: true }).click();
   await expect(page.getByLabel("首屏标题", { exact: true })).toHaveValue(
@@ -176,15 +184,12 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
   await page
     .getByLabel("段落正文", { exact: true })
     .fill("Contact our team for application guidance.");
-  await page.getByRole("button", { name: "保存", exact: true }).click();
+  await page.getByRole("button", { name: "保存", exact: true }).first().click();
   await expect(page.getByText("待审核", { exact: true }).first()).toBeVisible();
-  await expect(page.locator(".gs-refine-back")).toHaveText("返回网站页面");
+  await expect(page.locator(".gs-refine-back")).toHaveText("页面列表");
   await page.locator(".gs-refine-back").click();
-  await page
-    .locator(".gs-visual-tabs")
-    .getByRole("button", { name: /建站向导/ })
-    .click();
-  await expect(page.locator("main h1").first()).toContainText("建站向导");
+  await clickSiteNav("建站向导");
+  await expect(page.locator(".mac-toolbar-section")).toHaveText("建站向导");
   await expect(page.locator(".site-guide")).toBeVisible();
   await page.getByRole("button", { name: "选择首页设计", exact: true }).click();
   await expect(page).toHaveURL(/tab=design/);
@@ -195,10 +200,7 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
   await expect(generate).toBeDisabled();
   await page.locator(".design-consent input").check();
   await generate.click();
-  await page
-    .locator(".gs-visual-tabs")
-    .getByRole("button", { name: /建站向导/ })
-    .click();
+  await clickSiteNav("建站向导");
   await expect(page.locator(".site-guide")).toBeVisible();
   await expect(page.locator(".guide-next [role=status]")).toContainText(
     "已暂停",
@@ -248,9 +250,7 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
     page.off("response", onCancelResponse);
   }
   await page.getByRole("button", { name: "切换语言", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "Generation history", exact: true }),
-  ).toBeVisible();
+  await expect(page.locator(".mac-toolbar-section")).toHaveText("Site history");
   await page
     .getByRole("button", { name: "Change language", exact: true })
     .click();
@@ -273,9 +273,9 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
   try {
     await gotoWorkspace(page, reloadUrl);
     try {
-      await expect(
-        page.getByRole("button", { name: "生成记录", exact: true }),
-      ).toHaveClass(/is-active/, { timeout: 10000 });
+      await expect(page.locator(".mac-toolbar-section")).toHaveText("本站记录", {
+        timeout: 10000,
+      });
     } catch (error) {
       if (!reloadRateHit) throw error;
       test.setTimeout(test.info().timeout + reloadRateHit + 15000);
@@ -292,13 +292,8 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
   } finally {
     page.off("response", onReloadResponse);
   }
-  await expect(
-    page.getByRole("button", { name: "生成记录", exact: true }),
-  ).toHaveClass(/is-active/);
-  await page
-    .locator(".gs-visual-tabs")
-    .getByRole("button", { name: /页面结构/ })
-    .click();
+  await expect(page.locator(".mac-toolbar-section")).toHaveText("本站记录");
+  await clickSiteNav("网站栏目");
   await page.getByText("编辑栏目、路径与策略字段", { exact: true }).click();
   await page.getByRole("button", { name: "添加页面", exact: true }).click();
   await page.getByRole("button", { name: "添加页面", exact: true }).click();

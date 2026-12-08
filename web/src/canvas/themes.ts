@@ -8,6 +8,7 @@ export const themeChoices: ReadonlyArray<{
   zh: string;
   en: string;
 }> = [
+  { key: "flagship-editorial", zh: "瑞士旗舰", en: "Swiss flagship" },
   { key: "precision-industrial", zh: "德系工业", en: "Precision industrial" },
   { key: "editorial-brand", zh: "欧美精品", en: "Editorial brand" },
   { key: "wholesale-catalog", zh: "批发目录", en: "Wholesale catalogue" },
@@ -18,7 +19,7 @@ export function isTheme(value: string): value is Theme {
 }
 
 const themeClasses =
-  /^(?:type-|palette-|products-|surface-|header-|radius-|pack-|storefront-(?:precision|editorial|wholesale))/;
+  /^(?:type-|palette-|products-|surface-|header-|radius-|pack-|storefront-(?:flagship|precision|editorial|wholesale))/;
 export function paintTheme(
   document: Document,
   id: Theme | undefined,

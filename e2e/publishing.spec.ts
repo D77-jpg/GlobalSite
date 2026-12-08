@@ -81,7 +81,11 @@ test("S5 build, private preview, zip export, settings and mobile publishing", as
   });
   await call("POST", "/pages/" + p.id + "/approve", { revision: p.revision });
   await page.goto("/sites/" + s.id);
-  await page.getByRole("link", { name: "发布网站", exact: true }).click();
+  const managePublish = page.locator(".mac-sidebar .mac-nav-manage");
+  if ((await managePublish.getAttribute("open")) === null) {
+    await managePublish.locator(".mac-nav-manage-summary").click();
+  }
+  await managePublish.getByRole("link", { name: "发布上线", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "预览和上线", exact: true }),
   ).toBeVisible();
@@ -98,6 +102,7 @@ test("S5 build, private preview, zip export, settings and mobile publishing", as
     if (v?.status === "ready") break;
     await page.waitForTimeout(2000);
   }
+  await page.getByRole("tab", { name: "已生成的网站", exact: true }).click();
   await expect(
     page.getByRole("link", { name: "查看网站", exact: true }),
   ).toBeVisible({ timeout: 10000 });
