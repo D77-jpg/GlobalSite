@@ -7,7 +7,7 @@ import {
   SiteLiveInspector,
 } from "./site-studio-visuals";
 import { SiteDesign } from "./site-design";
-import { SiteGuide } from "./site-journey";
+import { SohoWorkbench } from "./sites/SohoWorkbench";
 import { BuyerWorkspace, SiteQuality } from "./b2b";
 import { useEffect, useState } from "react";
 import {
@@ -37,6 +37,7 @@ import {
   useAction,
   useAgentRuns,
   useLoad,
+  useSitePipeline,
   type Props,
   type Row,
 } from "./sites/shared";
@@ -441,6 +442,7 @@ export function SiteWorkspace({ locale, role }: Props) {
     sources = useLoad("/sites/" + id + "/sources"),
     siteAssets = useLoad("/assets?limit=100"),
     runs = useAgentRuns(id ?? null, taskCursor),
+    pipelineList = useSitePipeline(id ?? null),
     pages = useLoad("/sites/" + id + "/pages"),
     ready = useLoad("/sites/" + id + "/readiness"),
     requestedTab = query.get("tab") ?? "guide",
@@ -466,6 +468,7 @@ export function SiteWorkspace({ locale, role }: Props) {
     pages.reload();
     ready.reload();
     sources.reload();
+    pipelineList.reload();
   }, [runFingerprint]);
   if (!load.data)
     return (
@@ -554,18 +557,25 @@ export function SiteWorkspace({ locale, role }: Props) {
           />
           {tab === "guide" && (
             <>
-              <SiteGuide
+              <SohoWorkbench
                 site={site}
                 sources={sources.data}
                 pages={pages.data?.items}
                 runs={runs.data?.items}
                 readiness={ready.data}
+                pipelineList={pipelineList.data}
                 locale={locale}
+                role={role}
                 canEdit={canEdit}
-                busy={a.busy}
-                consent={consent}
-                setConsent={setConsent}
-                queue={(step) => a.run(() => queue(step))}
+                t={t}
+                onReloadAll={() => {
+                  load.reload();
+                  sources.reload();
+                  pages.reload();
+                  ready.reload();
+                  runs.reload();
+                  pipelineList.reload();
+                }}
                 setTab={setTab}
               />
               <details className="soho-preview-fold">

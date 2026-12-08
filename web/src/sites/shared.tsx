@@ -102,6 +102,47 @@ export function useAgentRuns(siteId: string | null, cursor = "") {
   }, [siteId, cursor]);
   return loaded;
 }
+
+export function useSitePipeline(siteId: string | null) {
+  const path = siteId ? "/sites/" + siteId + "/pipelines" : null;
+  const [fallbackPoll, setFallbackPoll] = useState(
+    () => typeof EventSource === "undefined",
+  );
+  const canStream = Boolean(siteId && !fallbackPoll);
+  const loaded = useLoad(path, !canStream && Boolean(siteId));
+  useEffect(() => {
+    if (!siteId || typeof EventSource === "undefined") return;
+    setFallbackPoll(false);
+    let live = true;
+    const source = new EventSource(
+      "/api/v1/sites/" + encodeURIComponent(siteId) + "/agent-runs/stream",
+      { withCredentials: true },
+    );
+    const onPipeline = (event: MessageEvent) => {
+      if (!live) return;
+      try {
+        const frame = JSON.parse(event.data) as { pipeline?: Record<string, any> | null };
+        if (frame && "pipeline" in frame) {
+          loaded.reload();
+        }
+      } catch {
+        /* ignore malformed frame */
+      }
+    };
+    source.addEventListener("pipeline", onPipeline as EventListener);
+    source.onerror = () => {
+      if (!live) return;
+      source.close();
+      setFallbackPoll(true);
+    };
+    return () => {
+      live = false;
+      source.removeEventListener("pipeline", onPipeline as EventListener);
+      source.close();
+    };
+  }, [siteId]);
+  return loaded;
+}
 export function useAction() {
   const [error, setError] = useState<unknown>(),
     [busy, setBusy] = useState(false),
