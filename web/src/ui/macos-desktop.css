@@ -2107,6 +2107,17 @@ dialog.ws-drawer::backdrop {
   opacity: 1;
 }
 
+.product-shell.mac-shell .gs-dam-center .asset-tile:has(.asset-menu-trigger[aria-expanded="true"]) {
+  overflow: visible;
+  z-index: 25;
+}
+
+.product-shell.mac-shell .gs-dam-center .asset-menu-content {
+  top: calc(100% + 5px);
+  bottom: auto;
+  z-index: 30;
+}
+
 .product-shell.mac-shell .gs-dam-center .asset-menu-trigger {
   width: 26px;
   height: 26px;

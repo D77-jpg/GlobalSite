@@ -233,7 +233,15 @@ test("design proposal interface compares, retries previews, expands and selects 
   await expect(
     page.getByRole("button", { name: "已采用", exact: true }),
   ).toBeDisabled();
-  await page.getByRole("button", { name: "切换语言", exact: true }).click();
+  await page
+    .locator(".mac-mobile-bar")
+    .getByRole("button", { name: "打开导航", exact: true })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "切换语言", exact: true })
+    .click();
+  await page.keyboard.press("Escape");
   await expect(
     page.getByRole("heading", {
       name: "Choose a design direction",
