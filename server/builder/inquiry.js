@@ -269,10 +269,10 @@
     configuration = null,
     lastPayload = "",
     submissionId = crypto.randomUUID();
-  function error(message, field) {
+  function error(message, field, shouldFocus = true) {
     errorBox.hidden = false;
     errorBox.textContent = message;
-    errorBox.focus();
+    if (shouldFocus) errorBox.focus();
     if (field) {
       const node = form.elements.namedItem(field);
       if (node && node.setAttribute) node.setAttribute("aria-invalid", "true");
@@ -329,6 +329,8 @@
   configure().catch(() =>
     error(
       "The inquiry service is temporarily unavailable. Your form has not been sent. Please try again or contact the company.",
+      undefined,
+      false,
     ),
   );
   form.addEventListener("input", (e) => {
@@ -553,5 +555,22 @@ document.addEventListener("keydown", closeStoreMenus);
   });
   dialog.addEventListener("close", () => {
     lastTrigger?.focus?.();
+  });
+})();
+
+// Progressive-enhancement PDP hero thumbnail stage switcher (flagship pack).
+(() => {
+  document.addEventListener("click", (event) => {
+    const btn = event.target?.closest?.("[data-pdp-thumb]");
+    if (!btn) return;
+    const fig = btn.closest(".hero-visual");
+    const mainImg = fig?.querySelector(".hero-stage img") || fig?.querySelector("img");
+    if (!mainImg || !btn.dataset.src) return;
+    mainImg.removeAttribute("srcset");
+    mainImg.src = btn.dataset.src;
+    if (btn.dataset.alt) mainImg.alt = btn.dataset.alt;
+    fig.querySelectorAll("[data-pdp-thumb]").forEach((el) => {
+      el.setAttribute("aria-pressed", String(el === btn));
+    });
   });
 })();

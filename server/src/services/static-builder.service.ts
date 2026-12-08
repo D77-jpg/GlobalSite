@@ -110,14 +110,20 @@ export async function buildStatic(
       ].filter((id): id is string => typeof id === "string" && !!id),
     );
     const assets: Snapshot["assets"] = {};
+    const isFlagshipPack = pageComposition(snapshot)?.pack === "flagship";
     const storefrontHeroIds = new Set(
-      snapshot.site.storefrontRecipe === "coffee-home-v1"
-        ? snapshot.pages.flatMap((p) =>
-            p.blocks
+      snapshot.site.storefrontRecipe === "coffee-home-v1" || isFlagshipPack
+        ? snapshot.pages.flatMap((p) => [
+            ...p.blocks
               .filter((b) => b.type === "image" && b.assetId)
               .slice(0, 1)
               .map((b) => b.assetId),
-          )
+            ...(isFlagshipPack && p.type === "product"
+              ? p.blocks
+                  .filter((b) => b.type === "gallery")
+                  .flatMap((b) => (b.items ?? []).slice(0, 3).map((i) => i.assetId))
+              : []),
+          ])
         : [],
     );
     for (const id of images) {
@@ -232,7 +238,12 @@ export async function buildStatic(
         .trim();
     // S35/S37: scoped rendering packs are appended only when a page selects them,
     // so sites without composition.pack keep a byte-identical stylesheet.
-    const ALLOWED_PACK_FILES = ["precision", "atelier", "monolith"] as const;
+    const ALLOWED_PACK_FILES = [
+      "precision",
+      "atelier",
+      "monolith",
+      "flagship",
+    ] as const;
     const activePacks = ALLOWED_PACK_FILES.filter((packName) =>
       snapshot.pages.some(
         (p) => pageComposition(snapshot, p)?.pack === packName,

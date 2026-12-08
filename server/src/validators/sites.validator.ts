@@ -136,7 +136,12 @@ export const siteInput = z
   .strict()
   .refine((x) => new Set(x.productIds).size === x.productIds.length);
 export const sitePatch = z.object({ revision, data: siteInput }).strict();
-export const storefrontTheme = z.enum(["precision-industrial", "editorial-brand", "wholesale-catalog"]);
+export const storefrontTheme = z.enum([
+  "precision-industrial",
+  "editorial-brand",
+  "wholesale-catalog",
+  "flagship-editorial",
+]);
 export const storefrontInput = z.object({
   revision,
   theme: storefrontTheme,
@@ -404,7 +409,7 @@ export const composition = z
     radius: z.enum(["sharp", "subtle", "rounded"]).optional(),
     // S35/S37: optional trusted rendering pack (scoped CSS in builder/pack-*.css).
     // Omitted = legacy composition output, unchanged.
-    pack: z.enum(["precision", "atelier", "monolith"]).optional(),
+    pack: z.enum(["precision", "atelier", "monolith", "flagship"]).optional(),
   })
   .strict();
 export const presentation = z

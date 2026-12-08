@@ -6,6 +6,7 @@ export const coffeeThemes = [
   "precision-industrial",
   "editorial-brand",
   "wholesale-catalog",
+  "flagship-editorial",
 ] as const;
 export type CoffeeTheme = (typeof coffeeThemes)[number];
 

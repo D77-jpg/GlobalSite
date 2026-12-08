@@ -1,0 +1,162 @@
+{
+  "schemaVersion": "b2b-benchmark-v1",
+  "siteId": "xometry",
+  "brand": "Xometry",
+  "domain": "xometry.com",
+  "collectedAt": "2026-12-01",
+  "collectionMethod": "offline-static-and-expert-review",
+  "classification": {
+    "tier": "high-converting-b2b",
+    "track": "custom-cnc-oem",
+    "businessModel": "custom-rfq",
+    "buyingJourney": "configured-sourcing",
+    "mediaDependency": "low"
+  },
+  "informationArchitecture": {
+    "topNavItemCount": 5,
+    "navStyle": "capabilities",
+    "hasBreadcrumbs": true,
+    "maxClicksToCoreProductOrCapability": 2,
+    "corePageTypesPresent": [
+      "home",
+      "category",
+      "product",
+      "customization",
+      "certifications",
+      "solution",
+      "resources",
+      "faq",
+      "about",
+      "contact"
+    ],
+    "hasHeaderRfqButton": true,
+    "hasLanguageSwitcher": true
+  },
+  "visualSystem": {
+    "mappedComposition": {
+      "typography": "geometric",
+      "palette": "cobalt",
+      "navigation": "capabilities",
+      "productLayout": "cards",
+      "surface": "light",
+      "headerStyle": "minimal",
+      "radius": "rounded",
+      "pack": "precision"
+    },
+    "heroLayout": "split",
+    "h1ToBodyRatioBand": "balanced-2.6-3.4",
+    "whitespaceLevel": "balanced",
+    "sectionToneAlternation": true,
+    "primaryMediaFormat": "studio-product-photo",
+    "productCardColumnsDesktop": 3
+  },
+  "conversionMechanics": {
+    "heroPrimaryCtaIntent": "upload-cad-quote",
+    "heroSecondaryCtaIntent": "view-capabilities",
+    "aboveTheFoldCtaDesktop": true,
+    "aboveTheFoldCtaMobile": true,
+    "rfqFormRequiredFieldsCount": 4,
+    "supportsFileUploadInRfq": true,
+    "trustProofCountOnHome": 5,
+    "trustProofTypes": [
+      "iso-certifications",
+      "quantified-metrics",
+      "customer-logos",
+      "qc-inspection-process",
+      "tolerance-guarantee"
+    ],
+    "hasDatasheetOrCadDownload": true,
+    "showsLeadTimeOrMoq": true,
+    "showsTransparentSpecs": true
+  },
+  "pages": {
+    "home": {
+      "blockSequence": [
+        "hero",
+        "metrics",
+        "category-grid",
+        "process",
+        "certifications",
+        "features",
+        "case-study",
+        "inquiry"
+      ],
+      "totalSectionCount": 8,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 6,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    },
+    "plp": {
+      "blockSequence": [
+        "hero",
+        "category-grid",
+        "comparison",
+        "certifications",
+        "faq",
+        "inquiry"
+      ],
+      "totalSectionCount": 6,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 4,
+      "hasComparisonOrSpecTable": true,
+      "hasFaq": true
+    },
+    "pdp": {
+      "blockSequence": [
+        "hero",
+        "specs",
+        "customization",
+        "comparison",
+        "certifications",
+        "process",
+        "faq",
+        "inquiry"
+      ],
+      "totalSectionCount": 8,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 5,
+      "hasComparisonOrSpecTable": true,
+      "hasFaq": true
+    },
+    "aboutFactory": {
+      "blockSequence": [
+        "hero",
+        "metrics",
+        "certifications",
+        "evidence",
+        "process",
+        "inquiry"
+      ],
+      "totalSectionCount": 6,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 3,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    },
+    "contactRfq": {
+      "blockSequence": [
+        "hero",
+        "certifications",
+        "inquiry"
+      ],
+      "totalSectionCount": 3,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 2,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    }
+  },
+  "antiPatternsObserved": [],
+  "materialDegradationAssessment": {
+    "worksWithoutVideoOr3d": true,
+    "worksWithoutBigBrandLogos": true,
+    "minPhotosForCredibleHome": 4,
+    "smeAdaptabilityScore": 5
+  },
+  "reusableTakeaways": [
+    "Dedicated process landing pages (CNC Milling, Turning, Sheet Metal) with specs, finishes, certifications, and FAQ drive strong SEO + RFQ conversion.",
+    "Place certification badges (only verified ones) directly next to the quote section to reinforce compliance confidence.",
+    "Pair a direct RFQ CTA with a secondary Explore Capabilities CTA so researchers do not bounce."
+  ]
+}

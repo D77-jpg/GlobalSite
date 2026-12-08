@@ -1,0 +1,1660 @@
+{
+  "generatedAt": "2026-12-01",
+  "cohort": "v0.1-industrial",
+  "totalSites": 10,
+  "all": {
+    "sampleCount": 10,
+    "sites": [
+      "bodor",
+      "bystronic",
+      "festo",
+      "haas",
+      "keyence",
+      "protolabs",
+      "rapiddirect",
+      "trumpf",
+      "wayken",
+      "xometry"
+    ],
+    "navigation": {
+      "medianTopNavItems": 5,
+      "medianClicksToTarget": 2,
+      "navStyleDistribution": {
+        "capabilities": 4,
+        "catalogue": 4,
+        "solutions": 2
+      },
+      "headerRfqButtonRate": 100
+    },
+    "conversion": {
+      "medianRfqRequiredFields": 5,
+      "fileUploadInRfqRate": 40,
+      "avgTrustProofsOnHome": 3.8,
+      "aboveTheFoldDesktopRate": 100,
+      "aboveTheFoldMobileRate": 100,
+      "heroPrimaryCtaDistribution": {
+        "browse-products": 5,
+        "upload-cad-quote": 3,
+        "get-quote": 2
+      },
+      "heroSecondaryCtaDistribution": {
+        "view-capabilities": 4,
+        "contact-engineer": 2,
+        "download-catalog": 2,
+        "browse-products": 1,
+        "get-quote": 1
+      },
+      "trustProofTypeFrequency": {
+        "quantified-metrics": 9,
+        "case-studies": 7,
+        "global-service-network": 6,
+        "iso-certifications": 6,
+        "qc-inspection-process": 4,
+        "tolerance-guarantee": 4,
+        "core-component-brands": 1,
+        "customer-logos": 1
+      },
+      "datasheetDownloadRate": 80,
+      "showsLeadTimeOrMoqRate": 50
+    },
+    "visualClusters": {
+      "typography": {
+        "technical": 8,
+        "geometric": 2
+      },
+      "palette": {
+        "cobalt": 6,
+        "graphite": 2,
+        "obsidian": 2
+      },
+      "radius": {
+        "sharp": 5,
+        "subtle": 4,
+        "rounded": 1
+      },
+      "surface": {
+        "light": 7,
+        "contrast": 3
+      },
+      "productLayout": {
+        "cards": 8,
+        "rows": 2
+      },
+      "heroLayout": {
+        "split": 7,
+        "panorama": 3
+      },
+      "pack": {
+        "precision": 9,
+        "monolith": 1
+      },
+      "sectionToneAlternationRate": 100
+    },
+    "smeAdaptability": {
+      "avgScoreOutOf5": 4.2,
+      "medianMinPhotosForHome": 4,
+      "worksWithoutVideoRate": 80
+    },
+    "antiPatternsObserved": {
+      "heavy-video-hero-hurting-speed": 3,
+      "spec-hidden-behind-login-or-pdf-only": 1
+    },
+    "pageBlockStats": {
+      "home": {
+        "medianSections": 7,
+        "medianCtas": 5,
+        "specTableRate": 0,
+        "faqRate": 10,
+        "coreSkeletonGe70": [
+          {
+            "block": "hero",
+            "count": 10,
+            "rate": 100
+          },
+          {
+            "block": "inquiry",
+            "count": 10,
+            "rate": 100
+          },
+          {
+            "block": "case-study",
+            "count": 9,
+            "rate": 90
+          },
+          {
+            "block": "category-grid",
+            "count": 9,
+            "rate": 90
+          },
+          {
+            "block": "features",
+            "count": 7,
+            "rate": 70
+          },
+          {
+            "block": "metrics",
+            "count": 7,
+            "rate": 70
+          }
+        ],
+        "optional30To69": [
+          {
+            "block": "certifications",
+            "count": 4,
+            "rate": 40
+          },
+          {
+            "block": "process",
+            "count": 4,
+            "rate": 40
+          },
+          {
+            "block": "product-grid",
+            "count": 4,
+            "rate": 40
+          },
+          {
+            "block": "split",
+            "count": 4,
+            "rate": 40
+          }
+        ],
+        "allBlocks": [
+          {
+            "block": "hero",
+            "count": 10,
+            "rate": 100
+          },
+          {
+            "block": "inquiry",
+            "count": 10,
+            "rate": 100
+          },
+          {
+            "block": "case-study",
+            "count": 9,
+            "rate": 90
+          },
+          {
+            "block": "category-grid",
+            "count": 9,
+            "rate": 90
+          },
+          {
+            "block": "features",
+            "count": 7,
+            "rate": 70
+          },
+          {
+            "block": "metrics",
+            "count": 7,
+            "rate": 70
+          },
+          {
+            "block": "certifications",
+            "count": 4,
+            "rate": 40
+          },
+          {
+            "block": "process",
+            "count": 4,
+            "rate": 40
+          },
+          {
+            "block": "product-grid",
+            "count": 4,
+            "rate": 40
+          },
+          {
+            "block": "split",
+            "count": 4,
+            "rate": 40
+          },
+          {
+            "block": "customization",
+            "count": 2,
+            "rate": 20
+          },
+          {
+            "block": "downloads",
+            "count": 2,
+            "rate": 20
+          },
+          {
+            "block": "faq",
+            "count": 1,
+            "rate": 10
+          },
+          {
+            "block": "gallery",
+            "count": 1,
+            "rate": 10
+          }
+        ]
+      },
+      "plp": {
+        "medianSections": 5,
+        "medianCtas": 4,
+        "specTableRate": 100,
+        "faqRate": 30,
+        "coreSkeletonGe70": [
+          {
+            "block": "comparison",
+            "count": 10,
+            "rate": 100
+          },
+          {
+            "block": "hero",
+            "count": 10,
+            "rate": 100
+          },
+          {
+            "block": "inquiry",
+            "count": 10,
+            "rate": 100
+          }
+        ],
+        "optional30To69": [
+          {
+            "block": "category-grid",
+            "count": 6,
+            "rate": 60
+          },
+          {
+            "block": "product-grid",
+            "count": 6,
+            "rate": 60
+          },
+          {
+            "block": "faq",
+            "count": 3,
+            "rate": 30
+          },
+          {
+            "block": "features",
+            "count": 3,
+            "rate": 30
+          }
+        ],
+        "allBlocks": [
+          {
+            "block": "comparison",
+            "count": 10,
+            "rate": 100
+          },
+          {
+            "block": "hero",
+            "count": 10,
+            "rate": 100
+          },
+          {
+            "block": "inquiry",
+            "count": 10,
+            "rate": 100
+          },
+          {
+            "block": "category-grid",
+            "count": 6,
+            "rate": 60
+          },
+          {
+            "block": "product-grid",
+            "count": 6,
+            "rate": 60
+          },
+          {
+            "block": "faq",
+            "count": 3,
+            "rate": 30
+          },
+          {
+            "block": "features",
+            "count": 3,
+            "rate": 30
+          },
+          {
+            "block": "downloads",
+            "count": 2,
+            "rate": 20
+          },
+          {
+            "block": "process",
+            "count": 2,
+            "rate": 20
+          },
+          {
+            "block": "certifications",
+            "count": 1,
+            "rate": 10
+          }
+        ]
+      },
+      "pdp": {
+        "medianSections": 8,
+        "medianCtas": 4.5,
+        "specTableRate": 100,
+        "faqRate": 50,
+        "coreSkeletonGe70": [
+          {
+            "block": "hero",
+            "count": 10,
+            "rate": 100
+          },
+          {
+            "block": "inquiry",
+            "count": 10,
+            "rate": 100
+          },
+          {
+            "block": "specs",
+            "count": 10,
+            "rate": 100
+          }
+        ],
+        "optional30To69": [
+          {
+            "block": "downloads",
+            "count": 6,
+            "rate": 60
+          },
+          {
+            "block": "gallery",
+            "count": 6,
+            "rate": 60
+          },
+          {
+            "block": "metrics",
+            "count": 6,
+            "rate": 60
+          },
+          {
+            "block": "customization",
+            "count": 5,
+            "rate": 50
+          },
+          {
+            "block": "faq",
+            "count": 5,
+            "rate": 50
+          },
+          {
+            "block": "features",
+            "count": 5,
+            "rate": 50
+          },
+          {
+            "block": "comparison",
+            "count": 4,
+            "rate": 40
+          },
+          {
+            "block": "case-study",
+            "count": 3,
+            "rate": 30
+          },
+          {
+            "block": "process",
+            "count": 3,
+            "rate": 30
+          }
+        ],
+        "allBlocks": [
+          {
+            "block": "hero",
+            "count": 10,
+            "rate": 100
+          },
+          {
+            "block": "inquiry",
+            "count": 10,
+            "rate": 100
+          },
+          {
+            "block": "specs",
+            "count": 10,
+            "rate": 100
+          },
+          {
+            "block": "downloads",
+            "count": 6,
+            "rate": 60
+          },
+          {
+            "block": "gallery",
+            "count": 6,
+            "rate": 60
+          },
+          {
+            "block": "metrics",
+            "count": 6,
+            "rate": 60
+          },
+          {
+            "block": "customization",
+            "count": 5,
+            "rate": 50
+          },
+          {
+            "block": "faq",
+            "count": 5,
+            "rate": 50
+          },
+          {
+            "block": "features",
+            "count": 5,
+            "rate": 50
+          },
+          {
+            "block": "comparison",
+            "count": 4,
+            "rate": 40
+          },
+          {
+            "block": "case-study",
+            "count": 3,
+            "rate": 30
+          },
+          {
+            "block": "process",
+            "count": 3,
+            "rate": 30
+          },
+          {
+            "block": "certifications",
+            "count": 2,
+            "rate": 20
+          }
+        ]
+      },
+      "aboutFactory": {
+        "medianSections": 6,
+        "medianCtas": 2.5,
+        "specTableRate": 0,
+        "faqRate": 0,
+        "coreSkeletonGe70": [
+          {
+            "block": "hero",
+            "count": 10,
+            "rate": 100
+          },
+          {
+            "block": "inquiry",
+            "count": 10,
+            "rate": 100
+          },
+          {
+            "block": "metrics",
+            "count": 9,
+            "rate": 90
+          },
+          {
+            "block": "certifications",
+            "count": 7,
+            "rate": 70
+          }
+        ],
+        "optional30To69": [
+          {
+            "block": "evidence",
+            "count": 6,
+            "rate": 60
+          },
+          {
+            "block": "gallery",
+            "count": 5,
+            "rate": 50
+          },
+          {
+            "block": "process",
+            "count": 4,
+            "rate": 40
+          },
+          {
+            "block": "split",
+            "count": 3,
+            "rate": 30
+          }
+        ],
+        "allBlocks": [
+          {
+            "block": "hero",
+            "count": 10,
+            "rate": 100
+          },
+          {
+            "block": "inquiry",
+            "count": 10,
+            "rate": 100
+          },
+          {
+            "block": "metrics",
+            "count": 9,
+            "rate": 90
+          },
+          {
+            "block": "certifications",
+            "count": 7,
+            "rate": 70
+          },
+          {
+            "block": "evidence",
+            "count": 6,
+            "rate": 60
+          },
+          {
+            "block": "gallery",
+            "count": 5,
+            "rate": 50
+          },
+          {
+            "block": "process",
+            "count": 4,
+            "rate": 40
+          },
+          {
+            "block": "split",
+            "count": 3,
+            "rate": 30
+          },
+          {
+            "block": "features",
+            "count": 2,
+            "rate": 20
+          }
+        ]
+      },
+      "contactRfq": {
+        "medianSections": 3,
+        "medianCtas": 2,
+        "specTableRate": 0,
+        "faqRate": 0,
+        "coreSkeletonGe70": [
+          {
+            "block": "hero",
+            "count": 10,
+            "rate": 100
+          },
+          {
+            "block": "inquiry",
+            "count": 10,
+            "rate": 100
+          }
+        ],
+        "optional30To69": [
+          {
+            "block": "features",
+            "count": 5,
+            "rate": 50
+          }
+        ],
+        "allBlocks": [
+          {
+            "block": "hero",
+            "count": 10,
+            "rate": 100
+          },
+          {
+            "block": "inquiry",
+            "count": 10,
+            "rate": 100
+          },
+          {
+            "block": "features",
+            "count": 5,
+            "rate": 50
+          },
+          {
+            "block": "process",
+            "count": 2,
+            "rate": 20
+          },
+          {
+            "block": "certifications",
+            "count": 1,
+            "rate": 10
+          },
+          {
+            "block": "evidence",
+            "count": 1,
+            "rate": 10
+          }
+        ]
+      }
+    }
+  },
+  "byTrack": {
+    "custom-cnc-oem": {
+      "sampleCount": 4,
+      "sites": [
+        "protolabs",
+        "rapiddirect",
+        "wayken",
+        "xometry"
+      ],
+      "navigation": {
+        "medianTopNavItems": 5,
+        "medianClicksToTarget": 2,
+        "navStyleDistribution": {
+          "capabilities": 4
+        },
+        "headerRfqButtonRate": 100
+      },
+      "conversion": {
+        "medianRfqRequiredFields": 4,
+        "fileUploadInRfqRate": 100,
+        "avgTrustProofsOnHome": 4.5,
+        "aboveTheFoldDesktopRate": 100,
+        "aboveTheFoldMobileRate": 100,
+        "heroPrimaryCtaDistribution": {
+          "upload-cad-quote": 3,
+          "get-quote": 1
+        },
+        "heroSecondaryCtaDistribution": {
+          "view-capabilities": 4
+        },
+        "trustProofTypeFrequency": {
+          "iso-certifications": 4,
+          "qc-inspection-process": 4,
+          "tolerance-guarantee": 4,
+          "quantified-metrics": 3,
+          "case-studies": 2,
+          "customer-logos": 1
+        },
+        "datasheetDownloadRate": 50,
+        "showsLeadTimeOrMoqRate": 100
+      },
+      "visualClusters": {
+        "typography": {
+          "geometric": 2,
+          "technical": 2
+        },
+        "palette": {
+          "cobalt": 3,
+          "graphite": 1
+        },
+        "radius": {
+          "subtle": 3,
+          "rounded": 1
+        },
+        "surface": {
+          "light": 4
+        },
+        "productLayout": {
+          "cards": 4
+        },
+        "heroLayout": {
+          "split": 4
+        },
+        "pack": {
+          "precision": 4
+        },
+        "sectionToneAlternationRate": 100
+      },
+      "smeAdaptability": {
+        "avgScoreOutOf5": 5,
+        "medianMinPhotosForHome": 4,
+        "worksWithoutVideoRate": 100
+      },
+      "antiPatternsObserved": {},
+      "pageBlockStats": {
+        "home": {
+          "medianSections": 8,
+          "medianCtas": 6,
+          "specTableRate": 0,
+          "faqRate": 25,
+          "coreSkeletonGe70": [
+            {
+              "block": "category-grid",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "certifications",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "hero",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "inquiry",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "process",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "case-study",
+              "count": 3,
+              "rate": 75
+            },
+            {
+              "block": "features",
+              "count": 3,
+              "rate": 75
+            },
+            {
+              "block": "metrics",
+              "count": 3,
+              "rate": 75
+            }
+          ],
+          "optional30To69": [
+            {
+              "block": "customization",
+              "count": 2,
+              "rate": 50
+            }
+          ],
+          "allBlocks": [
+            {
+              "block": "category-grid",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "certifications",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "hero",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "inquiry",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "process",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "case-study",
+              "count": 3,
+              "rate": 75
+            },
+            {
+              "block": "features",
+              "count": 3,
+              "rate": 75
+            },
+            {
+              "block": "metrics",
+              "count": 3,
+              "rate": 75
+            },
+            {
+              "block": "customization",
+              "count": 2,
+              "rate": 50
+            },
+            {
+              "block": "faq",
+              "count": 1,
+              "rate": 25
+            }
+          ]
+        },
+        "plp": {
+          "medianSections": 5.5,
+          "medianCtas": 4,
+          "specTableRate": 100,
+          "faqRate": 75,
+          "coreSkeletonGe70": [
+            {
+              "block": "category-grid",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "comparison",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "hero",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "inquiry",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "faq",
+              "count": 3,
+              "rate": 75
+            }
+          ],
+          "optional30To69": [
+            {
+              "block": "process",
+              "count": 2,
+              "rate": 50
+            }
+          ],
+          "allBlocks": [
+            {
+              "block": "category-grid",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "comparison",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "hero",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "inquiry",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "faq",
+              "count": 3,
+              "rate": 75
+            },
+            {
+              "block": "process",
+              "count": 2,
+              "rate": 50
+            },
+            {
+              "block": "certifications",
+              "count": 1,
+              "rate": 25
+            }
+          ]
+        },
+        "pdp": {
+          "medianSections": 8,
+          "medianCtas": 5,
+          "specTableRate": 100,
+          "faqRate": 100,
+          "coreSkeletonGe70": [
+            {
+              "block": "customization",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "faq",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "hero",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "inquiry",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "specs",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "process",
+              "count": 3,
+              "rate": 75
+            }
+          ],
+          "optional30To69": [
+            {
+              "block": "certifications",
+              "count": 2,
+              "rate": 50
+            },
+            {
+              "block": "comparison",
+              "count": 2,
+              "rate": 50
+            },
+            {
+              "block": "gallery",
+              "count": 2,
+              "rate": 50
+            },
+            {
+              "block": "metrics",
+              "count": 2,
+              "rate": 50
+            }
+          ],
+          "allBlocks": [
+            {
+              "block": "customization",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "faq",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "hero",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "inquiry",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "specs",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "process",
+              "count": 3,
+              "rate": 75
+            },
+            {
+              "block": "certifications",
+              "count": 2,
+              "rate": 50
+            },
+            {
+              "block": "comparison",
+              "count": 2,
+              "rate": 50
+            },
+            {
+              "block": "gallery",
+              "count": 2,
+              "rate": 50
+            },
+            {
+              "block": "metrics",
+              "count": 2,
+              "rate": 50
+            }
+          ]
+        },
+        "aboutFactory": {
+          "medianSections": 6,
+          "medianCtas": 3,
+          "specTableRate": 0,
+          "faqRate": 0,
+          "coreSkeletonGe70": [
+            {
+              "block": "certifications",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "hero",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "inquiry",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "process",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "metrics",
+              "count": 3,
+              "rate": 75
+            }
+          ],
+          "optional30To69": [
+            {
+              "block": "evidence",
+              "count": 2,
+              "rate": 50
+            },
+            {
+              "block": "gallery",
+              "count": 2,
+              "rate": 50
+            }
+          ],
+          "allBlocks": [
+            {
+              "block": "certifications",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "hero",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "inquiry",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "process",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "metrics",
+              "count": 3,
+              "rate": 75
+            },
+            {
+              "block": "evidence",
+              "count": 2,
+              "rate": 50
+            },
+            {
+              "block": "gallery",
+              "count": 2,
+              "rate": 50
+            },
+            {
+              "block": "split",
+              "count": 1,
+              "rate": 25
+            }
+          ]
+        },
+        "contactRfq": {
+          "medianSections": 3,
+          "medianCtas": 2,
+          "specTableRate": 0,
+          "faqRate": 0,
+          "coreSkeletonGe70": [
+            {
+              "block": "hero",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "inquiry",
+              "count": 4,
+              "rate": 100
+            }
+          ],
+          "optional30To69": [
+            {
+              "block": "process",
+              "count": 2,
+              "rate": 50
+            }
+          ],
+          "allBlocks": [
+            {
+              "block": "hero",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "inquiry",
+              "count": 4,
+              "rate": 100
+            },
+            {
+              "block": "process",
+              "count": 2,
+              "rate": 50
+            },
+            {
+              "block": "certifications",
+              "count": 1,
+              "rate": 25
+            },
+            {
+              "block": "evidence",
+              "count": 1,
+              "rate": 25
+            }
+          ]
+        }
+      }
+    },
+    "industrial-machinery": {
+      "sampleCount": 6,
+      "sites": [
+        "bodor",
+        "bystronic",
+        "festo",
+        "haas",
+        "keyence",
+        "trumpf"
+      ],
+      "navigation": {
+        "medianTopNavItems": 5,
+        "medianClicksToTarget": 3,
+        "navStyleDistribution": {
+          "catalogue": 4,
+          "solutions": 2
+        },
+        "headerRfqButtonRate": 100
+      },
+      "conversion": {
+        "medianRfqRequiredFields": 5,
+        "fileUploadInRfqRate": 0,
+        "avgTrustProofsOnHome": 3.33,
+        "aboveTheFoldDesktopRate": 100,
+        "aboveTheFoldMobileRate": 100,
+        "heroPrimaryCtaDistribution": {
+          "browse-products": 5,
+          "get-quote": 1
+        },
+        "heroSecondaryCtaDistribution": {
+          "contact-engineer": 2,
+          "download-catalog": 2,
+          "browse-products": 1,
+          "get-quote": 1
+        },
+        "trustProofTypeFrequency": {
+          "global-service-network": 6,
+          "quantified-metrics": 6,
+          "case-studies": 5,
+          "iso-certifications": 2,
+          "core-component-brands": 1
+        },
+        "datasheetDownloadRate": 100,
+        "showsLeadTimeOrMoqRate": 16.7
+      },
+      "visualClusters": {
+        "typography": {
+          "technical": 6
+        },
+        "palette": {
+          "cobalt": 3,
+          "obsidian": 2,
+          "graphite": 1
+        },
+        "radius": {
+          "sharp": 5,
+          "subtle": 1
+        },
+        "surface": {
+          "contrast": 3,
+          "light": 3
+        },
+        "productLayout": {
+          "cards": 4,
+          "rows": 2
+        },
+        "heroLayout": {
+          "panorama": 3,
+          "split": 3
+        },
+        "pack": {
+          "precision": 5,
+          "monolith": 1
+        },
+        "sectionToneAlternationRate": 100
+      },
+      "smeAdaptability": {
+        "avgScoreOutOf5": 3.67,
+        "medianMinPhotosForHome": 4.5,
+        "worksWithoutVideoRate": 66.7
+      },
+      "antiPatternsObserved": {
+        "heavy-video-hero-hurting-speed": 3,
+        "spec-hidden-behind-login-or-pdf-only": 1
+      },
+      "pageBlockStats": {
+        "home": {
+          "medianSections": 7,
+          "medianCtas": 5,
+          "specTableRate": 0,
+          "faqRate": 0,
+          "coreSkeletonGe70": [
+            {
+              "block": "case-study",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "hero",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "inquiry",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "category-grid",
+              "count": 5,
+              "rate": 83.3
+            }
+          ],
+          "optional30To69": [
+            {
+              "block": "features",
+              "count": 4,
+              "rate": 66.7
+            },
+            {
+              "block": "metrics",
+              "count": 4,
+              "rate": 66.7
+            },
+            {
+              "block": "product-grid",
+              "count": 4,
+              "rate": 66.7
+            },
+            {
+              "block": "split",
+              "count": 4,
+              "rate": 66.7
+            },
+            {
+              "block": "downloads",
+              "count": 2,
+              "rate": 33.3
+            }
+          ],
+          "allBlocks": [
+            {
+              "block": "case-study",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "hero",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "inquiry",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "category-grid",
+              "count": 5,
+              "rate": 83.3
+            },
+            {
+              "block": "features",
+              "count": 4,
+              "rate": 66.7
+            },
+            {
+              "block": "metrics",
+              "count": 4,
+              "rate": 66.7
+            },
+            {
+              "block": "product-grid",
+              "count": 4,
+              "rate": 66.7
+            },
+            {
+              "block": "split",
+              "count": 4,
+              "rate": 66.7
+            },
+            {
+              "block": "downloads",
+              "count": 2,
+              "rate": 33.3
+            },
+            {
+              "block": "gallery",
+              "count": 1,
+              "rate": 16.7
+            }
+          ]
+        },
+        "plp": {
+          "medianSections": 5,
+          "medianCtas": 4,
+          "specTableRate": 100,
+          "faqRate": 0,
+          "coreSkeletonGe70": [
+            {
+              "block": "comparison",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "hero",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "inquiry",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "product-grid",
+              "count": 6,
+              "rate": 100
+            }
+          ],
+          "optional30To69": [
+            {
+              "block": "features",
+              "count": 3,
+              "rate": 50
+            },
+            {
+              "block": "category-grid",
+              "count": 2,
+              "rate": 33.3
+            },
+            {
+              "block": "downloads",
+              "count": 2,
+              "rate": 33.3
+            }
+          ],
+          "allBlocks": [
+            {
+              "block": "comparison",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "hero",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "inquiry",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "product-grid",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "features",
+              "count": 3,
+              "rate": 50
+            },
+            {
+              "block": "category-grid",
+              "count": 2,
+              "rate": 33.3
+            },
+            {
+              "block": "downloads",
+              "count": 2,
+              "rate": 33.3
+            }
+          ]
+        },
+        "pdp": {
+          "medianSections": 7.5,
+          "medianCtas": 4,
+          "specTableRate": 100,
+          "faqRate": 16.7,
+          "coreSkeletonGe70": [
+            {
+              "block": "downloads",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "hero",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "inquiry",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "specs",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "features",
+              "count": 5,
+              "rate": 83.3
+            }
+          ],
+          "optional30To69": [
+            {
+              "block": "gallery",
+              "count": 4,
+              "rate": 66.7
+            },
+            {
+              "block": "metrics",
+              "count": 4,
+              "rate": 66.7
+            },
+            {
+              "block": "case-study",
+              "count": 3,
+              "rate": 50
+            },
+            {
+              "block": "comparison",
+              "count": 2,
+              "rate": 33.3
+            }
+          ],
+          "allBlocks": [
+            {
+              "block": "downloads",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "hero",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "inquiry",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "specs",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "features",
+              "count": 5,
+              "rate": 83.3
+            },
+            {
+              "block": "gallery",
+              "count": 4,
+              "rate": 66.7
+            },
+            {
+              "block": "metrics",
+              "count": 4,
+              "rate": 66.7
+            },
+            {
+              "block": "case-study",
+              "count": 3,
+              "rate": 50
+            },
+            {
+              "block": "comparison",
+              "count": 2,
+              "rate": 33.3
+            },
+            {
+              "block": "customization",
+              "count": 1,
+              "rate": 16.7
+            },
+            {
+              "block": "faq",
+              "count": 1,
+              "rate": 16.7
+            }
+          ]
+        },
+        "aboutFactory": {
+          "medianSections": 5,
+          "medianCtas": 2,
+          "specTableRate": 0,
+          "faqRate": 0,
+          "coreSkeletonGe70": [
+            {
+              "block": "hero",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "inquiry",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "metrics",
+              "count": 6,
+              "rate": 100
+            }
+          ],
+          "optional30To69": [
+            {
+              "block": "evidence",
+              "count": 4,
+              "rate": 66.7
+            },
+            {
+              "block": "certifications",
+              "count": 3,
+              "rate": 50
+            },
+            {
+              "block": "gallery",
+              "count": 3,
+              "rate": 50
+            },
+            {
+              "block": "features",
+              "count": 2,
+              "rate": 33.3
+            },
+            {
+              "block": "split",
+              "count": 2,
+              "rate": 33.3
+            }
+          ],
+          "allBlocks": [
+            {
+              "block": "hero",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "inquiry",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "metrics",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "evidence",
+              "count": 4,
+              "rate": 66.7
+            },
+            {
+              "block": "certifications",
+              "count": 3,
+              "rate": 50
+            },
+            {
+              "block": "gallery",
+              "count": 3,
+              "rate": 50
+            },
+            {
+              "block": "features",
+              "count": 2,
+              "rate": 33.3
+            },
+            {
+              "block": "split",
+              "count": 2,
+              "rate": 33.3
+            }
+          ]
+        },
+        "contactRfq": {
+          "medianSections": 3,
+          "medianCtas": 2,
+          "specTableRate": 0,
+          "faqRate": 0,
+          "coreSkeletonGe70": [
+            {
+              "block": "hero",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "inquiry",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "features",
+              "count": 5,
+              "rate": 83.3
+            }
+          ],
+          "optional30To69": [],
+          "allBlocks": [
+            {
+              "block": "hero",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "inquiry",
+              "count": 6,
+              "rate": 100
+            },
+            {
+              "block": "features",
+              "count": 5,
+              "rate": 83.3
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -952,10 +952,13 @@
   color: var(--band-dark-ink);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
-.composed-site .tone-dark :is(h2, h3, strong, dt, a) {
+.composed-site .tone-dark :is(h2, h3, strong, dt, a),
+.composed-site.b2b-site :is(.b2b-section, .section).tone-dark h2 {
   color: var(--band-dark-ink);
 }
-.composed-site .tone-dark :is(p, dd, li) {
+.composed-site .tone-dark :is(p, dd, li),
+.composed-site .tone-dark .section-intro > p:not(.section-kicker),
+.composed-site .tone-dark .section-heading p:not(.section-kicker) {
   color: var(--band-dark-muted);
 }
 .composed-site .tone-dark .section-kicker {
@@ -964,6 +967,16 @@
 .composed-site .tone-dark .cta {
   background: var(--accent);
   color: var(--accent-ink);
+}
+/* Light cards seated inside a dark tonal band keep dark ink for WCAG AA contrast. */
+.composed-site .tone-dark :is(.cert-card, .b2b-card, .card, .table-wrap, .metric-card, .feature-grid > article) {
+  color: var(--ink);
+}
+.composed-site .tone-dark :is(.cert-card, .b2b-card, .card, .table-wrap, .metric-card, .feature-grid > article) :is(h2, h3, strong, dt, th, td, a) {
+  color: var(--ink);
+}
+.composed-site .tone-dark :is(.cert-card, .b2b-card, .card, .table-wrap, .metric-card, .feature-grid > article) :is(p, dd, li) {
+  color: var(--muted);
 }
 
 .composed-site.surface-contrast .block-cta,
@@ -1840,6 +1853,9 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: 20px;
+}
+.composed-site .cert-wall:has(> .cert-card:only-child) {
+  max-width: 560px;
 }
 .composed-site .cert-card {
   display: grid;

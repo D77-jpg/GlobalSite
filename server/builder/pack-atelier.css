@@ -102,7 +102,7 @@ html:is([lang^="zh"], [lang^="ja"], [lang^="ar"], [lang^="ru"]) .composed-site.p
   fill: var(--at-paper);
 }
 
-.composed-site.pack-atelier .brand-wordmark text {
+.composed-site.pack-atelier .brand-wordmark text:not(.wordmark-monogram) {
   font-family: var(--at-sans);
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -369,7 +369,7 @@ html:is([lang^="zh"], [lang^="ja"], [lang^="ar"], [lang^="ru"]) .composed-site.p
   fill: var(--at-espresso);
 }
 
-.composed-site.pack-atelier footer .brand-wordmark text {
+.composed-site.pack-atelier footer .brand-wordmark text:not(.wordmark-monogram) {
   fill: var(--at-paper);
 }
 

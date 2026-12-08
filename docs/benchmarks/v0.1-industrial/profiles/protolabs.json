@@ -1,0 +1,159 @@
+{
+  "schemaVersion": "b2b-benchmark-v1",
+  "siteId": "protolabs",
+  "brand": "Protolabs",
+  "domain": "protolabs.com",
+  "collectedAt": "2026-12-01",
+  "collectionMethod": "offline-static-and-expert-review",
+  "classification": {
+    "tier": "high-converting-b2b",
+    "track": "custom-cnc-oem",
+    "businessModel": "custom-rfq",
+    "buyingJourney": "configured-sourcing",
+    "mediaDependency": "low"
+  },
+  "informationArchitecture": {
+    "topNavItemCount": 5,
+    "navStyle": "capabilities",
+    "hasBreadcrumbs": true,
+    "maxClicksToCoreProductOrCapability": 2,
+    "corePageTypesPresent": [
+      "home",
+      "category",
+      "product",
+      "customization",
+      "certifications",
+      "resources",
+      "faq",
+      "about",
+      "contact"
+    ],
+    "hasHeaderRfqButton": true,
+    "hasLanguageSwitcher": true
+  },
+  "visualSystem": {
+    "mappedComposition": {
+      "typography": "technical",
+      "palette": "cobalt",
+      "navigation": "capabilities",
+      "productLayout": "cards",
+      "surface": "light",
+      "headerStyle": "minimal",
+      "radius": "subtle",
+      "pack": "precision"
+    },
+    "heroLayout": "split",
+    "h1ToBodyRatioBand": "balanced-2.6-3.4",
+    "whitespaceLevel": "balanced",
+    "sectionToneAlternation": true,
+    "primaryMediaFormat": "studio-product-photo",
+    "productCardColumnsDesktop": 3
+  },
+  "conversionMechanics": {
+    "heroPrimaryCtaIntent": "upload-cad-quote",
+    "heroSecondaryCtaIntent": "view-capabilities",
+    "aboveTheFoldCtaDesktop": true,
+    "aboveTheFoldCtaMobile": true,
+    "rfqFormRequiredFieldsCount": 4,
+    "supportsFileUploadInRfq": true,
+    "trustProofCountOnHome": 4,
+    "trustProofTypes": [
+      "quantified-metrics",
+      "iso-certifications",
+      "tolerance-guarantee",
+      "qc-inspection-process"
+    ],
+    "hasDatasheetOrCadDownload": true,
+    "showsLeadTimeOrMoq": true,
+    "showsTransparentSpecs": true
+  },
+  "pages": {
+    "home": {
+      "blockSequence": [
+        "hero",
+        "metrics",
+        "category-grid",
+        "process",
+        "customization",
+        "certifications",
+        "case-study",
+        "inquiry"
+      ],
+      "totalSectionCount": 8,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 6,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    },
+    "plp": {
+      "blockSequence": [
+        "hero",
+        "category-grid",
+        "comparison",
+        "process",
+        "inquiry"
+      ],
+      "totalSectionCount": 5,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 4,
+      "hasComparisonOrSpecTable": true,
+      "hasFaq": false
+    },
+    "pdp": {
+      "blockSequence": [
+        "hero",
+        "metrics",
+        "specs",
+        "customization",
+        "comparison",
+        "certifications",
+        "faq",
+        "inquiry"
+      ],
+      "totalSectionCount": 8,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 5,
+      "hasComparisonOrSpecTable": true,
+      "hasFaq": true
+    },
+    "aboutFactory": {
+      "blockSequence": [
+        "hero",
+        "metrics",
+        "process",
+        "certifications",
+        "evidence",
+        "inquiry"
+      ],
+      "totalSectionCount": 6,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 3,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    },
+    "contactRfq": {
+      "blockSequence": [
+        "hero",
+        "process",
+        "inquiry"
+      ],
+      "totalSectionCount": 3,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 2,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    }
+  },
+  "antiPatternsObserved": [],
+  "materialDegradationAssessment": {
+    "worksWithoutVideoOr3d": true,
+    "worksWithoutBigBrandLogos": true,
+    "minPhotosForCredibleHome": 4,
+    "smeAdaptabilityScore": 5
+  },
+  "reusableTakeaways": [
+    "Put tolerance, lead time, and supported file formats above or immediately below the fold on every capability page.",
+    "Explain the 3–4 step ordering workflow (Upload Drawing -> DFM Review -> Production -> Inspection/Ship) to remove buyer anxiety.",
+    "Low media dependency: crisp close-up part photos plus structured engineering tables look world-class without video."
+  ]
+}

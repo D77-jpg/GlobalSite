@@ -1,0 +1,153 @@
+{
+  "schemaVersion": "b2b-benchmark-v1",
+  "siteId": "festo",
+  "brand": "Festo",
+  "domain": "festo.com",
+  "collectedAt": "2026-12-01",
+  "collectionMethod": "offline-static-and-expert-review",
+  "classification": {
+    "tier": "global-flagship",
+    "track": "industrial-machinery",
+    "businessModel": "catalog-driven",
+    "buyingJourney": "technical-selection",
+    "mediaDependency": "medium"
+  },
+  "informationArchitecture": {
+    "topNavItemCount": 5,
+    "navStyle": "catalogue",
+    "hasBreadcrumbs": true,
+    "maxClicksToCoreProductOrCapability": 3,
+    "corePageTypesPresent": [
+      "home",
+      "category",
+      "product",
+      "solution",
+      "about",
+      "resources",
+      "contact"
+    ],
+    "hasHeaderRfqButton": true,
+    "hasLanguageSwitcher": true
+  },
+  "visualSystem": {
+    "mappedComposition": {
+      "typography": "technical",
+      "palette": "cobalt",
+      "navigation": "catalogue",
+      "productLayout": "rows",
+      "surface": "light",
+      "headerStyle": "classic",
+      "radius": "subtle",
+      "pack": "precision"
+    },
+    "heroLayout": "split",
+    "h1ToBodyRatioBand": "balanced-2.6-3.4",
+    "whitespaceLevel": "balanced",
+    "sectionToneAlternation": true,
+    "primaryMediaFormat": "studio-product-photo",
+    "productCardColumnsDesktop": 3
+  },
+  "conversionMechanics": {
+    "heroPrimaryCtaIntent": "browse-products",
+    "heroSecondaryCtaIntent": "download-catalog",
+    "aboveTheFoldCtaDesktop": true,
+    "aboveTheFoldCtaMobile": true,
+    "rfqFormRequiredFieldsCount": 5,
+    "supportsFileUploadInRfq": false,
+    "trustProofCountOnHome": 3,
+    "trustProofTypes": [
+      "quantified-metrics",
+      "iso-certifications",
+      "global-service-network"
+    ],
+    "hasDatasheetOrCadDownload": true,
+    "showsLeadTimeOrMoq": true,
+    "showsTransparentSpecs": true
+  },
+  "pages": {
+    "home": {
+      "blockSequence": [
+        "hero",
+        "category-grid",
+        "features",
+        "product-grid",
+        "downloads",
+        "case-study",
+        "inquiry"
+      ],
+      "totalSectionCount": 7,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 5,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    },
+    "plp": {
+      "blockSequence": [
+        "hero",
+        "category-grid",
+        "product-grid",
+        "comparison",
+        "downloads",
+        "inquiry"
+      ],
+      "totalSectionCount": 6,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 5,
+      "hasComparisonOrSpecTable": true,
+      "hasFaq": false
+    },
+    "pdp": {
+      "blockSequence": [
+        "hero",
+        "specs",
+        "comparison",
+        "downloads",
+        "features",
+        "inquiry"
+      ],
+      "totalSectionCount": 6,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 4,
+      "hasComparisonOrSpecTable": true,
+      "hasFaq": false
+    },
+    "aboutFactory": {
+      "blockSequence": [
+        "hero",
+        "metrics",
+        "features",
+        "certifications",
+        "inquiry"
+      ],
+      "totalSectionCount": 5,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 2,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    },
+    "contactRfq": {
+      "blockSequence": [
+        "hero",
+        "features",
+        "inquiry"
+      ],
+      "totalSectionCount": 3,
+      "h1WordCountBand": "short-2-6",
+      "ctaCountOnPage": 2,
+      "hasComparisonOrSpecTable": false,
+      "hasFaq": false
+    }
+  },
+  "antiPatternsObserved": [],
+  "materialDegradationAssessment": {
+    "worksWithoutVideoOr3d": true,
+    "worksWithoutBigBrandLogos": true,
+    "minPhotosForCredibleHome": 4,
+    "smeAdaptabilityScore": 4
+  },
+  "reusableTakeaways": [
+    "Row-based parametric product layouts outperform fancy galleries when buyers compare exact technical attributes.",
+    "Attach part numbers, specification tables, and downloadable PDF datasheets directly on each PDP for error-free quoting.",
+    "Clean white-and-cobalt visual discipline works well even with simple white-background studio photos."
+  ]
+}

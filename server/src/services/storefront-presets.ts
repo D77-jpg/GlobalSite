@@ -33,6 +33,17 @@ export const storefrontPresets = {
     headerStyle: "classic",
     radius: "subtle",
   },
+  "flagship-editorial": {
+    version: "v1",
+    typography: "sans",
+    palette: "obsidian",
+    navigation: "catalogue",
+    productLayout: "cards",
+    surface: "light",
+    headerStyle: "minimal",
+    radius: "sharp",
+    pack: "flagship",
+  },
 } as const;
 export type StorefrontPreset = keyof typeof storefrontPresets;
 

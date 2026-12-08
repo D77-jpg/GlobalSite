@@ -2308,8 +2308,11 @@ html[dir="rtl"] .composed-site.pack-precision main > section {
   stroke: var(--pp-copper);
   stroke-width: 2.5;
 }
-.composed-site.pack-precision .brand-wordmark .wordmark-cut {
+.composed-site.pack-precision .brand-wordmark .wordmark-cut,
+.composed-site.pack-precision .brand-wordmark text.wordmark-monogram {
   fill: var(--pp-copper);
+  font-size: 14px;
+  letter-spacing: 0.02em;
 }
 
 /* ---------------------------------------------------------------------------
