@@ -5565,7 +5565,7 @@ dialog.ws-drawer::backdrop {
 .product-shell.mac-shell[data-page="pages"] .mac-block-pill.is-active {
   background: rgba(0, 122, 255, 0.1);
   border-color: rgba(0, 122, 255, 0.3);
-  color: var(--mac-apple-blue);
+  color: #0058b8;
   font-weight: 580;
 }
 
@@ -6847,46 +6847,23 @@ dialog.ws-palette::backdrop {
   }
 }
 
-@media (max-width: 899px) {
-  /* The editor is a three-column grid by default; below 900px stack it as a
-     plain block so no column can keep a 326px intrinsic width at 375px. */
-  .product-shell.mac-shell .gs-refine-3pane {
+@container (max-width: 899px) {
+  .product-shell.mac-shell[data-page="pages"] .gs-refine-bar {
+    flex: 0 0 auto;
+    height: auto;
+  }
+  /* The region switch shows one pane at a time. Match the page-scoped desktop
+     grid selector so fixed tracks cannot widen the pane. */
+  .product-shell.mac-shell[data-page="pages"] .gs-refine-3pane {
     display: block !important;
-    gap: 10px;
   }
-  .product-shell.mac-shell .gs-refine-3pane > * {
-    width: 100% !important;
-    min-width: 0 !important;
-    margin-bottom: 10px;
-  }
-}
-
-@media (max-width: 720px) {
-  /* Five property tabs in a four-column grid forced a 423px strip; let the
-     grid reflow to as many 64px columns as fit instead. */
-  .product-shell.mac-shell .gs-refine-tabs {
-    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
-    max-width: 100%;
-    min-width: 0;
-  }
-  .product-shell.mac-shell .gs-refine-tabs > * {
-    min-width: 0;
-  }
-}
-
-@media (max-width: 480px) {
-  /* Two columns guarantee the strip fits 375px regardless of label widths. */
-  .product-shell.mac-shell .gs-refine-tabs {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
-  /* Layer tree secondary text must stay readable in both themes. */
-  .product-shell.mac-shell .gs-layer-row,
-  .product-shell.mac-shell .gs-layer-row.is-hero,
-  .product-shell.mac-shell .gs-layer-count {
-    color: var(--ui-text-2) !important;
-  }
-  .product-shell.mac-shell .gs-layer-count {
-    background: var(--ui-surface);
+  .product-shell.mac-shell[data-page="pages"]
+    .gs-refine-shell:not([data-editor-area="pages"]) .gs-refine-left,
+  .product-shell.mac-shell[data-page="pages"]
+    .gs-refine-shell:not([data-editor-area="canvas"]) .gs-refine-canvas-col,
+  .product-shell.mac-shell[data-page="pages"]
+    .gs-refine-shell:not([data-editor-area="inspector"]) .gs-refine-inspector {
+    display: none;
   }
 }
 
@@ -6894,13 +6871,6 @@ dialog.ws-palette::backdrop {
 .product-shell.mac-shell .gs-sitemap-copy small,
 .product-shell.mac-shell .gs-blueprint-page-copy small {
   color: var(--ui-text-2);
-}
-
-/* Page-editor side panels: any muted label (counters, truncated page names,
-   ellipses) must clear 4.5:1 on both the white sheet and the well. */
-.product-shell.mac-shell .gs-refine-left,
-.product-shell.mac-shell .gs-refine-inspector {
-  --ui-muted: #5f6368;
 }
 
 /* S45: site destinations are folded into one "complete management" folder so

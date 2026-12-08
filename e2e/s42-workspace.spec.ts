@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Response } from "@playwright/test";
 import { seedS38Canvas } from "./helpers/s38-fixture";
 import { gotoWorkspace } from "./helpers/site-login";
 
@@ -63,22 +63,21 @@ async function expectTopbarFits(page: Page) {
       requestAnimationFrame(() => resolve()),
     );
   });
-  // S45 macOS shell: the page header is `.mac-toolbar` inside the stage, not
-  // the retired `.studio-top`. It must stay visible and inside the viewport.
-  const bar = page.locator(".product-shell .mac-toolbar").first();
-  if (!(await bar.isVisible())) {
-    // Narrow layouts replace the sheet toolbar with the compact mobile bar.
-    await expect(page.locator(".product-shell .mac-mobile-bar")).toBeVisible();
-    return;
-  }
+  const bar = page
+    .locator(".product-shell :is(.gs-refine-bar, .mac-toolbar):visible")
+    .first();
   // The stage is its own scroll container, so scroll the header into view
   // instead of assuming a window-level scroll position.
+  await expect(bar).toBeVisible();
   await bar.scrollIntoViewIfNeeded();
   const bounds = await bar.boundingBox();
   expect(bounds).toBeTruthy();
+  const viewport = page.viewportSize()!;
   expect(bounds!.height).toBeGreaterThanOrEqual(44);
-  expect(bounds!.height).toBeLessThanOrEqual(120);
-  for (const control of await bar.locator(".mac-toolbar-right > *").all()) {
+  expect(bounds!.height).toBeLessThan(viewport.height);
+  expect(bounds!.x).toBeGreaterThanOrEqual(-1);
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width + 1);
+  for (const control of await bar.locator("button, select, a").all()) {
     if (!(await control.isVisible())) continue;
     const box = await control.boundingBox();
     expect(box).toBeTruthy();
@@ -285,14 +284,41 @@ test("S42 page editor: real sibling pages, independent storefront theme and usab
   request,
 }) => {
   const { homePage, productPage } = await seedS38Canvas({ page, request });
-  await gotoWorkspace(page, `/pages/${homePage.id}`);
   const editor = page.locator(".gs-refine-shell");
   const surface = editor.locator("iframe.gs-refine-iframe");
   const preview = page.frameLocator("iframe.gs-refine-iframe");
-  await expect(preview.locator("h1").first()).toHaveText(
-    homePage.presentation.headline,
-    { timeout: 20000 },
-  );
+  const previewPath = `/api/v1/pages/${homePage.id}/preview`;
+  let retryAfter: string | undefined;
+  const watchPreviewLimit = (response: Response) => {
+    const path = new URL(response.url()).pathname;
+    if (
+      response.status() === 429 &&
+      (path === previewPath || path === `${previewPath}-draft`)
+    ) {
+      retryAfter = response.headers()["retry-after"];
+    }
+  };
+  const expectHomePreview = () =>
+    expect(preview.locator("h1").first()).toHaveText(
+      homePage.presentation.headline,
+      { timeout: 20000 },
+    );
+  page.on("response", watchPreviewLimit);
+  try {
+    await gotoWorkspace(page, `/pages/${homePage.id}`);
+    await expectHomePreview();
+  } catch (error) {
+    if (!retryAfter) throw error;
+    const seconds = Number(retryAfter);
+    if (!/^\d+$/.test(retryAfter) || seconds > 60)
+      throw Error("Unexpected editor preview Retry-After", { cause: error });
+    test.setTimeout(test.info().timeout + seconds * 1000 + 20000);
+    await page.waitForTimeout(seconds * 1000);
+    await editor.getByRole("button", { name: "刷新预览", exact: true }).click();
+    await expectHomePreview();
+  } finally {
+    page.off("response", watchPreviewLimit);
+  }
   await expect(surface).toHaveAttribute("sandbox", "allow-same-origin");
   const originalAppearance = await storefrontAppearance(surface);
   expect(originalAppearance.scripts).toBe(0);
