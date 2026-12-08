@@ -7,9 +7,9 @@ import {
   SiteLiveInspector,
 } from "./site-studio-visuals";
 import { SiteDesign } from "./site-design";
-import { SiteGuide } from "./site-journey";
+import { SohoWorkbench } from "./sites/SohoWorkbench";
 import { BuyerWorkspace, SiteQuality } from "./b2b";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -37,6 +37,7 @@ import {
   useAction,
   useAgentRuns,
   useLoad,
+  useSitePipeline,
   type Props,
   type Row,
 } from "./sites/shared";
@@ -440,7 +441,8 @@ export function SiteWorkspace({ locale, role }: Props) {
     load = useLoad("/sites/" + id),
     sources = useLoad("/sites/" + id + "/sources"),
     siteAssets = useLoad("/assets?limit=100"),
-    runs = useAgentRuns(id ?? null, taskCursor),
+    pipelineList = useSitePipeline(id ?? null),
+    runs = useAgentRuns(id ?? null, taskCursor, () => pipelineList.reload()),
     pages = useLoad("/sites/" + id + "/pages"),
     ready = useLoad("/sites/" + id + "/readiness"),
     requestedTab = query.get("tab") ?? "guide",
@@ -461,12 +463,25 @@ export function SiteWorkspace({ locale, role }: Props) {
   const runFingerprint = runs.data?.items
     .map((r: Row) => r.id + ":" + r.status)
     .join("|");
+  const prevRunFingerprint = useRef<{ siteId?: string; fp?: string }>({});
   useEffect(() => {
+    if (prevRunFingerprint.current.siteId !== id) {
+      prevRunFingerprint.current = { siteId: id, fp: runFingerprint };
+      return;
+    }
+    if (runFingerprint === undefined) return;
+    if (prevRunFingerprint.current.fp === undefined) {
+      prevRunFingerprint.current.fp = runFingerprint;
+      return;
+    }
+    if (prevRunFingerprint.current.fp === runFingerprint) return;
+    prevRunFingerprint.current.fp = runFingerprint;
     load.reload();
     pages.reload();
     ready.reload();
     sources.reload();
-  }, [runFingerprint]);
+    pipelineList.reload();
+  }, [id, runFingerprint]);
   if (!load.data)
     return (
       <Frame title={t("sites")} t={t} error={load.error}>
@@ -548,24 +563,32 @@ export function SiteWorkspace({ locale, role }: Props) {
               runs.error ??
               pages.error ??
               ready.error ??
-              sources.error
+              sources.error ??
+              pipelineList.error
             }
             saved={a.saved}
           />
           {tab === "guide" && (
             <>
-              <SiteGuide
+              <SohoWorkbench
                 site={site}
                 sources={sources.data}
                 pages={pages.data?.items}
                 runs={runs.data?.items}
                 readiness={ready.data}
+                pipelineList={pipelineList.data}
                 locale={locale}
+                role={role}
                 canEdit={canEdit}
-                busy={a.busy}
-                consent={consent}
-                setConsent={setConsent}
-                queue={(step) => a.run(() => queue(step))}
+                t={t}
+                onReloadAll={() => {
+                  load.reload();
+                  sources.reload();
+                  pages.reload();
+                  ready.reload();
+                  runs.reload();
+                  pipelineList.reload();
+                }}
                 setTab={setTab}
               />
               <details className="soho-preview-fold">

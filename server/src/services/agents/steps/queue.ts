@@ -20,7 +20,11 @@ import {
 } from "../../sites.service";
 import { factDto, productDto, sha } from "../../catalog.service";
 import { assertSiteEditable } from "../../publication-lock.service";
-import { siteSkillProfile } from "../../site-skill-profile";
+import {
+  recommendedDesignPacks,
+  siteSkillProfile,
+} from "../../site-skill-profile";
+import { storefrontPresets } from "../../storefront-presets";
 import {
   coffeeProductBindings,
   validatePage,
@@ -478,9 +482,22 @@ export async function queueAgent(
             ...(await pageData(page, session)),
           });
       }
+    const themeKey = frozenSite.storefrontTheme as
+      | keyof typeof storefrontPresets
+      | undefined;
+    const frozenPreset =
+      themeKey && themeKey in storefrontPresets
+        ? storefrontPresets[themeKey]
+        : undefined;
+    const presetPack =
+      frozenPreset && "pack" in frozenPreset ? frozenPreset.pack : undefined;
+    const frozenPacks =
+      data.step === "design"
+        ? recommendedDesignPacks(frozenSite).packs
+        : presetPack ?? frozenSite.designDirection?.composition?.pack ?? null;
     const snapshot = {
       pages: frozenPages,
-      skillProfile: siteSkillProfile(),
+      skillProfile: siteSkillProfile(frozenPacks),
       site: frozenSite,
       products: frozenProducts,
       facts: frozenFacts,

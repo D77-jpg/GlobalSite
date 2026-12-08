@@ -6935,3 +6935,543 @@ dialog.ws-palette::backdrop {
 .product-shell.mac-shell .site-guide .guide-gate-list > li.is-current .guide-gate-reason {
   border-left-color: var(--ui-warn);
 }
+
+
+/* ═══ S45 SOHO One-Stop Workbench ═══════════════════════════════════════════ */
+.product-shell.mac-shell .s45-workbench {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.product-shell.mac-shell .s45-ribbon {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  list-style: none;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-surface);
+}
+.product-shell.mac-shell .s45-ribbon-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ui-text-3);
+  min-width: 0;
+}
+.product-shell.mac-shell .s45-ribbon-step.is-active {
+  background: var(--mac-accent-soft, rgba(10, 132, 255, 0.1));
+  color: var(--ui-text);
+  font-weight: 650;
+}
+.product-shell.mac-shell .s45-ribbon-step.is-done {
+  color: var(--ui-text-2);
+}
+.product-shell.mac-shell .s45-ribbon-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-2, var(--ui-surface));
+  color: var(--ui-text-2);
+}
+.product-shell.mac-shell .s45-ribbon-step.is-active .s45-ribbon-index {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent);
+  color: #ffffff;
+}
+.product-shell.mac-shell .s45-ribbon-step.is-done .s45-ribbon-index {
+  border-color: var(--ui-ok, #16a34a);
+  background: var(--ui-ok, #16a34a);
+  color: #ffffff;
+}
+.product-shell.mac-shell .s45-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+.product-shell.mac-shell .s45-main,
+.product-shell.mac-shell .s45-inspector {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.product-shell.mac-shell .s45-stage-card,
+.product-shell.mac-shell .s45-inspector-card {
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.product-shell.mac-shell .s45-inspector-card.is-warning {
+  border-color: var(--ui-warn-border);
+}
+.product-shell.mac-shell .s45-inspector-card.is-done {
+  border-color: var(--ui-ok, #16a34a);
+}
+.product-shell.mac-shell .s45-stage-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.product-shell.mac-shell .s45-stage-head h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--ui-text);
+}
+.product-shell.mac-shell .s45-stage-head p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.product-shell.mac-shell .s45-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.product-shell.mac-shell .s45-kpi-card {
+  padding: 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-surface-2, var(--ui-surface));
+}
+.product-shell.mac-shell .s45-kpi-card dt {
+  font-size: 11px;
+  color: var(--ui-text-3);
+  margin-bottom: 4px;
+}
+.product-shell.mac-shell .s45-kpi-card dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ui-text);
+}
+.product-shell.mac-shell .s45-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.product-shell.mac-shell .s45-inspector-kicker {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ui-text-3);
+}
+.product-shell.mac-shell .s45-inspector-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--ui-text);
+}
+.product-shell.mac-shell .s45-inspector-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ui-text-2);
+}
+.product-shell.mac-shell .site-guide .guide-next .s45-estimate-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--ui-surface-2, var(--ui-surface));
+  border: 1px solid var(--ui-border);
+}
+.product-shell.mac-shell .site-guide .guide-next .s45-estimate-grid > div {
+  padding: 0;
+}
+.product-shell.mac-shell .site-guide .guide-next .s45-estimate-grid dt {
+  font-size: 11px;
+  color: var(--ui-text-3);
+}
+.product-shell.mac-shell .site-guide .guide-next .s45-estimate-grid dd {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 650;
+  color: var(--ui-text);
+}
+.product-shell.mac-shell .s45-brief-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--ui-text-2);
+}
+.product-shell.mac-shell .s45-brief-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-size: 13px;
+}
+.product-shell.mac-shell .s45-consent-box {
+  align-items: flex-start;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-2, var(--ui-surface));
+  font-size: 12px;
+  line-height: 1.5;
+}
+.product-shell.mac-shell .s45-inspector-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.product-shell.mac-shell .s45-full-btn {
+  width: 100%;
+  justify-content: center;
+  box-sizing: border-box;
+}
+.product-shell.mac-shell .s45-status-pill {
+  margin: 0;
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  background: var(--ui-warn-bg);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-warn-border);
+}
+.product-shell.mac-shell .s45-plan-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.product-shell.mac-shell .s45-plan-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface-2, var(--ui-surface));
+}
+.product-shell.mac-shell .s45-plan-row strong {
+  display: block;
+  font-size: 13px;
+  color: var(--ui-text);
+}
+.product-shell.mac-shell .s45-plan-path {
+  display: inline-block;
+  font-size: 12px;
+  color: var(--ui-text-3);
+  margin-left: 6px;
+}
+.product-shell.mac-shell .s45-strategy-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.product-shell.mac-shell .s45-gap-box,
+.product-shell.mac-shell .s45-rationale-card,
+.product-shell.mac-shell .s45-blocker-panel {
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-surface-2, var(--ui-surface));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.product-shell.mac-shell .s45-rationale-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.product-shell.mac-shell .s45-rationale-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ui-text-2);
+}
+.product-shell.mac-shell .s45-preview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.product-shell.mac-shell .s45-segmented,
+.product-shell.mac-shell .s45-page-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface-2, var(--ui-surface));
+}
+.product-shell.mac-shell .s45-seg-btn {
+  border: 0;
+  background: transparent;
+  color: var(--ui-text-2);
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.product-shell.mac-shell .s45-seg-btn.is-active {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.product-shell.mac-shell .s45-device-frame {
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: #ffffff;
+  overflow: hidden;
+  min-height: 520px;
+  display: flex;
+  justify-content: center;
+}
+.product-shell.mac-shell .s45-device-frame iframe {
+  width: 100%;
+  height: 560px;
+  border: 0;
+  display: block;
+  background: #ffffff;
+}
+.product-shell.mac-shell .s45-device-frame.is-mobile {
+  background: var(--ui-surface-2, #f2f2f4);
+  padding: 12px 0;
+}
+.product-shell.mac-shell .s45-device-frame.is-mobile iframe {
+  width: 375px;
+  max-width: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--ui-border);
+}
+.product-shell.mac-shell .s45-pilot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.product-shell.mac-shell .s45-pilot-card {
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--ui-surface-2, var(--ui-surface));
+}
+.product-shell.mac-shell .s45-pilot-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.product-shell.mac-shell .s45-shot-strip {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 8px;
+}
+.product-shell.mac-shell .s45-shot-item {
+  margin: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+}
+.product-shell.mac-shell .s45-shot-item img {
+  display: block;
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  object-position: top;
+}
+.product-shell.mac-shell .s45-shot-item figcaption {
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--ui-text-3);
+}
+.product-shell.mac-shell .s45-finding-list,
+.product-shell.mac-shell .s45-blocker-list,
+.product-shell.mac-shell .s45-history-list,
+.product-shell.mac-shell .s45-unit-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.product-shell.mac-shell .s45-blocker-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface);
+}
+.product-shell.mac-shell .s45-blocker-item p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--ui-text-2);
+}
+.product-shell.mac-shell .s45-blocker-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.product-shell.mac-shell .s45-finding {
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: var(--ui-warn-bg);
+  color: var(--ui-text);
+  border-left: 3px solid var(--ui-warn);
+}
+.product-shell.mac-shell .s45-clean-note {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ui-ok, #16a34a);
+}
+.product-shell.mac-shell .s45-unit-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-2, var(--ui-surface));
+  font-size: 12px;
+}
+.product-shell.mac-shell .s45-unit-pill em {
+  font-style: normal;
+  color: var(--ui-text-3);
+}
+.product-shell.mac-shell .s45-history-fold {
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-surface);
+  padding: 10px 12px;
+}
+.product-shell.mac-shell .s45-history-fold > summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-text-2);
+}
+.product-shell.mac-shell .s45-history-body {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.product-shell.mac-shell .s45-history-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ui-text-2);
+}
+.product-shell.mac-shell .s45-mobile-cta-bar {
+  display: none;
+}
+@keyframes s45Spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.product-shell.mac-shell .s45-spin {
+  animation: s45Spin 1.4s linear infinite;
+}
+@media (max-width: 1024px) {
+  .product-shell.mac-shell .s45-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .product-shell.mac-shell .s45-pilot-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 768px) {
+  .product-shell.mac-shell .s45-ribbon {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .product-shell.mac-shell .s45-kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .product-shell.mac-shell .s45-workbench {
+    padding-bottom: 68px;
+  }
+  .product-shell.mac-shell .s45-mobile-cta-bar {
+    position: sticky;
+    bottom: 8px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--ui-border);
+    background: var(--ui-surface);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  }
+  .product-shell.mac-shell .s45-mobile-cta-status {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ui-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

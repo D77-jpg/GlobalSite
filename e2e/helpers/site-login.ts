@@ -60,7 +60,7 @@ export async function login(
   const watch = (response: Response) => {
     if (
       response.status() === 429 &&
-      new URL(response.url()).pathname.startsWith("/api/v1/auth/")
+      new URL(response.url()).pathname.startsWith("/api/v1/")
     )
       rateHit = response;
   };
@@ -82,6 +82,7 @@ export async function login(
         rateHit = undefined;
         const retry = page.getByRole("button", { name: "重试", exact: true });
         if (await retry.isVisible()) await retry.click();
+        else if (!page.url().includes("/login")) await page.reload();
         else
           await page.getByRole("button", { name: "登录", exact: true }).click();
       }

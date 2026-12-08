@@ -1,7 +1,11 @@
 import { z } from "zod";
 import * as v from "../../validators/sites.validator";
 import { getStorefrontCopy } from "../storefront-i18n.service";
-import { packSkillGuidance, siteSkillProfile } from "../site-skill-profile";
+import {
+  packSkillGuidance,
+  recommendedDesignPacks,
+  siteSkillProfile,
+} from "../site-skill-profile";
 import { storefrontPresets } from "../storefront-presets";
 import { compositionBrief } from "../site-composition.service";
 import { validatePage } from "../page-validation.service";
@@ -553,6 +557,32 @@ export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
       "\nReviewed brand/design skills:\n" +
       (s.skillProfile ?? siteSkillProfile()).guidance +
       (() => {
+        const frozenGuidance = (s.skillProfile ?? siteSkillProfile()).guidance;
+        if (run.step === "design") {
+          const rec = recommendedDesignPacks(site);
+          if (unit.directionKey === "primary" || unit.directionKey === "alternate") {
+            const targetPack = rec[unit.directionKey];
+            const otherPack =
+              unit.directionKey === "primary" ? rec.alternate : rec.primary;
+            if (targetPack) {
+              const extra = packSkillGuidance(targetPack);
+              const needsBody = extra && !frozenGuidance.includes(extra.slice(0, 60));
+              return (
+                `\nTarget rendering pack for this ${unit.directionKey} proposal: composition.pack="${targetPack}". Follow the ${targetPack} pack rules and keep composition.pack="${targetPack}" identical across both home and representative detail.` +
+                (needsBody ? "\nActive rendering pack rules:\n" + extra : "")
+              );
+            }
+            if (otherPack) {
+              return `\nTarget visual contrast for this ${unit.directionKey} proposal: omit composition.pack and use clean light cobalt base composition (typography="technical", palette="cobalt", surface="light", heroLayout="split", navigation="capabilities") to contrast sharply with the alternate "${otherPack}" pack direction.`;
+            }
+          }
+          const missingExtras = rec.packs
+            .map((p) => packSkillGuidance(p))
+            .filter((g) => g && !frozenGuidance.includes(g.slice(0, 60)));
+          return missingExtras.length
+            ? "\nActive rendering pack rules:\n" + missingExtras.join("\n\n")
+            : "";
+        }
         const preset = site.storefrontTheme
           ? storefrontPresets[site.storefrontTheme]
           : undefined;
@@ -560,7 +590,8 @@ export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
           (preset && "pack" in preset ? preset.pack : undefined) ??
           site.designDirection?.composition?.pack;
         const extra = packSkillGuidance(activePack);
-        return extra ? "\nActive rendering pack rules:\n" + extra : "";
+        if (!extra || frozenGuidance.includes(extra.slice(0, 60))) return "";
+        return "\nActive rendering pack rules:\n" + extra;
       })() +
       "\n" +
       instruction +

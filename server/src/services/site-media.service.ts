@@ -63,12 +63,18 @@ export function defaultLogoDesign(site: {
       ? [site.brandColor]
       : ["#1f2a2e"]);
   const keywords = [
-    c?.pack === "precision" ? "precision engineering" : "",
-    c?.typography === "technical" || c?.typography === "geometric"
-      ? "geometric"
-      : c?.typography === "luxury" || c?.typography === "editorial"
-        ? "refined"
-        : "modern",
+    c?.pack === "precision"
+      ? "precision engineering"
+      : c?.pack === "flagship"
+        ? "swiss editorial"
+        : "",
+    c?.pack === "flagship"
+      ? "architectural"
+      : c?.typography === "technical" || c?.typography === "geometric"
+        ? "geometric"
+        : c?.typography === "luxury" || c?.typography === "editorial"
+          ? "refined"
+          : "modern",
     "minimal",
   ].filter(Boolean);
   return {
@@ -78,7 +84,9 @@ export function defaultLogoDesign(site: {
     concept:
       c?.pack === "precision"
         ? "Bold condensed wordmark with a simple angular geometric symbol"
-        : "Clean wordmark with a simple geometric symbol",
+        : c?.pack === "flagship"
+          ? "Restrained Swiss-editorial wordmark with sharp geometric proportion and high contrast"
+          : "Clean wordmark with a simple geometric symbol",
   };
 }
 

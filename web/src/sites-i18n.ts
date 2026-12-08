@@ -9,6 +9,30 @@ export const siteMessages = {
     "请先生成并选定设计方案，再生成整站内容。",
     "Generate and select a design before writing the full site.",
   ],
+  PIPELINE_BUSY: [
+    "当前站点已有一项进行中的一站式建站任务。",
+    "This site already has an active one-stop build pipeline.",
+  ],
+  RECONSENT_REQUIRED: [
+    "页数、配图选项或站点资料已变化，请重新勾选同意后继续。",
+    "Page count, image options, or site sources changed. Confirm consent to continue.",
+  ],
+  BRIEF_OR_PRODUCTS_REQUIRED: [
+    "请先导入产品或填写一段业务介绍后再开始建站。",
+    "Add products or write a brief business description before starting.",
+  ],
+  CONFIRMED_COMPANY_FACT_REQUIRED: [
+    "0 产品起步请先由管理员确认至少 1 条公司基础资料，或开启演示模式预览。",
+    "Brief-only start requires at least 1 confirmed company fact (admin) or demo mode.",
+  ],
+  ADMIN_REQUIRED_FOR_DEPLOY: [
+    "正式发布上线到 Cloudflare 仅限管理员操作。",
+    "Publishing live to Cloudflare requires an administrator.",
+  ],
+  PIPELINE_STAGE_INVALID: [
+    "当前建站阶段已变化，请刷新查看最新进度。",
+    "The pipeline stage has changed. Refresh to view the latest status.",
+  ],
   guide: ["建站步骤", "Website steps"],
   reviewMethod: ["本次审查方式", "Recorded review method"],
   reviewMethod_structural: ["浏览器结构检查", "Browser structure checks"],

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Check, Sparkles, ArrowUpRight } from "lucide-react";
 import { api, ApiError } from "./api";
 import { st } from "./sites-i18n";
+import { buildSolutionRationale } from "./sites/workbench-state";
 import type { Locale } from "./i18n";
 type Row = Record<string, any>;
 const text = {
@@ -410,13 +411,19 @@ export function SiteDesign({
         </div>
       )}
       <div className="design-proposals">
-        {directions.map((d) => (
+        {directions.map((d) => {
+          const card = buildSolutionRationale(site.plan?.strategy, d, locale);
+          return (
           <article
             key={d.key}
             className={expanded === d.key ? "proposal expanded" : "proposal"}
           >
             <header>
               <h3>{d.label}</h3>
+              <div className="s45-rationale-meta">
+                <span className="mac-site-pill is-theme">{card.packLabel}</span>
+                <span className="mac-site-pill">{card.buyingJourneyLabel}</span>
+              </div>
               <p>{d.rationale}</p>
             </header>
             {html[d.key + ":" + previewPage] ? (
@@ -473,7 +480,8 @@ export function SiteDesign({
               )}
             </footer>
           </article>
-        ))}
+          );
+        })}
       </div>
       {canEdit &&
         run?.status === "failed" &&

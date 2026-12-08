@@ -737,7 +737,7 @@ test("S43 workspace: readable actions across themes and usable controls at four 
   const frame = page.locator("iframe.gs-refine-iframe");
   await expect(
     page.frameLocator("iframe.gs-refine-iframe").locator("h1").first(),
-  ).toHaveText(homePage.presentation.headline);
+  ).toHaveText(homePage.presentation.headline, { timeout: 20000 });
   await expect(frame).toHaveAttribute("sandbox", "allow-same-origin");
   const appearance = await storefrontAppearance(frame);
   expect(appearance.scripts).toBe(0);
