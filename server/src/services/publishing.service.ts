@@ -44,6 +44,7 @@ import { buildStatic, unpack } from "./static-builder.service";
 import type { Snapshot } from "./static-template.service";
 import * as cf from "./cloudflare-pages.service";
 import { fetchWebsite, publicUrl } from "./website/public-web";
+import { enqueuePipelineAdvance } from "./site-pipeline-outbox";
 const safeHost = (s: string) =>
   /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,63}$/.test(s) &&
   !/(^|\.)(localhost|local|internal|test)$/.test(s);
@@ -1010,6 +1011,11 @@ export async function processPublishing(
           },
           { session },
         );
+        await enqueuePipelineAdvance(
+          String(row.siteId),
+          "build-ready:" + String(row._id),
+          session,
+        );
       });
       await settle("builds", row.operationId, 1);
       return { status: "done" };
@@ -1159,6 +1165,11 @@ export async function processPublishing(
         ],
         { session },
       );
+      await enqueuePipelineAdvance(
+        String(row.siteId),
+        "deploy-live:" + String(row._id),
+        session,
+      );
     });
     await settle("publishes", row.operationId, 1);
     return { status: "done" };
@@ -1211,6 +1222,14 @@ export async function processPublishing(
           },
         },
         { session },
+      );
+      await enqueuePipelineAdvance(
+        String(row.siteId),
+        (isBuild ? "build-stop:" : "deploy-stop:") +
+          String(row._id) +
+          ":" +
+          (unknown ? "unknown" : "failed"),
+        session,
       );
     });
     if (!unknown)

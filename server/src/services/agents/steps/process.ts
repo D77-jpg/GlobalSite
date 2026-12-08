@@ -48,6 +48,7 @@ import { fillUnitImages } from "../auto-images";
 import { selectFullReviewKeys } from "../quality-baseline";
 import { unitPrompt } from "../prompts";
 import { applyUnit } from "./apply-unit";
+import { enqueuePipelineAdvance } from "../../site-pipeline-outbox";
 import type {
   AgentProcessOutcome,
   AgentTaskDoc,
@@ -612,6 +613,18 @@ export async function processSiteAgent(
         fresh.markModified("steps");
       }
       await fresh.save({ session });
+      if (["failed", "paused", "cancelled"].includes(fresh.status)) {
+        await enqueuePipelineAdvance(
+          String(fresh.siteId),
+          "agent-stop:" +
+            String(fresh._id) +
+            ":" +
+            fresh.retryGeneration +
+            ":" +
+            fresh.status,
+          session,
+        );
+      }
       await AuditLog.create(
         [
           {

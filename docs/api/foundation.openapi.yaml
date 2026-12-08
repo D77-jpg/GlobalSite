@@ -12025,6 +12025,386 @@ paths:
                   enum:
                     - primary
                     - alternate
+  /sites/{id}/pipelines:
+    get:
+      operationId: s45getsitesidpipelines
+      summary: S45 list site pipelines with active pipeline and read-only quota/readiness estimate
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    const: true
+                  data:
+                    $ref: "#/components/schemas/SitePipelineList"
+                required: [success, data]
+                additionalProperties: false
+        "400": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+      x-roles: [admin, editor, viewer]
+    post:
+      operationId: s45postsitesidpipelines
+      summary: S45 start one-stop SitePipeline (independent of AgentRun.active)
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9_-]{8,100}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SitePipelineStartInput"
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { const: true }
+                  data: { $ref: "#/components/schemas/SitePipeline" }
+                required: [success, data]
+                additionalProperties: false
+        "400": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+      x-roles: [admin, editor]
+  /sites/{id}/pipelines/{pipelineId}:
+    get:
+      operationId: s45getsitesidpipeline
+      summary: S45 read a SitePipeline and its real child progress
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-f0-9]{24}$" }
+        - name: pipelineId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-f0-9]{24}$" }
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { const: true }
+                  data: { $ref: "#/components/schemas/SitePipeline" }
+                required: [success, data]
+                additionalProperties: false
+        "400": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+      x-roles: [admin, editor, viewer]
+  /sites/{id}/pipelines/{pipelineId}/confirm-plan:
+    post:
+      operationId: s45confirmplanpipeline
+      summary: S45 confirm site plan and advance pipeline to design (admin only)
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-f0-9]{24}$" }
+        - name: pipelineId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-f0-9]{24}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SitePipelineConfirmPlanInput" }
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { const: true }
+                  data: { $ref: "#/components/schemas/SitePipeline" }
+                required: [success, data]
+                additionalProperties: false
+        "400": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+      x-roles: [admin]
+  /sites/{id}/pipelines/{pipelineId}/choose-design:
+    post:
+      operationId: s45choosedesignpipeline
+      summary: S45 beat 1 select design direction, write 2 pilot drafts and auto-queue pilot 2-page review
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-f0-9]{24}$" }
+        - name: pipelineId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-f0-9]{24}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SitePipelineChooseDesignInput" }
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { const: true }
+                  data: { $ref: "#/components/schemas/SitePipeline" }
+                required: [success, data]
+                additionalProperties: false
+        "400": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+      x-roles: [admin, editor]
+  /sites/{id}/pipelines/{pipelineId}/confirm-pilot:
+    post:
+      operationId: s45confirmpilotpipeline
+      summary: S45 beat 2 admin accepts pilot screenshot review, approves pilot 2 pages, and advances to remaining content
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-f0-9]{24}$" }
+        - name: pipelineId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-f0-9]{24}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SitePipelineResumeInput" }
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { const: true }
+                  data: { $ref: "#/components/schemas/SitePipeline" }
+                required: [success, data]
+                additionalProperties: false
+        "400": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+      x-roles: [admin]
+  /sites/{id}/pipelines/{pipelineId}/retry-pilot-review:
+    post:
+      operationId: s45retrypilotreviewpipeline
+      summary: S45 re-run only the pilot 2-page review after in-place pilot edits
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-f0-9]{24}$" }
+        - name: pipelineId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-f0-9]{24}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false }
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { const: true }
+                  data: { $ref: "#/components/schemas/SitePipeline" }
+                required: [success, data]
+                additionalProperties: false
+        "400": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+      x-roles: [admin, editor]
+  /sites/{id}/pipelines/{pipelineId}/launch:
+    post:
+      operationId: s45launchpipeline
+      summary: S45 confirm build/launch (preview_export when Cloudflare unconfigured; build->deploy when Cloudflare ready, admin required for deploy)
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-f0-9]{24}$" }
+        - name: pipelineId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-f0-9]{24}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SitePipelineLaunchInput" }
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { const: true }
+                  data: { $ref: "#/components/schemas/SitePipeline" }
+                required: [success, data]
+                additionalProperties: false
+        "400": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+      x-roles: [admin, editor]
+  /sites/{id}/pipelines/{pipelineId}/resume:
+    post:
+      operationId: s45resumepipeline
+      summary: S45 resume a paused SitePipeline (re-consent enforced when required)
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-f0-9]{24}$" }
+        - name: pipelineId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-f0-9]{24}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SitePipelineResumeInput" }
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { const: true }
+                  data: { $ref: "#/components/schemas/SitePipeline" }
+                required: [success, data]
+                additionalProperties: false
+        "400": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+      x-roles: [admin, editor]
+  /sites/{id}/pipelines/{pipelineId}/cancel:
+    post:
+      operationId: s45cancelpipeline
+      summary: S45 cancel an active SitePipeline and its active child run
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-f0-9]{24}$" }
+        - name: pipelineId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-f0-9]{24}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false }
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { const: true }
+                  data: { $ref: "#/components/schemas/SitePipeline" }
+                required: [success, data]
+                additionalProperties: false
+        "400": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+      x-roles: [admin, editor]
 components:
   securitySchemes:
     cookieAuth:
@@ -15789,6 +16169,14 @@ components:
           type: string
           minLength: 1
           maxLength: 60
+        pageKeys:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            minLength: 1
+            maxLength: 60
         pageId:
           type: string
           pattern: ^[a-f0-9]{24}$
@@ -17012,6 +17400,168 @@ components:
       properties:
         nodeKey: { type: string, pattern: "^[a-z][a-z0-9-]*$", maxLength: 60 }
         page: { $ref: "#/components/schemas/SitePageInput" }
+    SitePipelineStartInput:
+      type: object
+      required: [consent]
+      additionalProperties: false
+      properties:
+        consent: { const: true }
+        instructions: { type: string, maxLength: 1000 }
+        maxPages: { type: integer, minimum: 2, maximum: 30 }
+    SitePipelineConfirmPlanInput:
+      type: object
+      required: [revision]
+      additionalProperties: false
+      properties:
+        revision: { type: integer, minimum: 1 }
+        consent: { type: boolean }
+    SitePipelineChooseDesignInput:
+      type: object
+      required: [revision, key]
+      additionalProperties: false
+      properties:
+        revision: { type: integer, minimum: 1 }
+        key: { enum: [primary, alternate] }
+    SitePipelineLaunchInput:
+      type: object
+      required: [confirm]
+      additionalProperties: false
+      properties:
+        confirm: { const: true }
+    SitePipelineResumeInput:
+      type: object
+      additionalProperties: false
+      properties:
+        consent: { type: boolean }
+    SitePipelineConsentScope:
+      type: object
+      required: [consentedAt, consentedBy, maxPages, language, productIdsHash, autoImages, demoMode, siteRevision, covers]
+      additionalProperties: false
+      properties:
+        consentedAt: { type: string }
+        consentedBy: { type: string, pattern: "^[a-f0-9]{24}$" }
+        maxPages: { type: integer, minimum: 2, maximum: 30 }
+        language: { type: string }
+        productIdsHash: { type: string }
+        autoImages: { type: boolean }
+        demoMode: { type: boolean }
+        siteRevision: { type: integer, minimum: 1 }
+        covers:
+          type: array
+          items: { enum: [research, design, pilot_review, content, full_review] }
+    SitePipelineEstimate:
+      type: object
+      required: [estimatedPages, maxPages, quotaPercentMin, quotaPercentMax, cloudflareReady, canStart, startBlockers]
+      additionalProperties: false
+      properties:
+        estimatedPages: { type: integer, minimum: 0 }
+        maxPages: { type: integer, minimum: 2, maximum: 30 }
+        quotaPercentMin: { type: integer, minimum: 0, maximum: 100 }
+        quotaPercentMax: { type: integer, minimum: 0, maximum: 100 }
+        cloudflareReady: { type: boolean }
+        canStart: { type: boolean }
+        startBlockers:
+          type: array
+          items: { type: string }
+    SitePipeline:
+      type: object
+      required:
+        - id
+        - siteId
+        - actorId
+        - active
+        - status
+        - phase
+        - consentScope
+        - launchConsent
+        - runs
+        - selectedDirectionKey
+        - launchOutcome
+        - pauseCode
+        - pauseStage
+        - requiresReconsent
+        - reconsentReason
+        - requiredRole
+        - advanceGeneration
+        - errorCode
+        - createdAt
+        - updatedAt
+        - completedAt
+        - cancelledAt
+      additionalProperties: false
+      properties:
+        id: { type: string, pattern: "^[a-f0-9]{24}$" }
+        siteId: { type: string, pattern: "^[a-f0-9]{24}$" }
+        actorId: { type: string, pattern: "^[a-f0-9]{24}$" }
+        active: { type: boolean }
+        status:
+          enum:
+            - researching
+            - waiting_plan_confirm
+            - designing
+            - waiting_design_choice
+            - pilot_reviewing
+            - waiting_pilot_approval
+            - generating_content
+            - reviewing_site
+            - ready_to_launch
+            - building
+            - deploying
+            - completed
+            - paused
+            - cancelled
+            - failed
+        phase: { enum: [prepare, plan, sample, launch] }
+        instructions: { type: string }
+        consentScope: { $ref: "#/components/schemas/SitePipelineConsentScope" }
+        launchConsent:
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [consentedAt, consentedBy, target]
+              additionalProperties: false
+              properties:
+                consentedAt: { type: string }
+                consentedBy: { type: string, pattern: "^[a-f0-9]{24}$" }
+                target: { enum: [preview_export, cloudflare] }
+        runs:
+          type: object
+          required: [researchRunId, designRunId, pilotReviewRunId, contentRunId, fullReviewRunId, versionId, deploymentId]
+          additionalProperties: false
+          properties:
+            researchRunId: { type: ["string", "null"] }
+            designRunId: { type: ["string", "null"] }
+            pilotReviewRunId: { type: ["string", "null"] }
+            contentRunId: { type: ["string", "null"] }
+            fullReviewRunId: { type: ["string", "null"] }
+            versionId: { type: ["string", "null"] }
+            deploymentId: { type: ["string", "null"] }
+        selectedDirectionKey: { type: ["string", "null"], enum: [primary, alternate, null] }
+        launchOutcome: { type: ["string", "null"], enum: [preview_export, deployed, null] }
+        pauseCode: { type: ["string", "null"] }
+        pauseStage: { type: ["string", "null"] }
+        requiresReconsent: { type: boolean }
+        reconsentReason: { type: ["string", "null"] }
+        requiredRole: { type: ["string", "null"], enum: [admin, editor, null] }
+        advanceGeneration: { type: integer, minimum: 0 }
+        errorCode: { type: ["string", "null"] }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+        completedAt: { type: ["string", "null"] }
+        cancelledAt: { type: ["string", "null"] }
+    SitePipelineList:
+      type: object
+      required: [active, items, estimate]
+      additionalProperties: false
+      properties:
+        active:
+          oneOf:
+            - type: "null"
+            - { $ref: "#/components/schemas/SitePipeline" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/SitePipeline" }
+        estimate: { $ref: "#/components/schemas/SitePipelineEstimate" }
 
 
 x-s3-catalog:

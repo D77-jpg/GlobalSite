@@ -6,6 +6,11 @@ import {
   CANVAS_SUGGESTION_KIND,
   processCanvasSuggestion,
 } from "../services/canvas-suggestion.service";
+import { SITE_PIPELINE_ADVANCE_KIND } from "../services/site-pipeline-outbox";
+import {
+  processPipelineAdvance,
+  reconcileStuckPipelines,
+} from "../services/site-pipeline.service";
 import mongoose from "mongoose";
 import { fenceTask } from "../services/product-import.service";
 import { WebsiteError } from "../services/website/public-web";
@@ -36,6 +41,7 @@ const FAST_LANE_FILTER = {
     { kind: "mail" },
     { kind: /^inquiry\./ },
     { kind: /^crm\./ },
+    { kind: SITE_PIPELINE_ADVANCE_KIND },
   ],
 };
 const HEAVY_LANE_FILTER = {
@@ -148,6 +154,11 @@ export async function tick(lane?: TaskLane): Promise<boolean> {
       }
       if (task.kind.startsWith("inquiry.")) {
         const outcome = await processInquiryTask(task);
+        await finishTask(task, outcome.status, outcome.error);
+        return;
+      }
+      if (task.kind === SITE_PIPELINE_ADVANCE_KIND) {
+        const outcome = await processPipelineAdvance(task);
         await finishTask(task, outcome.status, outcome.error);
         return;
       }
@@ -341,6 +352,22 @@ export function startBackgroundJobs(options?: {
   const loops: Promise<void>[] = [];
   for (let i = 0; i < fastCount; i++) loops.push(runLane("fast", 500));
   for (let i = 0; i < heavyCount; i++) loops.push(runLane("heavy", 1000));
+  // S45 T1: 30-second read-only Reconciler safety net for active SitePipelines.
+  loops.push(
+    (async () => {
+      while (!controller.signal.aborted) {
+        await sleepMs(30000, controller.signal);
+        if (controller.signal.aborted) break;
+        try {
+          await reconcileStuckPipelines();
+        } catch {
+          console.error(
+            JSON.stringify({ event: "pipeline_reconciler_failed" }),
+          );
+        }
+      }
+    })(),
+  );
   return async () => {
     controller.abort();
     await Promise.allSettled(loops);

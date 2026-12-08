@@ -97,7 +97,13 @@ export type AssetRow = TenantBase & {
 };
 export type TaskRow = TenantBase & {
   kind: string;
-  payload: { secret: EncryptedSecret; previewHash?: string; runId?: string };
+  payload: {
+    secret: EncryptedSecret;
+    previewHash?: string;
+    runId?: string;
+    pipelineId?: string;
+    siteId?: string;
+  };
   operationId: string;
   status: string;
   attempts: number;
