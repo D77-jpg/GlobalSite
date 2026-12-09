@@ -175,7 +175,7 @@ export function PlanEditor({
                 e.preventDefault();
                 if (canEdit && drag) move(drag, n.key);
               }}
-              style={{ paddingInlineStart: 12 + Math.min(n.depth, 3) * 10 }}
+              data-depth={Math.min(n.depth, 3)}
             >
               <FileText size={14} />
               <span>
@@ -539,6 +539,7 @@ export function PlanEditor({
             <button
               className="secondary"
               disabled={a.busy || dirty || !site.plan || site.planConfirmed}
+              title={dirty ? t("manualPlan") : undefined}
               onClick={() =>
                 void a.run(async () =>
                   done(
@@ -553,6 +554,11 @@ export function PlanEditor({
             </button>
           )}
         </div>
+      )}
+      {canEdit && dirty && role === "admin" && !site.planConfirmed && (
+        <p className="mac-disabled-hint">
+          {t("manualPlan")} → {t("confirmPlan")}
+        </p>
       )}
       <Notice t={t} error={a.error} saved={a.saved} />
     </section>

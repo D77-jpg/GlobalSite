@@ -85,6 +85,10 @@ export function SiteForm({
           },
     });
   const brief = String(watch("businessBrief") ?? "");
+  const selectedLang = String(watch("language") ?? site?.language ?? "en");
+  const initialIdsKey = [...(site?.productIds ?? [])].sort().join(",");
+  const currentIdsKey = [...ids].sort().join(",");
+  const hasUnsavedChanges = formState.isDirty || initialIdsKey !== currentIdsKey;
   const available = (products.data?.items ?? []).filter(
     (p: Row) => p.status !== "archived",
   );
@@ -189,7 +193,14 @@ export function SiteForm({
                 maxLength={120}
                 {...register("name")}
               />
-              <small>{t("nameHint")}</small>
+              <small>
+                {selectedLang === "en"
+                  ? t("nameHint")
+                  : text(
+                      "填写对外展示的品牌或企业名称。",
+                      "Enter the brand or company name shown to visitors.",
+                    )}
+              </small>
             </label>
             <label>
               {t("language")}
@@ -307,29 +318,37 @@ export function SiteForm({
               ) : !shown.length ? (
                 <p className="mac-form-empty">{t("empty")}</p>
               ) : (
-                shown.map((p: Row) => (
-                  <label
-                    key={p.id}
-                    className={
-                      "mac-product-option" +
-                      (ids.includes(p.id) ? " is-picked" : "")
-                    }
-                  >
-                    <input
-                      type="checkbox"
-                      checked={ids.includes(p.id)}
-                      onChange={(e) =>
-                        setIds((old) =>
-                          e.target.checked
-                            ? [...old, p.id]
-                            : old.filter((x) => x !== p.id),
-                        )
+                shown.map((p: Row) => {
+                  const isPicked = ids.includes(p.id);
+                  const atLimit = !isPicked && ids.length >= 50;
+                  return (
+                    <label
+                      key={p.id}
+                      className={
+                        "mac-product-option" +
+                        (isPicked ? " is-picked" : "") +
+                        (atLimit ? " is-disabled" : "")
                       }
-                    />
-                    <span className="mac-product-name">{p.name}</span>
-                    <span className="mac-product-sku">{p.sku}</span>
-                  </label>
-                ))
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isPicked}
+                        disabled={atLimit}
+                        onChange={(e) =>
+                          setIds((old) =>
+                            e.target.checked
+                              ? old.length >= 50
+                                ? old
+                                : [...old, p.id]
+                              : old.filter((x) => x !== p.id),
+                          )
+                        }
+                      />
+                      <span className="mac-product-name">{p.name}</span>
+                      <span className="mac-product-sku">{p.sku}</span>
+                    </label>
+                  );
+                })
               )}
             </div>
           </div>
@@ -364,7 +383,7 @@ export function SiteForm({
 
         <div className="mac-form-actions">
           <span className="mac-form-state">
-            {formState.isDirty
+            {hasUnsavedChanges
               ? text("有未保存的修改", "Unsaved changes")
               : text("已与服务器同步", "Saved")}
           </span>

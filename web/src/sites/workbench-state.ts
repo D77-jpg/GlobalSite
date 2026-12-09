@@ -1,4 +1,5 @@
 import type { Locale } from "../i18n";
+import { publishingMessages } from "../publishing-i18n";
 
 export type PipelineStatus =
   | "researching"
@@ -136,8 +137,11 @@ export function workbenchSteps(
     } else if (pipeline.status === "paused" && pipeline.pauseStage) {
       const stage = pipeline.pauseStage;
       if (stage === "researching") activeIndex = 0;
+      else if (stage === "waiting_plan_confirm") activeIndex = 1;
       else if (
-        ["designing", "pilot_reviewing"].includes(stage)
+        ["designing", "waiting_design_choice", "pilot_reviewing", "waiting_pilot_approval"].includes(
+          stage,
+        )
       )
         activeIndex = 2;
       else activeIndex = 3;
@@ -147,8 +151,12 @@ export function workbenchSteps(
   } else if (site) {
     const hasSources =
       (site.productIds?.length ?? 0) > 0 || Boolean(site.businessBrief?.trim());
+    const hasUnconfirmedPlan =
+      Boolean((site as { plan?: { nodes?: unknown[] } }).plan?.nodes?.length) &&
+      !site.planConfirmed;
     if (pages.length > 0 && site.designDirection) activeIndex = 3;
     else if (site.planConfirmed) activeIndex = 2;
+    else if (hasUnconfirmedPlan) activeIndex = 1;
     else if (hasSources) activeIndex = 0;
   }
 
@@ -195,8 +203,8 @@ export function describeWorkbenchBlocker(
         ? "0 产品起步需要至少 1 条已确认的基础公司资料"
         : "Brief-only start needs at least 1 confirmed company fact",
       action: zh
-        ? "请管理员在事实库确认至少 1 条公司/主营能力事实，或开启演示模式体验预览。"
-        : "Ask an admin to confirm at least 1 company/capability fact, or enable demo mode for preview.",
+        ? "请管理员在「公司资料」确认至少 1 条公司基础资料，或开启演示模式体验预览。"
+        : "Ask an admin to confirm at least 1 company fact, or enable demo mode for preview.",
       requiredRole: "admin",
       route: "facts",
     },
@@ -265,8 +273,8 @@ export function describeWorkbenchBlocker(
         ? "页面仍引用了未确认的演示事实"
         : "Pages still cite unconfirmed demo facts",
       action: zh
-        ? "请管理员在事实库逐条确认真实资料并关闭演示模式，再批准页面。"
-        : "Ask an admin to confirm real facts in the Fact Library and disable demo mode before approving.",
+        ? "请管理员在「公司资料」逐条确认真实资料并关闭演示模式，再批准页面。"
+        : "Ask an admin to confirm real facts in Company Info and disable demo mode before approving.",
       requiredRole: "admin",
       route: "facts",
     },
@@ -275,7 +283,7 @@ export function describeWorkbenchBlocker(
         ? "正式上线到 Cloudflare 仅限管理员操作"
         : "Publishing live to Cloudflare requires an administrator",
       action: zh
-        ? "请联系组织管理员（admin）在此页面确认上线，或先检查草稿预览。"
+        ? "请联系组织管理员在此页面确认上线，或先检查草稿预览。"
         : "Ask an organization administrator to confirm live deployment here.",
       requiredRole: "admin",
     },
@@ -355,6 +363,41 @@ export function describeWorkbenchBlocker(
   };
   const found = map[code];
   if (found) return { code, ...found };
+  const pubMsg =
+    publishingMessages[code as keyof typeof publishingMessages]?.[zh ? 0 : 1];
+  if (pubMsg) {
+    const isFactIssue =
+      code.includes("FACT") ||
+      code.includes("UNSOURCED") ||
+      code.includes("PROCUREMENT");
+    const isPageIssue =
+      code.includes("PAGE") ||
+      code.includes("DESCRIPTION") ||
+      code.includes("ALT") ||
+      code.includes("TITLE") ||
+      code.includes("CONTENT");
+    return {
+      code,
+      title: pubMsg,
+      action: isFactIssue
+        ? zh
+          ? "请前往「公司资料」核对补充后重试。"
+          : "Confirm or update company details, then retry."
+        : isPageIssue
+          ? zh
+            ? "请前往「编辑页面」补全对应内容并重新审核。"
+            : "Update the flagged page and re-approve it."
+          : zh
+            ? "请前往「预览与上线」处理此项检查后重试。"
+            : "Resolve this check in Publishing Settings and retry.",
+      requiredRole: isFactIssue ? "admin" : "editor",
+      ...(isFactIssue ? { route: "facts" as const } : {}),
+      ...(isPageIssue ? { tab: "pages" } : {}),
+      ...(!isFactIssue && !isPageIssue
+        ? { route: "publishing" as const }
+        : {}),
+    };
+  }
   return {
     code,
     title: zh ? "当前暂无法继续，需先处理阻断条件" : "Action needed before continuing",
@@ -431,6 +474,22 @@ const JOURNEY_LABELS: Record<string, [string, string]> = {
   consultation: ["方案咨询对接", "Consultative Sourcing"],
 };
 
+const HERO_LAYOUT_LABELS: Record<string, [string, string]> = {
+  panorama: ["全景大图首屏", "Full-width panorama hero"],
+  split: ["左右图文首屏", "Split visual & copy hero"],
+  editorial: ["画册居中首屏", "Editorial showcase hero"],
+  compact: ["紧凑直达首屏", "Compact direct hero"],
+  showcase: ["主推产品首屏", "Flagship product hero"],
+};
+
+const PRODUCT_LAYOUT_LABELS: Record<string, [string, string]> = {
+  "catalog-grid": ["产品目录网格", "Product catalog grid"],
+  cards: ["图文产品卡片", "Visual product cards"],
+  rows: ["参数对比列表", "Spec comparison rows"],
+  editorial: ["画册大图陈列", "Editorial product showcase"],
+  matrix: ["多规格矩阵", "Multi-spec matrix"],
+};
+
 export function buildSolutionRationale(
   strategy: {
     offering?: string;
@@ -473,17 +532,17 @@ export function buildSolutionRationale(
     (zh ? "B2B 采购导向" : "B2B Buyer-First");
   const highlights: string[] = [];
   if (direction?.page?.presentation?.heroLayout) {
+    const heroKey = direction.page.presentation.heroLayout;
+    const heroLabel = HERO_LAYOUT_LABELS[heroKey]?.[zh ? 0 : 1] ?? heroKey;
     highlights.push(
-      zh
-        ? `首屏版式：${direction.page.presentation.heroLayout}`
-        : `Hero framing: ${direction.page.presentation.heroLayout}`,
+      zh ? `首屏版式：${heroLabel}` : `Hero framing: ${heroLabel}`,
     );
   }
   if (comp?.productLayout) {
+    const prodKey = comp.productLayout;
+    const prodLabel = PRODUCT_LAYOUT_LABELS[prodKey]?.[zh ? 0 : 1] ?? prodKey;
     highlights.push(
-      zh
-        ? `产品呈现：${comp.productLayout}`
-        : `Product display: ${comp.productLayout}`,
+      zh ? `产品呈现：${prodLabel}` : `Product display: ${prodLabel}`,
     );
   }
   for (const factor of (strategy?.decisionFactors ?? []).slice(0, 3)) {

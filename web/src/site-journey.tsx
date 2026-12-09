@@ -293,7 +293,9 @@ export function SiteCreation({
     setBusy(true);
     setError("");
     try {
-      const cleanRef = refUrl.trim();
+      const rawRef = refUrl.trim();
+      const cleanRef =
+        rawRef && !/^https?:\/\//i.test(rawRef) ? "https://" + rawRef : rawRef;
       const referenceUrls =
         cleanRef && /^https:\/\/[^\s]+$/i.test(cleanRef) ? [cleanRef] : [];
       const site = await api<{ id: string }>("/sites", "POST", {
@@ -326,13 +328,13 @@ export function SiteCreation({
       if (fastTrack) {
         try {
           await api(
-            "/sites/" + site.id + "/agent-runs",
+            "/sites/" + site.id + "/pipelines",
             "POST",
-            { step: "research", consent: true },
+            { consent: true },
             { "Idempotency-Key": "fast-track-" + crypto.randomUUID() },
           );
         } catch {
-          // Degrade safely into the site guide if AI provider is not configured or needs facts first.
+          // Degrade safely into the one-stop workbench if AI provider is not configured or needs facts first.
         }
       }
       setCreatedId(site.id);
@@ -410,6 +412,44 @@ export function SiteCreation({
                     maxLength={800}
                     {...form.register("targetMarkets")}
                   />
+                  <div className="mac-market-chips" role="group" aria-label={c.markets}>
+                    {[
+                      "United States",
+                      "Germany",
+                      "United Kingdom",
+                      "France",
+                      "Japan",
+                      "Australia",
+                      "Middle East",
+                      "Southeast Asia",
+                    ].map((mkt) => {
+                      const current = form
+                        .watch("targetMarkets")
+                        .split(/[,，]/)
+                        .map((s) => s.trim())
+                        .filter(Boolean);
+                      const active = current.includes(mkt);
+                      return (
+                        <button
+                          key={mkt}
+                          type="button"
+                          className={"mac-chip-btn" + (active ? " is-active" : "")}
+                          onClick={() => {
+                            const next = active
+                              ? current.filter((x) => x !== mkt)
+                              : [...current, mkt];
+                            form.setValue(
+                              "targetMarkets",
+                              next.length ? next.join(", ") : mkt,
+                              { shouldDirty: true },
+                            );
+                          }}
+                        >
+                          {mkt}
+                        </button>
+                      );
+                    })}
+                  </div>
                   <small>{c.marketHint}</small>
                 </label>
                 <label>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { ChevronDown, FileUp, Sparkles, X } from "lucide-react";
 import { api, ApiError } from "../api";
 import type { FactRef } from "./draft";
@@ -473,7 +474,7 @@ export function ActionCapsule({
               {zh
                 ? `已提取 ${run.resultIds?.length ?? 0} 条待确认资料，未自动写入页面。`
                 : `${run.resultIds?.length ?? 0} candidate facts ready; the page was not changed.`}{" "}
-              <a href="/facts?status=candidate">{zh ? "查看" : "Review"}</a>
+              <Link to="/facts?status=candidate">{zh ? "查看" : "Review"}</Link>
             </p>
           ) : blocked ? (
             <p role="status">{zh ? "正在处理资料…" : "Processing the file…"}</p>

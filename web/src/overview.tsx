@@ -27,6 +27,7 @@ type Site = {
   templateId?: string;
   designDirection?: { key: string; detailNodeKey?: string } | null;
   targetMarkets?: string[];
+  businessBrief?: string;
   planConfirmed: boolean;
   productIds: string[];
   plan: { nodes: { key: string; type?: string }[]; strategy?: unknown } | null;
@@ -240,20 +241,22 @@ export function MissionOverview({
                 <ArrowRight size={14} />
               </span>
             </Link>
-            <Link className="gs-launch-card" to="/sites/new">
-              <span className="gs-kpi-icon">
-                <Rocket size={18} aria-hidden="true" />
-              </span>
-              <h3>{zh ? "开始做网站" : "Start my website"}</h3>
-              <p>
-                {zh
-                  ? "告诉我们你卖什么、卖给谁，再选择产品。之后按步骤选网页和样式、生成并检查内容。"
-                  : "Tell us what you sell and who you sell to, then choose products. Follow the steps to choose pages and a design, generate content, and check it."}
-              </p>
-              <span className="gs-launch-cta">
-                {zh ? "创建网站" : "Create website"} <ArrowRight size={14} />
-              </span>
-            </Link>
+            {role !== "viewer" && (
+              <Link className="gs-launch-card" to="/sites/new">
+                <span className="gs-kpi-icon">
+                  <Rocket size={18} aria-hidden="true" />
+                </span>
+                <h3>{zh ? "开始做网站" : "Start my website"}</h3>
+                <p>
+                  {zh
+                    ? "告诉我们你卖什么、卖给谁，再选择产品。之后按步骤选网页和样式、生成并检查内容。"
+                    : "Tell us what you sell and who you sell to, then choose products. Follow the steps to choose pages and a design, generate content, and check it."}
+                </p>
+                <span className="gs-launch-cta">
+                  {zh ? "创建网站" : "Create website"} <ArrowRight size={14} />
+                </span>
+              </Link>
+            )}
           </div>
         </section>
       ) : (
@@ -291,6 +294,12 @@ function SiteCommandCockpit({
   );
   const pages = useResource<{ items: Page[] }>(base + "/pages");
   const versions = useResource<Version[]>(base + "/versions");
+  const deployments = useResource<Array<{ id: string; status: string; url?: string }>>(
+    base + "/deployments",
+  );
+  const sources = useResource<{ facts?: Array<{ status: string }> }>(
+    base + "/sources",
+  );
 
   const settledRun = runs.data?.items.find(
     (r) => !r.active && r.status === "succeeded",
@@ -316,6 +325,13 @@ function SiteCommandCockpit({
 
   const rows = pages.data?.items;
   const readyVersion = versions.data?.find((v) => v.status === "ready");
+  const liveDeployment = deployments.data?.find((d) => d.status === "live");
+  const confirmedFactsCount = (sources.data?.facts ?? []).filter(
+    (f) => f.status === "confirmed",
+  ).length;
+  const hasStartingMaterials =
+    site.productIds.length > 0 ||
+    (Boolean(site.businessBrief?.trim()) && confirmedFactsCount > 0);
   const planCount = site.plan?.nodes.length ?? 0;
   const approved = rows?.filter((p) => p.status === "approved").length ?? 0;
   const review = rows?.filter((p) => p.status !== "approved") ?? [];
@@ -358,11 +374,16 @@ function SiteCommandCockpit({
     {
       num: 1,
       title: zh ? "准备资料" : "Prepare materials",
-      desc: zh
-        ? `已选 ${site.productIds.length} 款产品。公司介绍、联系方式和产品参数仍需核对。`
-        : `${site.productIds.length} products selected. Company details, contact information, and specifications still need checking.`,
-      done: site.productIds.length > 0,
-      to: base + "?tab=settings",
+      desc:
+        confirmedFactsCount > 0 && hasStartingMaterials
+          ? zh
+            ? `已选 ${site.productIds.length} 款产品，已确认 ${confirmedFactsCount} 条公司与产品资料。`
+            : `${site.productIds.length} products selected and ${confirmedFactsCount} verified details ready.`
+          : zh
+            ? `已选 ${site.productIds.length} 款产品。建议在「公司资料」核对公司简介、联系方式与产品参数。`
+            : `${site.productIds.length} products selected. Review and confirm company details and specs in Company Info.`,
+      done: hasStartingMaterials && confirmedFactsCount > 0,
+      to: base + "?tab=guide",
       cta: zh ? "补充产品与资料" : "Products & info",
     },
     {
@@ -430,16 +451,26 @@ function SiteCommandCockpit({
     {
       num: 4,
       title: zh ? "检查上线" : "Check & launch",
-      desc: readyVersion
+      desc: liveDeployment
         ? zh
-          ? `已有预览版本 v${readyVersion.number}。预览不代表已经上线，正式上线前还需完成检查。`
-          : `Preview v${readyVersion.number} is ready. A preview is not a live website; finish the checks before publishing.`
-        : zh
-          ? "核对公司与产品资料、通过网页审核和截图检查后，生成预览版本或上线到 Cloudflare。"
-          : "Check company and product details, approve pages, and inspect screenshots, then build preview or publish live.",
-      done: false,
+          ? "网站已正式上线，随时可在发布中心查看部署记录、下载备份或更新内容。"
+          : "Your website is live online. View deployment history or publish updates anytime."
+        : readyVersion
+          ? zh
+            ? `已有预览版本 v${readyVersion.number}。预览不代表已经上线，正式上线前还需完成检查。`
+            : `Preview v${readyVersion.number} is ready. A preview is not a live website; finish the checks before publishing.`
+          : zh
+            ? "核对公司与产品资料、通过网页审核和截图检查后，生成预览版本或上线到 Cloudflare。"
+            : "Check company and product details, approve pages, and inspect screenshots, then build preview or publish live.",
+      done: Boolean(liveDeployment),
       to: base + "/publishing",
-      cta: zh ? "预览与上线" : "Preview & launch",
+      cta: liveDeployment
+        ? zh
+          ? "查看线上版本"
+          : "View live release"
+        : zh
+          ? "预览与上线"
+          : "Preview & launch",
     },
   ];
 

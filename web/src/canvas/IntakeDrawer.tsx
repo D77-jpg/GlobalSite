@@ -81,19 +81,49 @@ export function IntakeDrawer({
     return api<{ id: string }>("/assets", "POST", body);
   }
 
-  async function submitImages(file: File | undefined) {
-    if (!file) return;
-    setPickedFile((prev) => ({ ...prev, images: file.name }));
+  async function submitImages(files: FileList | null) {
+    if (!files?.length) return;
+    const list = Array.from(files);
+    setPickedFile((prev) => ({
+      ...prev,
+      images:
+        list.length === 1
+          ? list[0].name
+          : zh
+            ? `已选择 ${list.length} 张图片`
+            : `${list.length} images selected`,
+    }));
     setChannelStatus("images", { state: "busy" });
+    let uploaded = 0;
     try {
-      await upload(file, "image");
+      for (const file of list) {
+        await upload(file, "image");
+        uploaded += 1;
+        setChannelStatus("images", {
+          state: "busy",
+          note: zh
+            ? `正在上传 ${uploaded} / ${list.length}…`
+            : `Uploading ${uploaded} / ${list.length}…`,
+        });
+      }
       setChannelStatus("images", {
         state: "done",
-        note: zh ? "已存入资料库。" : "Saved to the library.",
+        note: zh
+          ? `已上传 ${uploaded} 张图片到资料库，可继续添加或关闭窗口。`
+          : `Saved ${uploaded} image(s) to your library.`,
       });
       onDone();
     } catch (error) {
-      setChannelStatus("images", { state: "error", note: errorMessage(error, zh) });
+      setChannelStatus("images", {
+        state: "error",
+        note:
+          uploaded > 0
+            ? zh
+              ? `已成功上传 ${uploaded} 张，其余失败：${errorMessage(error, zh)}`
+              : `Uploaded ${uploaded}, remaining failed: ${errorMessage(error, zh)}`
+            : errorMessage(error, zh),
+      });
+      if (uploaded > 0) onDone();
     }
   }
 
@@ -243,8 +273,9 @@ export function IntakeDrawer({
               <input
                 className="mac-upload-input"
                 type="file"
+                multiple
                 accept="image/png,image/jpeg,image/webp"
-                onChange={(e) => void submitImages(e.target.files?.[0])}
+                onChange={(e) => void submitImages(e.target.files)}
               />
             </label>
           </section>
@@ -265,7 +296,9 @@ export function IntakeDrawer({
                     ? "点击选择 Excel 表格（.xlsx）"
                     : "Choose an Excel spreadsheet (.xlsx)"}
               </span>
-              <span className="mac-upload-meta">XLSX · ≤ 500 行</span>
+              <span className="mac-upload-meta">
+                {zh ? "XLSX · 最多 500 行" : "XLSX · up to 500 rows"}
+              </span>
               <input
                 className="mac-upload-input"
                 type="file"

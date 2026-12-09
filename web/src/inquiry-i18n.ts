@@ -114,7 +114,7 @@ export const inquiryMessages = {
   ],
   disableTurnstile: ["停用 Turnstile", "Disable Turnstile"],
   turnstileHint: [
-    "在 Cloudflare 中为正式域名及需要测试的预览域名配置组件。秘密保存后不再返回。",
+    "在 Cloudflare 中为正式域名及需要测试的预览域名配置组件。密钥保存后不再返回。",
     "Configure a Cloudflare widget for production and required preview hostnames. The saved secret is never returned.",
   ],
   rebuild: [

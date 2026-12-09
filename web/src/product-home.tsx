@@ -268,7 +268,10 @@ export function ProductHome({
             <Link className="ph-login" to="/workspace">
               {c.login}
             </Link>
-            <Link className="ph-button ph-header-cta" to="/sites/new">
+            <Link
+              className="ph-button ph-header-cta"
+              to="/register?next=%2Fsites%2Fnew"
+            >
               {c.create}
             </Link>
             <button
@@ -304,7 +307,7 @@ export function ProductHome({
               </h1>
               <p className="ph-hero-intro">{c.intro}</p>
               <div className="ph-hero-actions">
-                <Link className="ph-button" to="/sites/new">
+                <Link className="ph-button" to="/register?next=%2Fsites%2Fnew">
                   {c.create}
                   <MousePointer2 size={17} aria-hidden="true" />
                 </Link>
@@ -502,7 +505,7 @@ export function ProductHome({
                 </span>
                 <h2 id="start-title">{c.ctaTitle}</h2>
                 <p>{c.ctaText}</p>
-                <Link className="ph-button" to="/sites/new">
+                <Link className="ph-button" to="/register?next=%2Fsites%2Fnew">
                   {c.create}
                   <MousePointer2 size={17} aria-hidden="true" />
                 </Link>

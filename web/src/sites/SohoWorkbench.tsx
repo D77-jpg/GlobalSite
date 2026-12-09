@@ -9,15 +9,18 @@ import {
   ExternalLink,
   FolderUp,
   Layers,
+  Maximize2,
   Monitor,
   Play,
   RefreshCw,
   Rocket,
   ShieldAlert,
   Smartphone,
+  X,
   XCircle,
 } from "lucide-react";
 import { api } from "../api";
+import { catalogText } from "../catalog-i18n";
 import type { Locale } from "../i18n";
 import { trustedPreview } from "../trusted-preview";
 import { IntakeDrawer } from "../canvas/IntakeDrawer";
@@ -88,15 +91,41 @@ export function SohoWorkbench({
   setTab: (tab: string) => void;
 }) {
   const zh = locale === "zh";
+  const ct = catalogText(locale);
   const isAdmin = role === "admin";
   const active: SitePipelineDto | null = pipelineList?.active ?? null;
   const latest: SitePipelineDto | null =
     active ?? pipelineList?.items?.[0] ?? null;
   const displayPipe: SitePipelineDto | null =
     active ?? (latest?.status === "completed" ? latest : null);
+  const terminalFailedPipe: SitePipelineDto | null =
+    !active &&
+    latest &&
+    (latest.status === "failed" || latest.status === "cancelled")
+      ? latest
+      : null;
   const estimate = pipelineList?.estimate;
+  const confirmedFactCount = (sources?.facts ?? []).filter(
+    (f: Row) => f.status === "confirmed",
+  ).length;
+  const allReadinessIssues: Row[] = [
+    ...(readiness?.issues ?? []),
+    ...(readiness?.pages ?? []).flatMap((p: Row) =>
+      (p.issues ?? []).map((iss: Row) => ({
+        ...iss,
+        pageId: iss.pageId ?? p.id,
+        path: iss.path ?? p.path,
+        pageTitle: p.title,
+      })),
+    ),
+  ];
 
   const [intakeOpen, setIntakeOpen] = useState(false);
+  const [lightboxShot, setLightboxShot] = useState<{
+    url: string;
+    title: string;
+    width: number;
+  } | null>(null);
   const [consent, setConsent] = useState(false);
   const [reconsent, setReconsent] = useState(false);
   const [launchConfirm, setLaunchConfirm] = useState(false);
@@ -436,8 +465,8 @@ export function SohoWorkbench({
           {roleBlocked && (
             <p className="notice warning" role="note">
               {zh
-                ? "此项需要组织管理员（admin）处理。"
-                : "An organization administrator (admin) is required."}
+                ? "此项需要组织管理员处理。"
+                : "An organization administrator is required."}
             </p>
           )}
           {needsConsent && canEdit && (
@@ -468,7 +497,7 @@ export function SohoWorkbench({
             )}
             {blocker.route === "facts" && (
               <Link className="gs-btn s45-full-btn" to="/facts">
-                {zh ? "前往事实库确认" : "Open Fact Library"}
+                {zh ? "前往公司资料确认" : "Open Company Info"}
               </Link>
             )}
             {blocker.route === "publishing" && (
@@ -478,6 +507,21 @@ export function SohoWorkbench({
               >
                 {zh ? "打开发布设置" : "Open Publishing Settings"}
               </Link>
+            )}
+            {!blocker.route && blocker.tab && (
+              <button
+                type="button"
+                className="gs-btn s45-full-btn"
+                onClick={() => setTab(blocker.tab!)}
+              >
+                {blocker.tab === "settings"
+                  ? zh
+                    ? "前往站点设置"
+                    : "Open Site Settings"
+                  : zh
+                    ? "前往编辑页面"
+                    : "Open Pages"}
+              </button>
             )}
             {canEdit && (
               <button
@@ -562,8 +606,8 @@ export function SohoWorkbench({
             <p className="notice warning" role="note">
               <ShieldAlert size={14} aria-hidden="true" />{" "}
               {zh
-                ? "确认网站方案需要管理员（admin）权限。你可以先在左侧调整栏目草稿。"
-                : "Administrator (admin) role is required to confirm the plan."}
+                ? "确认网站方案需要管理员权限。你可以先在左侧调整栏目草稿。"
+                : "Administrator role is required to confirm the plan."}
             </p>
           ) : (
             <button
@@ -585,7 +629,7 @@ export function SohoWorkbench({
       return (
         <div className="s45-inspector-card">
           <p className="s45-inspector-kicker">
-            {zh ? "第 3 步（第 1 拍）· 选定样稿方向" : "Step 3 (Beat 1) · Choose direction"}
+            {zh ? "第 3 步 · 对比并选定样稿方向" : "Step 3 · Choose sample direction"}
           </p>
           <h3 className="s45-inspector-title">
             {activeDirection?.label ??
@@ -627,7 +671,7 @@ export function SohoWorkbench({
       return (
         <div className="s45-inspector-card">
           <p className="s45-inspector-kicker">
-            {zh ? "第 3 步（第 2 拍）· 试点截图确认" : "Step 3 (Beat 2) · Pilot confirmation"}
+            {zh ? "第 3 步 · 确认试点页面截图" : "Step 3 · Confirm pilot screenshots"}
           </p>
           <h3 className="s45-inspector-title">
             {pilotBlocked
@@ -672,8 +716,8 @@ export function SohoWorkbench({
             <p className="notice warning" role="note">
               <ShieldAlert size={14} aria-hidden="true" />{" "}
               {zh
-                ? "确认试点截图并批准两页需要管理员（admin）权限。"
-                : "Administrator (admin) role is required to confirm pilot screenshots and approve both pages."}
+                ? "确认试点截图并批准两页需要管理员权限。"
+                : "Administrator role is required to confirm pilot screenshots and approve both pages."}
             </p>
           ) : (
             <button
@@ -694,7 +738,7 @@ export function SohoWorkbench({
 
     // 7. Active SitePipeline: Step 4 ready_to_launch
     if (active?.status === "ready_to_launch") {
-      const readinessIssues: Row[] = readiness?.issues ?? [];
+      const readinessIssues = allReadinessIssues;
       const blockedByAdminDeploy = launchInfo.requiresAdmin && !isAdmin;
       const canLaunchNow =
         canEdit &&
@@ -761,8 +805,8 @@ export function SohoWorkbench({
               <p className="notice warning" role="note">
                 <ShieldAlert size={14} aria-hidden="true" />{" "}
                 {zh
-                  ? "已配置 Cloudflare 正式部署，需管理员（admin）确认上线。"
-                  : "Cloudflare live deployment requires an administrator (admin)."}
+                  ? "已配置 Cloudflare 正式部署，需管理员确认上线。"
+                  : "Cloudflare live deployment requires an administrator."}
               </p>
             )}
             {readinessIssues.length === 0 &&
@@ -969,6 +1013,17 @@ export function SohoWorkbench({
             >
               {zh ? "开始建站" : "Start building site"}
             </button>
+            {!busy && (!consent || !estimate?.canStart) && (
+              <p className="mac-disabled-hint">
+                {!estimate?.canStart
+                  ? zh
+                    ? "请先补齐左侧基础资料与产品后再开始。"
+                    : "Complete the starting materials on the left first."
+                  : zh
+                    ? "请先勾选上方同意框，再点击「开始建站」。"
+                    : "Check the consent box above to enable starting."}
+              </p>
+            )}
           </>
         )}
         {needsManualDesign && (
@@ -1022,7 +1077,7 @@ export function SohoWorkbench({
                   <strong>{n.title}</strong>
                   <span className="s45-plan-path">{n.path}</span>
                 </div>
-                <span className="mac-site-pill">{n.type}</span>
+                <span className="mac-site-pill">{t(n.type)}</span>
               </li>
             ))}
           </ol>
@@ -1036,8 +1091,8 @@ export function SohoWorkbench({
               <ul>
                 {gaps.slice(0, 5).map((g, i) => (
                   <li key={i}>
-                    {g.label ?? g.type} ·{" "}
-                    <Link to="/facts">{zh ? "去事实库补充" : "Add in Fact Library"}</Link>
+                    {g.label ?? ct(g.type)} ·{" "}
+                    <Link to="/facts">{zh ? "去「公司资料」补充" : "Add in Company Info"}</Link>
                   </li>
                 ))}
               </ul>
@@ -1206,12 +1261,36 @@ export function SohoWorkbench({
                       .filter((s) => s.width === 1440 || s.width === 375)
                       .map((s) => (
                         <figure key={s.width} className="s45-shot-item">
-                          <img
-                            src={s.url}
-                            alt={`${u.key} ${s.width}px`}
-                            loading="lazy"
-                          />
-                          <figcaption>{s.width}px</figcaption>
+                          <button
+                            type="button"
+                            className="s45-shot-zoom-btn"
+                            onClick={() =>
+                              setLightboxShot({
+                                url: s.url,
+                                title: u.inputSummary?.pageTitle ?? u.key,
+                                width: s.width,
+                              })
+                            }
+                          >
+                            <img
+                              src={s.url}
+                              alt={`${u.key} ${s.width}px`}
+                              loading="lazy"
+                            />
+                            <span className="s45-shot-zoom-badge">
+                              <Maximize2 size={12} aria-hidden="true" />
+                              {zh ? "点击查看全图" : "View full page"}
+                            </span>
+                          </button>
+                          <figcaption>
+                            {s.width === 1440
+                              ? zh
+                                ? "电脑端 1440px"
+                                : "Desktop 1440px"
+                              : zh
+                                ? "手机端 375px"
+                                : "Mobile 375px"}
+                          </figcaption>
                         </figure>
                       ))}
                   </div>
@@ -1252,7 +1331,7 @@ export function SohoWorkbench({
         "completed",
       ].includes(displayPipe.status)
     ) {
-      const readinessIssues: Row[] = readiness?.issues ?? [];
+      const readinessIssues = allReadinessIssues;
       const activeUnits: Row[] =
         displayPipe.status === "generating_content"
           ? (contentRun?.steps ?? [])
@@ -1387,7 +1466,7 @@ export function SohoWorkbench({
                           </Link>
                         ) : desc.route === "facts" ? (
                           <Link className="gs-btn gs-btn-sm" to="/facts">
-                            {zh ? "去事实库" : "Facts"}
+                            {zh ? "去公司资料" : "Company Info"}
                           </Link>
                         ) : null}
                       </div>
@@ -1464,14 +1543,38 @@ export function SohoWorkbench({
           )}
         </div>
 
+        {terminalFailedPipe && (
+          <div className="notice warning s45-terminal-banner" role="alert">
+            <AlertTriangle size={16} aria-hidden="true" />
+            <div>
+              <strong>
+                {terminalFailedPipe.status === "failed"
+                  ? zh
+                    ? "上次一键建站未能完成"
+                    : "The previous build did not complete"
+                  : zh
+                    ? "上次建站任务已取消"
+                    : "The previous build was cancelled"}
+              </strong>
+              <p>
+                {terminalFailedPipe.errorCode
+                  ? describeWorkbenchBlocker(terminalFailedPipe.errorCode, locale).title
+                  : zh
+                    ? "已完成的部分草稿已安全保留，可在右侧重新发起或查看下方历史记录。"
+                    : "Any completed drafts are preserved. You can start again on the right or inspect history below."}
+              </p>
+            </div>
+          </div>
+        )}
+
         <dl className="s45-kpi-row">
           <div className="s45-kpi-card">
             <dt>{zh ? "已选产品" : "Selected products"}</dt>
             <dd>{sources?.products?.length ?? site.productIds?.length ?? 0}</dd>
           </div>
           <div className="s45-kpi-card">
-            <dt>{zh ? "已确认事实" : "Confirmed facts"}</dt>
-            <dd>{sources?.facts?.length ?? 0}</dd>
+            <dt>{zh ? "已确认公司资料" : "Confirmed info"}</dt>
+            <dd>{confirmedFactCount}</dd>
           </div>
           <div className="s45-kpi-card">
             <dt>{zh ? "已生成页面" : "Drafted pages"}</dt>
@@ -1502,13 +1605,92 @@ export function SohoWorkbench({
             {zh ? "补充业务介绍与产品" : "Edit brief & products"}
           </button>
           <Link className="gs-btn gs-btn-sm" to="/facts">
-            {zh ? "核对公司与产品事实" : "Confirm facts"}
+            {zh ? "核对公司与产品资料" : "Confirm company info"}
           </Link>
           <Link className="gs-btn gs-btn-sm" to={`/sites/${site.id}/canvas`}>
             <Layers size={14} aria-hidden="true" />
             {zh ? "打开实时画布" : "Open live canvas"}
           </Link>
         </div>
+
+        {!running && !site.demoOnly && (
+          <div className="s45-prep-checklist">
+            <h3>{zh ? "开建前 3 项备料自查" : "3-step pre-build checklist"}</h3>
+            <ul>
+              <li
+                className={
+                  (sources?.products?.length ?? site.productIds?.length ?? 0) >
+                    0 || Boolean(site.businessBrief?.trim())
+                    ? "is-ready"
+                    : ""
+                }
+              >
+                <div>
+                  <strong>
+                    {zh ? "1. 主打产品与目标市场" : "1. Products & target markets"}
+                  </strong>
+                  <p>
+                    {(sources?.products?.length ?? site.productIds?.length ?? 0) >
+                    0
+                      ? zh
+                        ? `已为本站选用 ${sources?.products?.length ?? site.productIds?.length} 款产品，覆盖 ${(site.targetMarkets ?? []).join("、") || "全球市场"}。`
+                        : `${sources?.products?.length ?? site.productIds?.length} product(s) selected for ${(site.targetMarkets ?? []).join(", ") || "global markets"}.`
+                      : zh
+                        ? "建议至少添加 1–5 款核心产品或导入产品表，也可以仅填业务介绍先起步。"
+                        : "Add 1–5 core products or write a short business brief to begin."}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="gs-btn gs-btn-sm"
+                  onClick={() => setTab("settings")}
+                >
+                  {zh ? "去设置" : "Edit"}
+                </button>
+              </li>
+              <li className={confirmedFactCount > 0 ? "is-ready" : ""}>
+                <div>
+                  <strong>
+                    {zh ? "2. 公司名片与可核对资料" : "2. Verified company profile"}
+                  </strong>
+                  <p>
+                    {confirmedFactCount > 0
+                      ? zh
+                        ? `已有 ${confirmedFactCount} 条已确认资料，AI 写网页时会严格只引用这些真实信息。`
+                        : `${confirmedFactCount} confirmed detail(s) ready for grounded site copy.`
+                      : zh
+                        ? "还没确认公司基础信息（如公司名、邮箱、交期、认证）。点击右侧去「公司资料」1 分钟快速填名片。"
+                        : "No confirmed company details yet. Fill your Quick Company Profile in 1 minute."}
+                  </p>
+                </div>
+                <Link className="gs-btn gs-btn-sm" to="/facts">
+                  {zh ? "填公司名片" : "Company info"}
+                </Link>
+              </li>
+              <li className={sitePages.length > 0 ? "is-ready" : ""}>
+                <div>
+                  <strong>
+                    {zh ? "3. 产品实拍图与品牌画册" : "3. Product photos & catalogues"}
+                  </strong>
+                  <p>
+                    {zh
+                      ? "支持一次拖拽上传多张产品图、报价表 Excel 或 PDF 画册，AI 会自动帮你排进网站页面。"
+                      : "Drag & drop multiple product photos, Excel sheets, or PDF catalogues for automatic layout."}
+                  </p>
+                </div>
+                {canEdit && (
+                  <button
+                    type="button"
+                    className="gs-btn gs-btn-sm"
+                    onClick={() => setIntakeOpen(true)}
+                  >
+                    {zh ? "批量上传" : "Upload"}
+                  </button>
+                )}
+              </li>
+            </ul>
+          </div>
+        )}
       </section>
     );
   };
@@ -1642,10 +1824,53 @@ export function SohoWorkbench({
         open={intakeOpen}
         onClose={() => setIntakeOpen(false)}
         onDone={() => {
-          setIntakeOpen(false);
           onReloadAll();
         }}
       />
+
+      {lightboxShot && (
+        <div
+          className="mac-lightbox-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={lightboxShot.title}
+          onClick={() => setLightboxShot(null)}
+        >
+          <div
+            className="mac-lightbox-panel"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <header className="mac-lightbox-head">
+              <div>
+                <strong>{lightboxShot.title}</strong>
+                <span>
+                  {lightboxShot.width === 1440
+                    ? zh
+                      ? "电脑端全页截图（1440px）"
+                      : "Full desktop capture (1440px)"
+                    : zh
+                      ? "手机端全页截图（375px）"
+                      : "Full mobile capture (375px)"}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="gs-btn gs-btn-sm"
+                onClick={() => setLightboxShot(null)}
+              >
+                <X size={14} aria-hidden="true" />
+                {zh ? "关闭" : "Close"}
+              </button>
+            </header>
+            <div className="mac-lightbox-scroll">
+              <img
+                src={lightboxShot.url}
+                alt={`${lightboxShot.title} ${lightboxShot.width}px`}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

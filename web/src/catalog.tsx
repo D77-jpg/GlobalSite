@@ -10,12 +10,15 @@ import {
 import { useForm, useFieldArray } from "react-hook-form";
 import { api, ApiError } from "./api";
 import {
-  ArrowUpRight,
   Box,
+  Building2,
+  Download,
   FileCheck2,
+  FileSpreadsheet,
   FileText,
   Globe2,
   Image as ImageIcon,
+  Maximize2,
   Plus,
   UploadCloud,
   LayoutGrid,
@@ -57,6 +60,152 @@ const FACT_TYPES = [
   "product.customization",
   "product.images",
 ];
+const ORG_FACT_TYPES = [
+  "company.name",
+  "company.email",
+  "company.address",
+  "company.founded",
+  "company.capacity",
+  "company.certifications",
+  "company.exportCountries",
+  "company.samples",
+  "company.oem",
+  "company.qc.testing",
+  "company.qc.inspection",
+  "company.qc.packaging",
+  "company.customers",
+  "company.caseStudy",
+];
+const PRODUCT_FACT_TYPES = FACT_TYPES.filter((x) => x.startsWith("product."));
+const NUMERIC_FACT_TYPES = new Set([
+  "company.capacity",
+  "company.exportCountries",
+  "product.moq",
+  "product.leadTime",
+  "product.warranty",
+]);
+
+function formatFactValue(
+  value?: string | null,
+  unit?: string | null,
+): string {
+  const v = String(value ?? "").trim();
+  const u = String(unit ?? "").trim();
+  if (!u) return v;
+  if (!v) return u;
+  const lv = v.toLowerCase();
+  const lu = u.toLowerCase();
+  if (lv.endsWith(lu) || lv.includes(` ${lu}`)) return v;
+  return `${v} ${u}`;
+}
+
+function formatFileSize(bytes?: number | null): string {
+  if (!bytes || bytes <= 0) return "—";
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function friendlyMime(mime: string | undefined, zh: boolean): string {
+  if (!mime) return "—";
+  if (mime === "image/jpeg") return zh ? "JPG 图片" : "JPEG Image";
+  if (mime === "image/png") return zh ? "PNG 图片" : "PNG Image";
+  if (mime === "image/webp") return zh ? "WebP 图片" : "WebP Image";
+  if (mime === "application/pdf") return zh ? "PDF 文档" : "PDF Document";
+  return mime;
+}
+
+function downloadProductTemplate(locale: Locale) {
+  const zh = locale === "zh";
+  const rows = zh
+    ? [
+        [
+          "name",
+          "sku",
+          "category",
+          "moq",
+          "leadTime",
+          "material",
+          "application",
+          "certifications",
+          "description",
+        ],
+        [
+          "VMC-850 五轴立式加工中心",
+          "VMC-850",
+          "数控机床",
+          "1 台",
+          "25-35 天",
+          "高刚性米汉纳铸铁",
+          "汽车零部件与精密模具加工",
+          "CE, ISO 9001",
+          "高精度五轴联动加工中心，支持欧美电压标准与 OEM 定制。",
+        ],
+        [
+          "304 不锈钢精密阀体",
+          "SS-V304",
+          "精密铸件",
+          "200 件",
+          "15-20 天",
+          "SUS 304 不锈钢",
+          "食品机械与流体管路",
+          "RoHS, ISO 9001",
+          "数控精加工耐腐蚀阀体，出厂全检气密性，支持来图定制。",
+        ],
+      ]
+    : [
+        [
+          "name",
+          "sku",
+          "category",
+          "moq",
+          "leadTime",
+          "material",
+          "application",
+          "certifications",
+          "description",
+        ],
+        [
+          "VMC-850 5-Axis Vertical Machining Center",
+          "VMC-850",
+          "CNC Machines",
+          "1 unit",
+          "25-35 days",
+          "Meehanite cast iron",
+          "Automotive parts & precision molds",
+          "CE, ISO 9001",
+          "High-precision 5-axis machining center with EU/US voltage options and OEM support.",
+        ],
+        [
+          "304 Stainless Steel Precision Valve Body",
+          "SS-V304",
+          "Precision Castings",
+          "200 pcs",
+          "15-20 days",
+          "SUS 304 Stainless Steel",
+          "Food processing & fluid systems",
+          "RoHS, ISO 9001",
+          "CNC machined corrosion-resistant valve body with 100% pressure testing.",
+        ],
+      ];
+  const csv =
+    "\uFEFF" +
+    rows
+      .map((r) =>
+        r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","),
+      )
+      .join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = zh
+    ? "GlobalSite-产品导入模板.csv"
+    : "GlobalSite-Product-Import-Template.csv";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
 function useAction() {
   const [error, setError] = useState<unknown>(),
     [busy, setBusy] = useState(false),
@@ -313,11 +462,18 @@ export function ProductsPage({ locale, role }: Props) {
             >
               <input
                 type="search"
-                className="mac-search-input"
+                className="mac-search-input mac-search-box"
                 aria-label={t("search")}
                 placeholder={zh ? "搜索产品名或编号…" : "Search name or SKU…"}
                 value={q}
-                onChange={(e) => setQ(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setQ(val);
+                  if (!val.trim()) {
+                    pages.reset();
+                    setQuery("");
+                  }
+                }}
               />
             </form>
             {role !== "viewer" && (
@@ -412,7 +568,13 @@ export function ProductsPage({ locale, role }: Props) {
                   className="gs-btn gs-btn-sm gs-btn-primary"
                   to={"/products/" + inspected.id}
                 >
-                  {zh ? "编辑产品" : "Edit product"}
+                  {role === "viewer"
+                    ? zh
+                      ? "查看产品"
+                      : "View product"
+                    : zh
+                      ? "编辑产品"
+                      : "Edit product"}
                 </Link>
                 <Link
                   className="gs-btn gs-btn-sm"
@@ -470,10 +632,7 @@ export function ProductsPage({ locale, role }: Props) {
                   {inspected.specs.slice(0, 6).map((sp: Item) => (
                     <div key={sp.code}>
                       <dt>{sp.name}</dt>
-                      <dd>
-                        {sp.value}
-                        {sp.unit ? " " + sp.unit : ""}
-                      </dd>
+                      <dd>{formatFactValue(sp.value, sp.unit)}</dd>
                     </div>
                   ))}
                 </dl>
@@ -644,19 +803,58 @@ function ProductForm({
         assetIds: [],
         specs: [],
       };
-  const { register, control, handleSubmit, reset } = useForm<any>({
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors: formErrors },
+  } = useForm<any>({
     defaultValues: defaults,
   });
+  const zh = locale === "zh";
   const specs = useFieldArray({ control, name: "specs" }),
-    assets = useLoad("/assets?kind=image&limit=100"),
-    [selected, setSelected] = useState<string[]>(product?.assetIds ?? []);
+    assets = useLoad("/assets?limit=100"),
+    [selected, setSelected] = useState<string[]>(product?.assetIds ?? []),
+    [imgSearch, setImgSearch] = useState(""),
+    [imgUploading, setImgUploading] = useState(false);
   const [columns, setColumns] = useState<string[]>(
       product?.specTable?.columns ?? [],
     ),
     [rows, setRows] = useState<string[][]>(product?.specTable?.rows ?? []),
-    [headings, setHeadings] = useState(
-      (product?.specTable?.columns ?? []).join(", "),
-    );
+    [newColName, setNewColName] = useState("");
+  const imageAssets: Item[] = (assets.data?.items ?? []).filter((f: Item) =>
+    String(f.mime ?? "").startsWith("image/"),
+  );
+  const visibleImages = imgSearch.trim()
+    ? imageAssets.filter((f: Item) =>
+        String(f.fileName ?? "")
+          .toLowerCase()
+          .includes(imgSearch.trim().toLowerCase()),
+      )
+    : imageAssets;
+  async function uploadProductImages(files: FileList | null) {
+    if (!files?.length || readOnly) return;
+    setImgUploading(true);
+    try {
+      const addedIds: string[] = [];
+      for (const f of Array.from(files)) {
+        const body = new FormData();
+        body.set("kind", "image");
+        body.set("file", f);
+        const created = await api<{ id: string }>("/assets", "POST", body);
+        if (created?.id) addedIds.push(created.id);
+      }
+      if (addedIds.length) {
+        setSelected((old) => [...new Set([...old, ...addedIds])]);
+        assets.reload();
+      }
+    } catch {
+      // Errors surface via notice if needed
+    } finally {
+      setImgUploading(false);
+    }
+  }
   return (
     <Frame
       title={t(product ? "editProduct" : "addProduct")}
@@ -702,12 +900,35 @@ function ProductForm({
                 Object.assign(data, {
                   sku: values.sku?.trim() || undefined,
                   status: values.status,
+                  specs: (values.specs ?? [])
+                    .filter(
+                      (s: Item) =>
+                        String(s?.name ?? "").trim() &&
+                        String(s?.value ?? "").trim(),
+                    )
+                    .map((s: Item, idx: number) => ({
+                      code:
+                        String(s.code ?? "").trim() ||
+                        `SPEC_${Date.now().toString(36)}_${idx + 1}`,
+                      name: String(s.name).trim(),
+                      value: String(s.value).trim(),
+                      ...(String(s.unit ?? "").trim()
+                        ? { unit: String(s.unit).trim() }
+                        : {}),
+                    })),
                   certifications: String(values.certifications ?? "")
                     .split(/\r?\n/)
                     .map((s) => s.trim())
                     .filter(Boolean),
                   assetIds: selected,
-                  specTable: columns.length ? { columns, rows } : null,
+                  specTable: columns.filter((c) => c.trim()).length
+                    ? {
+                        columns: columns.map(
+                          (c, idx) => c.trim() || `${zh ? "列" : "Col"} ${idx + 1}`,
+                        ),
+                        rows,
+                      }
+                    : null,
                 });
                 const p = await api(
                   product ? "/products/" + product.id : "/products",
@@ -777,13 +998,38 @@ function ProductForm({
                 <textarea rows={3} {...register("certifications")} />
               </label>
               <h2 id="product-specs">{t("specs")}</h2>
+              {(formErrors.name || formErrors.specs) && (
+                <p role="alert" className="notice error">
+                  {formErrors.name
+                    ? zh
+                      ? "请先填写「产品名称」再保存。"
+                      : "Please enter a product name before saving."
+                    : zh
+                      ? "请补全已添加的规格参数名称与参数值，或删除空白参数行。"
+                      : "Fill in each specification name and value, or remove empty rows."}
+                </p>
+              )}
               <div className="catalog-specs">
                 {specs.fields.map((f, i) => (
-                  <div className="catalog-spec-row" key={f.id}>
-                    {(["code", "name", "value", "unit"] as const).map((k) => (
+                  <div className="catalog-spec-row mac-spec-row-3" key={f.id}>
+                    <input type="hidden" {...register("specs." + i + ".code")} />
+                    {(["name", "value", "unit"] as const).map((k) => (
                       <label key={k}>
                         {t(k === "name" ? "specName" : k)}
                         <input
+                          placeholder={
+                            k === "name"
+                              ? zh
+                                ? "如：功率 / 尺寸"
+                                : "e.g. Power / Size"
+                              : k === "value"
+                                ? zh
+                                  ? "如：220"
+                                  : "e.g. 220"
+                                : zh
+                                  ? "如：V / mm（选填）"
+                                  : "e.g. V / mm"
+                          }
                           {...register("specs." + i + "." + k, {
                             required: k !== "unit",
                           })}
@@ -806,35 +1052,83 @@ function ProductForm({
                 disabled={specs.fields.length >= 100}
                 onClick={() =>
                   specs.append({
-                    code: "SPEC_" + (specs.fields.length + 1),
+                    code: `SPEC_${Date.now().toString(36)}_${specs.fields.length + 1}`,
                     name: "",
                     value: "",
                     unit: "",
                   })
                 }
               >
+                <Plus size={13} aria-hidden="true" />
                 {t("addSpec")}
               </button>
               <section className="catalog-subpanel">
                 <h2>{t("specTable")}</h2>
-                <label>
-                  {t("columns")}
+                <p className="muted">
+                  {zh
+                    ? "适合同款产品有多个型号/尺寸对照时使用，可随时增加列与行。"
+                    : "Use for multi-model size or spec matrices. Add columns and rows freely."}
+                </p>
+                <div className="mac-spec-col-bar">
                   <input
-                    value={headings}
-                    onChange={(e) => {
-                      setHeadings(e.target.value);
-                      const next = e.target.value
-                        .split(/[,，]/)
-                        .map((s) => s.trim())
-                        .filter(Boolean)
-                        .slice(0, 10);
-                      setColumns(next);
-                      setRows((old) =>
-                        old.map((r) => next.map((_, i) => r[i] ?? "")),
-                      );
+                    value={newColName}
+                    maxLength={60}
+                    placeholder={
+                      zh
+                        ? "输入列名，如：型号 / 功率 / 重量"
+                        : "Column title, e.g. Model / Power / Weight"
+                    }
+                    onChange={(e) => setNewColName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && newColName.trim() && columns.length < 10) {
+                        e.preventDefault();
+                        const col = newColName.trim();
+                        setColumns((old) => [...old, col]);
+                        setRows((old) =>
+                          old.length
+                            ? old.map((r) => [...r, ""])
+                            : [[...columns.map(() => ""), ""]],
+                        );
+                        setNewColName("");
+                      }
                     }}
                   />
-                </label>
+                  <button
+                    type="button"
+                    className="gs-btn gs-btn-sm"
+                    disabled={!newColName.trim() || columns.length >= 10}
+                    onClick={() => {
+                      const col = newColName.trim();
+                      if (!col || columns.length >= 10) return;
+                      setColumns((old) => [...old, col]);
+                      setRows((old) =>
+                        old.length
+                          ? old.map((r) => [...r, ""])
+                          : [[...columns.map(() => ""), ""]],
+                      );
+                      setNewColName("");
+                    }}
+                  >
+                    <Plus size={13} aria-hidden="true" />
+                    {zh ? "新增一列" : "Add column"}
+                  </button>
+                  {columns.length === 0 && (
+                    <button
+                      type="button"
+                      className="gs-btn gs-btn-sm"
+                      onClick={() => {
+                        setColumns(
+                          zh
+                            ? ["型号", "核心参数", "尺寸 / 重量"]
+                            : ["Model", "Key Spec", "Dimensions / Weight"],
+                        );
+                        setRows([["", "", ""]]);
+                      }}
+                    >
+                      {zh ? "使用常用 3 列模板" : "Use 3-column preset"}
+                    </button>
+                  )}
+                </div>
                 {columns.length > 0 && (
                   <>
                     <div className="catalog-table-wrap">
@@ -842,7 +1136,39 @@ function ProductForm({
                         <thead>
                           <tr>
                             {columns.map((c, i) => (
-                              <th key={i}>{c}</th>
+                              <th key={i}>
+                                <div className="mac-col-head-edit">
+                                  <input
+                                    aria-label={`${zh ? "列标题" : "Column"} ${i + 1}`}
+                                    value={c}
+                                    maxLength={60}
+                                    onChange={(e) =>
+                                      setColumns((old) =>
+                                        old.map((col, idx) =>
+                                          idx === i ? e.target.value : col,
+                                        ),
+                                      )
+                                    }
+                                  />
+                                  <button
+                                    type="button"
+                                    className="mac-col-del-btn"
+                                    aria-label={zh ? `删除列 ${c}` : `Remove ${c}`}
+                                    onClick={() => {
+                                      setColumns((old) =>
+                                        old.filter((_, idx) => idx !== i),
+                                      );
+                                      setRows((old) =>
+                                        old.map((r) =>
+                                          r.filter((_, idx) => idx !== i),
+                                        ),
+                                      );
+                                    }}
+                                  >
+                                    <X size={12} aria-hidden="true" />
+                                  </button>
+                                </div>
+                              </th>
                             ))}
                             <th>{t("remove")}</th>
                           </tr>
@@ -896,34 +1222,122 @@ function ProductForm({
                         setRows((r) => [...r, columns.map(() => "")])
                       }
                     >
+                      <Plus size={13} aria-hidden="true" />
                       {t("addRow")}
                     </button>
                   </>
                 )}
               </section>
               <h2 id="product-images">{t("images")}</h2>
-              <p className="muted">
-                {t("imageHint")} <Link to="/assets">{t("assets")}</Link>
-              </p>
-              <div className="catalog-picker">
-                {assets.data?.items.map((file: Item) => (
-                  <label className="catalog-pick" key={file.id}>
+              <div className="mac-inline-upload-bar">
+                {!readOnly && (
+                  <label className="gs-btn gs-btn-sm gs-btn-primary mac-inline-upload-btn">
+                    <UploadCloud size={14} aria-hidden="true" />
+                    {imgUploading
+                      ? zh
+                        ? "正在上传图片…"
+                        : "Uploading…"
+                      : zh
+                        ? "直接上传产品图（可多选）"
+                        : "Upload photos here (multi-select)"}
                     <input
-                      type="checkbox"
-                      checked={selected.includes(file.id)}
-                      onChange={(e) =>
-                        setSelected((old) =>
-                          e.target.checked
-                            ? [...old, file.id]
-                            : old.filter((x) => x !== file.id),
-                        )
-                      }
+                      type="file"
+                      multiple
+                      hidden
+                      disabled={imgUploading}
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={(e) => {
+                        void uploadProductImages(e.target.files);
+                        e.target.value = "";
+                      }}
                     />
-                    <img src={file.thumbnailUrl ?? file.url} alt="" />
-                    <span>{file.fileName}</span>
                   </label>
-                ))}
+                )}
+                <input
+                  type="search"
+                  className="mac-search-input"
+                  value={imgSearch}
+                  placeholder={zh ? "筛选已有图片…" : "Filter library photos…"}
+                  onChange={(e) => setImgSearch(e.target.value)}
+                />
+                <span className="muted">
+                  {zh
+                    ? `已选 ${selected.length} 张（首张将作为产品封面图）`
+                    : `${selected.length} selected (first image is cover)`}
+                </span>
               </div>
+              {visibleImages.length === 0 ? (
+                <p className="muted">
+                  {zh
+                    ? "素材库里还没有匹配图片，点击上方「直接上传产品图」即可添加，不会丢失当前填写内容。"
+                    : "No matching photos yet. Upload photos above without leaving this form."}
+                </p>
+              ) : (
+                <div className="catalog-picker">
+                  {visibleImages.map((file: Item) => {
+                    const idx = selected.indexOf(file.id);
+                    const picked = idx !== -1;
+                    return (
+                      <div
+                        className={"catalog-pick" + (picked ? " is-picked" : "")}
+                        key={file.id}
+                      >
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={picked}
+                            onChange={(e) =>
+                              setSelected((old) =>
+                                e.target.checked
+                                  ? [...old, file.id]
+                                  : old.filter((x) => x !== file.id),
+                              )
+                            }
+                          />
+                          <img src={file.thumbnailUrl ?? file.url} alt="" />
+                          <span>{file.fileName}</span>
+                        </label>
+                        {idx === 0 ? (
+                          <span className="mac-cover-pill">
+                            {zh ? "封面主图" : "Cover"}
+                          </span>
+                        ) : picked ? (
+                          <button
+                            type="button"
+                            className="mac-cover-set-btn"
+                            onClick={() =>
+                              setSelected((old) => [
+                                file.id,
+                                ...old.filter((x) => x !== file.id),
+                              ])
+                            }
+                          >
+                            {zh ? "设为主图" : "Set cover"}
+                          </button>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              {!readOnly && (
+                <div className="mac-form-actions mac-product-save-bar">
+                  <Link className="gs-btn" to="/products">
+                    {t("back")}
+                  </Link>
+                  <button
+                    type="submit"
+                    className="gs-btn gs-btn-primary"
+                    disabled={a.busy}
+                  >
+                    {a.busy
+                      ? t("saving")
+                      : zh
+                        ? "保存产品"
+                        : "Save product"}
+                  </button>
+                </div>
+              )}
             </fieldset>
             <Notice error={a.error} saved={a.saved} t={t} />
           </form>
@@ -1012,21 +1426,21 @@ export function ImportPage({ locale, role }: Props) {
           },
         )}
       </ol>
-      <section className="catalog-panel">
-        <p>{t("importHint")}</p>
-        <details>
-          <summary>
-            {t("specs")} / {t("specTable")}
-          </summary>
-          <pre>
-            {
-              '{"Voltage":"220 V"}\n{"columns":["Model","Weight"],"rows":[["A","10 kg"]]}'
-            }
-          </pre>
-        </details>
+      <section className="catalog-panel mac-import-drop-panel">
+        <div className="mac-import-top">
+          <p>{t("importHint")}</p>
+          <button
+            type="button"
+            className="gs-btn gs-btn-sm"
+            onClick={() => downloadProductTemplate(locale)}
+          >
+            <FileSpreadsheet size={14} aria-hidden="true" />
+            {locale === "zh" ? "下载标准导入模板（Excel 可直接打开）" : "Download standard template (.csv)"}
+          </button>
+        </div>
         {role !== "viewer" && (
           <form
-            className="catalog-toolbar"
+            className="mac-import-form"
             onSubmit={(e) => {
               e.preventDefault();
               void a.run(async () => {
@@ -1039,16 +1453,44 @@ export function ImportPage({ locale, role }: Props) {
               });
             }}
           >
-            <label>
-              {t("file")}
+            <label className="mac-upload-zone">
+              <UploadCloud size={22} aria-hidden="true" />
+              <span className="mac-upload-title">
+                {file
+                  ? file.name
+                  : locale === "zh"
+                    ? "点击选择或拖拽 Excel / CSV 产品表到此处"
+                    : "Click or drop your Excel / CSV spreadsheet here"}
+              </span>
+              <span className="mac-upload-meta">
+                {locale === "zh"
+                  ? "支持 .xlsx / .csv · 最多 500 行 · 5 MB 以内"
+                  : ".xlsx / .csv · up to 500 rows · max 5 MB"}
+              </span>
               <input
+                className="mac-upload-input"
+                aria-label={t("file")}
                 required
                 type="file"
                 accept=".xlsx,.csv"
                 onChange={(e) => setFile(e.target.files?.[0])}
               />
             </label>
-            <button disabled={a.busy || !file}>{t("upload")}</button>
+            <div className="mac-action-with-hint">
+              <button
+                className="gs-btn gs-btn-primary"
+                disabled={a.busy || !file}
+              >
+                {a.busy ? t("saving") : t("upload")}
+              </button>
+              {!file && (
+                <small className="mac-disabled-hint">
+                  {locale === "zh"
+                    ? "请先选择上方表格文件，上传后会先进入核对预览。"
+                    : "Choose a spreadsheet above first to preview mapping."}
+                </small>
+              )}
+            </div>
           </form>
         )}
         <Notice error={a.error} t={t} />
@@ -1422,14 +1864,15 @@ export function AssetsPage({ locale, role }: Props) {
   const t = catalogText(locale),
     [kind, setKind] = useState(""),
     pages = useCursor(),
-    [file, setFile] = useState<File>(),
+    [files, setFiles] = useState<File[]>([]),
+    [uploadProgress, setUploadProgress] = useState(""),
     [uploadKind, setUploadKind] = useState("image"),
     [uploadOpen, setUploadOpen] = useState(false),
     [studioOpen, setStudioOpen] = useState(false),
     [view, setView] = useState<"grid" | "list">("grid"),
     [selected, setSelected] = useState<Item>(),
+    [lightbox, setLightbox] = useState<Item | null>(null),
     [dragging, setDragging] = useState(false),
-    [fileError, setFileError] = useState(false),
     input = useRef<HTMLInputElement>(null),
     extractionPanel = useRef<HTMLElement>(null),
     a = useAction(),
@@ -1461,18 +1904,16 @@ export function AssetsPage({ locale, role }: Props) {
       load.reload();
     });
   }
-  function pick(files: FileList | null) {
-    if (a.busy) return;
-    setFileError(!!files && files.length > 1);
-    if (files?.length === 1) {
-      setFile(files[0]);
-      if (uploadKind !== "certificate")
-        setUploadKind(
-          files[0].type === "application/pdf" ? "document" : "image",
-        );
-    } else if (files && files.length > 1) {
-      setFile(undefined);
-      if (input.current) input.current.value = "";
+  function pick(fileList: FileList | null) {
+    if (a.busy || !fileList?.length) return;
+    const picked = Array.from(fileList);
+    setFiles(picked);
+    if (uploadKind !== "certificate") {
+      setUploadKind(
+        picked.every((f) => f.type === "application/pdf")
+          ? "document"
+          : "image",
+      );
     }
   }
   const zh = locale === "zh";
@@ -1590,12 +2031,31 @@ export function AssetsPage({ locale, role }: Props) {
               onSubmit={(e) => {
                 e.preventDefault();
                 void a.run(async () => {
-                  if (!file) return;
-                  const body = new FormData();
-                  body.set("kind", uploadKind);
-                  body.set("file", file);
-                  await api("/assets", "POST", body);
-                  setFile(undefined);
+                  if (!files.length) return;
+                  let doneCount = 0;
+                  try {
+                    for (const f of files) {
+                      doneCount += 1;
+                      setUploadProgress(
+                        zh
+                          ? `正在上传 ${doneCount} / ${files.length}…`
+                          : `Uploading ${doneCount} / ${files.length}…`,
+                      );
+                      const body = new FormData();
+                      const autoKind =
+                        uploadKind === "certificate"
+                          ? "certificate"
+                          : f.type === "application/pdf"
+                            ? "document"
+                            : "image";
+                      body.set("kind", autoKind);
+                      body.set("file", f);
+                      await api("/assets", "POST", body);
+                    }
+                  } finally {
+                    setUploadProgress("");
+                  }
+                  setFiles([]);
                   if (input.current) input.current.value = "";
                   pages.reset();
                   load.reload();
@@ -1617,15 +2077,26 @@ export function AssetsPage({ locale, role }: Props) {
               >
                 <UploadCloud size={24} />
                 <div>
-                  <strong>{file ? file.name : t("assetDropTitle")}</strong>
+                  <strong>
+                    {files.length === 1
+                      ? files[0].name
+                      : files.length > 1
+                        ? zh
+                          ? `已选择 ${files.length} 个文件，点击下方按钮批量上传`
+                          : `${files.length} files selected — click Upload to batch save`
+                        : zh
+                          ? "拖拽多张产品图或 PDF 到这里，支持一次批量上传"
+                          : "Drop multiple product photos or PDFs here to batch upload"}
+                  </strong>
                   <p>{t("fileHint")}</p>
                 </div>
                 <label className="button secondary asset-file-label">
-                  {file ? t("replaceFile") : t("chooseFile")}
+                  {files.length ? t("replaceFile") : t("chooseFile")}
                   <input
                     ref={input}
                     aria-label={t("file")}
                     type="file"
+                    multiple
                     disabled={a.busy}
                     accept="image/png,image/jpeg,image/webp,application/pdf"
                     onChange={(e) => pick(e.target.files)}
@@ -1656,16 +2127,16 @@ export function AssetsPage({ locale, role }: Props) {
                   >
                     {t("close")}
                   </button>
-                  <button className="primary" disabled={!file || a.busy}>
-                    {a.busy ? t("saving") : t("upload")}
+                  <button className="primary" disabled={!files.length || a.busy}>
+                    {uploadProgress ||
+                      (a.busy
+                        ? t("saving")
+                        : files.length > 1
+                          ? `${t("upload")} (${files.length})`
+                          : t("upload"))}
                   </button>
                 </div>
               </div>
-              {fileError && (
-                <p role="alert" className="notice error">
-                  {t("assetOneFile")}
-                </p>
-              )}
             </form>
           )}
           {!load.data && !load.error && (
@@ -1749,14 +2220,25 @@ export function AssetsPage({ locale, role }: Props) {
             <div className="gs-stack-sm">
               <div className="gs-inspector-frame">
                 {inspected.mime?.startsWith("image/") ? (
-                  <img
-                    src={inspected.thumbnailUrl ?? inspected.url}
-                    alt={inspected.fileName}
-                  />
+                  <button
+                    type="button"
+                    className="mac-inspector-zoom-btn"
+                    onClick={() => setLightbox(inspected)}
+                    aria-label={zh ? "查看大图" : "View full image"}
+                  >
+                    <img
+                      src={inspected.thumbnailUrl ?? inspected.url}
+                      alt={inspected.fileName}
+                    />
+                    <span className="s45-shot-zoom-badge">
+                      <Maximize2 size={12} aria-hidden="true" />
+                      {zh ? "查看大图" : "Zoom"}
+                    </span>
+                  </button>
                 ) : (
                   <div className="gs-inspector-doc">
                     <FileText size={36} aria-hidden="true" />
-                    <span>{inspected.mime || "PDF"}</span>
+                    <span>{friendlyMime(inspected.mime, zh)}</span>
                   </div>
                 )}
               </div>
@@ -1768,10 +2250,7 @@ export function AssetsPage({ locale, role }: Props) {
                   {inspected.fileName}
                 </strong>
                 <span className="mac-inspector-sub">
-                  {t(inspected.kind)} ·{" "}
-                  {inspected.bytes
-                    ? `${Math.max(1, Math.round(inspected.bytes / 1024))} KB`
-                    : "—"}
+                  {t(inspected.kind)} · {formatFileSize(inspected.bytes)}
                 </span>
               </div>
               <div className="mac-inspector-actions">
@@ -1779,21 +2258,19 @@ export function AssetsPage({ locale, role }: Props) {
                   {role !== "viewer" && (
                     <button
                       type="button"
-                      className="mac-square-btn"
-                      title={t("extract")}
-                      aria-label={t("extract")}
+                      className="gs-btn gs-btn-sm"
                       onClick={() => setExtractId(inspected.id)}
                     >
-                      <Sparkles size={14} aria-hidden="true" />
+                      <Sparkles size={13} aria-hidden="true" />
+                      {zh ? "提取资料" : "Extract"}
                     </button>
                   )}
                   <a
-                    className="mac-square-btn"
+                    className="gs-btn gs-btn-sm"
                     href={"/api/v1/assets/" + inspected.id + "/download"}
-                    title={zh ? "下载原件" : "Download"}
-                    aria-label={zh ? "下载原件" : "Download"}
                   >
-                    <ArrowUpRight size={14} aria-hidden="true" />
+                    <Download size={13} aria-hidden="true" />
+                    {zh ? "下载原件" : "Download"}
                   </a>
                 </div>
                 {role !== "viewer" && (
@@ -1804,7 +2281,7 @@ export function AssetsPage({ locale, role }: Props) {
                     onClick={() => void remove(inspected)}
                   >
                     <Trash2 size={13} aria-hidden="true" />
-                    {zh ? "移到废纸篓" : t("delete")}
+                    {zh ? "删除" : t("delete")}
                   </button>
                 )}
               </div>
@@ -1814,7 +2291,7 @@ export function AssetsPage({ locale, role }: Props) {
               <dl className="gs-inspector-meta">
                 <div>
                   <dt>{zh ? "文件类型" : "Type"}</dt>
-                  <dd>{inspected.mime ?? "—"}</dd>
+                  <dd>{friendlyMime(inspected.mime, zh)}</dd>
                 </div>
                 {inspected.width ? (
                   <div>
@@ -1826,11 +2303,7 @@ export function AssetsPage({ locale, role }: Props) {
                 ) : null}
                 <div>
                   <dt>{zh ? "文件大小" : "Size"}</dt>
-                  <dd>
-                    {inspected.bytes
-                      ? `${Math.max(1, Math.round(inspected.bytes / 1024))} KB`
-                      : "—"}
-                  </dd>
+                  <dd>{formatFileSize(inspected.bytes)}</dd>
                 </div>
                 <div>
                   <dt>{zh ? "归类" : "Category"}</dt>
@@ -1846,7 +2319,17 @@ export function AssetsPage({ locale, role }: Props) {
                   className="gs-dam-filmstrip"
                   aria-label={zh ? "切换文件" : "Choose a file"}
                 >
-                  {allAssets.slice(0, 5).map((item) => (
+                  {(() => {
+                    const idx = Math.max(
+                      0,
+                      allAssets.findIndex((x) => x.id === inspected.id),
+                    );
+                    const start = Math.max(
+                      0,
+                      Math.min(idx - 2, allAssets.length - 5),
+                    );
+                    return allAssets.slice(start, start + 5);
+                  })().map((item) => (
                     <button
                       key={item.id}
                       type="button"
@@ -1883,6 +2366,55 @@ export function AssetsPage({ locale, role }: Props) {
           )}
         </aside>
       </div>
+      {lightbox && (
+        <div
+          className="mac-lightbox-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={lightbox.fileName}
+          onClick={() => setLightbox(null)}
+        >
+          <div
+            className="mac-lightbox-panel"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <header className="mac-lightbox-head">
+              <div>
+                <strong>{lightbox.fileName}</strong>
+                <span>
+                  {lightbox.width
+                    ? `${lightbox.width} × ${lightbox.height} · `
+                    : ""}
+                  {formatFileSize(lightbox.bytes)}
+                </span>
+              </div>
+              <div className="mac-editor-top-actions">
+                <a
+                  className="gs-btn gs-btn-sm"
+                  href={"/api/v1/assets/" + lightbox.id + "/download"}
+                >
+                  <Download size={13} aria-hidden="true" />
+                  {zh ? "下载原件" : "Download"}
+                </a>
+                <button
+                  type="button"
+                  className="gs-btn gs-btn-sm"
+                  onClick={() => setLightbox(null)}
+                >
+                  <X size={14} aria-hidden="true" />
+                  {t("close")}
+                </button>
+              </div>
+            </header>
+            <div className="mac-lightbox-scroll">
+              <img
+                src={lightbox.url ?? lightbox.thumbnailUrl}
+                alt={lightbox.fileName}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1910,18 +2442,29 @@ export function FactsPage({ locale, role }: Props) {
   const [categoryTab, setCategoryTab] = useState<
     "all" | "org" | "product" | "cert"
   >("all");
+  const [searchText, setSearchText] = useState("");
+  const [profileOpen, setProfileOpen] = useState(false);
   const allLoaded: Item[] = load.data?.items ?? [];
   const certRegex =
     /cert|iso|ce|en\s?13501|rohs|fsc|reach|ul|astm|sgs|认证|标准|资质/i;
+  const searchNeedle = searchText.trim().toLowerCase();
   const visibleFacts = allLoaded.filter((f) => {
-    if (categoryTab === "org") return f.subjectType === "organization";
-    if (categoryTab === "product") return f.subjectType === "product";
-    if (categoryTab === "cert")
-      return certRegex.test(`${f.type ?? ""} ${f.value ?? ""}`);
+    if (categoryTab === "org" && f.subjectType !== "organization") return false;
+    if (categoryTab === "product" && f.subjectType !== "product") return false;
+    if (categoryTab === "cert" && !certRegex.test(`${f.type ?? ""} ${f.value ?? ""}`))
+      return false;
+    if (
+      searchNeedle &&
+      !`${f.value ?? ""} ${f.unit ?? ""} ${t(f.type)} ${f.source?.label ?? ""}`
+        .toLowerCase()
+        .includes(searchNeedle)
+    )
+      return false;
     return true;
   });
-  const candidates: Item[] = allLoaded.filter((f) => f.status === "candidate");
-  const confirmable = candidates.filter((f) => !f.demoOnly);
+  const confirmable = visibleFacts.filter(
+    (f) => f.status === "candidate" && !f.demoOnly,
+  );
   const activeSelected = confirmable.filter((f) => selectedIds.includes(f.id));
   const certFacts = allLoaded.filter((f) =>
     certRegex.test(`${f.type ?? ""} ${f.value ?? ""}`),
@@ -1972,6 +2515,14 @@ export function FactsPage({ locale, role }: Props) {
             </div>
           </div>
           <div className="mac-toolbar-right">
+            <input
+              type="search"
+              className="mac-search-input"
+              value={searchText}
+              placeholder={zh ? "搜索资料…" : "Search info…"}
+              aria-label={zh ? "搜索资料" : "Search info"}
+              onChange={(e) => setSearchText(e.target.value)}
+            />
             <select
               className="mac-inline-select"
               aria-label={t("status")}
@@ -1994,31 +2545,31 @@ export function FactsPage({ locale, role }: Props) {
               <option value="rejected">{t("rejected")}</option>
               <option value="__ai__">{t("aiSuggestedFilter")}</option>
             </select>
-            <Link
-              className="mac-square-btn"
-              to="/website-reads"
-              title={zh ? "从旧网站整理资料" : "Extract from website"}
-              aria-label={zh ? "从旧网站整理资料" : "Extract from website"}
-            >
-              <Globe2 size={14} aria-hidden="true" />
-            </Link>
-            <Link
-              className="mac-square-btn"
-              to="/assets"
-              title={zh ? "从 PDF 或证书整理资料" : "Extract from files"}
-              aria-label={zh ? "从 PDF 或证书整理资料" : "Extract from files"}
-            >
-              <FileCheck2 size={14} aria-hidden="true" />
-            </Link>
             {role !== "viewer" && (
-              <button
-                type="button"
-                className="gs-btn gs-btn-sm gs-btn-primary"
-                onClick={() => setEditing(null)}
-              >
-                <Plus size={13} aria-hidden="true" />
-                {t("addFact")}
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="gs-btn gs-btn-sm"
+                  onClick={() => {
+                    setEditing(undefined);
+                    setProfileOpen((o) => !o);
+                  }}
+                >
+                  <Building2 size={13} aria-hidden="true" />
+                  {zh ? "快速填公司名片" : "Company profile"}
+                </button>
+                <button
+                  type="button"
+                  className="gs-btn gs-btn-sm gs-btn-primary"
+                  onClick={() => {
+                    setProfileOpen(false);
+                    setEditing(null);
+                  }}
+                >
+                  <Plus size={13} aria-hidden="true" />
+                  {t("addFact")}
+                </button>
+              </>
             )}
           </div>
         </header>
@@ -2027,10 +2578,24 @@ export function FactsPage({ locale, role }: Props) {
           <Notice error={load.error ?? a.error} saved={a.saved} t={t} />
           {aiOnly && <p className="muted">{t("aiSuggestedHint")}</p>}
 
+          {profileOpen && role !== "viewer" && (
+            <CompanyProfileQuickCard
+              locale={locale}
+              existingFacts={allLoaded}
+              t={t}
+              done={() => {
+                setProfileOpen(false);
+                load.reload();
+              }}
+              close={() => setProfileOpen(false)}
+            />
+          )}
+
           {editing !== undefined && (
             <FactForm
               key={editing?.id ?? "new"}
               fact={editing}
+              locale={locale}
               t={t}
               done={() => {
                 setEditing(undefined);
@@ -2120,12 +2685,9 @@ export function FactsPage({ locale, role }: Props) {
                       />
                     )}
                     <div className="mac-row-copy">
-                      <strong>
-                        {f.value}
-                        {f.unit ? " " + f.unit : ""}
-                      </strong>
+                      <strong>{formatFactValue(f.value, f.unit)}</strong>
                       <small>
-                        {t(f.type)} · {t(f.subjectType)} · v{f.revision}
+                        {t(f.type)} · {t(f.subjectType)}
                       </small>
                     </div>
                   </div>
@@ -2136,6 +2698,38 @@ export function FactsPage({ locale, role }: Props) {
                   </div>
                 </div>
               ))}
+            </div>
+          ) : load.data ? (
+            <div className="mac-empty-card is-compact">
+              <p>
+                {searchText.trim() || categoryTab !== "all"
+                  ? zh
+                    ? "当前筛选条件下没有匹配的公司或产品资料。"
+                    : "No matching items in this filter."
+                  : zh
+                    ? "还没有公司资料。点击右上角「快速填公司名片」，1 分钟填完常用信息；也可以从旧站或画册自动整理。"
+                    : "No company info yet. Use Company Profile above to fill key details in 1 minute."}
+              </p>
+              <div className="catalog-actions">
+                {role !== "viewer" && (
+                  <button
+                    type="button"
+                    className="gs-btn gs-btn-sm gs-btn-primary"
+                    onClick={() => setProfileOpen(true)}
+                  >
+                    <Building2 size={13} aria-hidden="true" />
+                    {zh ? "快速填公司名片" : "Fill company profile"}
+                  </button>
+                )}
+                <Link className="gs-btn gs-btn-sm" to="/website-reads">
+                  <Globe2 size={13} aria-hidden="true" />
+                  {zh ? "从旧站提取" : "Read old website"}
+                </Link>
+                <Link className="gs-btn gs-btn-sm" to="/assets">
+                  <FileCheck2 size={13} aria-hidden="true" />
+                  {zh ? "从画册/证书提取" : "Extract from PDF"}
+                </Link>
+              </div>
             </div>
           ) : (
             <Rows items={load.data?.items} error={load.error} t={t}>
@@ -2160,9 +2754,15 @@ export function FactsPage({ locale, role }: Props) {
             </div>
 
             <p className="mac-inspector-fact-val">
-              {inspectedFact.value}
-              {inspectedFact.unit ? " " + inspectedFact.unit : ""}
+              {formatFactValue(inspectedFact.value, inspectedFact.unit)}
             </p>
+            {inspectedFact.demoOnly && (
+              <p className="notice warning">
+                {zh
+                  ? "这是隔离演示站自带的模拟资料，仅供预览体验，不可确认、编辑或用于正式发布。"
+                  : "Sample demo record for preview only — cannot be confirmed, edited, or published."}
+              </p>
+            )}
 
             <div className="mac-inspector-actions">
               <div className="mac-inspector-action-group">
@@ -2210,25 +2810,35 @@ export function FactsPage({ locale, role }: Props) {
                   {t("history")}
                 </button>
               </div>
-              {role === "admin" && inspectedFact.status !== "rejected" && (
-                <button
-                  type="button"
-                  className="gs-btn gs-btn-sm gs-btn-ghost mac-inspector-delete"
-                  disabled={a.busy}
-                  onClick={() =>
-                    void a.run(async () => {
-                      await api(
-                        "/facts/" + inspectedFact.id + "/reject",
-                        "POST",
-                        { revision: inspectedFact.revision },
-                      );
-                      load.reload();
-                    })
-                  }
-                >
-                  {t("reject")}
-                </button>
-              )}
+              {role === "admin" &&
+                !inspectedFact.demoOnly &&
+                inspectedFact.status !== "rejected" && (
+                  <button
+                    type="button"
+                    className="gs-btn gs-btn-sm gs-btn-ghost mac-inspector-delete"
+                    disabled={a.busy}
+                    onClick={() => {
+                      if (
+                        !window.confirm(
+                          zh
+                            ? `确定驳回「${t(inspectedFact.type)}」？驳回后不会用于生成网站内容。`
+                            : `Reject "${t(inspectedFact.type)}"?`,
+                        )
+                      )
+                        return;
+                      void a.run(async () => {
+                        await api(
+                          "/facts/" + inspectedFact.id + "/reject",
+                          "POST",
+                          { revision: inspectedFact.revision },
+                        );
+                        load.reload();
+                      });
+                    }}
+                  >
+                    {t("reject")}
+                  </button>
+                )}
             </div>
 
             <div className="mac-inspector-section-label">
@@ -2332,17 +2942,191 @@ function FactHistory({
     </div>
   );
 }
+function CompanyProfileQuickCard({
+  locale,
+  existingFacts,
+  t,
+  done,
+  close,
+}: {
+  locale: Locale;
+  existingFacts: Item[];
+  t: ReturnType<typeof catalogText>;
+  done: () => void;
+  close: () => void;
+}) {
+  const zh = locale === "zh";
+  const a = useAction();
+  const fields: Array<{
+    type: string;
+    label: string;
+    placeholder: string;
+  }> = [
+    {
+      type: "company.name",
+      label: zh ? "对外公司/品牌名称" : "Company / brand name",
+      placeholder: zh
+        ? "如：Suzhou Precision CNC Co., Ltd."
+        : "e.g. Suzhou Precision CNC Co., Ltd.",
+    },
+    {
+      type: "company.email",
+      label: zh ? "外贸商务邮箱" : "Business email",
+      placeholder: "sales@yourcompany.com",
+    },
+    {
+      type: "company.address",
+      label: zh ? "工厂/公司所在城市与地址" : "Factory / office address",
+      placeholder: zh
+        ? "如：中国江苏苏州工业园区…"
+        : "e.g. Suzhou Industrial Park, Jiangsu, China",
+    },
+    {
+      type: "company.founded",
+      label: zh ? "成立年份" : "Year founded",
+      placeholder: zh ? "如：2015 年" : "e.g. 2015",
+    },
+    {
+      type: "company.capacity",
+      label: zh ? "月产能 / 工厂规模" : "Monthly capacity / scale",
+      placeholder: zh
+        ? "如：月产 50 台设备 / 5,000㎡ 厂房"
+        : "e.g. 50 units/month, 5,000 sqm workshop",
+    },
+    {
+      type: "company.certifications",
+      label: zh ? "已有体系与产品认证" : "Certifications",
+      placeholder: zh ? "如：ISO 9001, CE, RoHS" : "e.g. ISO 9001, CE, RoHS",
+    },
+    {
+      type: "company.exportCountries",
+      label: zh ? "主要出口市场" : "Main export markets",
+      placeholder: zh
+        ? "如：德国、美国、英国、日本等 30+ 国家"
+        : "e.g. Germany, US, UK, Japan (30+ countries)",
+    },
+    {
+      type: "company.oem",
+      label: zh ? "OEM / 定制与打样能力" : "OEM / customization & samples",
+      placeholder: zh
+        ? "如：支持来图定制、贴牌 Logo，7 天打样"
+        : "e.g. Custom tooling & private label, 7-day sampling",
+    },
+  ];
+  const existingByType = new Map<string, Item>();
+  for (const f of existingFacts) {
+    if (f.subjectType === "organization" && !f.demoOnly && !existingByType.has(f.type)) {
+      existingByType.set(f.type, f);
+    }
+  }
+  const [values, setValues] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      fields.map((f) => [f.type, String(existingByType.get(f.type)?.value ?? "")]),
+    ),
+  );
+  const filledCount = Object.values(values).filter((v) => v.trim()).length;
+
+  return (
+    <form
+      className="catalog-panel mac-company-profile-card"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void a.run(async () => {
+          for (const field of fields) {
+            const val = (values[field.type] ?? "").trim();
+            if (!val) continue;
+            const prev = existingByType.get(field.type);
+            if (prev && String(prev.value ?? "").trim() === val) continue;
+            const payload = {
+              subjectType: "organization",
+              type: field.type,
+              value: val,
+              unit: null,
+              source: {
+                kind: "manual",
+                quote: val,
+                label: zh ? "企业主自填档案" : "Owner company profile",
+              },
+            };
+            if (prev) {
+              await api("/facts/" + prev.id, "PATCH", {
+                revision: prev.revision,
+                data: payload,
+              });
+            } else {
+              await api("/facts", "POST", payload);
+            }
+          }
+          done();
+        });
+      }}
+    >
+      <div className="mac-company-profile-head">
+        <div>
+          <h2>{zh ? "快速填写公司名片" : "Quick Company Profile"}</h2>
+          <p className="muted">
+            {zh
+              ? "像填名片一样一次填好常用信息，不用逐条选分类或编造原文依据；保存后管理员勾选即可确认使用。"
+              : "Fill key company details in one simple form — no database codes or duplicate source quotes needed."}
+          </p>
+        </div>
+        <button type="button" className="gs-btn gs-btn-sm" onClick={close}>
+          <X size={13} aria-hidden="true" />
+          {t("close")}
+        </button>
+      </div>
+      <fieldset disabled={a.busy}>
+        <div className="catalog-grid">
+          {fields.map((field) => (
+            <label key={field.type}>
+              {field.label}
+              <input
+                maxLength={1200}
+                placeholder={field.placeholder}
+                value={values[field.type] ?? ""}
+                onChange={(e) =>
+                  setValues((old) => ({ ...old, [field.type]: e.target.value }))
+                }
+              />
+            </label>
+          ))}
+        </div>
+        <div className="catalog-actions">
+          <button
+            type="submit"
+            className="gs-btn gs-btn-primary"
+            disabled={a.busy || filledCount === 0}
+          >
+            {a.busy
+              ? t("saving")
+              : zh
+                ? `保存公司名片（已填 ${filledCount} 项）`
+                : `Save profile (${filledCount} filled)`}
+          </button>
+          <button type="button" className="gs-btn" onClick={close}>
+            {t("close")}
+          </button>
+        </div>
+      </fieldset>
+      <Notice error={a.error} t={t} />
+    </form>
+  );
+}
+
 function FactForm({
   fact,
+  locale,
   t,
   done,
   close,
 }: {
   fact: Item | null;
+  locale: Locale;
   t: ReturnType<typeof catalogText>;
   done: () => void;
   close: () => void;
 }) {
+  const zh = locale === "zh";
   const [customType, setCustomType] = useState(
     !!fact?.type && !FACT_TYPES.includes(fact.type),
   );
@@ -2358,20 +3142,36 @@ function FactForm({
         source: { kind: "manual", quote: "", label: "" },
       },
     });
+  const subjectType = watch("subjectType") || "organization";
+  const currentType = watch("type") || "";
+  const allowedTypes =
+    subjectType === "product" ? PRODUCT_FACT_TYPES : ORG_FACT_TYPES;
+  const showUnit =
+    customType || NUMERIC_FACT_TYPES.has(currentType) || Boolean(fact?.unit);
   return (
     <form
       className="catalog-panel"
       onSubmit={handleSubmit((values) =>
         a.run(async () => {
+          const cleanValue = String(values.value ?? "").trim();
+          const cleanQuote =
+            String(values.source?.quote ?? "").trim() || cleanValue;
+          const cleanLabel =
+            String(values.source?.label ?? "").trim() ||
+            (zh ? "企业主自填" : "Owner entered");
           const data = {
             subjectType: values.subjectType,
             ...(values.subjectType === "product"
               ? { subjectId: values.subjectId }
               : {}),
             type: values.type,
-            value: values.value,
-            unit: values.unit || null,
-            source: { ...values.source, revision: undefined },
+            value: cleanValue,
+            unit: showUnit && values.unit ? String(values.unit).trim() : null,
+            source: {
+              kind: values.source?.kind || "manual",
+              quote: cleanQuote,
+              label: cleanLabel,
+            },
           };
           await api(
             fact ? "/facts/" + fact.id : "/facts",
@@ -2387,12 +3187,20 @@ function FactForm({
         <div className="catalog-grid">
           <label>
             {t("subject")}
-            <select aria-label={t("subject")} {...register("subjectType")}>
+            <select
+              aria-label={t("subject")}
+              {...register("subjectType")}
+              onChange={(e) => {
+                setValue("subjectType", e.target.value);
+                setValue("type", "");
+                setCustomType(false);
+              }}
+            >
               <option value="organization">{t("organization")}</option>
               <option value="product">{t("product")}</option>
             </select>
           </label>
-          {watch("subjectType") === "product" && (
+          {subjectType === "product" && (
             <label>
               {t("product")}
               <select
@@ -2414,7 +3222,7 @@ function FactForm({
             <select
               aria-label={t("type")}
               required
-              value={customType ? "custom" : watch("type")}
+              value={customType ? "custom" : currentType}
               onChange={(e) => {
                 setCustomType(e.target.value === "custom");
                 setValue(
@@ -2424,11 +3232,14 @@ function FactForm({
               }}
             >
               <option value="">{t("select")}</option>
-              {FACT_TYPES.map((type) => (
+              {allowedTypes.map((type) => (
                 <option key={type} value={type}>
                   {t(type)}
                 </option>
               ))}
+              {fact?.type && !allowedTypes.includes(fact.type) && !customType && (
+                <option value={fact.type}>{t(fact.type)}</option>
+              )}
               <option value="custom">{t("customType")}</option>
             </select>
           </label>
@@ -2442,30 +3253,50 @@ function FactForm({
           )}
           <label>
             {t("value")}
-            <input required maxLength={1200} {...register("value")} />
+            <input
+              required
+              maxLength={1200}
+              placeholder={zh ? "填写准确内容" : "Enter verified value"}
+              {...register("value")}
+            />
+          </label>
+          {showUnit && (
+            <label>
+              {t("unit")}
+              <input
+                maxLength={40}
+                placeholder={zh ? "选填，如：台/月、天" : "Optional unit"}
+                {...register("unit")}
+              />
+            </label>
+          )}
+        </div>
+        <div className="catalog-grid">
+          <label>
+            {t("quote")}
+            <input
+              maxLength={1200}
+              placeholder={
+                zh
+                  ? "选填，留空默认记为企业自填"
+                  : "Optional — defaults to your value"
+              }
+              {...register("source.quote")}
+            />
           </label>
           <label>
-            {t("unit")}
-            <input maxLength={40} {...register("unit")} />
+            {t("sourceLabel")}
+            <input
+              maxLength={200}
+              placeholder={zh ? "选填，如：营业执照 / 画册" : "Optional source label"}
+              {...register("source.label")}
+            />
           </label>
         </div>
-        <label>
-          {t("quote")}
-          <textarea
-            required
-            rows={3}
-            maxLength={1200}
-            {...register("source.quote")}
-          />
-        </label>
-        <label>
-          {t("sourceLabel")}
-          <input maxLength={200} {...register("source.label")} />
-        </label>
         <p className="muted">{t("reviewHint")}</p>
         <div className="catalog-actions">
-          <button>{t("save")}</button>
-          <button type="button" className="secondary" onClick={close}>
+          <button className="gs-btn gs-btn-primary">{t("save")}</button>
+          <button type="button" className="gs-btn" onClick={close}>
             {t("close")}
           </button>
         </div>
@@ -2483,12 +3314,22 @@ export function WebsitePage({ locale, role }: Props) {
     [runId, setRunId] = useState(""),
     pages = useCursor(),
     { cursor } = pages,
-    history = useLoad(
-      "/website-reads" + (cursor ? "?cursor=" + cursor : ""),
-      2000,
-    ),
-    detail = useLoad(runId ? "/website-reads/" + runId : null, 2000),
-    run = runId ? detail.data : undefined;
+    history = useLoad("/website-reads" + (cursor ? "?cursor=" + cursor : "")),
+    activeRunId = runId || history.data?.items?.[0]?.id || "",
+    detail = useLoad(activeRunId ? "/website-reads/" + activeRunId : null),
+    run = activeRunId ? detail.data : undefined;
+  const hasActiveRead =
+    (history.data?.items ?? []).some((r: Item) =>
+      ["queued", "running"].includes(r.status),
+    ) || ["queued", "running"].includes(run?.status ?? "");
+  useEffect(() => {
+    if (!hasActiveRead) return;
+    const timer = setInterval(() => {
+      history.reload();
+      if (activeRunId) detail.reload();
+    }, 2500);
+    return () => clearInterval(timer);
+  }, [hasActiveRead, activeRunId]);
   return (
     <Frame
       title={t("website")}

@@ -524,7 +524,13 @@ function Verify() {
   const [status, setStatus] = useState<"loading" | "done" | "error">("loading");
   const [error, setError] = useState<unknown>();
   useEffect(() => {
-    void api("/auth/verify-email", "POST", { token: query.get("token") })
+    const token = query.get("token");
+    if (!token) {
+      setError(new ApiError("TOKEN_INVALID", 400));
+      setStatus("error");
+      return;
+    }
+    void api("/auth/verify-email", "POST", { token })
       .then(() => setStatus("done"))
       .catch((e) => {
         setError(e);
@@ -542,7 +548,9 @@ function Verify() {
           error={error}
         />
       )}
-      <Link to="/login">{t("backLogin")}</Link>
+      <Link className="text-link" to="/login">
+        {t("backLogin")}
+      </Link>
     </AuthFrame>
   );
 }
@@ -580,7 +588,9 @@ function PasswordPage({ reset = false }: { reset?: boolean }) {
   return (
     <AuthFrame>
       <h1>{t(reset ? "reset" : "forgot")}</h1>
-      <p className="sub">{t("forgotSub")}</p>
+      <p className="sub">
+        {reset ? t("newPassword") + " (≥ 12)" : t("forgotSub")}
+      </p>
       {result ? (
         <>
           <Notice success={t(reset ? "resetSuccess" : "verificationSent")} />
@@ -752,7 +762,7 @@ function OrganizationPage({ org }: { org: OrganizationResource }) {
                       "/organizations/" + e.target.value + "/select",
                       "POST",
                     )
-                      .then(() => window.location.assign("/"))
+                      .then(() => window.location.assign("/workspace"))
                       .catch(setSwitchError);
                   }}
                 >
@@ -779,7 +789,12 @@ function OrganizationPage({ org }: { org: OrganizationResource }) {
               <strong>{t(me.role)}</strong>
             </div>
             <details className="mac-tech-fold">
-              <summary>{t("organizationId")}</summary>
+              <summary className="mac-tech-fold-summary">
+                <span>{t("organizationId")}</span>
+                <span className="mac-tech-fold-hint">
+                  {data.id.slice(0, 8)}…
+                </span>
+              </summary>
               <div className="detail-row">
                 <span>{t("organizationId")}</span>
                 <code>{data.id}</code>
@@ -912,6 +927,12 @@ function MembersPage() {
                           <button
                             className="text-danger"
                             onClick={() => {
+                              if (
+                                !window.confirm(
+                                  `${t("revokeMember")} (${m.name ?? m.email})?`,
+                                )
+                              )
+                                return;
                               setActionError(undefined);
                               void api("/members/" + m.id, "PATCH", {
                                 status: "revoked",
@@ -965,6 +986,32 @@ function MembersPage() {
       )}
     </div>
   );
+}
+function formatUserAgent(ua?: string | null): string {
+  if (!ua) return "";
+  const browser = /Edg\//.test(ua)
+    ? "Edge"
+    : /Chrome\//.test(ua)
+      ? "Chrome"
+      : /Firefox\//.test(ua)
+        ? "Firefox"
+        : /Safari\//.test(ua)
+          ? "Safari"
+          : "";
+  const os = /Windows/.test(ua)
+    ? "Windows"
+    : /Mac OS X|Macintosh/.test(ua)
+      ? "macOS"
+      : /iPhone|iPad/.test(ua)
+        ? "iOS"
+        : /Android/.test(ua)
+          ? "Android"
+          : /Linux/.test(ua)
+            ? "Linux"
+            : "";
+  if (browser && os) return `${browser} · ${os}`;
+  if (browser || os) return browser || os;
+  return ua.slice(0, 48);
 }
 function SecurityPage() {
   const { t, locale } = useI18n();
@@ -1035,7 +1082,7 @@ function SecurityPage() {
                   <strong>
                     {s.current
                       ? t("currentSession")
-                      : s.userAgent || t("unknownDevice")}
+                      : formatUserAgent(s.userAgent) || t("unknownDevice")}
                   </strong>
                   <p>
                     {t("created")}:{" "}
@@ -1056,6 +1103,7 @@ function SecurityPage() {
                   <button
                     className="button secondary"
                     onClick={() => {
+                      if (!window.confirm(t("revoke") + "?")) return;
                       setActionError(undefined);
                       void api("/auth/sessions/" + s.id, "DELETE")
                         .then(reload)
@@ -1081,20 +1129,13 @@ function UsagePage() {
     n === null
       ? t("unlimited")
       : key === "storage_bytes"
-        ? (n / 1073741824).toFixed(2) + " GiB"
+        ? n < 1024 * 1024 * 1024
+          ? `${(n / (1024 * 1024)).toFixed(n === 0 ? 0 : 1)} MB`
+          : `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`
         : new Intl.NumberFormat(locale).format(n);
   return (
     <div className="account-page account-usage">
-      <PageHeader
-        title="usage"
-        sub="usageSub"
-        tag={
-          <Link className="button secondary" to="/organization">
-            {t("organization")}
-            <ArrowUpRight size={15} />
-          </Link>
-        }
-      />
+      <PageHeader title="usage" sub="usageSub" />
       {!data ? (
         <Loading error={error} retry={reload} />
       ) : (
@@ -1194,16 +1235,15 @@ function UsagePage() {
                   <h2>{fmt(row.consumed, key)}</h2>
                   <p>
                     {t("limit")} {fmt(data.limits[key], key)}
+                    {row.reserved > 0
+                      ? ` · ${t("reserved")} ${fmt(row.reserved, key)}`
+                      : ""}
                   </p>
                   {data.limits[key] === null ? (
-                    <p>{t("countOnly")}</p>
+                    <p className="muted">{t("countOnly")}</p>
                   ) : (
                     <progress max={100} value={percent} aria-label={t(key)} />
                   )}
-                  <div className="detail-row">
-                    <span>{t("reserved")}</span>
-                    <strong>{fmt(row.reserved, key)}</strong>
-                  </div>
                 </section>
               );
             })}
@@ -1327,11 +1367,13 @@ function AiPage() {
     <div className="account-page account-provider">
       <PageHeader
         title="ai"
-        sub={isPlatformManaged(data) ? "aiManagedSub" : "aiSub"}
+        sub={!data ? "loading" : isPlatformManaged(data) ? "aiManagedSub" : "aiSub"}
         tag={
-          <span className="badge">
-            {t(isPlatformManaged(data) ? "aiManagedBadge" : "optional")}
-          </span>
+          data ? (
+            <span className="badge">
+              {t(isPlatformManaged(data) ? "aiManagedBadge" : "optional")}
+            </span>
+          ) : undefined
         }
       />
       {me.role !== "admin" ? (
@@ -1560,7 +1602,6 @@ function AcceptInvite() {
   const { t } = useI18n();
   const [query] = useSearchParams();
   const [accepted, setAccepted] = useState<string>();
-  const navigate = useNavigate();
   return (
     <>
       <PageHeader title="acceptInvite" sub="acceptSub" />
@@ -1572,7 +1613,7 @@ function AcceptInvite() {
               className="button primary"
               onClick={() => {
                 void api("/organizations/" + accepted + "/select", "POST").then(
-                  () => navigate(0),
+                  () => window.location.assign("/workspace"),
                 );
               }}
             >

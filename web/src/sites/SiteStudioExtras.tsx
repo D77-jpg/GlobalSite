@@ -193,20 +193,29 @@ export function LogoStudio({
       onChanged();
     });
   return (
-    <section className="catalog-panel">
-      <h2>{text(zh, "品牌 Logo", "Brand logo")}</h2>
-      <p className="muted">
-        {text(
-          zh,
-          "已上传的真实 Logo 优先。未选定 Logo 时，网站使用按品牌名生成的 SVG 字标（拼写始终正确）。更换 Logo 会撤回已批准页面的审批。",
-          "An uploaded real logo always takes priority. Without a selected logo the site uses an SVG wordmark generated from the brand name (always correctly spelled). Changing the logo withdraws page approvals.",
-        )}
-      </p>
+    <section className="mac-form-card">
+      <header className="mac-form-card-head">
+        <div>
+          <h2>{text(zh, "品牌 Logo", "Brand logo")}</h2>
+          <p>
+            {text(
+              zh,
+              "已上传的真实 Logo 优先。未上传时自动使用按品牌名生成的矢量字标（拼写始终准确）。",
+              "An uploaded logo always takes priority. Otherwise a crisp SVG wordmark is generated automatically.",
+            )}
+          </p>
+        </div>
+      </header>
+      <div className="mac-form-card-body">
       {data && (
         <div className="gs-stack-sm">
           <div className="catalog-grid">
             <figure>
-              <figcaption>{text(zh, "当前", "Current")}</figcaption>
+              <figcaption>
+                {data.logoId
+                  ? text(zh, "当前 Logo", "Current logo")
+                  : text(zh, "当前使用自动矢量字标", "Active SVG wordmark")}
+              </figcaption>
               {data.logoId ? (
                 <img
                   src={"/api/v1/assets/" + data.logoId + "?variant=thumb"}
@@ -219,23 +228,27 @@ export function LogoStudio({
                 />
               )}
             </figure>
-            <figure>
-              <figcaption>{text(zh, "SVG 字标（兜底）", "SVG wordmark (fallback)")}</figcaption>
-              <img
-                src={"/api/v1/sites/" + site.id + "/logo/wordmark.svg"}
-                alt={text(zh, "SVG 字标", "SVG wordmark")}
-              />
-              {canEdit && data.logoId && (
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={a.busy}
-                  onClick={() => select(null)}
-                >
-                  {text(zh, "改用 SVG 字标", "Use the SVG wordmark")}
-                </button>
-              )}
-            </figure>
+            {data.logoId && (
+              <figure>
+                <figcaption>
+                  {text(zh, "默认字标（可随时切回）", "Default wordmark")}
+                </figcaption>
+                <img
+                  src={"/api/v1/sites/" + site.id + "/logo/wordmark.svg"}
+                  alt={text(zh, "SVG 字标", "SVG wordmark")}
+                />
+                {canEdit && (
+                  <button
+                    type="button"
+                    className="gs-btn gs-btn-sm"
+                    disabled={a.busy}
+                    onClick={() => select(null)}
+                  >
+                    {text(zh, "改用矢量字标", "Use SVG wordmark")}
+                  </button>
+                )}
+              </figure>
+            )}
           </div>
           {data.runs
             ?.flatMap((r: Row) => r.candidates ?? [])
@@ -280,36 +293,55 @@ export function LogoStudio({
             ))}
           {canEdit && (
             <div className="gs-stack-sm">
-              <label>
-                {text(zh, "上传真实 Logo（PNG / JPEG / WebP）", "Upload your logo (PNG / JPEG / WebP)")}
+              <label className="mac-upload-zone">
+                <span className="mac-upload-title">
+                  {file
+                    ? file.name
+                    : text(
+                        zh,
+                        "点击选择品牌 Logo 图片（PNG / JPG / WebP）",
+                        "Choose your logo image (PNG / JPG / WebP)",
+                      )}
+                </span>
+                <span className="mac-upload-meta">
+                  {text(zh, "推荐透明背景 PNG", "Transparent PNG recommended")}
+                </span>
                 <input
+                  className="mac-upload-input"
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
                   onChange={(e) => setFile(e.target.files?.[0] ?? null)}
                 />
               </label>
-              <button
-                type="button"
-                className="secondary"
-                disabled={!file || a.busy}
-                onClick={() =>
-                  void a.run(async () => {
-                    const form = new FormData();
-                    form.append("file", file!);
-                    form.append("kind", "image");
-                    const asset = await api("/assets", "POST", form);
-                    await api("/sites/" + site.id + "/logo", "PUT", {
-                      revision: data?.revision ?? site.revision,
-                      assetId: asset.id,
-                    });
-                    setFile(null);
-                    view.reload();
-                    onChanged();
-                  })
-                }
-              >
-                {text(zh, "上传并选用", "Upload and use")}
-              </button>
+              <div className="mac-action-with-hint">
+                <button
+                  type="button"
+                  className="gs-btn gs-btn-primary gs-btn-sm"
+                  disabled={!file || a.busy}
+                  onClick={() =>
+                    void a.run(async () => {
+                      const form = new FormData();
+                      form.append("file", file!);
+                      form.append("kind", "image");
+                      const asset = await api("/assets", "POST", form);
+                      await api("/sites/" + site.id + "/logo", "PUT", {
+                        revision: data?.revision ?? site.revision,
+                        assetId: asset.id,
+                      });
+                      setFile(null);
+                      view.reload();
+                      onChanged();
+                    })
+                  }
+                >
+                  {text(zh, "上传并选用", "Upload and use")}
+                </button>
+                {!file && (
+                  <small className="mac-disabled-hint">
+                    {text(zh, "请先选择图片文件。", "Choose an image file first.")}
+                  </small>
+                )}
+              </div>
               {data.imagesConfigured ? (
                 <>
                   <label className="catalog-check">
@@ -350,6 +382,7 @@ export function LogoStudio({
         </div>
       )}
       <Notice t={t} error={view.error ?? a.error} saved={a.saved} />
+      </div>
     </section>
   );
 }

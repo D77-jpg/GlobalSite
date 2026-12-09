@@ -220,7 +220,7 @@ export function Frame({
   );
 }
 export const templateLabels: Record<string, [string, string]> = {
-  adaptive: ["Agent 智能设计", "Agent-composed design"],
+  adaptive: ["自适应行业风格", "Adaptive industry style"],
   machinery: ["机械设备", "Machinery & equipment"],
   "building-hardware": ["建材五金", "Building materials & hardware"],
   "packaging-bags": ["包装 / 箱包", "Packaging & bags"],

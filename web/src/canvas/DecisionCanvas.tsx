@@ -80,6 +80,7 @@ function fallbackError(error: unknown, zh: boolean) {
       ? "商用咖啡设备配方目前仅支持英文站。"
       : "The coffee equipment recipe currently supports English sites only.";
   return (
+    siteMessages[code as keyof typeof siteMessages]?.[zh ? 0 : 1] ??
     errors[code]?.[zh ? 0 : 1] ??
     (zh ? "操作未完成，请重试。" : "This action didn’t finish. Try again.")
   );
@@ -914,45 +915,36 @@ function CanvasWorkspace({
               )}
             </p>
           )}
-          {role === "admin" && site?.language === "en" && !site?.demoOnly && (
-            <label className="decision-recipe">
-              <span>{copy("首页配方", "Homepage recipe")}</span>
-              <select
-                value={
-                  (recipe === undefined ? site.storefrontRecipe : recipe) ?? ""
-                }
-                onChange={(event) =>
-                  setRecipe(
-                    event.target.value === "coffee-home-v1"
-                      ? "coffee-home-v1"
-                      : null,
-                  )
-                }
-              >
-                <option value="">
-                  {copy("通用建站", "General storefront")}
-                </option>
-                <option value="coffee-home-v1">
-                  {copy(
-                    "商用咖啡设备 · 七板块",
-                    "Commercial coffee equipment · seven sections",
-                  )}
-                </option>
-              </select>
-            </label>
+          {role !== "admin" && themePending && (
+            <p className="muted">
+              {copy(
+                "将风格应用到全站需要组织管理员权限。",
+                "Applying a theme across the whole site requires an administrator.",
+              )}
+            </p>
           )}
           {role === "admin" && (
-            <button
-              type="button"
-              disabled={
-                !themePending || dirty || themeSaving || conflict || !canEdit
-              }
-              onClick={() => void applyTheme()}
-            >
-              {themeSaving
-                ? copy("正在保存风格…", "Applying style…")
-                : copy("应用到全站", "Apply to all pages")}
-            </button>
+            <>
+              <button
+                type="button"
+                disabled={
+                  !themePending || dirty || themeSaving || conflict || !canEdit
+                }
+                onClick={() => void applyTheme()}
+              >
+                {themeSaving
+                  ? copy("正在保存风格…", "Applying style…")
+                  : copy("应用到全站", "Apply to all pages")}
+              </button>
+              {themePending && dirty && (
+                <small className="mac-disabled-hint">
+                  {copy(
+                    "请先保存当前页面修改，再应用全站风格。",
+                    "Save your current page edits before applying the theme.",
+                  )}
+                </small>
+              )}
+            </>
           )}
           {themePending && (
             <button

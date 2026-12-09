@@ -1,5 +1,4 @@
 import { useCatalogueQuery as useLoad } from "./catalog-query";
-import { CrmInquiryPanel } from "./crm";
 import { useEffect, useState } from "react";
 import { Inbox } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -148,7 +147,9 @@ function InquiryInbox({
   const t = translator(locale),
     edit = role !== "viewer",
     [selectedId, setSelectedId] = useState(""),
+    [searchText, setSearchText] = useState(""),
     [updating, setUpdating] = useState(false),
+    [actionError, setActionError] = useState<unknown>(),
     [filters, setFilters] = useState<Row>({
       siteId: initialSiteId,
       status: "",
@@ -203,7 +204,7 @@ function InquiryInbox({
           {t("export")}
         </a>
       </header>
-      <Notice error={load.error} t={t} />
+      <Notice error={load.error ?? actionError} t={t} />
       {summary.data && (
         <section className="funnel-strip" aria-label={t("inbox")}>
           <div className="funnel-card">
@@ -243,8 +244,26 @@ function InquiryInbox({
           <InquirySitePicker
             t={t}
             value={form.watch("siteId")}
-            onChange={(siteId) => form.setValue("siteId", siteId)}
+            onChange={(siteId) => {
+              form.setValue("siteId", siteId);
+              filter({ ...form.getValues(), siteId });
+            }}
           />
+          <label>
+            {locale === "zh"
+              ? "搜索买家 / 公司 / 留言"
+              : "Search buyer, company or message"}
+            <input
+              type="search"
+              value={searchText}
+              placeholder={
+                locale === "zh"
+                  ? "输入姓名、邮箱、公司名…"
+                  : "Name, email, company…"
+              }
+              onChange={(e) => setSearchText(e.target.value)}
+            />
+          </label>
         </div>
         <div className="ops-status-tabs" role="group" aria-label={t("status")}>
           {["", "new", "following", "resolved", "spam"].map((status) => (
@@ -355,19 +374,34 @@ function InquiryInbox({
           </div>
         ) : (
           load.data && (() => {
+            const needle = searchText.trim().toLowerCase();
+            const visibleInquiries = needle
+              ? load.data.items.filter((r: Row) =>
+                  `${r.contact?.name ?? ""} ${r.contact?.company ?? ""} ${r.contact?.email ?? ""} ${r.message ?? ""} ${r.productName ?? ""}`
+                    .toLowerCase()
+                    .includes(needle),
+                )
+              : load.data.items;
             const activeItem =
-              load.data.items.find((r: Row) => r.id === selectedId) ??
-              load.data.items[0];
+              visibleInquiries.find((r: Row) => r.id === selectedId) ??
+              visibleInquiries[0];
+            if (!visibleInquiries.length) {
+              return (
+                <div className="mac-empty-card is-compact">
+                  <strong>{t("empty")}</strong>
+                </div>
+              );
+            }
             return (
               <div className="gs-inbox-split">
                 <div className="gs-inbox-list" aria-label={t("inbox")}>
                   <div className="gs-row-between">
                     <strong>{t("inbox")}</strong>
                     <small className="muted">
-                      {load.data.items.length} {t("thisPage")}
+                      {visibleInquiries.length} {t("thisPage")}
                     </small>
                   </div>
-                  {load.data.items.map((r: Row) => (
+                  {visibleInquiries.map((r: Row) => (
                     <button
                       key={r.id}
                       type="button"
@@ -441,6 +475,7 @@ function InquiryInbox({
                                 }
                                 onClick={() => {
                                   setUpdating(true);
+                                  setActionError(undefined);
                                   void api("/inquiries/" + activeItem.id, "PATCH", {
                                     revision: activeItem.revision,
                                     status: stVal,
@@ -449,6 +484,7 @@ function InquiryInbox({
                                       load.reload();
                                       summary.reload();
                                     })
+                                    .catch((e) => setActionError(e))
                                     .finally(() => setUpdating(false));
                                 }}
                               >
@@ -483,12 +519,21 @@ export function InquiryDetailPage(props: Props) {
 }
 function InquiryDetailPageBody({ locale, role, id }: Props & { id: string }) {
   const t = translator(locale),
-    load = useLoad("/inquiries/" + id, 5000),
+    load = useLoad("/inquiries/" + id),
     [error, setError] = useState<unknown>(),
     [busy, setBusy] = useState(false),
     [note, setNote] = useState(""),
     edit = role !== "viewer",
     d = load.data;
+  useEffect(() => {
+    if (!d) return;
+    const stillWorking =
+      d.aiStatus === "pending" ||
+      d.notificationStatus === "pending";
+    if (!stillWorking) return;
+    const timer = setInterval(() => load.reload(), 5000);
+    return () => clearInterval(timer);
+  }, [d?.aiStatus, d?.notificationStatus]);
   async function action(fn: () => Promise<unknown>) {
     setBusy(true);
     setError(undefined);
@@ -599,19 +644,26 @@ function InquiryDetailPageBody({ locale, role, id }: Props & { id: string }) {
                           : d.source.device,
                       ),
                     ],
-                    ["firstVisit", fmt(d.source.firstVisitAt, locale)],
+                    [
+                      "firstVisit",
+                      d.source.firstVisitAt
+                        ? fmt(d.source.firstVisitAt, locale)
+                        : "",
+                    ],
                   ].map(([k, v]) => (
                     <div key={k}>
                       <dt>{t(k)}</dt>
                       <dd>{v || t("notAvailable")}</dd>
                     </div>
                   ))}
-                  {Object.entries(d.source.utm).map(([k, v]) => (
-                    <div key={k}>
-                      <dt>{t("utm_" + k)}</dt>
-                      <dd>{String(v ?? t("notAvailable"))}</dd>
-                    </div>
-                  ))}
+                  {Object.entries(d.source.utm)
+                    .filter(([, v]) => Boolean(v))
+                    .map(([k, v]) => (
+                      <div key={k}>
+                        <dt>{t("utm_" + k)}</dt>
+                        <dd>{String(v)}</dd>
+                      </div>
+                    ))}
                 </dl>
                 {d.source.preview && <p>{t("preview")}</p>}
               </section>
@@ -661,12 +713,36 @@ function InquiryDetailPageBody({ locale, role, id }: Props & { id: string }) {
                   <Status value={d.status} t={t} />
                 </p>
                 <dl className="inquiry-details">
-                  {["company", "email", "country", "phone"].map((k) => (
-                    <div key={k}>
-                      <dt>{t(k)}</dt>
-                      <dd>{d.contact[k] || t("notAvailable")}</dd>
-                    </div>
-                  ))}
+                  <div>
+                    <dt>{t("company")}</dt>
+                    <dd>{d.contact.company || t("notAvailable")}</dd>
+                  </div>
+                  <div>
+                    <dt>{t("email")}</dt>
+                    <dd>
+                      {d.contact.email ? (
+                        <a href={"mailto:" + d.contact.email}>
+                          {d.contact.email}
+                        </a>
+                      ) : (
+                        t("notAvailable")
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t("country")}</dt>
+                    <dd>{d.contact.country || t("notAvailable")}</dd>
+                  </div>
+                  <div>
+                    <dt>{t("phone")}</dt>
+                    <dd>
+                      {d.contact.phone ? (
+                        <a href={"tel:" + d.contact.phone}>{d.contact.phone}</a>
+                      ) : (
+                        t("notAvailable")
+                      )}
+                    </dd>
+                  </div>
                   <div>
                     <dt>{t("quantity")}</dt>
                     <dd>{d.quantity ?? t("notAvailable")}</dd>
@@ -704,13 +780,6 @@ function InquiryDetailPageBody({ locale, role, id }: Props & { id: string }) {
                   <p>{t("readonly")}</p>
                 )}
               </div>
-              <CrmInquiryPanel
-                crm={d.crm}
-                locale={locale}
-                role={role}
-                inquiryId={d.id}
-                onChange={load.reload}
-              />
               <section id="inquiry-delivery" className="catalog-panel">
                 <h2>{t("notification")}</h2>
                 <p>{t(d.notificationStatus)}</p>
@@ -802,6 +871,13 @@ function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
           </Link>
         </div>
       </header>
+      {!admin && (
+        <p className="notice" role="note">
+          {locale === "zh"
+            ? "仅组织管理员可修改站点询盘配置。"
+            : "Only organization administrators can change inquiry settings."}
+        </p>
+      )}
       <Notice error={error} t={t} />
       {saved && (
         <p className="notice success" role="status">
@@ -809,6 +885,7 @@ function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
         </p>
       )}
       <form
+        id="inquiry-settings-form"
         className="mac-settings-form mac-inquiry-form"
         onSubmit={form.handleSubmit(async (d) => {
           setBusy(true);
@@ -871,34 +948,39 @@ function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
             </div>
           </section>
 
-          <section className="mac-form-card">
-            <header className="mac-form-card-head">
-              <div>
-                <h2>{t("recipients")}</h2>
-                <p>{t("ownerDefault")}</p>
+          {admin && (
+            <section className="mac-form-card">
+              <header className="mac-form-card-head">
+                <div>
+                  <h2>{t("recipients")}</h2>
+                  <p>{t("ownerDefault")}</p>
+                </div>
+              </header>
+              <div className="mac-form-card-body mac-inquiry-group">
+                {members.map((m) => (
+                  <label key={m.id} className="inquiry-check">
+                    <input
+                      type="checkbox"
+                      value={m.userId}
+                      {...form.register("notificationUserIds")}
+                    />
+                    <span>{m.name || m.email}</span>
+                  </label>
+                ))}
               </div>
-            </header>
-            <div className="mac-form-card-body mac-inquiry-group">
-              {members.map((m) => (
-                <label key={m.id} className="inquiry-check">
-                  <input
-                    type="checkbox"
-                    value={m.userId}
-                    {...form.register("notificationUserIds")}
-                  />
-                  <span>{m.name || m.email}</span>
-                </label>
-              ))}
-            </div>
-          </section>
+            </section>
+          )}
 
-          <section className="mac-form-card">
-            <header className="mac-form-card-head">
+          <details
+            className="mac-form-card mac-inspector-fold"
+            open={Boolean(data?.turnstileSiteKey || data?.turnstileConfigured)}
+          >
+            <summary className="mac-form-card-head">
               <div>
                 <h2>{t("turnstile")}</h2>
                 <p>{t("turnstileHint")}</p>
               </div>
-            </header>
+            </summary>
             <div className="mac-form-card-body mac-form-grid mac-channels-grid">
               <label>
                 {t("siteKey")}
@@ -926,7 +1008,7 @@ function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
                 <span>{t("disableTurnstile")}</span>
               </label>
             </div>
-          </section>
+          </details>
 
           <section className="mac-form-card">
             <header className="mac-form-card-head">

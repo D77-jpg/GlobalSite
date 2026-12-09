@@ -241,8 +241,15 @@ export function WorkspaceFrame({
       location.pathname,
     ) ||
     location.pathname === "/sites/new" ||
+    location.pathname === "/products/new" ||
+    location.pathname === "/products/imports" ||
     /^\/products\/[a-f0-9]{24}(?:\/|$)/.test(location.pathname) ||
     /^\/sites\/[a-f0-9]{24}\/inquiry-settings\/?$/.test(location.pathname);
+
+  const isMac =
+    typeof navigator !== "undefined" &&
+    /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || "");
+  const [paletteIdx, setPaletteIdx] = useState(0);
 
   const paletteItems = useMemo(() => {
     const items: Array<{ path: string; label: string; icon: LucideIcon }> = [
@@ -292,6 +299,10 @@ export function WorkspaceFrame({
     if (routeSite) rememberSite(routeSite);
   }, [routeSite]);
 
+  const siteReloadBucket =
+    location.pathname === "/sites" || location.pathname === "/sites/new"
+      ? location.pathname
+      : routeSite ?? "default";
   useEffect(() => {
     let alive = true;
     api<{ items: SiteSummary[] }>("/sites?limit=50")
@@ -304,7 +315,7 @@ export function WorkspaceFrame({
     return () => {
       alive = false;
     };
-  }, [location.pathname]);
+  }, [siteReloadBucket]);
 
   useEffect(() => {
     setPopup(null);
@@ -334,14 +345,23 @@ export function WorkspaceFrame({
       : `/sites/${currentSiteId}?tab=pages`
     : "/sites";
 
+  const activeSiteNavItem = currentSiteId
+    ? SITE_NAV.find((item) => isSiteNavActive(item, location.pathname, tab))
+    : undefined;
   const currentSectionLabel =
+    activeSiteNavItem?.label[locale === "zh" ? "zh" : "en"] ??
     paletteItems.find(
       (item) =>
         location.pathname === item.path ||
         (item.path !== "/workspace" &&
           item.path !== "/sites" &&
-          location.pathname.startsWith(item.path.split("?")[0])),
-    )?.label ?? c.hub;
+          !item.path.includes("?") &&
+          location.pathname.startsWith(item.path)),
+    )?.label ??
+    c.hub;
+  const onDeepSiteManage = Boolean(
+    activeSiteNavItem && activeSiteNavItem.key !== "guide",
+  );
 
   const renderLink = (
     to: string,
@@ -482,7 +502,10 @@ export function WorkspaceFrame({
                   ),
                 )
               : (
-                  <details className="mac-nav-manage">
+                  <details
+                    className="mac-nav-manage"
+                    open={onDeepSiteManage || undefined}
+                  >
                     <summary className="mac-nav-heading mac-nav-manage-summary">
                       <span>{SITE_NAV_FOLDER[locale === "zh" ? "zh" : "en"]}</span>
                       <ChevronRight size={13} aria-hidden="true" />
@@ -561,7 +584,7 @@ export function WorkspaceFrame({
           {themeButton}
           {languageButton}
           <Link
-            to={role === "admin" ? "/ai" : "/organization"}
+            to="/organization"
             aria-label={t("settings")}
             title={t("settings")}
             onClick={() => setPopup(null)}
@@ -586,7 +609,18 @@ export function WorkspaceFrame({
     <div
       className="workspace ws-shell product-shell mac-shell"
       data-page={location.pathname.split("/")[1] || "overview"}
-      data-content-layout={/^\/(?:settings|organization|ai|security|crm)(?:\/|$)/.test(location.pathname) || /\/inquiry-settings\/?$/.test(location.pathname) ? "form" : "workbench"}
+      data-content-layout={
+        /^\/(?:settings|organization|ai|members|usage|security|crm|website-reads)(?:\/|$)/.test(
+          location.pathname,
+        ) ||
+        location.pathname === "/sites/new" ||
+        location.pathname === "/products/new" ||
+        location.pathname === "/products/imports" ||
+        /^\/products\/[a-f0-9]{24}(?:\/|$)/.test(location.pathname) ||
+        /\/inquiry-settings\/?$/.test(location.pathname)
+          ? "form"
+          : "workbench"
+      }
       data-nav-collapsed={collapsed}
       data-split-stage={splitStage ? "true" : "false"}
       data-grouped-canvas={groupedCanvas ? "true" : "false"}
@@ -656,14 +690,24 @@ export function WorkspaceFrame({
             <input
               autoFocus
               aria-label={c.searchLabel}
-              placeholder={c.searchLabel}
+              placeholder={`${c.searchLabel} (${isMac ? "⌘K" : "Ctrl K"})`}
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPaletteIdx(0);
+              }}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && results[0]) {
+                if (e.key === "ArrowDown" && results.length) {
                   e.preventDefault();
+                  setPaletteIdx((i) => (i + 1) % results.length);
+                } else if (e.key === "ArrowUp" && results.length) {
+                  e.preventDefault();
+                  setPaletteIdx((i) => (i - 1 + results.length) % results.length);
+                } else if (e.key === "Enter" && results[paletteIdx]) {
+                  e.preventDefault();
+                  const picked = results[paletteIdx];
                   setPopup(null);
-                  navigate(results[0].path);
+                  navigate(picked.path);
                 }
               }}
             />
@@ -676,11 +720,13 @@ export function WorkspaceFrame({
             </button>
           </div>
           <ul className="ws-results">
-            {results.map(({ path, label, icon: Icon }) => (
+            {results.map(({ path, label, icon: Icon }, idx) => (
               <li key={path}>
                 <button
                   type="button"
                   data-path={path}
+                  className={idx === paletteIdx ? "is-highlighted" : ""}
+                  onMouseEnter={() => setPaletteIdx(idx)}
                   onClick={() => {
                     setPopup(null);
                     navigate(path);

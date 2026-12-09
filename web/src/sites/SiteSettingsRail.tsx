@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, Monitor, Rocket, ScanSearch } from "lucide-react";
 import type { Locale } from "../i18n";
+import { publishingMessages } from "../publishing-i18n";
 import { Badge, type Row, type T } from "./shared";
 
 /**
@@ -27,6 +28,11 @@ export function SiteSettingsRail({
 }) {
   const zh = locale === "zh",
     text = (a: string, b: string) => (zh ? a : b);
+  const issueLabel = (code: string) => {
+    const pub = publishingMessages[code as keyof typeof publishingMessages];
+    if (pub) return pub[zh ? 0 : 1];
+    return t(code);
+  };
   const planned = site.plan?.nodes?.length ?? 0;
   const drafted = pages.filter((p: Row) =>
     site.plan?.nodes?.some((n: Row) => n.key === p.nodeKey),
@@ -132,7 +138,7 @@ export function SiteSettingsRail({
             {allIssueCodes.length > 0 && (
               <ul className="mac-rail-issues">
                 {allIssueCodes.slice(0, 4).map((code) => (
-                  <li key={code}>{t(code)}</li>
+                  <li key={code}>{issueLabel(code)}</li>
                 ))}
               </ul>
             )}

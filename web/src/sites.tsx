@@ -28,6 +28,7 @@ import {
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api } from "./api";
 import { st } from "./sites-i18n";
+import { publishingMessages } from "./publishing-i18n";
 import type { Locale } from "./i18n";
 import {
   Badge,
@@ -82,10 +83,10 @@ export function LatestSitePreview({ locale }: { locale: Locale }) {
   );
 }
 const themeDisplayNames: Record<string, [string, string]> = {
-  "flagship-minimal": ["瑞士旗舰", "Flagship Minimal"],
-  "precision-industrial": ["精密工业", "Precision Industrial"],
-  "atelier-editorial": ["画册格调", "Atelier Editorial"],
-  "monolith-dark": ["暗黑科技", "Monolith Dark"],
+  "flagship-editorial": ["瑞士旗舰", "Swiss Flagship"],
+  "precision-industrial": ["德系工业", "German Industrial"],
+  "editorial-brand": ["品牌画册", "Editorial Brand"],
+  "wholesale-catalog": ["批发目录", "Wholesale Catalog"],
 };
 
 export function SitesPage({ locale, role }: Props) {
@@ -908,7 +909,24 @@ export function SiteWorkspace({ locale, role }: Props) {
                         })()}
                       </span>
                     </summary>
-                    <IssueList issues={ready.data?.issues ?? []} t={t} />
+                    <IssueList
+                      issues={[
+                        ...(ready.data?.issues ?? []),
+                        ...(ready.data?.pages ?? []).flatMap((p: Row) =>
+                          (p.issues ?? []).map((iss: Row) => ({
+                            ...iss,
+                            message: p.title ? `${p.title}` : iss.message,
+                          })),
+                        ),
+                      ]}
+                      t={(key) =>
+                        (publishingMessages[
+                          key as keyof typeof publishingMessages
+                        ]?.[locale === "zh" ? 0 : 1] ?? t(key)) as ReturnType<
+                          typeof t
+                        >
+                      }
+                    />
                   </details>
                 </div>
               </section>

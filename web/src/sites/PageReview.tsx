@@ -79,6 +79,15 @@ function PageEditor({
   reload: () => void;
 }) {
   const navigate = useNavigate();
+  const initialSnapshotRef = useRef(
+    JSON.stringify({
+      title: page.title,
+      metaDescription: page.metaDescription,
+      ...(page.presentation ? { presentation: page.presentation } : {}),
+      refs: page.refs,
+      blocks: page.blocks,
+    }),
+  );
   const [data, setData] = useState<Row>({
       title: page.title,
       metaDescription: page.metaDescription,
@@ -144,7 +153,7 @@ function PageEditor({
     canEdit = role !== "viewer";
   useEffect(() => {
     rememberPage(page.siteId, page.id);
-  }, [page.siteId]);
+  }, [page.siteId, page.id]);
   useEffect(() => {
     if (
       run.data &&
@@ -217,7 +226,7 @@ function PageEditor({
       future: [data, ...h.future.slice(0, 29)],
     }));
     setData(previous);
-    setDirty(true);
+    setDirty(JSON.stringify(previous) !== initialSnapshotRef.current);
   };
   const redo = () => {
     if (!history.future.length) return;
@@ -227,7 +236,7 @@ function PageEditor({
       future: h.future.slice(1),
     }));
     setData(next);
-    setDirty(true);
+    setDirty(JSON.stringify(next) !== initialSnapshotRef.current);
   };
   const moveBlock = (fromIndex: number, toIndex: number) => {
     if (fromIndex === toIndex || toIndex < 0 || toIndex >= data.blocks.length)
@@ -398,7 +407,9 @@ function PageEditor({
           revision: page.revision,
           data,
         });
+        initialSnapshotRef.current = JSON.stringify(data);
         setDirty(false);
+        reload();
       }
       const created = await api(
         "/sites/" + page.siteId + "/agent-runs",
@@ -1649,7 +1660,7 @@ function PageEditor({
                   <section
                     className={
                       "catalog-panel sites-block " +
-                      (page.issues.some((i: Row) => i.blockKey === b.key)
+                      (displayedIssues.some((i: Row) => i.blockKey === b.key)
                         ? "sites-block-error"
                         : "")
                     }
@@ -1703,7 +1714,7 @@ function PageEditor({
                       )}
                     </div>
                     <IssueList
-                      issues={page.issues.filter(
+                      issues={displayedIssues.filter(
                         (i: Row) => i.blockKey === b.key,
                       )}
                       t={t}
@@ -2133,6 +2144,7 @@ function PageEditor({
                                   refs={item.refs}
                                   facts={sources.data?.facts ?? []}
                                   t={t}
+                                  disabled={!canEdit || locked}
                                   onChange={(refs) => change({ refs })}
                                 />
                                 <button

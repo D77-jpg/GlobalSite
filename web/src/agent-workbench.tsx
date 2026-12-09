@@ -66,7 +66,19 @@ export function AgentWorkbench({
       "/sites" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : ""),
     ),
     items: { id: string; name: string }[] = sites.data?.items ?? [];
-  const site = items.find((s) => s.id === selected) ?? items[0],
+  const requestedMissing = Boolean(
+    selected && sites.data && !items.some((s) => s.id === selected),
+  );
+  const requestedSite = useLoad(
+    requestedMissing ? "/sites/" + encodeURIComponent(selected) : null,
+  );
+  const allItems = requestedSite.data?.id
+    ? [
+        { id: requestedSite.data.id, name: requestedSite.data.name },
+        ...items.filter((s) => s.id !== requestedSite.data.id),
+      ]
+    : items;
+  const site = allItems.find((s) => s.id === selected) ?? allItems[0],
     base = site ? "/sites/" + site.id : "";
   const trail = history.siteId === site?.id ? history.cursors : [""],
     cursorKey = trail[trail.length - 1];
@@ -98,9 +110,9 @@ export function AgentWorkbench({
             <select
               value={site?.id ?? ""}
               onChange={(e) => setSelected(e.target.value)}
-              disabled={!items.length}
+              disabled={!allItems.length}
             >
-              {items.map((s) => (
+              {allItems.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
                 </option>

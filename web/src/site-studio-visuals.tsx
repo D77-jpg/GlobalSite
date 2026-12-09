@@ -338,8 +338,7 @@ export function SiteBlueprintCanvas({
       <section className="gs-card gs-arch-panel">
         <div className="gs-card-header">
           <h2 className="gs-card-title">
-            {zh ? "网站结构规划" : "Site Architecture"}{" "}
-            <em className="gs-inline-en">Site Architecture</em>
+            {zh ? "网站结构规划" : "Site Architecture"}
           </h2>
           <button
             type="button"
@@ -422,8 +421,7 @@ export function SiteBlueprintCanvas({
       <section className="gs-card gs-concepts-panel">
         <div className="gs-row-between">
           <h2 className="gs-card-title">
-            {zh ? "首页 Hero 方案" : "Hero Concepts"}{" "}
-            <em className="gs-inline-en">Hero Concepts</em>
+            {zh ? "首页首屏方案" : "Hero Concepts"}
           </h2>
           <button
             type="button"
@@ -602,7 +600,6 @@ export function SiteLiveInspector({
           <h2 className="gs-card-title">
             <Globe2 size={15} aria-hidden="true" />
             {zh ? "实时网站预览" : "Live Preview"}
-            <em className="gs-inline-en">Live Preview</em>
           </h2>
           <div className="gs-viewport-bar">
             {(
