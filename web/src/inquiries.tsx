@@ -195,7 +195,6 @@ function InquiryInbox({
       <header className="catalog-heading ops-header">
         <div>
           <h1>{t("inquiries")}</h1>
-          <p>{t("sub")}</p>
         </div>
         <a
           className="button secondary"
@@ -358,91 +357,38 @@ function InquiryInbox({
                 <small className="muted">0 {t("thisPage")}</small>
               </div>
               <div className="sp-inbox-empty-well">
-                <span className="mac-sq-icon mac-sq-blue" aria-hidden="true">
-                  <Inbox size={18} />
-                </span>
-                <strong>{t("empty")}</strong>
-                <p className="muted">
-                  {locale === "zh"
-                    ? "当前筛选条件下尚无买家询盘记录。"
-                    : "No buyer inquiries match the current filters."}
-                </p>
+                <Inbox size={18} className="sp-empty-icon" aria-hidden="true" />
+                <strong>{locale === "zh" ? "暂无询盘" : "No inquiries"}</strong>
               </div>
             </div>
 
             <article className="gs-inbox-detail sp-inbox-empty-detail">
-              <div className="sp-inbox-empty-head">
+              <div className="sp-inbox-empty-center">
+                <span className="sp-empty-badge-icon" aria-hidden="true">
+                  <Inbox size={20} />
+                </span>
                 <h2>
                   {locale === "zh"
-                    ? "询盘详情与智能处理工作台"
-                    : "Inquiry Detail & Follow-Up Desk"}
+                    ? "尚未收到买家询盘"
+                    : "No buyer inquiries yet"}
                 </h2>
                 <p className="muted">
                   {locale === "zh"
-                    ? "在站点中启用在线询盘并发布后，海外买家的留言、联系方式与附件会自动汇总到这里。"
-                    : "Once online inquiries are enabled on a published site, buyer messages, contacts, and attachments appear here automatically."}
+                    ? "站点开启询盘并发布后，买家留言与附件会自动归档于此。"
+                    : "Published site inquiries and attachments appear here automatically."}
                 </p>
-              </div>
-
-              <ol className="sp-inbox-steps">
-                <li>
-                  <span className="sp-step-num">01</span>
-                  <div>
-                    <strong>
-                      {locale === "zh"
-                        ? "启用询盘表单与防垃圾拦截"
-                        : "Enable inquiry form & anti-spam"}
-                    </strong>
-                    <small>
-                      {locale === "zh"
-                        ? "支持 Turnstile 人机验证、隐私说明与指定团队成员接收提醒。"
-                        : "Protect submissions with Turnstile verification and route alerts to teammates."}
-                    </small>
-                  </div>
-                </li>
-                <li>
-                  <span className="sp-step-num">02</span>
-                  <div>
-                    <strong>
-                      {locale === "zh"
-                        ? "买家留言加密存档与意向识别"
-                        : "Encrypted capture & intent triage"}
-                    </strong>
-                    <small>
-                      {locale === "zh"
-                        ? "所有询盘先持久化存档再发送邮件通知，自动区分有效商机与垃圾广告。"
-                        : "Every inquiry is stored encrypted before notification with spam & intent triage."}
-                    </small>
-                  </div>
-                </li>
-                <li>
-                  <span className="sp-step-num">03</span>
-                  <div>
-                    <strong>
-                      {locale === "zh"
-                        ? "分栏查看详情与跟进导出"
-                        : "Split-view triage & CSV export"}
-                    </strong>
-                    <small>
-                      {locale === "zh"
-                        ? "左侧切换买家、右侧查看需求上下文与附件，随时标记状态或导出 CSV。"
-                        : "Review buyer context on the right, update follow-up status, or export CSV."}
-                    </small>
-                  </div>
-                </li>
-              </ol>
-
-              <div className="sp-inbox-empty-actions">
-                <Link
-                  className="gs-btn gs-btn-sm gs-btn-primary"
-                  to={
-                    filters.siteId
-                      ? "/sites/" + filters.siteId + "/inquiry-settings"
-                      : "/sites"
-                  }
-                >
-                  {locale === "zh" ? "配置站点询盘表单" : "Configure inquiry form"}
-                </Link>
+                <div className="sp-inbox-empty-actions">
+                  <Link
+                    className="gs-btn gs-btn-sm gs-btn-primary"
+                    to={
+                      filters.siteId
+                        ? "/sites/" + filters.siteId + "/inquiry-settings"
+                        : "/sites"
+                    }
+                  >
+                    {locale === "zh" ? "配置询盘表单" : "Configure form"}
+                  </Link>
+                </div>
               </div>
             </article>
           </div>
@@ -890,12 +836,19 @@ function InquiryDetailPageBody({ locale, role, id }: Props & { id: string }) {
     </div>
   );
 }
-export function InquirySettingsPage(props: Props & { siteId?: string }) {
+export function InquirySettingsPage(
+  props: Props & { siteId?: string; embedded?: boolean },
+) {
   const params = useParams();
   const id = props.siteId ?? params.id ?? "";
   return <InquirySettingsPageBody key={id} {...props} id={id} />;
 }
-function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
+function InquirySettingsPageBody({
+  locale,
+  role,
+  id,
+  embedded = false,
+}: Props & { id: string; embedded?: boolean }) {
   const t = translator(locale),
     form = useForm<Row>(),
     [data, setData] = useState<Row>(),
@@ -931,21 +884,28 @@ function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
     };
   }, [id, admin, form]);
   return (
-    <div className="catalog inquiries ops-workspace mac-inquiry-settings-wrap">
-      <header className="catalog-heading ops-header">
-        <div>
-          <h1>{t("settings")}</h1>
-          <p>{site?.name}</p>
-        </div>
-        <div className="mac-editor-top-actions">
-          <Link className="gs-btn gs-btn-sm" to={"/sites/" + id + "/publishing"}>
-            {t("build")}
-          </Link>
-          <Link className="gs-btn gs-btn-sm" to={"/inquiries?siteId=" + id}>
-            {t("back")}
-          </Link>
-        </div>
-      </header>
+    <div
+      className={
+        "catalog inquiries ops-workspace mac-inquiry-settings-wrap" +
+        (embedded ? " is-embedded-inquiry-settings" : "")
+      }
+    >
+      {!embedded && (
+        <header className="catalog-heading ops-header">
+          <div>
+            <h1>{t("settings")}</h1>
+            <p>{site?.name}</p>
+          </div>
+          <div className="mac-editor-top-actions">
+            <Link className="gs-btn gs-btn-sm" to={"/sites/" + id + "/publishing"}>
+              {t("build")}
+            </Link>
+            <Link className="gs-btn gs-btn-sm" to={"/inquiries?siteId=" + id}>
+              {t("back")}
+            </Link>
+          </div>
+        </header>
+      )}
       {!admin && (
         <p className="notice" role="note">
           {locale === "zh"
@@ -1003,7 +963,6 @@ function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
             <header className="mac-form-card-head">
               <div>
                 <h2>{t("settings")}</h2>
-                <p>{t("privacyHint")}</p>
               </div>
             </header>
             <div className="mac-form-card-body mac-inquiry-group">
@@ -1019,7 +978,6 @@ function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
                 <input type="checkbox" {...form.register("aiSpamEnabled")} />
                 <span>{t("ai")}</span>
               </label>
-              <p className="muted">{t("aiHint")}</p>
             </div>
           </section>
 
@@ -1028,7 +986,6 @@ function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
               <header className="mac-form-card-head">
                 <div>
                   <h2>{t("recipients")}</h2>
-                  <p>{t("ownerDefault")}</p>
                 </div>
               </header>
               <div className="mac-form-card-body mac-inquiry-group">
@@ -1053,7 +1010,6 @@ function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
             <summary className="mac-form-card-head">
               <div>
                 <h2>{t("turnstile")}</h2>
-                <p>{t("turnstileHint")}</p>
               </div>
             </summary>
             <div className="mac-form-card-body mac-form-grid mac-channels-grid">
@@ -1062,6 +1018,7 @@ function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
                 <input
                   autoComplete="off"
                   aria-label={t("siteKey")}
+                  placeholder="0x4AAAAAAA..."
                   {...form.register("turnstileSiteKey")}
                 />
               </label>
@@ -1071,6 +1028,13 @@ function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
                   type="password"
                   autoComplete="new-password"
                   aria-label={t("secret")}
+                  placeholder={
+                    data?.turnstileConfigured
+                      ? locale === "zh"
+                        ? "已保存，留空不变"
+                        : "Saved, leave blank to keep"
+                      : "0x4AAAAAAA..."
+                  }
                   {...form.register("turnstileSecret")}
                 />
               </label>
@@ -1089,7 +1053,6 @@ function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
             <header className="mac-form-card-head">
               <div>
                 <h2>{t("autoReplySection")}</h2>
-                <p>{t("autoReplyHint")}</p>
               </div>
             </header>
             <div className="mac-form-card-body mac-inquiry-group">
@@ -1101,6 +1064,11 @@ function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
                 {t("autoReplySubject")}
                 <input
                   maxLength={140}
+                  placeholder={
+                    locale === "zh"
+                      ? "例：感谢询盘，我们将在 24 小时内回复"
+                      : "e.g. We received your inquiry"
+                  }
                   {...form.register("autoReplySubject")}
                   autoComplete="off"
                 />
@@ -1110,6 +1078,11 @@ function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
                 <textarea
                   rows={3}
                   maxLength={2000}
+                  placeholder={
+                    locale === "zh"
+                      ? "填写自动回复正文（可选）"
+                      : "Optional auto-reply message"
+                  }
                   {...form.register("autoReplyBody")}
                 />
               </label>

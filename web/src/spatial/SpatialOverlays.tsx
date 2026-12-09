@@ -191,11 +191,7 @@ export function SpatialOverlays({
           <header className="sp-drawer-head">
             <div className="sp-drawer-head-top">
               <div className="sp-drawer-title">
-                <h2>
-                  {zh
-                    ? "企业知识库 · Knowledge Base"
-                    : "Knowledge Base"}
-                </h2>
+                <h2>{zh ? "企业知识库" : "Knowledge Base"}</h2>
               </div>
               <div className="sp-drawer-head-actions">
                 {activeTabMeta && (
@@ -306,11 +302,7 @@ export function SpatialOverlays({
                 <span className="tl-green" />
               </div>
               <Activity size={15} className="sp-modal-title-icon" aria-hidden="true" />
-              <h2>
-                {zh
-                  ? "生成记录与任务控制 · Agent Runs"
-                  : "Agent Runs & Task Control"}
-              </h2>
+              <h2>{zh ? "生成记录" : "Generation Runs"}</h2>
             </div>
             <div className="sp-drawer-head-actions">
               <Link
@@ -481,9 +473,7 @@ export function SpatialOverlays({
                 <span className="tl-amber" />
                 <span className="tl-green" />
               </div>
-              <h2>
-                {zh ? "系统设置 · System Settings" : "System Settings"}
-              </h2>
+              <h2>{zh ? "系统设置" : "System Settings"}</h2>
             </div>
             <button
               type="button"
@@ -569,6 +559,7 @@ export function SpatialOverlays({
                     locale={locale}
                     role={role}
                     siteId={currentSiteId}
+                    embedded
                   />
                 )}
                 {(settingsTab === "ai" ||

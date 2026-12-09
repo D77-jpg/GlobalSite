@@ -267,11 +267,11 @@ export function SitesPage({ locale, role }: Props) {
                   <span className="sp-new-site-plus" aria-hidden="true">
                     +
                   </span>
-                  <strong>{zh ? "新建独立站" : "Create New Website"}</strong>
+                  <strong>{zh ? "新建独立站" : "New Website"}</strong>
                   <small>
                     {zh
-                      ? "导入产品与企业资料，一键搭建多语言独立站"
-                      : "Import products & facts to launch a new storefront"}
+                      ? "创建一个新的品牌独立站"
+                      : "Create a new brand website"}
                   </small>
                 </Link>
               )}
@@ -321,13 +321,13 @@ export function SitesPage({ locale, role }: Props) {
             </div>
 
             <div className="mac-inspector-section">
-              <h3>{zh ? "快速入口" : "Quick Actions"}</h3>
+              <h3>{zh ? "快捷入口" : "Shortcuts"}</h3>
               <div className="mac-launch-list">
                 <Link
                   className="mac-launch-row"
                   to={"/sites/" + activeSite.id + "/spatial"}
                 >
-                  <span className="mac-sq-icon mac-sq-blue" aria-hidden="true">
+                  <span className="mac-sq-icon mac-sq-slate" aria-hidden="true">
                     <LayoutGrid size={14} />
                   </span>
                   <span>{zh ? "全景画布" : "Spatial Canvas"}</span>
@@ -337,52 +337,40 @@ export function SitesPage({ locale, role }: Props) {
                   className="mac-launch-row"
                   to={"/sites/" + activeSite.id + "/cockpit"}
                 >
-                  <span
-                    className="mac-sq-icon mac-sq-indigo"
-                    aria-hidden="true"
-                  >
+                  <span className="mac-sq-icon mac-sq-slate" aria-hidden="true">
                     <Monitor size={14} />
                   </span>
-                  <span>{zh ? "精修驾驶舱与 X-Ray" : "AI Cockpit & X-Ray"}</span>
+                  <span>{zh ? "精修驾驶舱" : "AI Cockpit"}</span>
                   <ChevronRight size={14} aria-hidden="true" />
                 </Link>
                 <Link
                   className="mac-launch-row"
                   to={"/sites/" + activeSite.id + "?tab=planning"}
                 >
-                  <span
-                    className="mac-sq-icon mac-sq-green"
-                    aria-hidden="true"
-                  >
+                  <span className="mac-sq-icon mac-sq-slate" aria-hidden="true">
                     <Network size={14} />
                   </span>
-                  <span>{zh ? "页面结构与地图" : "Structure & Sitemap"}</span>
+                  <span>{zh ? "栏目结构" : "Sitemap"}</span>
                   <ChevronRight size={14} aria-hidden="true" />
                 </Link>
                 <Link
                   className="mac-launch-row"
                   to={"/sites/" + activeSite.id + "/publishing"}
                 >
-                  <span
-                    className="mac-sq-icon mac-sq-amber"
-                    aria-hidden="true"
-                  >
+                  <span className="mac-sq-icon mac-sq-slate" aria-hidden="true">
                     <Rocket size={14} />
                   </span>
-                  <span>{zh ? "体检与发布上线" : "Preflight & Publish"}</span>
+                  <span>{zh ? "发布上线" : "Publish"}</span>
                   <ChevronRight size={14} aria-hidden="true" />
                 </Link>
                 <Link
                   className="mac-launch-row"
                   to={"/sites/" + activeSite.id + "/inquiry-settings"}
                 >
-                  <span
-                    className="mac-sq-icon mac-sq-slate"
-                    aria-hidden="true"
-                  >
+                  <span className="mac-sq-icon mac-sq-slate" aria-hidden="true">
                     <SlidersHorizontal size={14} />
                   </span>
-                  <span>{zh ? "询盘表单设置" : "Inquiry Settings"}</span>
+                  <span>{zh ? "询盘设置" : "Inquiry Settings"}</span>
                   <ChevronRight size={14} aria-hidden="true" />
                 </Link>
               </div>

@@ -69,8 +69,8 @@ export function SiteAiOptions({
         <p className="muted">
           {text(
             zh,
-            "演示数据仅供预览，不能公开发布。开启后，生成与预览可引用 AI 建议事实；所有数字、年份、认证与措辞校验照常执行，含演示数据的页面不能批准或发布。关闭后只使用已确认事实。",
-            "Demo data is for preview only and cannot be published. When on, generation and previews may cite AI-suggested facts; all number, year, certification and wording checks still apply, and pages with demo data cannot be approved or published. When off, only confirmed facts are used.",
+            "开启后预览可引用候选事实，但含未确认事实的页面无法发布。",
+            "Allows candidate facts in preview; unconfirmed pages cannot be published.",
           )}
         </p>
         <label className="catalog-check">
@@ -84,8 +84,8 @@ export function SiteAiOptions({
         <p className="muted">
           {text(
             zh,
-            "为缺图的首屏、机型卡、场景、工艺和配套区块生成示意图（按张计入图片额度，不覆盖已有图片）。需要管理员先配置 AI 图片服务；未配置或额度不足时自动跳过。生成图在网站上标注“示意图”。",
-            "Generates illustrations for missing hero, product card, scene, craft and pairing images (billed per image, existing images are never replaced). Needs an AI image service; skipped when unconfigured or out of quota. Generated images are labelled “Illustrative” on the site.",
+            "为缺图位置自动生成示意图，不覆盖已有实拍图。",
+            "Generates illustrative visuals for missing slots without replacing uploaded photos.",
           )}
         </p>
         {role !== "admin" && (
@@ -99,8 +99,8 @@ export function SiteAiOptions({
           <p className="muted">
             {text(
               zh,
-              site.demoOnly ? "为本样站已有机型补充缺失的演示参数和采购情境，结果永久仅用于演示，不会创建认证或客户评价。使用 AI 会计入额度。" : "一次 AI 调用（计入 AI 额度）为缺失的数据带、参数、保修、产能、出口国家、客户案例等提出建议值，全部作为待确认候选写入事实库。",
-              site.demoOnly ? "Fills gaps in the existing fictional catalogue and buying scenarios. Additions are demo-only and never include certifications or testimonials. AI use counts against the allowance." : "One AI call (billed to your AI quota) proposes values for missing metrics, specifications, warranty, capacity, export countries and customer stories. All are stored as unconfirmed candidates in the fact library.",
+              site.demoOnly ? "为本样站补充演示参数，仅供私有预览。" : "按缺口建议补充参数，以待核对候选写入事实库。",
+              site.demoOnly ? "Fills missing demo specs for private preview only." : "Proposes missing specs as unconfirmed candidates in the fact library.",
             )}
           </p>
           <label className="catalog-check">
@@ -200,8 +200,8 @@ export function LogoStudio({
           <p>
             {text(
               zh,
-              "已上传的真实 Logo 优先。未上传时自动使用按品牌名生成的矢量字标（拼写始终准确）。",
-              "An uploaded logo always takes priority. Otherwise a crisp SVG wordmark is generated automatically.",
+              "已上传图片优先，否则自动生成矢量字标。",
+              "Uploaded logo takes priority; falls back to an SVG wordmark.",
             )}
           </p>
         </div>

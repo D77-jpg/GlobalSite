@@ -81,26 +81,37 @@ const SLOT_LEADER_GEOMETRY: Record<
   { path: string; targetX: number; targetY: number }
 > = {
   "top-brand": {
-    path: "M 516 56 L 194 56 L 164 46",
-    targetX: 164,
-    targetY: 46,
+    path: "M 538 64 L 220 64 L 182 54",
+    targetX: 182,
+    targetY: 54,
   },
   "mid-specs": {
-    path: "M 278 492 L 382 492 L 414 514",
-    targetX: 414,
-    targetY: 514,
+    path: "M 250 538 L 352 538 L 386 558",
+    targetX: 386,
+    targetY: 558,
   },
   "bottom-lead": {
-    path: "M 654 512 L 708 512 L 736 488",
-    targetX: 736,
-    targetY: 488,
+    path: "M 648 538 L 698 538 L 722 520",
+    targetX: 722,
+    targetY: 520,
   },
   "bottom-ready": {
-    path: "M 654 574 L 712 574 L 736 548",
-    targetX: 736,
-    targetY: 548,
+    path: "M 648 584 L 698 584 L 722 566",
+    targetX: 722,
+    targetY: 566,
   },
 };
+
+function runStatusLabel(status: string, zh: boolean): string {
+  const map: Record<string, [string, string]> = {
+    queued: ["排队中", "Queued"],
+    running: ["执行中", "Running"],
+    succeeded: ["已完成", "Completed"],
+    failed: ["未完成", "Failed"],
+    cancelled: ["已取消", "Cancelled"],
+  };
+  return map[status]?.[zh ? 0 : 1] ?? status;
+}
 
 function stepLabel(step: string, zh: boolean): string {
   const map: Record<string, [string, string]> = {
@@ -521,15 +532,15 @@ export function AICockpitView({
             <Bot size={17} />
           </span>
           <div className="sp-cockpit-rail-title">
-            <h1>AI Command Cockpit</h1>
+            <h1>{zh ? "精修驾驶舱" : "AI Cockpit"}</h1>
             <p>
               {activeRun
                 ? zh
                   ? `执行中 · ${stepLabel(activeRun.step, true)}`
                   : `Running · ${stepLabel(activeRun.step, false)}`
                 : zh
-                  ? `${pages.length} 页草稿 · 已核对 ${confirmedFacts}/${facts.length} 事实`
-                  : `${pages.length} pages · ${confirmedFacts}/${facts.length} facts verified`}
+                  ? `${pages.length} 页 · ${confirmedFacts}/${facts.length} 事实已核对`
+                  : `${pages.length} pages · ${confirmedFacts}/${facts.length} verified`}
             </p>
           </div>
         </header>
@@ -673,11 +684,11 @@ export function AICockpitView({
               <small>
                 {products.length > 0
                   ? zh
-                    ? "参数已入库，可用于详情页与规格表"
-                    : "Catalog synced for product & spec blocks"
+                    ? "产品库已同步"
+                    : "Catalog synced"
                   : zh
-                    ? "尚未选用产品，可前往产品库补充"
-                    : "No products linked yet"}
+                    ? "未关联产品"
+                    : "No products linked"}
               </small>
             </div>
           </div>
@@ -704,20 +715,20 @@ export function AICockpitView({
               <strong>
                 {pendingFacts > 0
                   ? zh
-                    ? `正在核验事实依据 · ${pendingFacts} 条待确认`
-                    : `${pendingFacts} fact(s) pending confirmation`
+                    ? `${pendingFacts} 条事实待核对`
+                    : `${pendingFacts} fact(s) pending`
                   : zh
-                    ? `已确认 ${confirmedFacts} 条企业与产品事实`
+                    ? `已确认 ${confirmedFacts} 条事实`
                     : `${confirmedFacts} facts confirmed`}
               </strong>
               <small>
                 {pendingFacts > 0
                   ? zh
-                    ? "开启右上角 X-Ray 透视可直接一键确认"
-                    : "Toggle X-Ray on to confirm directly over preview"
+                    ? "开启 X-Ray 可就地确认"
+                    : "Confirm inline via X-Ray"
                   : zh
-                    ? "深度事实绑定已就绪"
-                    : "Fact grounding ready"}
+                    ? "事实依据已锁定"
+                    : "Fact grounding locked"}
               </small>
             </div>
           </div>
@@ -740,20 +751,20 @@ export function AICockpitView({
               <strong>
                 {pages.length > 0
                   ? zh
-                    ? `页面结构与内容初稿已生成 (${pages.length} 页)`
-                    : `${pages.length} page draft(s) generated`
+                    ? `已生成 ${pages.length} 个页面`
+                    : `${pages.length} pages generated`
                   : zh
-                    ? "等待首次生成网站页面"
-                    : "Waiting for initial page generation"}
+                    ? "尚未生成页面"
+                    : "No pages generated"}
               </strong>
               <small>
                 {pages.length > 0
                   ? zh
-                    ? `已批准 ${approvedPages}/${pages.length} 页`
+                    ? `已批准 ${approvedPages}/${pages.length}`
                     : `${approvedPages}/${pages.length} approved`
                   : zh
-                    ? "前往建站向导一键启动生成"
-                    : "Start generation from Site Guide"}
+                    ? "前往建站向导启动"
+                    : "Start in Site Guide"}
               </small>
             </div>
           </div>
@@ -782,7 +793,7 @@ export function AICockpitView({
                   {zh ? "最近任务：" : "Last run: "}
                   {stepLabel(runs[0].step, zh)}
                 </strong>
-                <small>{runs[0].status}</small>
+                <small>{runStatusLabel(runs[0].status, zh)}</small>
               </div>
             </div>
           )}
@@ -801,17 +812,12 @@ export function AICockpitView({
               <strong>
                 {readiness?.ready && !site?.demoOnly
                   ? zh
-                    ? "发布前体检与构建预检已就绪"
+                    ? "发布检查已通过"
                     : "Pre-launch checks passed"
                   : zh
-                    ? `上线前尚有 ${totalBlockers} 项体检待完成`
-                    : `${totalBlockers} pre-launch check(s) remaining`}
+                    ? `发布前待处理 ${totalBlockers} 项`
+                    : `${totalBlockers} check(s) remaining`}
               </strong>
-              <small>
-                {zh
-                  ? "支持 Cloudflare 上线或离线导出 ZIP"
-                  : "Supports Cloudflare deploy or ZIP export"}
-              </small>
             </div>
           </div>
         </div>
@@ -905,8 +911,8 @@ export function AICockpitView({
             disabled={role === "viewer" || submitting || !selectedPage}
             placeholder={
               zh
-                ? "发送指令微调当前页，如：“精简首屏副标题并突出交付周期优势”"
-                : "Send instructions for this page (e.g. tighten hero copy & highlight lead time)"
+                ? "微调当前页，如：精简首屏标题"
+                : "Refine this page, e.g. tighten hero copy"
             }
             aria-label={zh ? "向 AI 发送精修指令" : "AI refinement instructions"}
           />
@@ -1241,16 +1247,6 @@ export function AICockpitView({
                         <span className="sp-xray-badge">{c.badge}</span>
                       )}
                     </div>
-
-                    {c.chips && c.chips.length > 0 && (
-                      <div className="sp-xray-chips">
-                        {c.chips.map((ch) => (
-                          <span key={ch} className="sp-xray-chip">
-                            {ch}
-                          </span>
-                        ))}
-                      </div>
-                    )}
                   </div>
                 );
               })}

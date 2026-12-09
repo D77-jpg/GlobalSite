@@ -177,13 +177,7 @@ export function SiteForm({
       )}
     >
       <fieldset className="mac-form-fieldset" disabled={a.busy}>
-        <FormCard
-          title={text("站点身份", "Site identity")}
-          hint={text(
-            "客户在浏览器标签、搜索结果和页面页眉里看到的名字。",
-            "The name customers see in the browser tab, search results and page header.",
-          )}
-        >
+        <FormCard title={text("站点身份", "Site identity")}>
           <div className="mac-form-grid">
             <label className="is-wide">
               {t("name")}
@@ -191,16 +185,13 @@ export function SiteForm({
                 aria-label={t("name")}
                 required
                 maxLength={120}
+                placeholder={
+                  selectedLang === "en"
+                    ? "e.g. Verona Brewtech"
+                    : text("对外展示的品牌或公司名称", "Brand or company name")
+                }
                 {...register("name")}
               />
-              <small>
-                {selectedLang === "en"
-                  ? t("nameHint")
-                  : text(
-                      "填写对外展示的品牌或企业名称。",
-                      "Enter the brand or company name shown to visitors.",
-                    )}
-              </small>
             </label>
             <label>
               {t("language")}
@@ -242,10 +233,11 @@ export function SiteForm({
 
         <FormCard
           title={text("市场与业务", "Markets and business")}
-          hint={text(
-            "这两项决定 AI 写什么、按哪个市场的采购习惯排页面。改动后需要重新确认页面结构。",
-            "These steer what the agent writes and how pages are ordered for your buyers. Changing them asks you to confirm the page plan again.",
-          )}
+          aside={
+            <span className="mac-form-count">
+              {brief.length}/2000
+            </span>
+          }
         >
           <div className="mac-form-grid">
             <label className="is-wide">
@@ -253,42 +245,28 @@ export function SiteForm({
               <input
                 required
                 aria-label={t("markets")}
-                placeholder={text(
-                  "Germany, Switzerland, United States",
-                  "Germany, Switzerland, United States",
-                )}
+                placeholder="Germany, Switzerland, United States"
                 {...register("targetMarkets")}
               />
             </label>
             <label className="is-wide">
               {t("businessBrief")}
               <textarea
-                rows={6}
+                rows={4}
                 maxLength={2000}
                 aria-label={t("businessBrief")}
                 placeholder={text(
-                  "你做什么产品、给谁用、怎么交付、和同行有什么不同。",
-                  "What you make, who buys it, how you deliver, and what sets you apart.",
+                  "主营产品、目标采购商与交付优势（仅用于规划与生成，改动后需重确认页面结构）",
+                  "Core products, target buyers, and delivery edge (used for drafting only)",
                 )}
                 {...register("businessBrief")}
               />
-              <small className="mac-form-counter">
-                {brief.length}/2000 ·{" "}
-                {text(
-                  "只用于生成内容和规划，不会原样发布。",
-                  "Used for planning and drafting only; never published verbatim.",
-                )}
-              </small>
             </label>
           </div>
         </FormCard>
 
         <FormCard
           title={text("选用产品", "Products on this site")}
-          hint={text(
-            "选中的产品才会生成详情页、规格表和询价入口。此处选择不等于资料已确认。",
-            "Only selected products get detail pages, spec tables and inquiry entry points. Selecting is not the same as confirming facts.",
-          )}
           aside={
             <span className="mac-form-count">
               <strong>{ids.length}</strong>/50
@@ -354,10 +332,7 @@ export function SiteForm({
           </div>
         </FormCard>
 
-        <FormCard
-          title={text("直链渠道", "Direct channels")}
-          hint={t("brandChannelsHint")}
-        >
+        <FormCard title={text("直链渠道", "Direct channels")}>
           <div className="mac-form-grid mac-channels-grid">
             {channels.map(([field, label, max, placeholder]) => (
               <label key={field}>

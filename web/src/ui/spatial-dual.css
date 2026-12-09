@@ -2146,21 +2146,23 @@
 .sp-dock-orb {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   min-height: 0;
   padding: 0 !important;
   border-radius: 999px !important;
-  border: 1px solid var(--sp-teal-border) !important;
-  background: radial-gradient(
-    circle at 35% 35%,
-    var(--sp-teal),
-    var(--sp-indigo-to)
-  ) !important;
-  color: #ffffff !important;
-  box-shadow: 0 0 16px -3px var(--sp-teal);
+  border: 1px solid var(--sp-border-strong) !important;
+  background: var(--sp-surface-2) !important;
+  color: var(--sp-text) !important;
+  box-shadow: none;
   flex: 0 0 auto;
   cursor: pointer;
+}
+
+.sp-shell .sp-dock-orb:hover,
+.sp-dock-orb:hover {
+  border-color: var(--sp-indigo-border) !important;
+  color: var(--sp-indigo-from) !important;
 }
 
 .sp-shell .sp-dock-kbd,
@@ -2375,12 +2377,12 @@
 .sp-cockpit-bot-icon {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--sp-indigo-soft);
-  border: 1px solid var(--sp-indigo-border);
-  color: var(--sp-indigo-from);
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--sp-surface-2);
+  border: 1px solid var(--sp-border-strong);
+  color: var(--sp-text-2);
   flex: 0 0 auto;
 }
 
@@ -3126,70 +3128,56 @@
   stroke: #d97706;
 }
 
-/* X-Ray Floating Annotation Cards — Sleek, Thin, Headline-Safe */
+/* X-Ray Floating Annotation Cards — Ultra-Compact Single-Line Pills */
 .sp-xray-card {
   position: absolute;
   pointer-events: auto;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  max-width: 286px;
-  padding: 6px 9px;
-  border-radius: 10px;
-  background: rgba(13, 21, 34, 0.84);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  gap: 0;
+  max-width: 248px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(13, 18, 28, 0.86);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
 .sp-xray-card.is-confirmed {
-  border: 1px solid rgba(45, 212, 191, 0.65);
-  box-shadow:
-    0 10px 24px -8px rgba(0, 0, 0, 0.55),
-    0 0 18px -6px rgba(45, 212, 191, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(45, 212, 191, 0.48);
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.55);
 }
 
 .sp-xray-card.is-pending {
-  border: 1px solid rgba(245, 158, 11, 0.72);
-  box-shadow:
-    0 10px 24px -8px rgba(0, 0, 0, 0.55),
-    0 0 18px -6px rgba(245, 158, 11, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.56);
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.55);
 }
 
 .sp-xray-card.is-ready {
-  border: 1px solid rgba(99, 102, 241, 0.65);
-  box-shadow:
-    0 10px 24px -8px rgba(0, 0, 0, 0.55),
-    0 0 18px -6px rgba(99, 102, 241, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(99, 102, 241, 0.45);
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.55);
 }
 
 :root[data-theme="light"] .sp-xray-card {
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.15);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.14);
 }
 
 :root[data-theme="light"] .sp-xray-card.is-confirmed {
-  border-color: rgba(15, 118, 110, 0.75);
-  box-shadow:
-    0 10px 24px -8px rgba(15, 23, 42, 0.14),
-    0 0 0 1px rgba(15, 118, 110, 0.12);
+  border-color: rgba(15, 118, 110, 0.52);
+  box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.14);
 }
 
 :root[data-theme="light"] .sp-xray-card.is-pending {
-  border-color: rgba(217, 119, 6, 0.8);
-  box-shadow:
-    0 10px 24px -8px rgba(15, 23, 42, 0.14),
-    0 0 0 1px rgba(217, 119, 6, 0.14);
+  border-color: rgba(217, 119, 6, 0.58);
+  box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.14);
 }
 
 :root[data-theme="light"] .sp-xray-card.is-ready {
-  border-color: rgba(79, 70, 229, 0.7);
+  border-color: rgba(79, 70, 229, 0.48);
 }
 
 .sp-xray-card.slot-top-brand {
@@ -4409,28 +4397,78 @@ button.sp-kb-link {
 
 /* 4. Restrained Left Site Switcher Popover & Refined X-Ray Clearance */
 .sp-site-popover {
-  width: 244px;
+  width: 232px;
 }
 
 .sp-xray-card.slot-top-brand {
-  top: 48px;
+  top: 50px;
   left: auto;
   right: 268px;
 }
 
 .sp-xray-card.slot-mid-specs {
-  bottom: 108px;
-  left: 20px;
+  bottom: 62px;
+  left: 16px;
 }
 
 .sp-xray-card.slot-bottom-lead {
-  bottom: 80px;
-  right: 294px;
+  bottom: 62px;
+  right: 298px;
 }
 
 .sp-xray-card.slot-bottom-ready {
-  bottom: 20px;
-  right: 294px;
+  bottom: 18px;
+  right: 298px;
+}
+
+/* Restraint Pass: Calm Publish Quick Strip, Quiet Settings Headers, & Minimalist Empty States */
+.sp-modal-body .mac-publish-guide.is-compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  margin: 0 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--sp-border) !important;
+  background: var(--sp-surface-2) !important;
+}
+
+.sp-modal-body .mac-publish-guide-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sp-muted);
+}
+
+.sp-settings-modal-content .settings-page-head > p,
+.sp-settings-modal-content .panel-head > p,
+.sp-settings-modal-content .settings-intro,
+.sp-settings-modal-content .panel-copy {
+  display: none;
+}
+
+.sp-settings-modal-content .mac-form-card {
+  background: var(--sp-surface-2) !important;
+  border: 1px solid var(--sp-border) !important;
+  box-shadow: none !important;
+}
+
+.sp-settings-modal-content .mac-form-card-head h2 {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.product-shell.mac-shell.sp-shell[data-page="sites"] .mac-site-pill {
+  background: var(--sp-surface-2) !important;
+  border: 1px solid var(--sp-border) !important;
+  color: var(--sp-text-2) !important;
+  font-weight: 500;
+}
+
+.product-shell.mac-shell.sp-shell[data-page="sites"] .mac-sq-icon {
+  background: var(--sp-surface-2) !important;
+  border: 1px solid var(--sp-border) !important;
+  color: var(--sp-text-2) !important;
 }
 
 /* 5. Phase 4 — My Sites Portfolio (03_我的网站) Floating Over Spatial Dot-Grid */
@@ -4517,23 +4555,23 @@ button.sp-kb-link {
 }
 
 .sp-new-site-ghost:hover {
-  border-color: var(--sp-indigo-from);
-  background: var(--sp-indigo-soft);
-  transform: translateY(-2px);
+  border-color: var(--sp-border-strong);
+  background: var(--sp-surface-2);
+  transform: translateY(-1px);
   text-decoration: none;
 }
 
 .sp-new-site-plus {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 999px;
-  background: var(--sp-indigo-soft);
-  border: 1px solid var(--sp-indigo-border);
-  color: var(--sp-indigo-from);
-  font-size: 20px;
-  font-weight: 600;
+  background: var(--sp-surface-2);
+  border: 1px solid var(--sp-border-strong);
+  color: var(--sp-text-2);
+  font-size: 18px;
+  font-weight: 500;
   line-height: 1;
 }
 
@@ -4550,6 +4588,34 @@ button.sp-kb-link {
 }
 
 /* 6. Phase 4 — Customer Inquiries Center (04_客户询盘) Glass KPIs & Split Empty Desk */
+.product-shell.mac-shell.sp-shell[data-page="inquiries"] .inquiry-filters {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+
+.product-shell.mac-shell.sp-shell[data-page="inquiries"] .inquiry-filters .catalog-grid {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+  flex: 0 1 auto;
+}
+
+.product-shell.mac-shell.sp-shell[data-page="inquiries"] .inquiry-filters .catalog-grid > label {
+  width: 170px;
+  margin: 0;
+}
+
+.product-shell.mac-shell.sp-shell[data-page="inquiries"] .inquiry-filters .catalog-grid > label:last-child {
+  width: 220px;
+}
+
+.product-shell.mac-shell.sp-shell[data-page="inquiries"] .inquiry-filters .catalog-actions {
+  margin-left: auto;
+}
+
 .product-shell.mac-shell.sp-shell[data-page="inquiries"] .gs-inbox-split {
   display: grid;
   grid-template-columns: minmax(280px, 0.42fr) minmax(0, 0.58fr);
@@ -4582,107 +4648,88 @@ button.sp-kb-link {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 280px;
-  margin-top: 14px;
-  padding: 24px 16px;
+  gap: 6px;
+  min-height: 240px;
+  margin-top: 12px;
+  padding: 20px 14px;
   border-radius: 12px;
-  border: 1px dashed var(--sp-border-strong);
+  border: 1px solid var(--sp-border);
   background: var(--sp-surface-2);
   text-align: center;
 }
 
+.sp-empty-icon {
+  color: var(--sp-muted);
+  opacity: 0.72;
+}
+
+.sp-inbox-empty-well strong {
+  font-size: 13px;
+  color: var(--sp-text);
+}
+
 .sp-inbox-empty-well p {
   margin: 0;
-  font-size: 12.5px;
-  max-width: 240px;
+  font-size: 12px;
+  max-width: 220px;
 }
 
 .sp-inbox-empty-detail {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
 }
 
-.sp-inbox-empty-head h2 {
-  margin: 0 0 6px;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--sp-text);
-}
-
-.sp-inbox-empty-head p {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.sp-inbox-steps {
+.sp-inbox-empty-center {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  max-width: 340px;
+  padding: 24px 16px;
 }
 
-.sp-inbox-steps li {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--sp-border);
-  background: var(--sp-surface-2);
-}
-
-.sp-step-num {
-  display: inline-grid;
+.sp-empty-badge-icon {
+  display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  background: var(--sp-teal-soft);
-  border: 1px solid var(--sp-teal-border);
-  color: var(--sp-teal);
-  font-size: 11px;
-  font-weight: 700;
-  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  border: 1px solid var(--sp-border-strong);
+  background: var(--sp-surface-2);
+  color: var(--sp-muted);
+  margin-bottom: 4px;
 }
 
-:root[data-theme="light"] .sp-step-num {
-  background: rgba(15, 118, 110, 0.1);
-  border-color: rgba(15, 118, 110, 0.28);
-  color: #0f766e;
-}
-
-.sp-inbox-steps li strong {
-  display: block;
-  font-size: 13px;
+.sp-inbox-empty-center h2 {
+  margin: 0;
+  font-size: 15px;
   font-weight: 650;
   color: var(--sp-text);
-  margin-bottom: 2px;
 }
 
-.sp-inbox-steps li small {
-  display: block;
-  font-size: 12px;
-  color: var(--sp-muted);
-  line-height: 1.45;
+.sp-inbox-empty-center p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 
 .sp-inbox-empty-actions {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
-  margin-top: auto;
+  margin-top: 8px;
 }
 
 @media (max-width: 960px) {
   .sp-modal-body .is-embedded-publish.mac-split-view,
   .sp-drawer-body > .catalog,
   .sp-drawer-body .mac-split-view,
-  .product-shell.mac-shell.sp-shell[data-page="inquiries"] .gs-inbox-split {
+  .product-shell.mac-shell.sp-shell[data-page="inquiries"] .gs-inbox-split,
+  .product-shell.mac-shell.sp-shell[data-page="inquiries"] .inquiry-filters .catalog-grid {
     grid-template-columns: 1fr !important;
   }
   .sp-modal-body .is-embedded-publish .mac-inspector-sheet,

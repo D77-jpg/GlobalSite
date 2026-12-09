@@ -195,11 +195,8 @@ export function SpatialHud({
           <div
             className="sp-glass sp-popover sp-site-popover"
             role="menu"
-            aria-label={zh ? "切换站点与快捷入口" : "Switch site & shortcuts"}
+            aria-label={zh ? "切换站点" : "Switch site"}
           >
-            <div className="sp-popover-section-label">
-              {zh ? "我的站点" : "My sites"}
-            </div>
             {sites.length > 0 ? (
               <div className="sp-popover-list">
                 {sites.map((s) => (
@@ -228,6 +225,7 @@ export function SpatialHud({
                 {zh ? "还没有站点" : "No sites yet"}
               </p>
             )}
+            <div className="sp-popover-divider" />
             {role !== "viewer" && (
               <Link
                 to="/sites/new"
@@ -235,11 +233,9 @@ export function SpatialHud({
                 className="sp-popover-item sp-popover-accent"
               >
                 <Plus size={14} aria-hidden="true" />
-                <span>{zh ? "创建新网站" : "Create new website"}</span>
+                <span>{zh ? "新建网站" : "New website"}</span>
               </Link>
             )}
-
-            <div className="sp-popover-divider" />
             <button
               type="button"
               role="menuitem"
@@ -250,7 +246,7 @@ export function SpatialHud({
               }}
             >
               <Boxes size={14} aria-hidden="true" />
-              <span>{zh ? "打开企业知识库" : "Open Knowledge Base"}</span>
+              <span>{zh ? "企业知识库" : "Knowledge Base"}</span>
             </button>
           </div>
         )}
@@ -302,15 +298,7 @@ export function SpatialHud({
               onClick={toggleXray}
             >
               <Zap size={13} aria-hidden="true" />
-              <span>
-                {zh
-                  ? xrayEnabled
-                    ? "X-Ray 透视 (开)"
-                    : "X-Ray 透视 (关)"
-                  : xrayEnabled
-                    ? "X-Ray (On)"
-                    : "X-Ray (Off)"}
-              </span>
+              <span>{zh ? "X-Ray 透视" : "X-Ray"}</span>
             </button>
           ) : currentSiteId && pageStats && pageStats.total > 0 ? (
             <Link
@@ -418,7 +406,7 @@ export function SpatialHud({
                   }}
                 >
                   <Search size={14} aria-hidden="true" />
-                  <span>{zh ? "全局搜索 / 命令面板" : "Quick find"}</span>
+                  <span>{zh ? "命令面板" : "Quick find"}</span>
                   <kbd className="sp-kbd">⌘K</kbd>
                 </button>
                 <button
@@ -431,7 +419,7 @@ export function SpatialHud({
                   }}
                 >
                   <Boxes size={14} aria-hidden="true" />
-                  <span>{zh ? "企业知识库（产品 / 素材 / 事实）" : "Knowledge Base"}</span>
+                  <span>{zh ? "企业知识库" : "Knowledge Base"}</span>
                 </button>
                 <button
                   type="button"
@@ -443,7 +431,7 @@ export function SpatialHud({
                   }}
                 >
                   <Activity size={14} aria-hidden="true" />
-                  <span>{zh ? "生成记录与任务控制" : "Generation runs"}</span>
+                  <span>{zh ? "生成记录" : "Generation runs"}</span>
                 </button>
                 {currentSiteId && (
                   <button
@@ -456,7 +444,7 @@ export function SpatialHud({
                     }}
                   >
                     <SlidersHorizontal size={14} aria-hidden="true" />
-                    <span>{zh ? "当前站点设置" : "Current site settings"}</span>
+                    <span>{zh ? "站点设置" : "Site settings"}</span>
                   </button>
                 )}
 
@@ -473,9 +461,7 @@ export function SpatialHud({
                   }}
                 >
                   <Languages size={14} aria-hidden="true" />
-                  <span>
-                    {zh ? "切换语言 · English" : "Switch language · 中文"}
-                  </span>
+                  <span>{zh ? "English" : "中文"}</span>
                 </button>
                 <button
                   type="button"

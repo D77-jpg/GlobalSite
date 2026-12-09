@@ -559,7 +559,7 @@ export function SpatialCanvasView({
           <div className="sp-col-kb">
             <div className="sp-kb-frame">
               <div className="sp-kb-eyebrow">
-                {zh ? "企业知识库 · KNOWLEDGE BASE" : "KNOWLEDGE BASE"}
+                {zh ? "企业知识库" : "KNOWLEDGE BASE"}
               </div>
 
               {/* Node 1: Product Library */}
@@ -949,7 +949,7 @@ export function SpatialCanvasView({
                       : "Awaiting first run"}
                 </span>
                 <span className="sp-foot-hint">
-                  {zh ? "双击任意网页节点进入精修" : "Double-click any node to refine"}
+                  {zh ? "双击进入精修" : "Double-click to refine"}
                 </span>
               </footer>
             </article>
@@ -1112,8 +1112,8 @@ export function SpatialCanvasView({
             onChange={(e) => setDockPrompt(e.target.value)}
             placeholder={
               zh
-                ? "直接指挥建站 Agent（如：批量核对参数 / 优化首页首屏标题）"
-                : "Instruct the site Agent (e.g. tighten hero headline / verify specs)"
+                ? "输入指令，如：优化首屏标题"
+                : "Ask AI, e.g. tighten hero headline"
             }
             aria-label={zh ? "指挥建站 Agent" : "Command site Agent"}
           />

@@ -362,22 +362,15 @@ export function PublishPage({
                 </div>
               </div>
 
-              <p className="mac-publish-hint">{t("repairHint")}</p>
+              {!embedded && <p className="mac-publish-hint">{t("repairHint")}</p>}
 
               {report && !report.ready && (
-                <div className="mac-publish-guide">
-                  <div className="mac-publish-guide-copy">
-                    <strong>
-                      {locale === "zh"
-                        ? "按这 3 步快速完成上线准备"
-                        : "3 quick steps to get ready for launch"}
-                    </strong>
-                    <p>
-                      {locale === "zh"
-                        ? "先核对缺少依据的数字和认证，再逐页点击批准，最后在右侧填写正式网址即可生成网站预览。"
-                        : "Confirm unverified numbers/certifications, approve your pages, then enter your live HTTPS URL on the right to build a preview."}
-                    </p>
-                  </div>
+                <div className="mac-publish-guide is-compact">
+                  <span className="mac-publish-guide-label">
+                    {locale === "zh"
+                      ? "快捷处理入口"
+                      : "Quick actions"}
+                  </span>
                   <div className="mac-publish-guide-links">
                     <Link className="gs-btn gs-btn-sm" to="/facts">
                       {locale === "zh" ? "核对公司资料" : "Verify facts"}
@@ -701,9 +694,11 @@ export function PublishPage({
                   : "Offline"}
             </span>
           </div>
-          <p className="mac-inspector-desc">
-            {t(cfg?.configured ? "configured" : "offline")}
-          </p>
+          {!embedded && (
+            <p className="mac-inspector-desc">
+              {t(cfg?.configured ? "configured" : "offline")}
+            </p>
+          )}
           <form
             className="mac-inspector-form"
             onSubmit={form.handleSubmit((d) =>
@@ -776,11 +771,6 @@ export function PublishPage({
                   {...form.register("canonicalBaseUrl")}
                   autoComplete="off"
                 />
-                <small className="mac-disabled-hint">
-                  {locale === "zh"
-                    ? "仅需填写这一项即可生成私密预览与下载整站 ZIP。"
-                    : "Only this URL is required to build private previews and ZIP exports."}
-                </small>
               </label>
 
               <details
@@ -957,7 +947,7 @@ export function PublishPage({
             </fieldset>
           </form>
 
-          <p className="mac-inspector-desc">{t("domainHint")}</p>
+          {!embedded && <p className="mac-inspector-desc">{t("domainHint")}</p>}
           {domain && (
             <div className="diag-panel" role="status">
               <p>{t(domain.status)}</p>
