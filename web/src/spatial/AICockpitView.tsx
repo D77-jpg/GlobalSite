@@ -79,24 +79,24 @@ const SLOT_LEADER_GEOMETRY: Record<
   { path: string; targetX: number; targetY: number }
 > = {
   "top-brand": {
-    path: "M 262 96 L 210 96 L 176 58",
-    targetX: 176,
-    targetY: 58,
+    path: "M 472 78 L 238 78 L 204 54",
+    targetX: 204,
+    targetY: 54,
   },
   "mid-specs": {
-    path: "M 296 420 L 420 420 L 468 468",
-    targetX: 468,
-    targetY: 468,
+    path: "M 284 446 L 408 446 L 444 484",
+    targetX: 444,
+    targetY: 484,
   },
   "bottom-lead": {
-    path: "M 702 496 L 748 496 L 792 456",
-    targetX: 792,
-    targetY: 456,
+    path: "M 702 508 L 752 508 L 784 476",
+    targetX: 784,
+    targetY: 476,
   },
   "bottom-ready": {
-    path: "M 702 574 L 758 574 L 792 540",
-    targetX: 792,
-    targetY: 540,
+    path: "M 702 574 L 756 574 L 784 544",
+    targetX: 784,
+    targetY: 544,
   },
 };
 
@@ -1076,13 +1076,13 @@ export function AICockpitView({
                       <circle
                         cx={geo.targetX}
                         cy={geo.targetY}
-                        r="5"
+                        r="4.2"
                         className="sp-xray-target-ring"
                       />
                       <circle
                         cx={geo.targetX}
                         cy={geo.targetY}
-                        r="2.6"
+                        r="2"
                         className="sp-xray-target-dot"
                       />
                     </g>
@@ -1113,14 +1113,13 @@ export function AICockpitView({
                     <div className="sp-xray-card-row">
                       <span className="sp-xray-icon" aria-hidden="true">
                         {isPending ? (
-                          <AlertTriangle size={13} />
+                          <AlertTriangle size={11} />
                         ) : (
-                          <CheckCircle2 size={13} />
+                          <CheckCircle2 size={11} />
                         )}
                       </span>
-                      <div className="sp-xray-copy">
+                      <div className="sp-xray-copy" title={c.detail}>
                         <strong className="sp-xray-title">{c.title}</strong>
-                        <span className="sp-xray-detail">{c.detail}</span>
                       </div>
 
                       {isPending && c.factId ? (

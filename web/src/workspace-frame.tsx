@@ -479,6 +479,24 @@ function SpatialFrameBody({
       data-grouped-canvas="true"
       data-studio-bench="false"
     >
+      <svg className="sp-crosshair-overlay" aria-hidden="true">
+        <defs>
+          <pattern
+            id="sp-cross-pattern"
+            width="132"
+            height="132"
+            patternUnits="userSpaceOnUse"
+          >
+            <path
+              d="M 60 66 H 72 M 66 60 V 72"
+              className="sp-cross-mark"
+              fill="none"
+            />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#sp-cross-pattern)" />
+      </svg>
+
       <a className="skip-link" href="#main">
         {zh ? "跳到主要内容" : "Skip to main content"}
       </a>
