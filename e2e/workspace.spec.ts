@@ -56,7 +56,7 @@ test("workspace navigation, agent handoff and responsive screens", async ({
     "background-color",
     "rgb(236, 236, 240)",
   );
-  await expect(primaryAction).toHaveCSS("background-color", "rgb(29, 29, 31)");
+  await expect(primaryAction).toHaveCSS("background-color", "rgb(0, 102, 214)");
   await expect(primaryAction).toHaveCSS("background-image", "none");
   await expect(primaryAction).toHaveCSS("color", "rgb(255, 255, 255)");
   await expect
@@ -70,7 +70,7 @@ test("workspace navigation, agent handoff and responsive screens", async ({
     "background-color",
     "rgb(22, 22, 24)",
   );
-  await expect(primaryAction).toHaveCSS("background-color", "rgb(27, 95, 193)");
+  await expect(primaryAction).toHaveCSS("background-color", "rgb(27, 102, 209)");
   await expect
     .poll(selectedTextContrast, {
       message: "dark selected navigation contrast",
@@ -100,7 +100,7 @@ test("workspace navigation, agent handoff and responsive screens", async ({
   await palette.getByRole("textbox").press("Enter");
   await expect(page).toHaveURL(/\/agent$/);
   await expect(
-    page.getByRole("heading", { name: "建站 Agent", exact: true }),
+    page.getByRole("heading", { name: "生成记录", exact: true }),
   ).toBeVisible();
   await expect(page.locator("main a[href='/sites']")).toBeVisible();
   const origin = process.env.E2E_BASE_URL ?? "http://localhost:5080";
@@ -243,7 +243,9 @@ test("workspace navigation, agent handoff and responsive screens", async ({
       }
       if (path === "/sites")
         await expect(
-          page.getByRole("link", { name: "Atlas Supply", exact: true }),
+          page
+            .locator("main")
+            .getByRole("link", { name: "Atlas Supply", exact: true }),
         ).toBeVisible();
       if (path === "/products")
         await expect(
