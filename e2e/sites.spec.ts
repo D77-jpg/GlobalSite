@@ -92,7 +92,7 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
 
   await expect(page.locator(".mac-toolbar-section")).toHaveText("建站向导");
   await expect(page.locator(".site-guide")).toBeVisible();
-  await expect(page.locator(".soho-preview-fold")).not.toHaveAttribute("open");
+  await expect(page.locator(".soho-preview-fold")).toHaveCount(0);
   await page.screenshot({ path: "test-results/s16-guide-desktop.png" });
   const clickSiteNav = async (label: string) => {
     const mobileBar = page.locator(".mac-mobile-bar");

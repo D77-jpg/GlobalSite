@@ -787,15 +787,20 @@ function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
     };
   }, [id, admin, form]);
   return (
-    <div className="catalog inquiries ops-workspace">
+    <div className="catalog inquiries ops-workspace mac-inquiry-settings-wrap">
       <header className="catalog-heading ops-header">
         <div>
           <h1>{t("settings")}</h1>
           <p>{site?.name}</p>
         </div>
-        <Link className="button secondary" to={"/inquiries?siteId=" + id}>
-          {t("back")}
-        </Link>
+        <div className="mac-editor-top-actions">
+          <Link className="gs-btn gs-btn-sm" to={"/sites/" + id + "/publishing"}>
+            {t("build")}
+          </Link>
+          <Link className="gs-btn gs-btn-sm" to={"/inquiries?siteId=" + id}>
+            {t("back")}
+          </Link>
+        </div>
       </header>
       <Notice error={error} t={t} />
       {saved && (
@@ -804,7 +809,7 @@ function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
         </p>
       )}
       <form
-        className="catalog-panel"
+        className="mac-settings-form mac-inquiry-form"
         onSubmit={form.handleSubmit(async (d) => {
           setBusy(true);
           setError(undefined);
@@ -841,92 +846,127 @@ function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
           }
         })}
       >
-        <fieldset disabled={!admin || busy || !data}>
-          <legend>{t("settings")}</legend>
-          <label className="inquiry-check">
-            <input type="checkbox" {...form.register("enabled")} />
-            {t("enable")}
-          </label>
-          <p>{t("privacyHint")}</p>
-          <label className="inquiry-check">
-            <input type="checkbox" {...form.register("privacyReviewed")} />
-            {t("privacyReviewed")}
-          </label>
-          <label className="inquiry-check">
-            <input type="checkbox" {...form.register("aiSpamEnabled")} />
-            {t("ai")}
-          </label>
-          <p>{t("aiHint")}</p>
-          <fieldset>
-            <legend>{t("recipients")}</legend>
-            <p>{t("ownerDefault")}</p>
-            {members.map((m) => (
-              <label key={m.id} className="inquiry-check">
+        <fieldset className="mac-form-fieldset" disabled={!admin || busy || !data}>
+          <section className="mac-form-card">
+            <header className="mac-form-card-head">
+              <div>
+                <h2>{t("settings")}</h2>
+                <p>{t("privacyHint")}</p>
+              </div>
+            </header>
+            <div className="mac-form-card-body mac-inquiry-group">
+              <label className="inquiry-check">
+                <input type="checkbox" {...form.register("enabled")} />
+                <span>{t("enable")}</span>
+              </label>
+              <label className="inquiry-check">
+                <input type="checkbox" {...form.register("privacyReviewed")} />
+                <span>{t("privacyReviewed")}</span>
+              </label>
+              <label className="inquiry-check">
+                <input type="checkbox" {...form.register("aiSpamEnabled")} />
+                <span>{t("ai")}</span>
+              </label>
+              <p className="muted">{t("aiHint")}</p>
+            </div>
+          </section>
+
+          <section className="mac-form-card">
+            <header className="mac-form-card-head">
+              <div>
+                <h2>{t("recipients")}</h2>
+                <p>{t("ownerDefault")}</p>
+              </div>
+            </header>
+            <div className="mac-form-card-body mac-inquiry-group">
+              {members.map((m) => (
+                <label key={m.id} className="inquiry-check">
+                  <input
+                    type="checkbox"
+                    value={m.userId}
+                    {...form.register("notificationUserIds")}
+                  />
+                  <span>{m.name || m.email}</span>
+                </label>
+              ))}
+            </div>
+          </section>
+
+          <section className="mac-form-card">
+            <header className="mac-form-card-head">
+              <div>
+                <h2>{t("turnstile")}</h2>
+                <p>{t("turnstileHint")}</p>
+              </div>
+            </header>
+            <div className="mac-form-card-body mac-form-grid mac-channels-grid">
+              <label>
+                {t("siteKey")}
+                <input
+                  autoComplete="off"
+                  aria-label={t("siteKey")}
+                  {...form.register("turnstileSiteKey")}
+                />
+              </label>
+              <label>
+                {t("secret")}
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  aria-label={t("secret")}
+                  {...form.register("turnstileSecret")}
+                />
+              </label>
+              <label className="inquiry-check is-wide">
                 <input
                   type="checkbox"
-                  value={m.userId}
-                  {...form.register("notificationUserIds")}
+                  checked={disable}
+                  onChange={(e) => setDisable(e.target.checked)}
                 />
-                {m.name || m.email}
+                <span>{t("disableTurnstile")}</span>
               </label>
-            ))}
-          </fieldset>
-          <h2>{t("turnstile")}</h2>
-          <p>{t("turnstileHint")}</p>
-          <label>
-            {t("siteKey")}
-            <input
-              autoComplete="off"
-              aria-label={t("siteKey")}
-              {...form.register("turnstileSiteKey")}
-            />
-          </label>
-          <label>
-            {t("secret")}
-            <input
-              type="password"
-              autoComplete="new-password"
-              aria-label={t("secret")}
-              {...form.register("turnstileSecret")}
-            />
-          </label>
-          <label className="inquiry-check">
-            <input
-              type="checkbox"
-              checked={disable}
-              onChange={(e) => setDisable(e.target.checked)}
-            />
-            {t("disableTurnstile")}
-          </label>
-          <h2>{t("autoReplySection")}</h2>
-          <p>{t("autoReplyHint")}</p>
-          <label className="inquiry-check">
-            <input type="checkbox" {...form.register("autoReplyEnabled")} />
-            {t("autoReplyEnable")}
-          </label>
-          <label>
-            {t("autoReplySubject")}
-            <input
-              maxLength={140}
-              {...form.register("autoReplySubject")}
-              autoComplete="off"
-            />
-          </label>
-          <label>
-            {t("autoReplyBody")}
-            <textarea
-              rows={3}
-              maxLength={2000}
-              {...form.register("autoReplyBody")}
-            />
-          </label>
-          <button disabled={busy || !data}>{t("save")}</button>
+            </div>
+          </section>
+
+          <section className="mac-form-card">
+            <header className="mac-form-card-head">
+              <div>
+                <h2>{t("autoReplySection")}</h2>
+                <p>{t("autoReplyHint")}</p>
+              </div>
+            </header>
+            <div className="mac-form-card-body mac-inquiry-group">
+              <label className="inquiry-check">
+                <input type="checkbox" {...form.register("autoReplyEnabled")} />
+                <span>{t("autoReplyEnable")}</span>
+              </label>
+              <label>
+                {t("autoReplySubject")}
+                <input
+                  maxLength={140}
+                  {...form.register("autoReplySubject")}
+                  autoComplete="off"
+                />
+              </label>
+              <label>
+                {t("autoReplyBody")}
+                <textarea
+                  rows={3}
+                  maxLength={2000}
+                  {...form.register("autoReplyBody")}
+                />
+              </label>
+            </div>
+          </section>
+
+          <div className="mac-form-actions">
+            <span className="mac-form-state">{t("rebuild")}</span>
+            <button className="gs-btn gs-btn-primary" disabled={busy || !data}>
+              {t("save")}
+            </button>
+          </div>
         </fieldset>
       </form>
-      <p>{t("rebuild")}</p>
-      <Link className="button secondary" to={"/sites/" + id + "/publishing"}>
-        {t("build")}
-      </Link>
     </div>
   );
 }

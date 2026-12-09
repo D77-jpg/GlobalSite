@@ -166,11 +166,6 @@ export function SitesPage({ locale, role }: Props) {
                     onClick={() => setSelectedId(s.id)}
                   >
                     <div className="mac-site-card-chrome">
-                      <span className="mac-dots" aria-hidden="true">
-                        <i />
-                        <i />
-                        <i />
-                      </span>
                       <span className="mac-site-pill">
                         {String(s.language ?? "en").toUpperCase()}
                       </span>
@@ -218,27 +213,47 @@ export function SitesPage({ locale, role }: Props) {
                       </div>
                     )}
                     <div className="mac-site-card-foot">
-                      <Link
-                        className="gs-btn gs-btn-sm gs-btn-primary"
-                        to={"/sites/" + s.id + "/canvas"}
-                      >
-                        <Monitor size={13} aria-hidden="true" />
-                        {zh ? "打开画布" : "Open canvas"}
-                      </Link>
-                      <Link
-                        className="gs-btn gs-btn-sm"
-                        to={"/sites/" + s.id + "?tab=pages"}
-                      >
-                        <CheckCheck size={13} aria-hidden="true" />
-                        {t("pages")}
-                      </Link>
-                      <Link
-                        className="gs-btn gs-btn-sm"
-                        to={"/sites/" + s.id + "/preview"}
-                      >
-                        {t("previewSite")}
-                        <ArrowRight size={13} aria-hidden="true" />
-                      </Link>
+                      {s.plan?.nodes?.length ? (
+                        <>
+                          <Link
+                            className="gs-btn gs-btn-sm gs-btn-primary"
+                            to={"/sites/" + s.id + "/canvas"}
+                          >
+                            <Monitor size={13} aria-hidden="true" />
+                            {zh ? "打开画布" : "Open canvas"}
+                          </Link>
+                          <Link
+                            className="gs-btn gs-btn-sm"
+                            to={"/sites/" + s.id + "?tab=guide"}
+                          >
+                            <LayoutGrid size={13} aria-hidden="true" />
+                            {zh ? "建站向导" : "Workbench"}
+                          </Link>
+                          <Link
+                            className="gs-btn gs-btn-sm"
+                            to={"/sites/" + s.id + "/preview"}
+                          >
+                            {t("previewSite")}
+                            <ArrowRight size={13} aria-hidden="true" />
+                          </Link>
+                        </>
+                      ) : (
+                        <>
+                          <Link
+                            className="gs-btn gs-btn-sm gs-btn-primary"
+                            to={"/sites/" + s.id + "?tab=guide"}
+                          >
+                            <LayoutGrid size={13} aria-hidden="true" />
+                            {zh ? "进入建站工作台" : "Open workbench"}
+                          </Link>
+                          <Link
+                            className="gs-btn gs-btn-sm"
+                            to={"/sites/" + s.id + "?tab=settings"}
+                          >
+                            {zh ? "站点设置" : "Settings"}
+                          </Link>
+                        </>
+                      )}
                     </div>
                   </article>
                 );
@@ -591,24 +606,26 @@ export function SiteWorkspace({ locale, role }: Props) {
                 }}
                 setTab={setTab}
               />
-              <details className="soho-preview-fold">
-                <summary>
-                  {zh ? "查看当前网页" : "Preview your current web pages"}
-                </summary>
-                <SiteCanvasWorkspace
-                  key={site.id}
-                  site={site}
-                  pages={pages.data?.items}
-                  runs={runs.data?.items}
-                  locale={locale}
-                  canEdit={canEdit}
-                  busy={a.busy}
-                  onQueue={(step, instructions) =>
-                    a.run(() => queue(step, undefined, instructions))
-                  }
-                  onNavigateTab={setTab}
-                />
-              </details>
+              {sitePages.length > 0 && (
+                <details className="soho-preview-fold">
+                  <summary>
+                    {zh ? "查看当前网页" : "Preview your current web pages"}
+                  </summary>
+                  <SiteCanvasWorkspace
+                    key={site.id}
+                    site={site}
+                    pages={pages.data?.items}
+                    runs={runs.data?.items}
+                    locale={locale}
+                    canEdit={canEdit}
+                    busy={a.busy}
+                    onQueue={(step, instructions) =>
+                      a.run(() => queue(step, undefined, instructions))
+                    }
+                    onNavigateTab={setTab}
+                  />
+                </details>
+              )}
             </>
           )}
           {tab === "design" && (
@@ -875,9 +892,20 @@ export function SiteWorkspace({ locale, role }: Props) {
                         )}
                       </span>
                       <span className="mac-issue-count">
-                        {ready.data?.issues?.length
-                          ? `${ready.data.issues.length}`
-                          : "✓"}
+                        {(() => {
+                          const totalIssues =
+                            (ready.data?.issues?.length ?? 0) +
+                            (ready.data?.pages ?? []).reduce(
+                              (sum: number, p: Row) =>
+                                sum + (p.issues?.length ?? 0),
+                              0,
+                            );
+                          return ready.data?.ready
+                            ? "✓"
+                            : totalIssues > 0
+                              ? `${totalIssues}`
+                              : "!";
+                        })()}
                       </span>
                     </summary>
                     <IssueList issues={ready.data?.issues ?? []} t={t} />
@@ -923,6 +951,23 @@ export function SiteWorkspace({ locale, role }: Props) {
                   ) : null;
                 })()}
               <div className="mac-page-list">
+                {!(site.plan?.nodes?.length) && (
+                  <div className="mac-empty-card">
+                    <h3>{zh ? "还没有规划和生成的网页" : "No planned or generated pages yet"}</h3>
+                    <p>
+                      {zh
+                        ? "请先在建站向导中确认网站方案并启动生成，生成的全部页面草稿将汇总在这里逐页检查与批准。"
+                        : "Confirm your sitemap and start building in the Site Guide; generated draft pages will appear here for review and approval."}
+                    </p>
+                    <button
+                      type="button"
+                      className="gs-btn gs-btn-primary"
+                      onClick={() => setTab("guide")}
+                    >
+                      {zh ? "前往建站向导" : "Go to site guide"}
+                    </button>
+                  </div>
+                )}
                 {site.plan?.nodes.map((n: Row) => {
                   const p = pages.data?.items.find(
                     (p: Row) => p.nodeKey === n.key,

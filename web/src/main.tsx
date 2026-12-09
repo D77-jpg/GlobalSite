@@ -287,7 +287,9 @@ function Form({
       {children}
       <button className="button primary" disabled={isSubmitting} type="submit">
         {t(isSubmitting ? "saving" : submit)}
-        {!isSubmitting && <ArrowRight size={17} aria-hidden="true" />}
+        {!isSubmitting && submit !== "save" && (
+          <ArrowRight size={17} aria-hidden="true" />
+        )}
       </button>
     </form>
   );
@@ -769,10 +771,6 @@ function OrganizationPage({ org }: { org: OrganizationResource }) {
               <h2>{t("workspaceAccess")}</h2>
             </div>{" "}
             <div className="detail-row">
-              <span>{t("organizationId")}</span>
-              <code>{data.id}</code>
-            </div>
-            <div className="detail-row">
               <span>{t("plan")}</span>
               <span className="badge">{t(data.plan as Key)}</span>
             </div>
@@ -780,6 +778,13 @@ function OrganizationPage({ org }: { org: OrganizationResource }) {
               <span>{t("accountRole")}</span>
               <strong>{t(me.role)}</strong>
             </div>
+            <details className="mac-tech-fold">
+              <summary>{t("organizationId")}</summary>
+              <div className="detail-row">
+                <span>{t("organizationId")}</span>
+                <code>{data.id}</code>
+              </div>
+            </details>
             <div className="org-links">
               <Link to="/members">
                 {t("members")}

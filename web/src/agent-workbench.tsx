@@ -5,8 +5,8 @@ import { RunList, useAgentRuns, useLoad } from "./sites";
 import type { Locale } from "./i18n";
 const labels = {
   zh: {
-    title: "建站 Agent",
-    sub: "选择站点，查看 Agent 执行到哪一步，并接手需要审核的内容。",
+    title: "生成记录",
+    sub: "查看站点的规划、生成与质量检查记录，常规建站请从建站向导一键推进。",
     site: "当前站点",
     empty: "先创建一个站点，再开始规划和生成内容。",
     sites: "打开站点",
@@ -26,8 +26,8 @@ const labels = {
     loading: "正在读取站点…",
   },
   en: {
-    title: "Site agent",
-    sub: "Select a site to follow its runs and review the work that needs your input.",
+    title: "Generation runs",
+    sub: "Review planning, generation, and quality check runs; use Site Guide for one-stop builds.",
     site: "Current site",
     empty: "Create a site to begin planning and generating content.",
     sites: "Open sites",
@@ -91,10 +91,6 @@ export function AgentWorkbench({
       <header className="agent-mast">
         <div className="agent-mast-title">
           <h1>{c.title}</h1>
-          <span className="agent-live-pill">
-            <span className="live-dot" aria-hidden="true" />
-            {locale === "zh" ? "实时同步" : "Live"}
-          </span>
         </div>
         <section className="agent-picker">
           <label>

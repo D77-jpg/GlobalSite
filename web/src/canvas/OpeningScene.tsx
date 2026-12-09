@@ -6,9 +6,9 @@ import { openingSteps } from "./opening";
 // S39a: the storefront's opening scene. Shown instead of an empty iframe when
 // the site has no generated pages; every state on the ribbon is real data.
 const stepLabels = {
-  intake: ["交底料", "Share what you have"],
-  plan: ["出方案", "Get the first draft"],
-  launch: ["拍板上线", "Approve & launch"],
+  intake: ["准备资料", "Prepare materials"],
+  plan: ["确认方案", "Confirm plan"],
+  launch: ["检查上线", "Check & launch"],
 };
 
 export function OpeningScene({
@@ -37,19 +37,19 @@ export function OpeningScene({
       <section className="decision-opening-card">
         <h2>
           {copy(
-            "把产品资料交进来，我来搭你的英文官网",
-            "Hand over your product material; I'll build your English site",
+            "导入产品与公司资料，开始搭建独立站",
+            "Import your product and company materials to build your site",
           )}
         </h2>
         <p>
           {products > 0
             ? copy(
-                `已登记 ${products} 个产品。下一步我按资料出整站方案。`,
-                `${products} products registered. Next: the full-site draft.`,
+                `已登记 ${products} 个产品，下一步进入建站向导生成网站方案与样稿。`,
+                `${products} products registered. Next: open the Site Guide to generate your plan and design samples.`,
               )
             : copy(
-                "照片、Excel 报价单、产品 PDF、旧网址都行——丢进来，我整理成可确认的产品与资料。",
-                "Photos, a price sheet, product PDFs or your old site — drop them in and I'll organize them into products and facts you can confirm.",
+                "支持产品照片、Excel 报价表、画册 PDF 或旧站网址，导入后经你核对即可生成网站。",
+                "Upload product photos, a price sheet, PDFs or an existing website URL to prepare confirmed materials.",
               )}
         </p>
         <div className="decision-opening-actions">
@@ -59,14 +59,14 @@ export function OpeningScene({
               className="decision-opening-primary"
               onClick={() => setIntake(true)}
             >
-              {copy("开始交底料", "Start intake")}
+              {copy("上传与导入资料", "Upload & import materials")}
             </button>
           ) : (
             <p role="note">{copy("只读视图；联系管理员录入资料。", "Read-only view; ask an admin to add material.")}</p>
           )}
           {canEdit && products > 0 && (
-            <button type="button" onClick={() => navigate(`/sites/${id}`)}>
-              {copy("去出方案", "Plan the site")}
+            <button type="button" onClick={() => navigate(`/sites/${id}?tab=guide`)}>
+              {copy("进入建站工作台", "Open site workbench")}
             </button>
           )}
         </div>

@@ -326,6 +326,23 @@ export function describeWorkbenchBlocker(
         : "Have an active authorized member confirm and resume the pipeline.",
       requiredRole: "admin",
     },
+    DEMO_ONLY: {
+      title: zh
+        ? "当前为隔离演示站，仅供预览体验"
+        : "Isolated demo site — preview only",
+      action: zh
+        ? "演示站不会发起真实建站或正式上线。如需搭建自己的独立站，请返回「我的网站」新建正式站点。"
+        : "Demo sites cannot run real generation or publish live. Create a real site from My Sites to start building.",
+      requiredRole: null,
+    },
+    SITE_ARCHIVED: {
+      title: zh ? "当前站点已归档" : "This site is archived",
+      action: zh
+        ? "归档站点为只读状态。如需继续编辑或建站，请先在站点设置中将状态恢复为草稿。"
+        : "Archived sites are read-only. Restore status to Draft in Site Settings to continue.",
+      requiredRole: "editor",
+      tab: "settings",
+    },
     AI_UNCONFIGURED: {
       title: zh
         ? "当前尚未配置可用的 AI 生成服务"
@@ -340,10 +357,10 @@ export function describeWorkbenchBlocker(
   if (found) return { code, ...found };
   return {
     code,
-    title: zh ? `任务暂停（${code}）` : `Pipeline paused (${code})`,
+    title: zh ? "当前暂无法继续，需先处理阻断条件" : "Action needed before continuing",
     action: zh
-      ? "请检查站点资料与页面状态后点击恢复继续。"
-      : "Inspect site sources and page checks, then resume.",
+      ? "请检查站点资料与页面状态后重试。"
+      : "Inspect site sources and page checks, then try again.",
     requiredRole: "editor",
   };
 }

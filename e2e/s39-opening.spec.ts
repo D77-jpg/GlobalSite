@@ -52,21 +52,21 @@ test("S39 opening scene: empty site shows intake, never an empty iframe", async 
   const opening = page.locator(".decision-opening");
   await expect(opening).toBeVisible();
   await expect(
-    opening.getByRole("heading", { name: /英文官网|English site/ }),
+    opening.getByRole("heading", { name: /独立站|build your site/ }),
   ).toBeVisible();
 
   // Ribbon states are derived: intake active, plan and launch locked.
   const ribbon = opening.getByRole("list", { name: /建站进度|Launch progress/ });
   await expect(ribbon.locator("li[data-state='active']")).toHaveText(
-    /交底料|Share what you have/,
+    /准备资料|Prepare materials/,
   );
   await expect(ribbon.locator("li[data-state='locked']")).toHaveCount(2);
 
   // The intake drawer opens and the image channel uploads for real.
   await opening
-    .getByRole("button", { name: /开始交底料|Start intake/ })
+    .getByRole("button", { name: /上传与导入资料|Upload & import materials/ })
     .click();
-  const drawer = page.getByRole("dialog", { name: /倒料|Intake/ });
+  const drawer = page.getByRole("dialog", { name: /上传与导入资料|Upload & import materials/ });
   await expect(drawer).toBeVisible();
   await drawer
     .getByRole("tab", { name: /产品图片|Product photos/ })
@@ -93,9 +93,9 @@ test("S39 opening scene: empty site shows intake, never an empty iframe", async 
   await drawer.locator("input[type='url']").fill("not-a-url");
   await drawer.getByRole("button", { name: /开始读取|Start reading/ }).click();
   await expect(drawer.locator(".decision-intake-error")).toBeVisible();
-  await drawer.getByRole("button", { name: /关闭倒料|Close intake/ }).click();
+  await drawer.getByRole("button", { name: /关闭上传窗口|Close import dialog/ }).click();
   await expect(ribbon.locator("li[data-state='active']")).toHaveText(
-    /交底料|Share what you have/,
+    /准备资料|Prepare materials/,
   );
 
   // A real product attached to the site advances the ribbon: intake done,
@@ -132,13 +132,13 @@ test("S39 opening scene: empty site shows intake, never an empty iframe", async 
   expect(patched.status()).toBe(200);
   await page.goto(`/sites/${siteId}/canvas`);
   await expect(ribbon.locator("li[data-state='done']")).toHaveText(
-    /交底料|Share what you have/,
+    /准备资料|Prepare materials/,
   );
   await expect(ribbon.locator("li[data-state='active']")).toHaveText(
-    /出方案|Get the first draft/,
+    /确认方案|Confirm plan/,
   );
   await expect(
-    opening.getByRole("button", { name: /去出方案|Plan the site/ }),
+    opening.getByRole("button", { name: /进入建站工作台|Open site workbench/ }),
   ).toBeVisible();
   await expect(stage.locator("iframe")).toHaveCount(0);
 });

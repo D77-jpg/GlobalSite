@@ -101,7 +101,7 @@ test("S45 workbench: intake drawer, one-stop SitePipeline start, refresh recover
   expect(bodyText).toMatch(/%/); // relative quota percentage band shown
 
   // Verify S39a IntakeDrawer opens directly from workbench Stage 1
-  await page.getByRole("button", { name: "倒入资料 / 照片 / PDF", exact: true }).click();
+  await page.getByRole("button", { name: "上传与导入资料", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
 

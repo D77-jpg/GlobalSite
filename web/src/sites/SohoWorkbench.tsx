@@ -15,7 +15,6 @@ import {
   Rocket,
   ShieldAlert,
   Smartphone,
-  Sparkles,
   XCircle,
 } from "lucide-react";
 import { api } from "../api";
@@ -871,13 +870,28 @@ export function SohoWorkbench({
     return (
       <div className="s45-inspector-card">
         <p className="s45-inspector-kicker">
-          <Sparkles size={14} aria-hidden="true" />
-          {zh ? "第 1 步 · 一站式 AI 建站" : "Step 1 · One-stop AI build"}
+          {site.demoOnly
+            ? zh
+              ? "演示站说明"
+              : "Demo site"
+            : zh
+              ? "一站式建站"
+              : "One-stop build"}
         </p>
         <h3 className="s45-inspector-title">
-          {zh ? "准备好资料后，一键发起整站生成" : "Start your one-stop website build"}
+          {site.demoOnly
+            ? zh
+              ? "当前站点仅用于在线预览"
+              : "Preview-only demo site"
+            : needsManualDesign
+              ? zh
+                ? "继续选择首页设计或发起整站生成"
+                : "Choose a design or run full build"
+              : zh
+                ? "准备好资料后，一键发起整站生成"
+                : "Start your one-stop website build"}
         </h3>
-        {estimate && (
+        {estimate && !site.demoOnly && (
           <dl className="s45-estimate-grid">
             <div>
               <dt>{zh ? "预计页面数" : "Est. pages"}</dt>
@@ -904,7 +918,13 @@ export function SohoWorkbench({
                   <p>{info.action}</p>
                   {info.route === "facts" && (
                     <Link to="/facts">
-                      {zh ? "前往事实库" : "Open Fact Library"}{" "}
+                      {zh ? "前往公司资料" : "Open company info"}{" "}
+                      <ArrowRight size={13} aria-hidden="true" />
+                    </Link>
+                  )}
+                  {code === "DEMO_ONLY" && (
+                    <Link to="/sites/new">
+                      {zh ? "新建正式网站" : "Create a real site"}{" "}
                       <ArrowRight size={13} aria-hidden="true" />
                     </Link>
                   )}
@@ -947,7 +967,6 @@ export function SohoWorkbench({
               disabled={busy || !consent || !estimate?.canStart}
               onClick={startPipeline}
             >
-              <Sparkles size={14} aria-hidden="true" />
               {zh ? "开始建站" : "Start building site"}
             </button>
           </>
@@ -1392,31 +1411,55 @@ export function SohoWorkbench({
             ? (pilotReviewRun?.steps ?? [])
             : [];
 
+    const stageTitle =
+      active && running
+        ? statusLabels[active.status]?.[zh ? 0 : 1]
+        : site.demoOnly
+          ? zh
+            ? "演示站状态概览"
+            : "Demo site overview"
+          : sitePages.length > 0 && site.designDirection
+            ? zh
+              ? "已生成网页草稿，可继续核对与发布"
+              : "Draft pages are ready to review and publish"
+            : site.planConfirmed
+              ? zh
+                ? "页面方案已确认，下一步选择设计方向"
+                : "Site plan confirmed — choose a design direction"
+              : zh
+                ? "准备好产品与公司资料，即可开始建站"
+                : "Prepare your products and company info to start";
+    const stageDesc = site.demoOnly
+      ? zh
+        ? "此站点为隔离样站，用于体验多页面画布预览、主题切换与检查流程；可直接打开实时画布浏览。"
+        : "This isolated sample lets you explore canvas preview, themes, and review flows."
+      : sitePages.length > 0 && site.designDirection
+        ? zh
+          ? "可在画布中直接微调文案与图片，或在「页面」与「发布上线」中完成审批与导出。"
+          : "Fine-tune copy and images in Canvas, or review pages and publish."
+        : site.planConfirmed
+          ? zh
+            ? "网站栏目已定稿，可在右侧选择首页设计方向，或发起一站式建站自动完成余下步骤。"
+            : "Your sitemap is confirmed. Choose a homepage direction or run one-stop build."
+          : zh
+            ? "支持上传产品照片、Excel 报价表、画册 PDF 或读取旧站网址；0 产品时填写业务介绍并确认 1 条基础公司资料即可起步。"
+            : "Upload product photos, Excel sheets, PDF catalogues, or an existing website; brief-only start works with 1 confirmed company fact.";
+
     return (
-      <section className="s45-stage-card" aria-label={zh ? "准备建站资料" : "Prepare site materials"}>
+      <section className="s45-stage-card" aria-label={zh ? "建站概览" : "Site build overview"}>
         <div className="s45-stage-head">
           <div>
-            <h2>
-              {active && running
-                ? statusLabels[active.status]?.[zh ? 0 : 1]
-                : zh
-                  ? "把你的产品资料放进来，马上搭站"
-                  : "Bring your product material to start building"}
-            </h2>
-            <p className="muted">
-              {zh
-                ? "支持产品照片、Excel 报价表、目录 PDF 或旧站网址；0 产品时填写业务介绍并确认 1 条基础公司资料（或开启演示模式）即可起步。"
-                : "Upload product photos, Excel sheets, PDF catalogues, or an existing website; brief-only start works with 1 confirmed company fact (or demo mode)."}
-            </p>
+            <h2>{stageTitle}</h2>
+            <p className="muted">{stageDesc}</p>
           </div>
-          {canEdit && !running && (
+          {canEdit && !running && !site.demoOnly && (
             <button
               type="button"
-              className="gs-btn gs-btn-primary"
+              className="gs-btn"
               onClick={() => setIntakeOpen(true)}
             >
               <FolderUp size={15} aria-hidden="true" />
-              {zh ? "倒入资料 / 照片 / PDF" : "Import files / photos / PDF"}
+              {zh ? "上传与导入资料" : "Upload & import materials"}
             </button>
           )}
         </div>

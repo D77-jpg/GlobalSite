@@ -663,9 +663,21 @@ function ProductForm({
       t={t}
       error={assets.error}
       actions={
-        <Link className="button secondary" to="/products">
-          {t("back")}
-        </Link>
+        <div className="mac-editor-top-actions">
+          <Link className="gs-btn gs-btn-sm" to="/products">
+            {t("back")}
+          </Link>
+          {!readOnly && (
+            <button
+              type="submit"
+              form="product-editor-form"
+              className="gs-btn gs-btn-sm gs-btn-primary"
+              disabled={a.busy}
+            >
+              {a.busy ? t("saving") : t("save")}
+            </button>
+          )}
+        </div>
       }
     >
       <div className="record-editor-layout">
@@ -678,6 +690,7 @@ function ProductForm({
         <div className="record-editor-body">
           {readOnly && <p className="notice">{t("viewOnly")}</p>}
           <form
+            id="product-editor-form"
             className="catalog-panel"
             onSubmit={handleSubmit((values) =>
               a.run(async () => {
@@ -911,11 +924,6 @@ function ProductForm({
                   </label>
                 ))}
               </div>
-              {!readOnly && (
-                <button type="submit" disabled={a.busy}>
-                  {a.busy ? t("saving") : t("save")}
-                </button>
-              )}
             </fieldset>
             <Notice error={a.error} saved={a.saved} t={t} />
           </form>
@@ -1543,13 +1551,13 @@ export function AssetsPage({ locale, role }: Props) {
                 <>
                   <button
                     type="button"
-                    className="mac-square-btn"
+                    className="gs-btn gs-btn-sm"
                     title={t("imageStudio")}
                     aria-label={t("imageStudio")}
                     aria-expanded={studioOpen}
                     onClick={() => setStudioOpen(!studioOpen)}
                   >
-                    <Sparkles size={14} aria-hidden="true" />
+                    {t("imageStudio")}
                   </button>
                   <button
                     type="button"

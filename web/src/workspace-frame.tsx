@@ -462,6 +462,14 @@ export function WorkspaceFrame({
                 </select>
               </div>
             )}
+            {!collapsed && (
+              renderLink(
+                `/sites/${currentSiteId}?tab=guide`,
+                sites.find((s) => s.id === currentSiteId)?.name ?? c.studio,
+                LayoutGrid,
+                onSiteRoot && tab === "guide",
+              )
+            )}
             {collapsed
               ? SITE_NAV.map((item) =>
                   renderLink(

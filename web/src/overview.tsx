@@ -357,17 +357,17 @@ function SiteCommandCockpit({
   const steps = [
     {
       num: 1,
-      title: zh ? "选择要展示的产品" : "Choose products to show",
+      title: zh ? "准备资料" : "Prepare materials",
       desc: zh
         ? `已选 ${site.productIds.length} 款产品。公司介绍、联系方式和产品参数仍需核对。`
         : `${site.productIds.length} products selected. Company details, contact information, and specifications still need checking.`,
       done: site.productIds.length > 0,
-      to: base + "?tab=business",
-      cta: zh ? "选产品和补资料" : "Products & information",
+      to: base + "?tab=settings",
+      cta: zh ? "补充产品与资料" : "Products & info",
     },
     {
       num: 2,
-      title: zh ? "选网页和喜欢的样式" : "Choose pages and a design",
+      title: zh ? "确认方案" : "Confirm plan",
       desc:
         site.planConfirmed && !needsDesign
           ? zh
@@ -378,25 +378,25 @@ function SiteCommandCockpit({
               ? `已确认 ${planCount} 个网页，接下来选择首页设计。`
               : `${planCount} pages confirmed. Choose a homepage design next.`
             : zh
-              ? "先让 AI 建议网站需要哪些页面，再由你选择和确认。"
-              : "Ask AI to suggest pages, then choose and confirm what to include.",
+              ? "在建站向导中一键规划网站栏目并确认页面结构。"
+              : "Generate and confirm your website sitemap in the Site Guide.",
       done: site.planConfirmed && !needsDesign,
       to:
         base +
         "?tab=" +
-        (site.planConfirmed && needsDesign ? "design" : "planning"),
+        (site.planConfirmed && needsDesign ? "design" : "guide"),
       cta:
         site.planConfirmed && needsDesign
           ? zh
-            ? "选首页设计"
-            : "Choose a design"
+            ? "选择样稿方向"
+            : "Choose design"
           : zh
-            ? "看网站页面"
-            : "View website pages",
+            ? "去确认方案"
+            : "Confirm plan",
     },
     {
       num: 3,
-      title: zh ? "生成网页，检查文字和图片" : "Generate and check webpages",
+      title: zh ? "看样稿与生成网页" : "Review sample & pages",
       desc: needsPilot
         ? zh
           ? "先检查并审核通过首页和代表详情页，再由管理员确认当前截图，之后继续生成其余网页。"
@@ -429,17 +429,17 @@ function SiteCommandCockpit({
     },
     {
       num: 4,
-      title: zh ? "检查后预览和上线" : "Check, preview, and publish",
+      title: zh ? "检查上线" : "Check & launch",
       desc: readyVersion
         ? zh
           ? `已有预览版本 v${readyVersion.number}。预览不代表已经上线，正式上线前还需完成检查。`
           : `Preview v${readyVersion.number} is ready. A preview is not a live website; finish the checks before publishing.`
         : zh
-          ? "核对公司与产品资料、通过网页审核和截图检查后，生成预览版本，再选择上线方式。"
-          : "Check company and product details, approve pages, and inspect screenshots. Create a preview, then choose how to publish.",
+          ? "核对公司与产品资料、通过网页审核和截图检查后，生成预览版本或上线到 Cloudflare。"
+          : "Check company and product details, approve pages, and inspect screenshots, then build preview or publish live.",
       done: false,
       to: base + "/publishing",
-      cta: zh ? "预览和上线" : "Preview & publish",
+      cta: zh ? "预览与上线" : "Preview & launch",
     },
   ];
 
@@ -525,7 +525,7 @@ function SiteCommandCockpit({
                 <Badge tone="accent">{site.language.toUpperCase()}</Badge>
               )}
               <Link className="gs-btn gs-btn-sm" to={base}>
-                {zh ? "继续做网站" : "Continue my website"}
+                {zh ? "进入建站工作台" : "Open site workbench"}
                 <ArrowUpRight size={13} />
               </Link>
             </div>

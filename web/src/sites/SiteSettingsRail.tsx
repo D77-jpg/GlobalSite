@@ -34,7 +34,19 @@ export function SiteSettingsRail({
   const approved = pages.filter((p: Row) => p.status === "approved").length;
   const candidates = facts.filter((f: Row) => f.status === "candidate").length;
   const confirmed = facts.filter((f: Row) => f.status === "confirmed").length;
-  const issues: Row[] = readiness?.issues ?? [];
+  const siteIssues: Row[] = readiness?.issues ?? [];
+  const pageIssues: Row[] = (readiness?.pages ?? []).flatMap(
+    (p: Row) => p.issues ?? [],
+  );
+  const allIssueCodes = Array.from(
+    new Set(
+      [...siteIssues, ...pageIssues]
+        .map((issue: Row) => String(issue.code ?? ""))
+        .filter(Boolean),
+    ),
+  );
+  const blockingCount = siteIssues.length + pageIssues.length;
+  const isReady = Boolean(readiness?.ready) && !site.demoOnly;
   return (
     <div className="mac-rail-stack">
       <section className="mac-rail-card">
@@ -87,34 +99,49 @@ export function SiteSettingsRail({
           </span>
           <span
             className={
-              "mac-rail-state " + (readiness?.ready ? "is-ok" : "is-warn")
+              "mac-rail-state " + (isReady ? "is-ok" : "is-warn")
             }
           >
-            {readiness?.ready ? t("ready") : t("notReady")}
+            {isReady ? t("ready") : t("notReady")}
           </span>
         </header>
         {!readiness ? (
           <p className="mac-rail-note" role="status">
             {t("loading")}
           </p>
-        ) : issues.length ? (
+        ) : site.demoOnly ? (
+          <p className="mac-rail-note">
+            {text(
+              "隔离演示站仅供预览体验，不能构建或发布上线。",
+              "This isolated demo site is for preview only and cannot be built or published.",
+            )}
+          </p>
+        ) : !isReady ? (
           <>
             <p className="mac-rail-note">
-              {text(
-                `还有 ${issues.length} 项阻断检查，处理完才能构建发布。`,
-                `${issues.length} blocking checks left before this site can build and publish.`,
-              )}
+              {blockingCount > 0
+                ? text(
+                    `还有 ${allIssueCodes.length} 类（共 ${blockingCount} 项）阻断检查，处理完才能构建发布。`,
+                    `${blockingCount} blocking checks across ${allIssueCodes.length} categories remain before publishing.`,
+                  )
+                : text(
+                    "仍有页面未完成审批或检查，处理完才能构建发布。",
+                    "Some pages still need review or approval before publishing.",
+                  )}
             </p>
-            <ul className="mac-rail-issues">
-              {issues.slice(0, 3).map((issue: Row, i: number) => (
-                <li key={(issue.code ?? "issue") + i}>
-                  {t(issue.code ?? "error")}
-                </li>
-              ))}
-            </ul>
-            {issues.length > 3 && (
+            {allIssueCodes.length > 0 && (
+              <ul className="mac-rail-issues">
+                {allIssueCodes.slice(0, 4).map((code) => (
+                  <li key={code}>{t(code)}</li>
+                ))}
+              </ul>
+            )}
+            {allIssueCodes.length > 4 && (
               <p className="mac-rail-note">
-                {text(`另有 ${issues.length - 3} 项`, `${issues.length - 3} more`)}
+                {text(
+                  `另有 ${allIssueCodes.length - 4} 类`,
+                  `${allIssueCodes.length - 4} more`,
+                )}
               </p>
             )}
           </>
@@ -161,7 +188,7 @@ export function SiteSettingsRail({
           </Link>
           <Link to={"/sites/" + site.id + "/publishing"}>
             <Rocket size={13} aria-hidden="true" />
-            {t("publish")}
+            {text("发布上线", "Publishing")}
           </Link>
           <Link to={"/sites/" + site.id + "/preview"}>
             {t("previewSite")}

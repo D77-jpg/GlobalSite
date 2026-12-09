@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
-  ArrowUp,
   Route,
   ClipboardList,
   ScanEye,
@@ -15,9 +14,9 @@ import type { Locale } from "./i18n";
 type Row = Record<string, any>;
 const text = {
   zh: {
-    title: "工作面板",
+    title: "单步任务控制",
     next: "继续这项工作",
-    task: "执行任务",
+    task: "单步执行（高级）",
     choose: "任务类型",
     requirements: "补充要求",
     placeholder: "例如：检查产品页的信息层级，优先改善手机上的阅读与询价路径。",
@@ -37,9 +36,9 @@ const text = {
     publish: "构建与发布",
   },
   en: {
-    title: "Work panel",
+    title: "Single-step control",
     next: "Continue this work",
-    task: "Run a task",
+    task: "Run a single step",
     choose: "Task type",
     requirements: "Instructions",
     placeholder:
@@ -143,7 +142,6 @@ export function AgentControls({
   return (
     <aside className="task-control" aria-label={c.title}>
       <header>
-        <span className="work-indicator" aria-hidden="true" />
         <h2>{c.title}</h2>
       </header>
       <div className="task-context">{children}</div>
@@ -201,7 +199,6 @@ export function AgentControls({
             disabled={busy || !consent || !site || blocked}
           >
             {busy ? c.sending : c.submit}
-            <ArrowUp size={15} />
           </button>
           {error && (
             <p role="alert" className="notice error">

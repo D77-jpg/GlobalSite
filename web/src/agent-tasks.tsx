@@ -394,7 +394,9 @@ export function RunList({
           </div>
           <footer className="task-history-footer">
             <span>
-              {c.scope} · {page}
+              {zh
+                ? `${filtered.length} 条任务${page > 1 || hasMore ? ` · 第 ${page} 页` : ""}`
+                : `${filtered.length} tasks${page > 1 || hasMore ? ` · Page ${page}` : ""}`}
             </span>
             {(page > 1 || hasMore) && (
               <nav className="task-pagination" aria-label={c.history}>

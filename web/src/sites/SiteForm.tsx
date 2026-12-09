@@ -95,12 +95,42 @@ export function SiteForm({
       )
     : available;
   const channels = [
-    ["channelWhatsapp", t("whatsapp"), 20],
-    ["channelPhone", t("directPhone"), 32],
-    ["channelEmail", t("directEmail"), 160],
-    ["channelWechat", t("wechat"), 60],
-    ["channelLinkedin", t("linkedin"), 240],
-    ["channelYoutube", t("youtube"), 240],
+    [
+      "channelWhatsapp",
+      "WhatsApp",
+      20,
+      text("国际区号，如 +8613800138000", "e.g. +8613800138000"),
+    ],
+    [
+      "channelPhone",
+      t("directPhone"),
+      32,
+      text("例如 +86 512 6600 1234", "e.g. +86 512 6600 1234"),
+    ],
+    [
+      "channelEmail",
+      t("directEmail"),
+      160,
+      text("sales@yourcompany.com", "sales@yourcompany.com"),
+    ],
+    [
+      "channelWechat",
+      t("wechat"),
+      60,
+      text("填写微信号或企业微信", "WeChat ID"),
+    ],
+    [
+      "channelLinkedin",
+      t("linkedin"),
+      240,
+      "https://linkedin.com/company/...",
+    ],
+    [
+      "channelYoutube",
+      t("youtube"),
+      240,
+      "https://youtube.com/@...",
+    ],
   ] as const;
   return (
     <form
@@ -309,12 +339,13 @@ export function SiteForm({
           title={text("直链渠道", "Direct channels")}
           hint={t("brandChannelsHint")}
         >
-          <div className="mac-form-grid is-compact">
-            {channels.map(([field, label, max]) => (
+          <div className="mac-form-grid mac-channels-grid">
+            {channels.map(([field, label, max, placeholder]) => (
               <label key={field}>
                 {label}
                 <input
                   maxLength={max}
+                  placeholder={placeholder}
                   type={
                     field === "channelEmail"
                       ? "email"

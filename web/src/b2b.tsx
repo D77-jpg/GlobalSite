@@ -346,37 +346,50 @@ export function SiteQuality({
     }
   }
   return (
-    <section className="catalog-panel">
-      <h2>{t("siteQuality")}</h2>
-      <p>{t("siteQualityHint")}</p>
-      <label>
-        {t("refineInstructions")}
-        <textarea
-          value={instructions}
-          maxLength={1000}
-          onChange={(e) => setInstructions(e.target.value)}
-          disabled={!canEdit || busy}
-        />
-      </label>
-      <div className="catalog-actions">
-        <button
-          disabled={
-            !canEdit || !consent || !site.planConfirmed || busy || active
-          }
-          onClick={() => void start("review")}
-        >
-          {t("reviewSite")}
-        </button>
-        <button
-          className="secondary"
-          disabled={!canEdit || !consent || !latest || busy || active}
-          onClick={() => void start("refine")}
-        >
-          {t("refineSite")}
-        </button>
-        <Link to={"/sites/" + site.id + "/publishing"}>
-          {t("buildPublish")}
-        </Link>
+    <section className="catalog-panel mac-form-card mac-quality-card">
+      <header className="mac-form-card-head">
+        <div>
+          <h2>{t("siteQuality")}</h2>
+          <p>{t("siteQualityHint")}</p>
+        </div>
+      </header>
+      <div className="mac-form-card-body mac-quality-body">
+        <label className="mac-quality-field">
+          <span>{t("refineInstructions")}</span>
+          <textarea
+            rows={4}
+            placeholder={
+              locale === "zh"
+                ? "例如：检查手机端首屏排版、突出 OEM 定制能力与询盘入口"
+                : "e.g. check mobile hero legibility and highlight OEM inquiry entry"
+            }
+            value={instructions}
+            maxLength={1000}
+            onChange={(e) => setInstructions(e.target.value)}
+            disabled={!canEdit || busy}
+          />
+        </label>
+        <div className="catalog-actions mac-quality-actions">
+          <button
+            className="gs-btn gs-btn-primary"
+            disabled={
+              !canEdit || !consent || !site.planConfirmed || busy || active
+            }
+            onClick={() => void start("review")}
+          >
+            {t("reviewSite")}
+          </button>
+          <button
+            className="gs-btn secondary"
+            disabled={!canEdit || !consent || !latest || busy || active}
+            onClick={() => void start("refine")}
+          >
+            {t("refineSite")}
+          </button>
+          <Link className="gs-btn" to={"/sites/" + site.id + "/publishing"}>
+            {t("buildPublish")}
+          </Link>
+        </div>
       </div>
       {error && (
         <p role="alert" className="notice error">
@@ -418,7 +431,9 @@ export function SiteQuality({
         </label>
       )}
       {!reviews.length ? (
-        <p>{t("noQualityReview")}</p>
+        <div className="mac-empty-card is-compact">
+          <p>{t("noQualityReview")}</p>
+        </div>
       ) : (
         reviews
           .filter(
