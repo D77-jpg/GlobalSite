@@ -816,9 +816,10 @@ function InquiryDetailPageBody({ locale, role, id }: Props & { id: string }) {
     </div>
   );
 }
-export function InquirySettingsPage(props: Props) {
-  const { id } = useParams();
-  return <InquirySettingsPageBody key={id} {...props} id={id!} />;
+export function InquirySettingsPage(props: Props & { siteId?: string }) {
+  const params = useParams();
+  const id = props.siteId ?? params.id ?? "";
+  return <InquirySettingsPageBody key={id} {...props} id={id} />;
 }
 function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
   const t = translator(locale),

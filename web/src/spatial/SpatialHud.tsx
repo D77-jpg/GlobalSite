@@ -60,6 +60,9 @@ export function SpatialHud({
     pageStats,
     selectSite,
     setCommandOpen,
+    openDrawer,
+    openModal,
+    modal,
     xrayEnabled,
     toggleXray,
     activeCockpitPageId,
@@ -241,26 +244,54 @@ export function SpatialHud({
               {zh ? "企业知识库" : "Knowledge Base"}
             </div>
             <div className="sp-popover-grid">
-              <Link to="/products" role="menuitem" className="sp-popover-chip">
-                <Boxes size={13} aria-hidden="true" />
-                <span>{zh ? "产品库" : "Products"}</span>
-              </Link>
-              <Link to="/assets" role="menuitem" className="sp-popover-chip">
-                <FileStack size={13} aria-hidden="true" />
-                <span>{zh ? "素材与图片" : "Media"}</span>
-              </Link>
-              <Link to="/facts" role="menuitem" className="sp-popover-chip">
-                <BookOpenCheck size={13} aria-hidden="true" />
-                <span>{zh ? "公司事实" : "Facts"}</span>
-              </Link>
-              <Link
-                to="/website-reads"
+              <button
+                type="button"
                 role="menuitem"
                 className="sp-popover-chip"
+                onClick={() => {
+                  setSiteMenuOpen(false);
+                  openDrawer("products");
+                }}
+              >
+                <Boxes size={13} aria-hidden="true" />
+                <span>{zh ? "产品库" : "Products"}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="sp-popover-chip"
+                onClick={() => {
+                  setSiteMenuOpen(false);
+                  openDrawer("assets");
+                }}
+              >
+                <FileStack size={13} aria-hidden="true" />
+                <span>{zh ? "素材与图片" : "Media"}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="sp-popover-chip"
+                onClick={() => {
+                  setSiteMenuOpen(false);
+                  openDrawer("facts");
+                }}
+              >
+                <BookOpenCheck size={13} aria-hidden="true" />
+                <span>{zh ? "公司事实" : "Facts"}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="sp-popover-chip"
+                onClick={() => {
+                  setSiteMenuOpen(false);
+                  openDrawer("website-reads");
+                }}
               >
                 <Globe2 size={13} aria-hidden="true" />
                 <span>{zh ? "旧站抓取" : "Scraper"}</span>
-              </Link>
+              </button>
             </div>
           </div>
         )}
@@ -370,14 +401,20 @@ export function SpatialHud({
             )}
           </button>
 
-          <Link
-            to="/organization"
-            className={"sp-icon-btn" + (onSettings ? " is-active" : "")}
+          <button
+            type="button"
+            className={
+              "sp-icon-btn" +
+              (onSettings || modal === "settings" ? " is-active" : "")
+            }
             aria-label={t("settings")}
             title={t("settings")}
+            onClick={() =>
+              openModal("settings", currentSiteId ? "site" : "organization")
+            }
           >
             <Settings size={15} aria-hidden="true" />
-          </Link>
+          </button>
 
           {/* Avatar Dropdown: houses Language Toggle + Knowledge Base + Sign Out */}
           <div className="sp-avatar-wrap" ref={userMenuRef}>
@@ -425,27 +462,43 @@ export function SpatialHud({
                   <span>{zh ? "全局搜索 / 命令面板" : "Quick find"}</span>
                   <kbd className="sp-kbd">⌘K</kbd>
                 </button>
-                <Link
-                  to="/products"
+                <button
+                  type="button"
                   role="menuitem"
                   className="sp-popover-item"
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    openDrawer("products");
+                  }}
                 >
                   <Boxes size={14} aria-hidden="true" />
                   <span>{zh ? "企业知识库（产品 / 素材 / 事实）" : "Knowledge Base"}</span>
-                </Link>
-                <Link to="/agent" role="menuitem" className="sp-popover-item">
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="sp-popover-item"
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    openDrawer("runs");
+                  }}
+                >
                   <Activity size={14} aria-hidden="true" />
                   <span>{zh ? "生成记录与任务控制" : "Generation runs"}</span>
-                </Link>
+                </button>
                 {currentSiteId && (
-                  <Link
-                    to={`/sites/${currentSiteId}?tab=settings`}
+                  <button
+                    type="button"
                     role="menuitem"
                     className="sp-popover-item"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      openModal("settings", "site");
+                    }}
                   >
                     <SlidersHorizontal size={14} aria-hidden="true" />
                     <span>{zh ? "当前站点设置" : "Current site settings"}</span>
-                  </Link>
+                  </button>
                 )}
 
                 <div className="sp-popover-divider" />
@@ -481,10 +534,21 @@ export function SpatialHud({
             )}
           </div>
 
-          <Link to={publishHref} className="sp-publish-btn">
-            <span>{zh ? "发布上线" : "Publish"}</span>
-            <ArrowRight size={14} aria-hidden="true" />
-          </Link>
+          {currentSiteId ? (
+            <button
+              type="button"
+              className="sp-publish-btn"
+              onClick={() => openModal("publish")}
+            >
+              <span>{zh ? "发布上线" : "Publish"}</span>
+              <ArrowRight size={14} aria-hidden="true" />
+            </button>
+          ) : (
+            <Link to={publishHref} className="sp-publish-btn">
+              <span>{zh ? "发布上线" : "Publish"}</span>
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          )}
         </div>
 
         {/* Mobile menu trigger */}

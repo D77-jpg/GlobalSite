@@ -16,11 +16,14 @@ type Row = Record<string, any>;
 export function PublishPage({
   locale,
   role,
+  siteId,
 }: {
   locale: Locale;
   role: string;
+  siteId?: string;
 }) {
-  const { id } = useParams(),
+  const params = useParams(),
+    id = siteId ?? params.id,
     base = "/sites/" + id,
     idx = locale === "zh" ? 0 : 1,
     t = (key: string) =>

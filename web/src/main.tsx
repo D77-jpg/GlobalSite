@@ -1713,6 +1713,13 @@ function WorkspaceRoutes({ me }: { me: Me }) {
       userName={me.user.name}
       role={me.role}
       organizationName={org.data?.name}
+      renderOrgSettingsTab={(tab) => {
+        if (tab === "ai") return <AiPage />;
+        if (tab === "organization") return <OrganizationPage org={org} />;
+        if (tab === "members") return <MembersPage />;
+        if (tab === "usage") return <UsagePage />;
+        return <SecurityPage />;
+      }}
     >
       <Suspense
         fallback={

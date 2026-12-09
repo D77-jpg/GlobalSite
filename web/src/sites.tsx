@@ -1151,3 +1151,66 @@ export function SiteWorkspace({ locale, role }: Props) {
     </div>
   );
 }
+
+export function SiteSettingsEmbed({
+  siteId,
+  locale,
+  role,
+}: {
+  siteId: string;
+  locale: Locale;
+  role: "admin" | "editor" | "viewer";
+}) {
+  const t = st(locale);
+  const zh = locale === "zh";
+  const load = useLoad(siteId ? "/sites/" + siteId : "");
+  const site = load.data;
+  const canEdit = role !== "viewer" && site?.status !== "archived";
+
+  if (!siteId) {
+    return (
+      <p className="muted">
+        {zh ? "请先创建或选择一个站点。" : "Select or create a site first."}
+      </p>
+    );
+  }
+  if (!site) {
+    return (
+      <p className="muted">
+        {load.error
+          ? zh
+            ? "未能加载站点配置。"
+            : "Could not load site settings."
+          : zh
+            ? "正在加载站点配置…"
+            : "Loading site settings…"}
+      </p>
+    );
+  }
+  if (!canEdit) return <p>{t("readOnly")}</p>;
+  return (
+    <div className="sp-settings-embed-stack">
+      <SiteForm
+        key={site.revision}
+        site={site}
+        t={t}
+        locale={locale}
+        done={load.set}
+      />
+      <SiteAiOptions
+        site={site}
+        role={role}
+        locale={locale}
+        t={t}
+        onSaved={load.set}
+      />
+      <LogoStudio
+        site={site}
+        role={role}
+        locale={locale}
+        t={t}
+        onChanged={load.reload}
+      />
+    </div>
+  );
+}

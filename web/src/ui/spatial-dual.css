@@ -3467,3 +3467,676 @@
     left: 12px;
   }
 }
+
+
+/* ==========================================================================
+   7. Phase 2 Visual Closures + Phase 3 Glass Drawers & Focused Modals
+   ========================================================================== */
+
+/* Closure #1: True Floating Top HUD — Zero Outer Bar Background or Divider */
+.product-shell.mac-shell.sp-shell > header.sp-hud,
+.sp-shell .sp-hud,
+.sp-hud {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.product-shell.mac-shell.sp-shell .sp-stage,
+.sp-stage {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Closure #2: Subpage 2-Line Title Stack (No Title Truncation) */
+.sp-sub-head {
+  align-items: flex-start;
+}
+
+.sp-sub-title-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sp-sub-name {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--sp-text);
+  line-height: 1.28;
+  word-break: break-word;
+}
+
+.sp-sub-path {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  color: var(--sp-teal);
+  opacity: 0.9;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-theme="light"] .sp-sub-path {
+  color: #0f766e;
+}
+
+/* Closure #3: Interactive Knowledge Base Node Hover Lift & Manage Cue */
+.sp-shell button.sp-kb-link,
+button.sp-kb-link {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 0;
+  gap: 10px;
+  padding: 12px 13px !important;
+  border: 0 !important;
+  border-radius: 14px;
+  background: transparent !important;
+  color: inherit !important;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sp-kb-node:hover {
+  transform: translateY(-2px);
+}
+
+.sp-kb-node.is-drawer-active {
+  border-color: var(--sp-teal) !important;
+  box-shadow:
+    0 22px 54px -16px rgba(0, 0, 0, 0.72),
+    0 0 26px -6px var(--sp-teal),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+:root[data-theme="light"] .sp-kb-node.is-drawer-active {
+  border-color: #0f766e !important;
+  box-shadow:
+    0 18px 40px -12px rgba(15, 23, 42, 0.16),
+    0 0 0 2px rgba(15, 118, 110, 0.22);
+}
+
+.sp-kb-manage-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: -2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--sp-muted);
+  opacity: 0.72;
+  transition:
+    color 0.16s ease,
+    opacity 0.16s ease,
+    transform 0.16s ease;
+}
+
+.sp-kb-node:hover .sp-kb-manage-hint,
+.sp-kb-node.is-drawer-active .sp-kb-manage-hint {
+  color: var(--sp-teal);
+  opacity: 1;
+  transform: translateX(2px);
+}
+
+:root[data-theme="light"] .sp-kb-node:hover .sp-kb-manage-hint,
+:root[data-theme="light"] .sp-kb-node.is-drawer-active .sp-kb-manage-hint {
+  color: #0f766e;
+}
+
+/* Closure #4: Refined Translucent X-Ray Positioning & Crisp 1px Leader Lines */
+.sp-xray-card {
+  max-width: 274px;
+  padding: 5px 9px;
+  border-radius: 10px;
+  background: rgba(13, 21, 34, 0.72);
+  backdrop-filter: blur(20px) saturate(130%);
+  -webkit-backdrop-filter: blur(20px) saturate(130%);
+}
+
+:root[data-theme="light"] .sp-xray-card {
+  background: rgba(255, 255, 255, 0.86);
+}
+
+.sp-xray-card.slot-top-brand {
+  top: 52px;
+  left: auto;
+  right: 274px;
+}
+
+.sp-xray-card.slot-mid-specs {
+  bottom: 132px;
+  left: 24px;
+}
+
+.sp-xray-card.slot-bottom-lead {
+  bottom: 82px;
+  right: 282px;
+}
+
+.sp-xray-card.slot-bottom-ready {
+  bottom: 22px;
+  right: 282px;
+}
+
+.sp-cockpit-stage[data-device-mode="desktop"] .sp-xray-card.slot-top-brand,
+.sp-cockpit-stage[data-device-mode="desktop"] .sp-xray-card.slot-bottom-lead,
+.sp-cockpit-stage[data-device-mode="desktop"] .sp-xray-card.slot-bottom-ready {
+  right: 24px;
+}
+
+/* Closure #5: Warm Alabaster Approve Button Contrast + Compact Page Picker */
+:root[data-theme="light"] .sp-shell .sp-mini-btn.is-primary:not(:disabled),
+:root[data-theme="light"] .sp-mini-btn.is-primary:not(:disabled) {
+  background: rgba(5, 150, 105, 0.14) !important;
+  border-color: #059669 !important;
+  color: #047857 !important;
+  font-weight: 700;
+}
+
+:root[data-theme="light"] .sp-shell .sp-mini-btn.is-primary:not(:disabled):hover,
+:root[data-theme="light"] .sp-mini-btn.is-primary:not(:disabled):hover {
+  background: rgba(5, 150, 105, 0.22) !important;
+}
+
+.sp-cockpit-pages-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sp-cockpit-pages-bar .sp-cockpit-pages {
+  flex: 1;
+  min-width: 0;
+}
+
+.sp-page-picker-wrap {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.sp-shell .sp-page-picker-btn,
+.sp-page-picker-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  min-height: 0;
+  padding: 0 8px !important;
+  border-radius: 999px;
+  border: 1px solid var(--sp-border-strong) !important;
+  background: var(--sp-surface-2) !important;
+  color: var(--sp-text) !important;
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sp-shell .sp-page-picker-btn:hover,
+.sp-page-picker-btn:hover {
+  border-color: var(--sp-indigo-border) !important;
+}
+
+.sp-page-picker-menu {
+  right: 0;
+  width: 248px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.sp-picker-item-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.sp-picker-item-copy strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sp-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sp-picker-item-copy small {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  color: var(--sp-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Phase 3 — Layer 2 Glass Drawers (70%) & Layer 3 Centered Focused Modals
+   ========================================================================== */
+
+@keyframes sp-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sp-drawer-slide {
+  from {
+    opacity: 0.4;
+    transform: translateX(36px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes sp-modal-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.sp-overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--sp-backdrop);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: sp-fade-in 0.16s ease;
+}
+
+.sp-overlay-backdrop.is-drawer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+  padding: 14px 14px 14px 0;
+}
+
+.sp-overlay-backdrop.is-modal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+/* 70% Right-Sliding Frosted-Glass Drawer */
+.sp-drawer-sheet {
+  width: min(70vw, 1080px);
+  max-width: calc(100vw - 28px);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--sp-glass-strong);
+  border: 1px solid var(--sp-border-strong);
+  box-shadow:
+    -24px 0 64px -16px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  animation: sp-drawer-slide 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme="light"] .sp-drawer-sheet {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(17, 24, 39, 0.1);
+  box-shadow: -20px 0 56px -16px rgba(15, 23, 42, 0.2);
+}
+
+.sp-drawer-head {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--sp-border);
+  flex: 0 0 auto;
+}
+
+.sp-drawer-head-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sp-drawer-title h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--sp-text);
+  letter-spacing: -0.015em;
+}
+
+.sp-drawer-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sp-shell .sp-overlay-icon-btn,
+.sp-overlay-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  padding: 0 !important;
+  border-radius: 9px;
+  border: 1px solid var(--sp-border) !important;
+  background: var(--sp-surface-2) !important;
+  color: var(--sp-text-2) !important;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sp-shell .sp-overlay-icon-btn:hover,
+.sp-overlay-icon-btn:hover {
+  border-color: var(--sp-border-strong) !important;
+  color: var(--sp-text) !important;
+  text-decoration: none;
+}
+
+.sp-drawer-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sp-shell .sp-drawer-tab,
+.sp-drawer-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  min-height: 0;
+  padding: 0 12px !important;
+  border-radius: 999px;
+  border: 1px solid var(--sp-border) !important;
+  background: var(--sp-surface-2) !important;
+  color: var(--sp-muted) !important;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.sp-shell .sp-drawer-tab:hover,
+.sp-drawer-tab:hover {
+  color: var(--sp-text) !important;
+}
+
+.sp-shell .sp-drawer-tab.is-active,
+.sp-drawer-tab.is-active {
+  background: var(--sp-indigo-soft) !important;
+  border-color: var(--sp-indigo-border) !important;
+  color: var(--sp-text) !important;
+}
+
+.sp-drawer-tab-count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--sp-surface-3);
+  font-size: 11px;
+  color: var(--sp-text-2);
+}
+
+.sp-drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px 24px;
+}
+
+/* Make embedded catalog / agent / publishing views fit seamlessly inside drawer & modal */
+.sp-drawer-body .mac-two-col,
+.sp-modal-body .mac-two-col {
+  min-height: 0;
+  height: auto;
+}
+
+.sp-drawer-body .mac-sheet,
+.sp-drawer-body .mac-inspector-sheet,
+.sp-modal-body .mac-sheet,
+.sp-modal-body .mac-inspector-sheet {
+  box-shadow: none !important;
+}
+
+.sp-modal-body .mac-settings-tabs {
+  display: none !important;
+}
+
+.sp-overlay-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 220px;
+  color: var(--sp-muted);
+  font-size: 13.5px;
+}
+
+/* Layer 3 Centered Focused Modals (Agent Runs, Publish Deploy, Unified Settings) */
+.sp-modal-sheet {
+  width: min(1060px, 94vw);
+  height: min(84dvh, 780px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--sp-glass-strong);
+  border: 1px solid var(--sp-border-strong);
+  box-shadow:
+    0 32px 84px -18px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.13);
+  animation: sp-modal-pop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sp-modal-sheet.is-settings {
+  width: min(1040px, 94vw);
+  height: min(84dvh, 760px);
+}
+
+.sp-modal-sheet.is-publish {
+  width: min(1100px, 94vw);
+  height: min(86dvh, 800px);
+}
+
+:root[data-theme="light"] .sp-modal-sheet {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(17, 24, 39, 0.1);
+  box-shadow: 0 28px 72px -18px rgba(15, 23, 42, 0.24);
+}
+
+.sp-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--sp-border);
+  background: var(--sp-surface-2);
+  flex: 0 0 auto;
+}
+
+.sp-modal-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sp-modal-title-icon {
+  color: var(--sp-teal);
+  flex: 0 0 auto;
+}
+
+.sp-modal-title-group h2 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--sp-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sp-modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 22px 26px;
+}
+
+/* Unified System Settings Modal Two-Column Layout */
+.sp-settings-modal-grid {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sp-settings-modal-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 12px;
+  border-right: 1px solid var(--sp-border);
+  background: rgba(11, 14, 22, 0.42);
+  overflow-y: auto;
+}
+
+:root[data-theme="light"] .sp-settings-modal-nav {
+  background: #f4f3ef;
+}
+
+.sp-settings-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sp-settings-nav-label {
+  padding: 4px 10px 6px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: var(--sp-muted);
+}
+
+.sp-shell .sp-settings-nav-item,
+.sp-settings-nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start !important;
+  gap: 9px;
+  width: 100%;
+  min-height: 0;
+  padding: 8px 10px !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px;
+  background: transparent !important;
+  color: var(--sp-text-2) !important;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.sp-shell .sp-settings-nav-item:hover,
+.sp-settings-nav-item:hover {
+  background: var(--sp-surface-2) !important;
+  color: var(--sp-text) !important;
+}
+
+.sp-shell .sp-settings-nav-item.is-active,
+.sp-settings-nav-item.is-active {
+  background: var(--sp-indigo-soft) !important;
+  border-color: var(--sp-indigo-border) !important;
+  color: var(--sp-text) !important;
+  font-weight: 600;
+}
+
+.sp-settings-active-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--sp-indigo-from);
+  margin-left: auto;
+}
+
+.sp-settings-nav-foot {
+  margin-top: auto;
+  padding: 10px 10px 2px;
+  border-top: 1px solid var(--sp-border);
+  font-size: 11.5px;
+  color: var(--sp-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sp-settings-modal-content {
+  padding: 20px 24px 28px;
+}
+
+.sp-settings-embed-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+@media (max-width: 900px) {
+  .sp-drawer-sheet {
+    width: calc(100vw - 20px);
+  }
+  .sp-settings-modal-grid {
+    grid-template-columns: 1fr;
+  }
+  .sp-settings-modal-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-right: 0;
+    border-bottom: 1px solid var(--sp-border);
+    padding: 10px;
+    gap: 8px;
+  }
+  .sp-settings-nav-group {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .sp-settings-nav-label,
+  .sp-settings-nav-foot {
+    display: none;
+  }
+  .sp-shell .sp-settings-nav-item,
+  .sp-settings-nav-item {
+    width: auto;
+  }
+}

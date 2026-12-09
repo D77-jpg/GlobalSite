@@ -87,8 +87,14 @@ export function SpatialCanvasView({
   const { id = "" } = useParams();
   const zh = locale === "zh";
   const navigate = useNavigate();
-  const { setActiveCockpitPageId, setCommandOpen, refreshSites } =
-    useSpatialShell();
+  const {
+    setActiveCockpitPageId,
+    setCommandOpen,
+    refreshSites,
+    drawer,
+    openDrawer,
+    overlayTick,
+  } = useSpatialShell();
 
   const [site, setSite] = useState<SiteDetail | null>(null);
   const [pages, setPages] = useState<SpatialPageItem[]>([]);
@@ -175,7 +181,7 @@ export function SpatialCanvasView({
     return () => {
       alive = false;
     };
-  }, [id, reloadTick, zh]);
+  }, [id, reloadTick, overlayTick, zh]);
 
   const homePage = useMemo(
     () =>
@@ -558,11 +564,18 @@ export function SpatialCanvasView({
 
               {/* Node 1: Product Library */}
               <article
-                className="sp-glass sp-node sp-kb-node"
+                className={
+                  "sp-glass sp-node sp-kb-node" +
+                  (drawer === "products" ? " is-drawer-active" : "")
+                }
                 onMouseEnter={() => setHoveredNode("kb-products")}
                 onMouseLeave={() => setHoveredNode(null)}
               >
-                <Link to="/products" className="sp-kb-link">
+                <button
+                  type="button"
+                  className="sp-kb-link"
+                  onClick={() => openDrawer("products")}
+                >
                   <header className="sp-node-head">
                     <span className="sp-node-title">
                       <Boxes size={14} aria-hidden="true" />
@@ -615,7 +628,11 @@ export function SpatialCanvasView({
                       </div>
                     )}
                   </div>
-                </Link>
+                  <span className="sp-kb-manage-hint">
+                    <span>{zh ? "管理产品库" : "Manage products"}</span>
+                    <ArrowUpRight size={11} aria-hidden="true" />
+                  </span>
+                </button>
                 <span
                   className="sp-port sp-port-right is-kb"
                   data-port="kb-products"
@@ -625,11 +642,18 @@ export function SpatialCanvasView({
 
               {/* Node 2: Company Facts */}
               <article
-                className="sp-glass sp-node sp-kb-node"
+                className={
+                  "sp-glass sp-node sp-kb-node" +
+                  (drawer === "facts" ? " is-drawer-active" : "")
+                }
                 onMouseEnter={() => setHoveredNode("kb-facts")}
                 onMouseLeave={() => setHoveredNode(null)}
               >
-                <Link to="/facts" className="sp-kb-link">
+                <button
+                  type="button"
+                  className="sp-kb-link"
+                  onClick={() => openDrawer("facts")}
+                >
                   <header className="sp-node-head">
                     <span className="sp-node-title">
                       <BookOpenCheck size={14} aria-hidden="true" />
@@ -682,7 +706,11 @@ export function SpatialCanvasView({
                       </div>
                     )}
                   </div>
-                </Link>
+                  <span className="sp-kb-manage-hint">
+                    <span>{zh ? "核对与管理" : "Review facts"}</span>
+                    <ArrowUpRight size={11} aria-hidden="true" />
+                  </span>
+                </button>
                 <span
                   className="sp-port sp-port-right is-kb"
                   data-port="kb-facts"
@@ -692,11 +720,18 @@ export function SpatialCanvasView({
 
               {/* Node 3: High-Res Media Assets */}
               <article
-                className="sp-glass sp-node sp-kb-node"
+                className={
+                  "sp-glass sp-node sp-kb-node" +
+                  (drawer === "assets" ? " is-drawer-active" : "")
+                }
                 onMouseEnter={() => setHoveredNode("kb-assets")}
                 onMouseLeave={() => setHoveredNode(null)}
               >
-                <Link to="/assets" className="sp-kb-link">
+                <button
+                  type="button"
+                  className="sp-kb-link"
+                  onClick={() => openDrawer("assets")}
+                >
                   <header className="sp-node-head">
                     <span className="sp-node-title">
                       <FileStack size={14} aria-hidden="true" />
@@ -740,7 +775,11 @@ export function SpatialCanvasView({
                       </div>
                     )}
                   </div>
-                </Link>
+                  <span className="sp-kb-manage-hint">
+                    <span>{zh ? "管理素材库" : "Manage media"}</span>
+                    <ArrowUpRight size={11} aria-hidden="true" />
+                  </span>
+                </button>
                 <span
                   className="sp-port sp-port-right is-kb"
                   data-port="kb-assets"
@@ -943,18 +982,19 @@ export function SpatialCanvasView({
                         aria-hidden="true"
                       />
                       <header className="sp-sub-head">
-                        <span className="sp-sub-title" title={`${sp.path} ${sp.title}`}>
-                          <code>{sp.path}</code>
-                          <span>{sp.presentation?.navigationLabel || sp.title}</span>
-                        </span>
+                        <div
+                          className="sp-sub-title-stack"
+                          title={`${sp.title} (${sp.path})`}
+                        >
+                          <strong className="sp-sub-name">
+                            {sp.presentation?.navigationLabel || sp.title}
+                          </strong>
+                          <code className="sp-sub-path">{sp.path}</code>
+                        </div>
                         <span
                           className={
                             "sp-pill-badge " +
-                            (approved
-                              ? "is-teal"
-                              : issueCount > 0
-                                ? "is-danger"
-                                : "is-amber")
+                            (approved ? "is-teal" : "is-amber")
                           }
                         >
                           {approved
@@ -963,8 +1003,8 @@ export function SpatialCanvasView({
                               : "● Approved"
                             : issueCount > 0
                               ? zh
-                                ? `${issueCount} 项待补`
-                                : `${issueCount} issue`
+                                ? `● ${issueCount} 项待补`
+                                : `● ${issueCount} issue`
                               : zh
                                 ? "● 待审核"
                                 : "● Pending"}

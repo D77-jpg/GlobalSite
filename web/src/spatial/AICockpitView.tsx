@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
 } from "react";
@@ -17,6 +18,7 @@ import {
   Bot,
   Check,
   CheckCircle2,
+  ChevronDown,
   Columns2,
   ExternalLink,
   FileEdit,
@@ -79,24 +81,24 @@ const SLOT_LEADER_GEOMETRY: Record<
   { path: string; targetX: number; targetY: number }
 > = {
   "top-brand": {
-    path: "M 472 78 L 238 78 L 204 54",
-    targetX: 204,
-    targetY: 54,
+    path: "M 498 62 L 194 62 L 164 46",
+    targetX: 164,
+    targetY: 46,
   },
   "mid-specs": {
-    path: "M 284 446 L 408 446 L 444 484",
-    targetX: 444,
-    targetY: 484,
+    path: "M 284 466 L 392 466 L 424 494",
+    targetX: 424,
+    targetY: 494,
   },
   "bottom-lead": {
-    path: "M 702 508 L 752 508 L 784 476",
-    targetX: 784,
-    targetY: 476,
+    path: "M 678 512 L 722 512 L 748 486",
+    targetX: 748,
+    targetY: 486,
   },
   "bottom-ready": {
-    path: "M 702 574 L 756 574 L 784 544",
-    targetX: 784,
-    targetY: 544,
+    path: "M 678 574 L 726 574 L 748 548",
+    targetX: 748,
+    targetY: 548,
   },
 };
 
@@ -127,6 +129,7 @@ export function AICockpitView({
     toggleXray,
     setActiveCockpitPageId,
     refreshSites,
+    overlayTick,
   } = useSpatialShell();
 
   const [site, setSite] = useState<SiteDetail | null>(null);
@@ -155,6 +158,26 @@ export function AICockpitView({
     text: string;
   } | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
+  const [pageMenuOpen, setPageMenuOpen] = useState(false);
+  const pageMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!pageMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (pageMenuRef.current && !pageMenuRef.current.contains(e.target as Node)) {
+        setPageMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPageMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [pageMenuOpen]);
 
   const requestedPageId = searchParams.get("page") ?? "";
 
@@ -223,7 +246,7 @@ export function AICockpitView({
     return () => {
       alive = false;
     };
-  }, [id, reloadTick, zh]);
+  }, [id, reloadTick, overlayTick, zh]);
 
   const selectedPage = useMemo(() => {
     if (!pages.length) return null;
@@ -511,43 +534,103 @@ export function AICockpitView({
           </div>
         </header>
 
-        {/* Page Selector Strip */}
+        {/* Page Selector Strip + Compact All-Pages Dropdown (e.g. 1/14 ▾) */}
         {pages.length > 0 && (
-          <div
-            className="sp-cockpit-pages"
-            role="tablist"
-            aria-label={zh ? "切换精修页面" : "Switch page"}
-          >
-            {pages.map((p) => {
-              const active = p.id === selectedPage?.id;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  className={
-                    "sp-cockpit-page-pill" +
-                    (active ? " is-active" : "") +
-                    (p.status === "approved" ? " is-approved" : "")
-                  }
-                  onClick={() => selectPage(p.id)}
-                >
-                  <span
+          <div className="sp-cockpit-pages-bar">
+            <div
+              className="sp-cockpit-pages"
+              role="tablist"
+              aria-label={zh ? "切换精修页面" : "Switch page"}
+            >
+              {pages.map((p) => {
+                const active = p.id === selectedPage?.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
                     className={
-                      "sp-mini-dot " +
-                      (p.status === "approved"
-                        ? "is-ok"
-                        : (p.issues?.length ?? 0) > 0
-                          ? "is-danger"
-                          : "is-warn")
+                      "sp-cockpit-page-pill" +
+                      (active ? " is-active" : "") +
+                      (p.status === "approved" ? " is-approved" : "")
                     }
-                    aria-hidden="true"
-                  />
-                  <span>{p.presentation?.navigationLabel || p.title}</span>
-                </button>
-              );
-            })}
+                    onClick={() => selectPage(p.id)}
+                  >
+                    <span
+                      className={
+                        "sp-mini-dot " +
+                        (p.status === "approved" ? "is-ok" : "is-warn")
+                      }
+                      aria-hidden="true"
+                    />
+                    <span>{p.presentation?.navigationLabel || p.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="sp-page-picker-wrap" ref={pageMenuRef}>
+              <button
+                type="button"
+                className="sp-page-picker-btn"
+                aria-expanded={pageMenuOpen}
+                aria-haspopup="listbox"
+                title={zh ? "快速切换站点全部页面" : "Jump to any page"}
+                onClick={() => setPageMenuOpen((v) => !v)}
+              >
+                <span>
+                  {Math.max(
+                    1,
+                    pages.findIndex((p) => p.id === selectedPage?.id) + 1,
+                  )}
+                  /{pages.length}
+                </span>
+                <ChevronDown size={12} aria-hidden="true" />
+              </button>
+
+              {pageMenuOpen && (
+                <div
+                  className="sp-glass sp-popover sp-page-picker-menu"
+                  role="listbox"
+                  aria-label={zh ? "全部页面" : "All pages"}
+                >
+                  {pages.map((p, idx) => {
+                    const active = p.id === selectedPage?.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        className={
+                          "sp-popover-item" + (active ? " is-active" : "")
+                        }
+                        onClick={() => {
+                          selectPage(p.id);
+                          setPageMenuOpen(false);
+                        }}
+                      >
+                        <span
+                          className={
+                            "sp-mini-dot " +
+                            (p.status === "approved" ? "is-ok" : "is-warn")
+                          }
+                          aria-hidden="true"
+                        />
+                        <span className="sp-picker-item-copy">
+                          <strong>
+                            {idx + 1}. {p.presentation?.navigationLabel || p.title}
+                          </strong>
+                          <small>{p.path}</small>
+                        </span>
+                        {active && <Check size={13} aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -1076,13 +1159,13 @@ export function AICockpitView({
                       <circle
                         cx={geo.targetX}
                         cy={geo.targetY}
-                        r="4.2"
+                        r="3.2"
                         className="sp-xray-target-ring"
                       />
                       <circle
                         cx={geo.targetX}
                         cy={geo.targetY}
-                        r="2"
+                        r="1.6"
                         className="sp-xray-target-dot"
                       />
                     </g>

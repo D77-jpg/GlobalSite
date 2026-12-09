@@ -58,8 +58,10 @@ type SpatialShellContextValue = {
   closeDrawer: () => void;
   modal: SpatialModalKind | null;
   settingsTab: SpatialSettingsTab;
+  setSettingsTab: (tab: SpatialSettingsTab) => void;
   openModal: (kind: SpatialModalKind, tab?: SpatialSettingsTab) => void;
   closeModal: () => void;
+  overlayTick: number;
   commandOpen: boolean;
   setCommandOpen: (open: boolean) => void;
   xrayEnabled: boolean;
@@ -81,8 +83,10 @@ const SpatialShellContext = createContext<SpatialShellContextValue>({
   closeDrawer: () => {},
   modal: null,
   settingsTab: "site",
+  setSettingsTab: () => {},
   openModal: () => {},
   closeModal: () => {},
+  overlayTick: 0,
   commandOpen: false,
   setCommandOpen: () => {},
   xrayEnabled: true,
@@ -106,6 +110,7 @@ export function SpatialShellProvider({ children }: { children: ReactNode }) {
   const [drawer, setDrawer] = useState<SpatialDrawerKind | null>(null);
   const [modal, setModal] = useState<SpatialModalKind | null>(null);
   const [settingsTab, setSettingsTab] = useState<SpatialSettingsTab>("site");
+  const [overlayTick, setOverlayTick] = useState(0);
   const [commandOpen, setCommandOpen] = useState(false);
   const [xrayEnabled, setXrayEnabled] = useState(true);
   const [activeCockpitPageId, setActiveCockpitPageId] = useState("");
@@ -180,8 +185,14 @@ export function SpatialShellProvider({ children }: { children: ReactNode }) {
         setCommandOpen((v) => !v);
       } else if (e.key === "Escape") {
         setCommandOpen(false);
-        setModal(null);
-        setDrawer(null);
+        setModal((prev) => {
+          if (prev) setOverlayTick((t) => t + 1);
+          return null;
+        });
+        setDrawer((prev) => {
+          if (prev) setOverlayTick((t) => t + 1);
+          return null;
+        });
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -214,7 +225,12 @@ export function SpatialShellProvider({ children }: { children: ReactNode }) {
     setDrawer(kind);
   }, []);
 
-  const closeDrawer = useCallback(() => setDrawer(null), []);
+  const closeDrawer = useCallback(() => {
+    setDrawer((prev) => {
+      if (prev) setOverlayTick((t) => t + 1);
+      return null;
+    });
+  }, []);
 
   const openModal = useCallback(
     (kind: SpatialModalKind, tab?: SpatialSettingsTab) => {
@@ -225,7 +241,12 @@ export function SpatialShellProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const closeModal = useCallback(() => setModal(null), []);
+  const closeModal = useCallback(() => {
+    setModal((prev) => {
+      if (prev) setOverlayTick((t) => t + 1);
+      return null;
+    });
+  }, []);
 
   const value = useMemo<SpatialShellContextValue>(
     () => ({
@@ -240,8 +261,10 @@ export function SpatialShellProvider({ children }: { children: ReactNode }) {
       closeDrawer,
       modal,
       settingsTab,
+      setSettingsTab,
       openModal,
       closeModal,
+      overlayTick,
       commandOpen,
       setCommandOpen,
       xrayEnabled,
@@ -264,6 +287,7 @@ export function SpatialShellProvider({ children }: { children: ReactNode }) {
       settingsTab,
       openModal,
       closeModal,
+      overlayTick,
       commandOpen,
       xrayEnabled,
       toggleXray,

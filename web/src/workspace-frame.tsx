@@ -43,6 +43,7 @@ import {
   useSpatialShell,
 } from "./spatial/SpatialShellContext";
 import { SpatialHud } from "./spatial/SpatialHud";
+import { SpatialOverlays } from "./spatial/SpatialOverlays";
 
 type Props = {
   locale: Locale;
@@ -54,6 +55,9 @@ type Props = {
   organizationName?: string;
   languageButton?: ReactNode;
   themeButton?: ReactNode;
+  renderOrgSettingsTab?: (
+    tab: "ai" | "organization" | "members" | "usage" | "security",
+  ) => ReactNode;
   children: ReactNode;
 };
 
@@ -82,7 +86,8 @@ function SpatialCommandModal({
   const zh = locale === "zh";
   const t = (key: Key) => messages[locale][key];
   const navigate = useNavigate();
-  const { currentSiteId, commandOpen, setCommandOpen } = useSpatialShell();
+  const { currentSiteId, commandOpen, setCommandOpen, openDrawer, openModal } =
+    useSpatialShell();
   const [query, setQuery] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -244,6 +249,24 @@ function SpatialCommandModal({
     }
   }, [commandOpen]);
 
+  const triggerItem = (path: string) => {
+    setCommandOpen(false);
+    if (path === "/products") return openDrawer("products");
+    if (path === "/assets") return openDrawer("assets");
+    if (path === "/facts") return openDrawer("facts");
+    if (path === "/website-reads") return openDrawer("website-reads");
+    if (path === "/agent") return openDrawer("runs");
+    if (path === "/ai") return openModal("settings", "ai");
+    if (path === "/organization") return openModal("settings", "organization");
+    if (path === "/members") return openModal("settings", "members");
+    if (path === "/usage") return openModal("settings", "usage");
+    if (path === "/security") return openModal("settings", "security");
+    if (currentSiteId && path === `/sites/${currentSiteId}/publishing`) {
+      return openModal("publish");
+    }
+    navigate(path);
+  };
+
   if (!commandOpen) return null;
 
   return (
@@ -281,9 +304,7 @@ function SpatialCommandModal({
                 setActiveIdx((i) => (i - 1 + filtered.length) % filtered.length);
               } else if (e.key === "Enter" && filtered[activeIdx]) {
                 e.preventDefault();
-                const target = filtered[activeIdx];
-                setCommandOpen(false);
-                navigate(target.path);
+                triggerItem(filtered[activeIdx].path);
               }
             }}
           />
@@ -309,10 +330,7 @@ function SpatialCommandModal({
                     (idx === activeIdx ? " is-highlighted" : "")
                   }
                   onMouseEnter={() => setActiveIdx(idx)}
-                  onClick={() => {
-                    setCommandOpen(false);
-                    navigate(item.path);
-                  }}
+                  onClick={() => triggerItem(item.path)}
                 >
                   <Icon size={15} aria-hidden="true" />
                   <span className="sp-command-label">{item.label}</span>
@@ -431,6 +449,7 @@ function SpatialFrameBody({
   userName,
   role,
   organizationName,
+  renderOrgSettingsTab,
   children,
 }: Props) {
   const zh = locale === "zh";
@@ -531,6 +550,12 @@ function SpatialFrameBody({
       </div>
 
       <SpatialCommandModal locale={locale} role={role} />
+      <SpatialOverlays
+        locale={locale}
+        role={role}
+        organizationName={organizationName}
+        renderOrgSettingsTab={renderOrgSettingsTab}
+      />
     </div>
   );
 }
