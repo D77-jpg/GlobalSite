@@ -134,11 +134,12 @@ import "./ui/page-editor-layout.css";
 import "./ui/soho-workspace.css";
 import "./ui/studio-benchmark.css";
 import "./ui/macos-desktop.css";
+import "./ui/spatial-dual.css";
 type Theme = "dark" | "light";
 const ThemeCtx = createContext<{
   theme: Theme;
   toggleTheme: () => void;
-}>({ theme: "light", toggleTheme: () => {} });
+}>({ theme: "dark", toggleTheme: () => {} });
 const useTheme = () => useContext(ThemeCtx);
 type Me = {
   user: { id: string; name: string; email: string; twoFactorEnabled: boolean };
@@ -1670,7 +1671,8 @@ function Workspace() {
   );
 }
 function WorkspaceRoutes({ me }: { me: Me }) {
-  const { locale, t } = useI18n();
+  const { locale, setLocale, t } = useI18n();
+  const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   const org = useData<OrganizationSummary>("/organization");
   if (/^\/sites\/[a-f0-9]{24}\/canvas\/?$/.test(location.pathname))
@@ -1695,11 +1697,12 @@ function WorkspaceRoutes({ me }: { me: Me }) {
   return (
     <WorkspaceFrame
       locale={locale}
+      theme={theme}
+      onToggleTheme={toggleTheme}
+      onToggleLocale={() => setLocale(locale === "zh" ? "en" : "zh")}
       userName={me.user.name}
       role={me.role}
       organizationName={org.data?.name}
-      themeButton={<ThemeButton />}
-      languageButton={<LocaleButton />}
     >
       <Suspense
         fallback={
@@ -1881,9 +1884,9 @@ function App() {
     localStorage.getItem("globalsite_locale") === "en" ? "en" : "zh",
   );
   const [theme, setThemeState] = useState<Theme>(
-    localStorage.getItem("globalsite_studio_theme") === "dark"
-      ? "dark"
-      : "light",
+    localStorage.getItem("globalsite_studio_theme") === "light"
+      ? "light"
+      : "dark",
   );
   const setLocale = (next: Locale) => {
     setLocaleState(next);
@@ -1903,7 +1906,7 @@ function App() {
     document.documentElement.dataset.theme = theme;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta)
-      meta.setAttribute("content", theme === "dark" ? "#161618" : "#f2f2f4");
+      meta.setAttribute("content", theme === "dark" ? "#0B0D12" : "#F4F3EF");
   }, [theme]);
   return (
     <ThemeCtx.Provider value={{ theme, toggleTheme }}>
