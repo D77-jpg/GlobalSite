@@ -17,10 +17,12 @@ export function PublishPage({
   locale,
   role,
   siteId,
+  embedded,
 }: {
   locale: Locale;
   role: string;
   siteId?: string;
+  embedded?: boolean;
 }) {
   const params = useParams(),
     id = siteId ?? params.id,
@@ -188,12 +190,17 @@ export function PublishPage({
   ) as Array<[string, Row[]]>;
 
   return (
-    <div className="catalog sites publish mac-split-view mac-publish-split">
+    <div
+      className={
+        "catalog sites publish mac-split-view mac-publish-split" +
+        (embedded ? " is-embedded-publish" : "")
+      }
+    >
       <section className="mac-main-sheet" aria-label={t("title")}>
         <header className="mac-toolbar">
           <div className="mac-toolbar-left">
-            <h1 className="mac-toolbar-title">{t("title")}</h1>
-            {site?.name && (
+            {!embedded && <h1 className="mac-toolbar-title">{t("title")}</h1>}
+            {!embedded && site?.name && (
               <span className="mac-toolbar-count">{site.name}</span>
             )}
             <div
@@ -221,9 +228,27 @@ export function PublishPage({
             </div>
           </div>
           <div className="mac-toolbar-right">
-            <Link className="gs-btn gs-btn-sm" to={base}>
-              {t("back")}
-            </Link>
+            {!embedded && (
+              <Link className="gs-btn gs-btn-sm" to={base}>
+                {t("back")}
+              </Link>
+            )}
+            {embedded && edit && section === "preflight" && (
+              <button
+                type="button"
+                className="gs-btn gs-btn-sm sp-amber-ghost-btn"
+                disabled={busy}
+                onClick={() =>
+                  void action(async () =>
+                    setReport(
+                      await api(base + "/preflight/repair", "POST", {}),
+                    ),
+                  )
+                }
+              >
+                {t("repair")}
+              </button>
+            )}
             {versions.some((v) => v.status === "ready") && (
               <Link
                 className="gs-btn gs-btn-sm gs-btn-primary"
@@ -906,31 +931,33 @@ export function PublishPage({
                 </div>
               </details>
 
-              <button
-                type="submit"
-                className="gs-btn gs-btn-primary mac-full-btn"
-                disabled={busy || !cfg}
-              >
-                {t("save")}
-              </button>
+              <div className="sp-publish-action-row">
+                <button
+                  type="submit"
+                  className="gs-btn gs-btn-primary"
+                  disabled={busy || !cfg}
+                >
+                  {t("save")}
+                </button>
+                {admin && (
+                  <button
+                    type="button"
+                    className="gs-btn gs-btn-sm"
+                    disabled={busy}
+                    onClick={() =>
+                      void action(async () =>
+                        setDomain(await api(base + "/domain-check", "POST", {})),
+                      )
+                    }
+                  >
+                    {t("domainCheck")}
+                  </button>
+                )}
+              </div>
             </fieldset>
           </form>
 
           <p className="mac-inspector-desc">{t("domainHint")}</p>
-          {admin && (
-            <button
-              type="button"
-              className="gs-btn gs-btn-sm mac-full-btn"
-              disabled={busy}
-              onClick={() =>
-                void action(async () =>
-                  setDomain(await api(base + "/domain-check", "POST", {})),
-                )
-              }
-            >
-              {t("domainCheck")}
-            </button>
-          )}
           {domain && (
             <div className="diag-panel" role="status">
               <p>{t(domain.status)}</p>

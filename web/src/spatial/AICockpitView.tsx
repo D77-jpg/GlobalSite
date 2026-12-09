@@ -81,23 +81,23 @@ const SLOT_LEADER_GEOMETRY: Record<
   { path: string; targetX: number; targetY: number }
 > = {
   "top-brand": {
-    path: "M 498 62 L 194 62 L 164 46",
+    path: "M 516 56 L 194 56 L 164 46",
     targetX: 164,
     targetY: 46,
   },
   "mid-specs": {
-    path: "M 284 466 L 392 466 L 424 494",
-    targetX: 424,
-    targetY: 494,
+    path: "M 278 492 L 382 492 L 414 514",
+    targetX: 414,
+    targetY: 514,
   },
   "bottom-lead": {
-    path: "M 678 512 L 722 512 L 748 486",
-    targetX: 748,
-    targetY: 486,
+    path: "M 654 512 L 708 512 L 736 488",
+    targetX: 736,
+    targetY: 488,
   },
   "bottom-ready": {
-    path: "M 678 574 L 726 574 L 748 548",
-    targetX: 748,
+    path: "M 654 574 L 712 574 L 736 548",
+    targetX: 736,
     targetY: 548,
   },
 };

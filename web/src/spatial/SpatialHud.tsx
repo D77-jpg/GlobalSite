@@ -240,59 +240,18 @@ export function SpatialHud({
             )}
 
             <div className="sp-popover-divider" />
-            <div className="sp-popover-section-label">
-              {zh ? "企业知识库" : "Knowledge Base"}
-            </div>
-            <div className="sp-popover-grid">
-              <button
-                type="button"
-                role="menuitem"
-                className="sp-popover-chip"
-                onClick={() => {
-                  setSiteMenuOpen(false);
-                  openDrawer("products");
-                }}
-              >
-                <Boxes size={13} aria-hidden="true" />
-                <span>{zh ? "产品库" : "Products"}</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                className="sp-popover-chip"
-                onClick={() => {
-                  setSiteMenuOpen(false);
-                  openDrawer("assets");
-                }}
-              >
-                <FileStack size={13} aria-hidden="true" />
-                <span>{zh ? "素材与图片" : "Media"}</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                className="sp-popover-chip"
-                onClick={() => {
-                  setSiteMenuOpen(false);
-                  openDrawer("facts");
-                }}
-              >
-                <BookOpenCheck size={13} aria-hidden="true" />
-                <span>{zh ? "公司事实" : "Facts"}</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                className="sp-popover-chip"
-                onClick={() => {
-                  setSiteMenuOpen(false);
-                  openDrawer("website-reads");
-                }}
-              >
-                <Globe2 size={13} aria-hidden="true" />
-                <span>{zh ? "旧站抓取" : "Scraper"}</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              role="menuitem"
+              className="sp-popover-item"
+              onClick={() => {
+                setSiteMenuOpen(false);
+                openDrawer("products");
+              }}
+            >
+              <Boxes size={14} aria-hidden="true" />
+              <span>{zh ? "打开企业知识库" : "Open Knowledge Base"}</span>
+            </button>
           </div>
         )}
       </div>

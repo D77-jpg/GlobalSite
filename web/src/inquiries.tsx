@@ -351,26 +351,100 @@ function InquiryInbox({
           </p>
         )}
         {load.data && !load.data.items.length ? (
-          <div className="mac-empty-card">
-            <span className="mac-sq-icon mac-sq-blue" aria-hidden="true">
-              <Inbox size={20} />
-            </span>
-            <strong>{t("empty")}</strong>
-            <p>
-              {locale === "zh"
-                ? "在站点中启用在线询盘并发布后，海外买家的留言、联系方式与附件会自动汇总到这里。"
-                : "Once online inquiries are enabled on a published site, buyer messages, contacts, and attachments appear here automatically."}
-            </p>
-            <Link
-              className="gs-btn gs-btn-sm"
-              to={
-                filters.siteId
-                  ? "/sites/" + filters.siteId + "/inquiry-settings"
-                  : "/sites"
-              }
-            >
-              {locale === "zh" ? "配置站点询盘表单" : "Configure inquiry form"}
-            </Link>
+          <div className="gs-inbox-split is-empty-split">
+            <div className="gs-inbox-list sp-inbox-empty-list" aria-label={t("inbox")}>
+              <div className="gs-row-between">
+                <strong>{t("inbox")}</strong>
+                <small className="muted">0 {t("thisPage")}</small>
+              </div>
+              <div className="sp-inbox-empty-well">
+                <span className="mac-sq-icon mac-sq-blue" aria-hidden="true">
+                  <Inbox size={18} />
+                </span>
+                <strong>{t("empty")}</strong>
+                <p className="muted">
+                  {locale === "zh"
+                    ? "当前筛选条件下尚无买家询盘记录。"
+                    : "No buyer inquiries match the current filters."}
+                </p>
+              </div>
+            </div>
+
+            <article className="gs-inbox-detail sp-inbox-empty-detail">
+              <div className="sp-inbox-empty-head">
+                <h2>
+                  {locale === "zh"
+                    ? "询盘详情与智能处理工作台"
+                    : "Inquiry Detail & Follow-Up Desk"}
+                </h2>
+                <p className="muted">
+                  {locale === "zh"
+                    ? "在站点中启用在线询盘并发布后，海外买家的留言、联系方式与附件会自动汇总到这里。"
+                    : "Once online inquiries are enabled on a published site, buyer messages, contacts, and attachments appear here automatically."}
+                </p>
+              </div>
+
+              <ol className="sp-inbox-steps">
+                <li>
+                  <span className="sp-step-num">01</span>
+                  <div>
+                    <strong>
+                      {locale === "zh"
+                        ? "启用询盘表单与防垃圾拦截"
+                        : "Enable inquiry form & anti-spam"}
+                    </strong>
+                    <small>
+                      {locale === "zh"
+                        ? "支持 Turnstile 人机验证、隐私说明与指定团队成员接收提醒。"
+                        : "Protect submissions with Turnstile verification and route alerts to teammates."}
+                    </small>
+                  </div>
+                </li>
+                <li>
+                  <span className="sp-step-num">02</span>
+                  <div>
+                    <strong>
+                      {locale === "zh"
+                        ? "买家留言加密存档与意向识别"
+                        : "Encrypted capture & intent triage"}
+                    </strong>
+                    <small>
+                      {locale === "zh"
+                        ? "所有询盘先持久化存档再发送邮件通知，自动区分有效商机与垃圾广告。"
+                        : "Every inquiry is stored encrypted before notification with spam & intent triage."}
+                    </small>
+                  </div>
+                </li>
+                <li>
+                  <span className="sp-step-num">03</span>
+                  <div>
+                    <strong>
+                      {locale === "zh"
+                        ? "分栏查看详情与跟进导出"
+                        : "Split-view triage & CSV export"}
+                    </strong>
+                    <small>
+                      {locale === "zh"
+                        ? "左侧切换买家、右侧查看需求上下文与附件，随时标记状态或导出 CSV。"
+                        : "Review buyer context on the right, update follow-up status, or export CSV."}
+                    </small>
+                  </div>
+                </li>
+              </ol>
+
+              <div className="sp-inbox-empty-actions">
+                <Link
+                  className="gs-btn gs-btn-sm gs-btn-primary"
+                  to={
+                    filters.siteId
+                      ? "/sites/" + filters.siteId + "/inquiry-settings"
+                      : "/sites"
+                  }
+                >
+                  {locale === "zh" ? "配置站点询盘表单" : "Configure inquiry form"}
+                </Link>
+              </div>
+            </article>
           </div>
         ) : (
           load.data && (() => {

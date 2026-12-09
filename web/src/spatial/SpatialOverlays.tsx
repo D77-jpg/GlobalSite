@@ -399,6 +399,7 @@ export function SpatialOverlays({
                   locale={locale}
                   role={role}
                   siteId={currentSiteId}
+                  embedded
                 />
               ) : (
                 <div className="sp-overlay-loading">

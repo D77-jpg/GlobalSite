@@ -218,40 +218,39 @@ export function SitesPage({ locale, role }: Props) {
                         <>
                           <Link
                             className="gs-btn gs-btn-sm gs-btn-primary"
-                            to={"/sites/" + s.id + "/canvas"}
+                            to={"/sites/" + s.id + "/spatial"}
+                          >
+                            <LayoutGrid size={13} aria-hidden="true" />
+                            {zh ? "进入全景画布" : "Spatial Canvas"}
+                          </Link>
+                          <Link
+                            className="gs-btn gs-btn-sm"
+                            to={"/sites/" + s.id + "/cockpit"}
                           >
                             <Monitor size={13} aria-hidden="true" />
-                            {zh ? "打开画布" : "Open canvas"}
+                            {zh ? "精修驾驶舱" : "AI Cockpit"}
                           </Link>
                           <Link
                             className="gs-btn gs-btn-sm"
                             to={"/sites/" + s.id + "?tab=guide"}
                           >
-                            <LayoutGrid size={13} aria-hidden="true" />
-                            {zh ? "建站向导" : "Workbench"}
-                          </Link>
-                          <Link
-                            className="gs-btn gs-btn-sm"
-                            to={"/sites/" + s.id + "/preview"}
-                          >
-                            {t("previewSite")}
-                            <ArrowRight size={13} aria-hidden="true" />
+                            {zh ? "建站向导" : "Guide"}
                           </Link>
                         </>
                       ) : (
                         <>
                           <Link
                             className="gs-btn gs-btn-sm gs-btn-primary"
-                            to={"/sites/" + s.id + "?tab=guide"}
+                            to={"/sites/" + s.id + "/spatial"}
                           >
                             <LayoutGrid size={13} aria-hidden="true" />
-                            {zh ? "进入建站工作台" : "Open workbench"}
+                            {zh ? "进入全景画布" : "Spatial Canvas"}
                           </Link>
                           <Link
                             className="gs-btn gs-btn-sm"
-                            to={"/sites/" + s.id + "?tab=settings"}
+                            to={"/sites/" + s.id + "?tab=guide"}
                           >
-                            {zh ? "站点设置" : "Settings"}
+                            {zh ? "建站向导" : "Guide"}
                           </Link>
                         </>
                       )}
@@ -259,6 +258,23 @@ export function SitesPage({ locale, role }: Props) {
                   </article>
                 );
               })}
+              {role !== "viewer" && (
+                <Link
+                  to="/sites/new"
+                  className="sp-new-site-ghost"
+                  aria-label={zh ? "新建独立站" : "Create new website"}
+                >
+                  <span className="sp-new-site-plus" aria-hidden="true">
+                    +
+                  </span>
+                  <strong>{zh ? "新建独立站" : "Create New Website"}</strong>
+                  <small>
+                    {zh
+                      ? "导入产品与企业资料，一键搭建多语言独立站"
+                      : "Import products & facts to launch a new storefront"}
+                  </small>
+                </Link>
+              )}
             </div>
           )}
 
@@ -309,25 +325,25 @@ export function SitesPage({ locale, role }: Props) {
               <div className="mac-launch-list">
                 <Link
                   className="mac-launch-row"
-                  to={"/sites/" + activeSite.id + "/canvas"}
+                  to={"/sites/" + activeSite.id + "/spatial"}
                 >
                   <span className="mac-sq-icon mac-sq-blue" aria-hidden="true">
-                    <Monitor size={14} />
+                    <LayoutGrid size={14} />
                   </span>
-                  <span>{zh ? "实时画布预览" : "Live Decision Canvas"}</span>
+                  <span>{zh ? "全景画布" : "Spatial Canvas"}</span>
                   <ChevronRight size={14} aria-hidden="true" />
                 </Link>
                 <Link
                   className="mac-launch-row"
-                  to={"/sites/" + activeSite.id + "?tab=guide"}
+                  to={"/sites/" + activeSite.id + "/cockpit"}
                 >
                   <span
                     className="mac-sq-icon mac-sq-indigo"
                     aria-hidden="true"
                   >
-                    <LayoutGrid size={14} />
+                    <Monitor size={14} />
                   </span>
-                  <span>{zh ? "建站向导" : "Site Guide"}</span>
+                  <span>{zh ? "精修驾驶舱与 X-Ray" : "AI Cockpit & X-Ray"}</span>
                   <ChevronRight size={14} aria-hidden="true" />
                 </Link>
                 <Link

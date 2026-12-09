@@ -4140,3 +4140,563 @@ button.sp-kb-link {
     width: auto;
   }
 }
+
+
+/* ==========================================================================
+   8. Phase 3 Modal/Drawer Deep Polish & Phase 4 Sites/Inquiries Spatial Views
+   ========================================================================== */
+
+/* 1. Publish Modal (10_检查与发布上线) — Clean Header, Checklist Cards & Action Row */
+.sp-modal-body .is-embedded-publish.mac-split-view {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.18fr) minmax(300px, 0.82fr) !important;
+  gap: 18px;
+  height: auto;
+  min-height: 0;
+  background: transparent !important;
+}
+
+.sp-modal-body .is-embedded-publish .mac-main-sheet,
+.sp-modal-body .is-embedded-publish .mac-inspector-sheet {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+.sp-modal-body .is-embedded-publish .mac-inspector-sheet {
+  border-left: 1px solid var(--sp-border) !important;
+  padding-left: 18px !important;
+}
+
+.sp-modal-body .is-embedded-publish .mac-toolbar {
+  padding: 0 0 12px !important;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--sp-border) !important;
+  background: transparent !important;
+}
+
+.sp-modal-body .is-embedded-publish .mac-sheet-body,
+.sp-modal-body .is-embedded-publish .mac-inspector-body {
+  padding: 0 !important;
+}
+
+.sp-shell .sp-amber-ghost-btn,
+.sp-amber-ghost-btn {
+  background: var(--sp-amber-soft) !important;
+  border: 1px solid var(--sp-amber-border) !important;
+  color: var(--sp-amber) !important;
+  font-weight: 650 !important;
+}
+
+:root[data-theme="light"] .sp-shell .sp-amber-ghost-btn,
+:root[data-theme="light"] .sp-amber-ghost-btn {
+  color: #b45309 !important;
+  border-color: rgba(217, 119, 6, 0.45) !important;
+}
+
+.sp-modal-body .mac-issue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+  margin: 12px 0 0;
+  list-style: none;
+}
+
+.sp-modal-body .mac-issue-item {
+  border-radius: 12px !important;
+  border: 1px solid var(--sp-border) !important;
+  border-left: 3px solid var(--sp-amber) !important;
+  background: var(--sp-surface-2) !important;
+  padding: 10px 14px !important;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.sp-modal-body .mac-issue-item:hover {
+  border-color: var(--sp-border-strong) !important;
+  border-left-color: var(--sp-amber) !important;
+}
+
+.sp-modal-body .mac-issue-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sp-text);
+  cursor: pointer;
+}
+
+.sp-modal-body .mac-issue-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--sp-amber-soft);
+  border: 1px solid var(--sp-amber-border);
+  color: var(--sp-amber);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.sp-publish-action-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.sp-publish-action-row .gs-btn-primary {
+  flex: 1;
+  min-width: 120px;
+}
+
+/* 2. Unified Settings Modal (11–15) — Compact 2-Column Grids & Bottom Action Bars */
+.sp-settings-modal-content h1,
+.sp-settings-modal-content .settings-page-head h1 {
+  font-size: 18px;
+  margin: 0 0 4px;
+}
+
+.sp-settings-modal-content .card,
+.sp-settings-modal-content .settings-card,
+.sp-settings-modal-content .site-form-card {
+  border-radius: 14px !important;
+  padding: 16px 18px !important;
+  background: var(--sp-surface-2) !important;
+  border: 1px solid var(--sp-border) !important;
+  box-shadow: none !important;
+}
+
+.sp-settings-modal-content .provider-presets,
+.sp-settings-modal-content .ai-presets,
+.sp-settings-modal-content .preset-row {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+.sp-settings-modal-content .provider-presets button {
+  justify-content: center;
+  height: 36px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.sp-settings-modal-content form:has(> .field + .field),
+.sp-settings-modal-content form.form {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px 14px !important;
+  align-items: start;
+}
+
+.sp-settings-modal-content form:has(> .field + .field) > .check-field,
+.sp-settings-modal-content form:has(> .field + .field) > details,
+.sp-settings-modal-content form:has(> .field + .field) > .notice,
+.sp-settings-modal-content form:has(> .field + .field) > .form-actions,
+.sp-settings-modal-content form:has(> .field + .field) > .actions,
+.sp-settings-modal-content form:has(> .field + .field) > p,
+.sp-settings-modal-content form.form > .check-field,
+.sp-settings-modal-content form.form > details,
+.sp-settings-modal-content form.form > .notice,
+.sp-settings-modal-content form.form > .form-actions,
+.sp-settings-modal-content form.form > .actions,
+.sp-settings-modal-content form.form > p {
+  grid-column: 1 / -1;
+}
+
+.sp-settings-modal-content form:has(> .field + .field) > button[type="submit"],
+.sp-settings-modal-content form.form > button[type="submit"] {
+  grid-column: 1 / -1;
+  justify-self: end;
+  min-width: 132px;
+  margin-top: 6px;
+}
+
+.sp-settings-modal-content .form-grid,
+.sp-settings-modal-content .site-form-row,
+.sp-settings-modal-content .settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+
+.sp-settings-modal-content .form-actions,
+.sp-settings-modal-content .site-form-actions,
+.sp-settings-modal-content .actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--sp-border);
+}
+
+/* 3. 70% Knowledge Base Glass Drawer (05–08) — Native Compact Split, Zero Double Box */
+.sp-drawer-body {
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.sp-drawer-body > .catalog,
+.sp-drawer-body > .mac-split-view,
+.sp-drawer-body .mac-split-view {
+  flex: 1;
+  min-height: 0;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.18fr) minmax(290px, 0.82fr) !important;
+  gap: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.sp-drawer-body .mac-main-sheet,
+.sp-drawer-body .mac-sheet {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 14px 18px 20px !important;
+  min-height: 0;
+}
+
+.sp-drawer-body .mac-inspector-sheet {
+  background: rgba(11, 14, 22, 0.34) !important;
+  border: 0 !important;
+  border-left: 1px solid var(--sp-border) !important;
+  border-radius: 0 !important;
+  padding: 16px 18px 22px !important;
+  min-height: 0;
+}
+
+:root[data-theme="light"] .sp-drawer-body .mac-inspector-sheet {
+  background: rgba(244, 243, 239, 0.72) !important;
+  border-left-color: rgba(17, 24, 39, 0.08) !important;
+}
+
+/* Strip redundant inner H1 inside KB drawer since Drawer Header already displays title + tabs */
+.sp-drawer-body .mac-toolbar-left > h1,
+.sp-drawer-body .mac-toolbar-title {
+  display: none !important;
+}
+
+.sp-drawer-body .mac-toolbar {
+  padding: 0 0 12px !important;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--sp-border) !important;
+  background: transparent !important;
+  gap: 8px;
+}
+
+.sp-drawer-body .mac-sheet-body {
+  padding: 0 !important;
+}
+
+/* Legacy Website Scraper inside drawer: clean 2-column form + history split */
+.sp-drawer-body > section:not(.mac-split-view),
+.sp-drawer-body > div.catalog:not(.mac-split-view) {
+  padding: 16px 20px 24px !important;
+}
+
+/* 4. Restrained Left Site Switcher Popover & Refined X-Ray Clearance */
+.sp-site-popover {
+  width: 244px;
+}
+
+.sp-xray-card.slot-top-brand {
+  top: 48px;
+  left: auto;
+  right: 268px;
+}
+
+.sp-xray-card.slot-mid-specs {
+  bottom: 108px;
+  left: 20px;
+}
+
+.sp-xray-card.slot-bottom-lead {
+  bottom: 80px;
+  right: 294px;
+}
+
+.sp-xray-card.slot-bottom-ready {
+  bottom: 20px;
+  right: 294px;
+}
+
+/* 5. Phase 4 — My Sites Portfolio (03_我的网站) Floating Over Spatial Dot-Grid */
+.product-shell.mac-shell.sp-shell[data-page="sites"] .mac-split-view {
+  background: transparent !important;
+  gap: 20px;
+}
+
+.product-shell.mac-shell.sp-shell[data-page="sites"] .mac-main-sheet {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 4px 4px 20px !important;
+}
+
+.product-shell.mac-shell.sp-shell[data-page="sites"] .mac-toolbar {
+  background: transparent !important;
+  border-bottom: 1px solid var(--sp-border) !important;
+  padding: 4px 0 14px !important;
+  margin-bottom: 18px;
+}
+
+.product-shell.mac-shell.sp-shell[data-page="sites"] .mac-site-card {
+  background: var(--sp-glass) !important;
+  backdrop-filter: blur(22px) saturate(128%);
+  -webkit-backdrop-filter: blur(22px) saturate(128%);
+  border: 1px solid var(--sp-border) !important;
+  box-shadow:
+    0 20px 48px -16px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09) !important;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+:root[data-theme="light"] .product-shell.mac-shell.sp-shell[data-page="sites"] .mac-site-card {
+  box-shadow:
+    0 14px 36px -12px rgba(15, 23, 42, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94) !important;
+}
+
+.product-shell.mac-shell.sp-shell[data-page="sites"] .mac-site-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--sp-indigo-border) !important;
+}
+
+.product-shell.mac-shell.sp-shell[data-page="sites"] .mac-inspector-sheet {
+  background: var(--sp-glass) !important;
+  backdrop-filter: blur(22px) saturate(128%);
+  -webkit-backdrop-filter: blur(22px) saturate(128%);
+  border: 1px solid var(--sp-border) !important;
+  border-radius: 18px !important;
+  box-shadow:
+    0 22px 54px -16px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09) !important;
+}
+
+:root[data-theme="light"] .product-shell.mac-shell.sp-shell[data-page="sites"] .mac-inspector-sheet {
+  box-shadow:
+    0 16px 40px -14px rgba(15, 23, 42, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94) !important;
+}
+
+.sp-new-site-ghost {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 240px;
+  padding: 24px;
+  border-radius: 16px;
+  border: 1.5px dashed var(--sp-border-strong);
+  background: rgba(17, 22, 33, 0.34);
+  color: var(--sp-text);
+  text-align: center;
+  text-decoration: none;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease,
+    transform 0.16s ease;
+}
+
+:root[data-theme="light"] .sp-new-site-ghost {
+  background: rgba(255, 255, 255, 0.48);
+}
+
+.sp-new-site-ghost:hover {
+  border-color: var(--sp-indigo-from);
+  background: var(--sp-indigo-soft);
+  transform: translateY(-2px);
+  text-decoration: none;
+}
+
+.sp-new-site-plus {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--sp-indigo-soft);
+  border: 1px solid var(--sp-indigo-border);
+  color: var(--sp-indigo-from);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.sp-new-site-ghost strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.sp-new-site-ghost small {
+  font-size: 12px;
+  color: var(--sp-muted);
+  max-width: 220px;
+  line-height: 1.45;
+}
+
+/* 6. Phase 4 — Customer Inquiries Center (04_客户询盘) Glass KPIs & Split Empty Desk */
+.product-shell.mac-shell.sp-shell[data-page="inquiries"] .gs-inbox-split {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.42fr) minmax(0, 0.58fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.product-shell.mac-shell.sp-shell[data-page="inquiries"] .gs-inbox-list,
+.product-shell.mac-shell.sp-shell[data-page="inquiries"] .gs-inbox-detail {
+  background: var(--sp-glass) !important;
+  backdrop-filter: blur(22px) saturate(128%);
+  -webkit-backdrop-filter: blur(22px) saturate(128%);
+  border: 1px solid var(--sp-border) !important;
+  border-radius: 16px !important;
+  padding: 18px !important;
+  box-shadow:
+    0 18px 44px -16px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+:root[data-theme="light"] .product-shell.mac-shell.sp-shell[data-page="inquiries"] .gs-inbox-list,
+:root[data-theme="light"] .product-shell.mac-shell.sp-shell[data-page="inquiries"] .gs-inbox-detail {
+  box-shadow:
+    0 14px 34px -12px rgba(15, 23, 42, 0.11),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94) !important;
+}
+
+.sp-inbox-empty-well {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 280px;
+  margin-top: 14px;
+  padding: 24px 16px;
+  border-radius: 12px;
+  border: 1px dashed var(--sp-border-strong);
+  background: var(--sp-surface-2);
+  text-align: center;
+}
+
+.sp-inbox-empty-well p {
+  margin: 0;
+  font-size: 12.5px;
+  max-width: 240px;
+}
+
+.sp-inbox-empty-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sp-inbox-empty-head h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--sp-text);
+}
+
+.sp-inbox-empty-head p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.sp-inbox-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sp-inbox-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--sp-border);
+  background: var(--sp-surface-2);
+}
+
+.sp-step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--sp-teal-soft);
+  border: 1px solid var(--sp-teal-border);
+  color: var(--sp-teal);
+  font-size: 11px;
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+
+:root[data-theme="light"] .sp-step-num {
+  background: rgba(15, 118, 110, 0.1);
+  border-color: rgba(15, 118, 110, 0.28);
+  color: #0f766e;
+}
+
+.sp-inbox-steps li strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--sp-text);
+  margin-bottom: 2px;
+}
+
+.sp-inbox-steps li small {
+  display: block;
+  font-size: 12px;
+  color: var(--sp-muted);
+  line-height: 1.45;
+}
+
+.sp-inbox-empty-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+}
+
+@media (max-width: 960px) {
+  .sp-modal-body .is-embedded-publish.mac-split-view,
+  .sp-drawer-body > .catalog,
+  .sp-drawer-body .mac-split-view,
+  .product-shell.mac-shell.sp-shell[data-page="inquiries"] .gs-inbox-split {
+    grid-template-columns: 1fr !important;
+  }
+  .sp-modal-body .is-embedded-publish .mac-inspector-sheet,
+  .sp-drawer-body .mac-inspector-sheet {
+    border-left: 0 !important;
+    border-top: 1px solid var(--sp-border) !important;
+    padding-left: 0 !important;
+    padding-top: 16px !important;
+  }
+  .sp-settings-modal-content .form-grid,
+  .sp-settings-modal-content .site-form-row,
+  .sp-settings-modal-content .settings-grid,
+  .sp-settings-modal-content .ai-presets,
+  .sp-settings-modal-content .preset-row {
+    grid-template-columns: 1fr !important;
+  }
+}
