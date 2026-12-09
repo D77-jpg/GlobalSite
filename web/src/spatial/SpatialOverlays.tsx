@@ -1,10 +1,4 @@
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   Activity,
@@ -32,29 +26,21 @@ import {
   type SpatialSettingsTab,
 } from "./SpatialShellContext";
 
-const ProductsPage = lazy(() =>
-  import("../catalog").then((m) => ({ default: m.ProductsPage })),
+const SpatialKbDrawers = lazy(() =>
+  import("./SpatialKbDrawers").then((m) => ({ default: m.SpatialKbDrawers })),
 );
-const AssetsPage = lazy(() =>
-  import("../catalog").then((m) => ({ default: m.AssetsPage })),
+const SpatialRunsModal = lazy(() =>
+  import("./SpatialRunsModal").then((m) => ({ default: m.SpatialRunsModal })),
 );
-const FactsPage = lazy(() =>
-  import("../catalog").then((m) => ({ default: m.FactsPage })),
+const SpatialPublishModal = lazy(() =>
+  import("./SpatialPublishModal").then((m) => ({
+    default: m.SpatialPublishModal,
+  })),
 );
-const WebsitePage = lazy(() =>
-  import("../catalog").then((m) => ({ default: m.WebsitePage })),
-);
-const AgentWorkbench = lazy(() =>
-  import("../agent-workbench").then((m) => ({ default: m.AgentWorkbench })),
-);
-const PublishPage = lazy(() =>
-  import("../publishing").then((m) => ({ default: m.PublishPage })),
-);
-const InquirySettingsPage = lazy(() =>
-  import("../inquiries").then((m) => ({ default: m.InquirySettingsPage })),
-);
-const SiteSettingsEmbed = lazy(() =>
-  import("../sites").then((m) => ({ default: m.SiteSettingsEmbed })),
+const SpatialSettingsPanels = lazy(() =>
+  import("./SpatialSettingsPanels").then((m) => ({
+    default: m.SpatialSettingsPanels,
+  })),
 );
 
 type Role = "admin" | "editor" | "viewer";
@@ -104,7 +90,6 @@ export function SpatialOverlays({
   locale,
   role,
   organizationName,
-  renderOrgSettingsTab,
 }: Props) {
   const zh = locale === "zh";
   const {
@@ -131,7 +116,6 @@ export function SpatialOverlays({
     drawer === "facts" ||
     drawer === "website-reads";
 
-  // Refresh lightweight counts whenever KB drawer opens
   useEffect(() => {
     if (!isKbDrawer) return;
     let alive = true;
@@ -139,9 +123,9 @@ export function SpatialOverlays({
       api<{ items?: unknown[]; total?: number }>("/products?limit=100").catch(
         () => null,
       ),
-      api<{ items?: unknown[]; total?: number }>(
-        "/assets?kind=image&limit=100",
-      ).catch(() => null),
+      api<{ items?: unknown[]; total?: number }>("/assets?limit=100").catch(
+        () => null,
+      ),
       api<{ items?: unknown[]; total?: number }>("/facts?limit=100").catch(
         () => null,
       ),
@@ -156,9 +140,8 @@ export function SpatialOverlays({
     return () => {
       alive = false;
     };
-  }, [isKbDrawer, drawer]);
+  }, [isKbDrawer]);
 
-  // If settings modal opens on site-scoped tab without a selected site, fall back to organization
   useEffect(() => {
     if (
       modal === "settings" &&
@@ -171,7 +154,7 @@ export function SpatialOverlays({
 
   if (!drawer && !modal) return null;
 
-  // Layer 2A: Right-Sliding 70% Frosted-Glass Knowledge Base Drawer
+  // Layer 2A: Right-Sliding 70% Smokey Frosted-Glass Knowledge Base Drawer (05–08)
   if (isKbDrawer && drawer) {
     const activeTabMeta = KB_DRAWER_TABS.find((item) => item.kind === drawer);
     return (
@@ -216,7 +199,7 @@ export function SpatialOverlays({
             </div>
 
             <div
-              className="sp-drawer-tabs"
+              className="sn-drawer-tab-row"
               role="tablist"
               aria-label={zh ? "切换知识库分类" : "Knowledge base tabs"}
             >
@@ -244,15 +227,16 @@ export function SpatialOverlays({
                     role="tab"
                     aria-selected={drawer === tab.kind}
                     className={
-                      "sp-drawer-tab" + (drawer === tab.kind ? " is-active" : "")
+                      "sn-drawer-tab-btn" +
+                      (drawer === tab.kind ? " is-active" : "")
                     }
                     onClick={() => openDrawer(tab.kind)}
                   >
                     <Icon size={13} aria-hidden="true" />
-                    <span>{zh ? tab.zh : tab.en}</span>
-                    {count !== null && (
-                      <span className="sp-drawer-tab-count">{count}</span>
-                    )}
+                    <span>
+                      {zh ? tab.zh : tab.en}
+                      {count !== null ? ` (${count})` : ""}
+                    </span>
                   </button>
                 );
               })}
@@ -261,16 +245,14 @@ export function SpatialOverlays({
 
           <div className="sp-drawer-body">
             <Suspense fallback={<OverlayFallback zh={zh} />}>
-              {drawer === "products" && (
-                <ProductsPage locale={locale} role={role} />
-              )}
-              {drawer === "assets" && (
-                <AssetsPage locale={locale} role={role} />
-              )}
-              {drawer === "facts" && <FactsPage locale={locale} role={role} />}
-              {drawer === "website-reads" && (
-                <WebsitePage locale={locale} role={role} />
-              )}
+              <SpatialKbDrawers
+                kind={drawer}
+                locale={locale}
+                role={role}
+                onCountsChange={(patch) =>
+                  setCounts((old) => ({ ...old, ...patch }))
+                }
+              />
             </Suspense>
           </div>
         </section>
@@ -278,7 +260,7 @@ export function SpatialOverlays({
     );
   }
 
-  // Layer 2B: Floating Glass Agent Runs & Task Control Panel
+  // Layer 2B: Centered Frosted-Glass Agent Runs & Single-Step Control Modal (09)
   if (drawer === "runs") {
     return (
       <div
@@ -292,17 +274,16 @@ export function SpatialOverlays({
           className="sp-glass sp-modal-sheet is-runs"
           role="dialog"
           aria-modal="true"
-          aria-label={zh ? "生成记录与任务控制" : "Agent Runs & Task Control"}
+          aria-label={zh ? "生成记录与任务控制" : "Generation Runs"}
         >
           <header className="sp-modal-head">
             <div className="sp-modal-title-group">
-              <div className="sp-traffic-lights" aria-hidden="true">
-                <span className="tl-red" />
-                <span className="tl-amber" />
-                <span className="tl-green" />
-              </div>
-              <Activity size={15} className="sp-modal-title-icon" aria-hidden="true" />
-              <h2>{zh ? "生成记录" : "Generation Runs"}</h2>
+              <Activity
+                size={15}
+                className="sp-modal-title-icon"
+                aria-hidden="true"
+              />
+              <h2>{zh ? "生成记录与任务控制" : "Generation Runs"}</h2>
             </div>
             <div className="sp-drawer-head-actions">
               <Link
@@ -323,9 +304,9 @@ export function SpatialOverlays({
               </button>
             </div>
           </header>
-          <div className="sp-modal-body">
+          <div className="sp-modal-body sp-settings-modal-content is-native">
             <Suspense fallback={<OverlayFallback zh={zh} />}>
-              <AgentWorkbench locale={locale} role={role} />
+              <SpatialRunsModal locale={locale} role={role} />
             </Suspense>
           </div>
         </section>
@@ -333,7 +314,7 @@ export function SpatialOverlays({
     );
   }
 
-  // Layer 3A: Centered Focused Pre-Launch & Publish Deploy Modal
+  // Layer 3A: Centered Pre-Launch Checklist & Cloudflare Deploy Modal (10)
   if (modal === "publish") {
     return (
       <div
@@ -347,16 +328,15 @@ export function SpatialOverlays({
           className="sp-glass sp-modal-sheet is-publish"
           role="dialog"
           aria-modal="true"
-          aria-label={zh ? "检查与发布上线" : "Pre-Launch & Publish"}
+          aria-label={zh ? "发布上线" : "Publish"}
         >
           <header className="sp-modal-head">
             <div className="sp-modal-title-group">
-              <div className="sp-traffic-lights" aria-hidden="true">
-                <span className="tl-red" />
-                <span className="tl-amber" />
-                <span className="tl-green" />
-              </div>
-              <Rocket size={15} className="sp-modal-title-icon" aria-hidden="true" />
+              <Rocket
+                size={15}
+                className="sp-modal-title-icon"
+                aria-hidden="true"
+              />
               <h2>
                 {zh ? "发布上线" : "Publish"}
                 {currentSite?.name ? ` · ${currentSite.name}` : ""}
@@ -383,15 +363,14 @@ export function SpatialOverlays({
               </button>
             </div>
           </header>
-          <div className="sp-modal-body">
+          <div className="sp-modal-body sp-settings-modal-content is-native">
             <Suspense fallback={<OverlayFallback zh={zh} />}>
               {currentSiteId ? (
-                <PublishPage
+                <SpatialPublishModal
                   key={currentSiteId}
+                  siteId={currentSiteId}
                   locale={locale}
                   role={role}
-                  siteId={currentSiteId}
-                  embedded
                 />
               ) : (
                 <div className="sp-overlay-loading">
@@ -409,7 +388,7 @@ export function SpatialOverlays({
     );
   }
 
-  // Layer 3B: Centered Unified System Settings Modal
+  // Layer 3B: Centered Unified System Settings Modal (11–15)
   if (modal === "settings") {
     const siteItems: Array<{
       id: SpatialSettingsTab;
@@ -468,10 +447,10 @@ export function SpatialOverlays({
         >
           <header className="sp-modal-head">
             <div className="sp-modal-title-group">
-              <div className="sp-traffic-lights" aria-hidden="true">
-                <span className="tl-red" />
-                <span className="tl-amber" />
-                <span className="tl-green" />
+              <div className="sp-win-dots" aria-hidden="true">
+                <span />
+                <span />
+                <span />
               </div>
               <h2>{zh ? "系统设置" : "System Settings"}</h2>
             </div>
@@ -508,7 +487,10 @@ export function SpatialOverlays({
                       <Icon size={14} aria-hidden="true" />
                       <span>{label}</span>
                       {settingsTab === tabId && (
-                        <span className="sp-settings-active-dot" aria-hidden="true" />
+                        <span
+                          className="sp-settings-active-dot"
+                          aria-hidden="true"
+                        />
                       )}
                     </button>
                   ))}
@@ -532,42 +514,31 @@ export function SpatialOverlays({
                     <Icon size={14} aria-hidden="true" />
                     <span>{label}</span>
                     {settingsTab === tabId && (
-                      <span className="sp-settings-active-dot" aria-hidden="true" />
+                      <span
+                        className="sp-settings-active-dot"
+                        aria-hidden="true"
+                      />
                     )}
                   </button>
                 ))}
               </div>
 
               <div className="sp-settings-nav-foot">
-                <span>{currentSite?.name || organizationName || "GlobalSite"}</span>
+                <span>
+                  {currentSite?.name || organizationName || "GlobalSite"}
+                </span>
               </div>
             </nav>
 
-            <div className="sp-modal-body sp-settings-modal-content">
+            <div className="sp-modal-body sp-settings-modal-content is-native">
               <Suspense fallback={<OverlayFallback zh={zh} />}>
-                {settingsTab === "site" && currentSiteId && (
-                  <SiteSettingsEmbed
-                    key={currentSiteId}
-                    siteId={currentSiteId}
-                    locale={locale}
-                    role={role}
-                  />
-                )}
-                {settingsTab === "inquiry" && currentSiteId && (
-                  <InquirySettingsPage
-                    key={currentSiteId}
-                    locale={locale}
-                    role={role}
-                    siteId={currentSiteId}
-                    embedded
-                  />
-                )}
-                {(settingsTab === "ai" ||
-                  settingsTab === "organization" ||
-                  settingsTab === "members" ||
-                  settingsTab === "usage" ||
-                  settingsTab === "security") &&
-                  renderOrgSettingsTab?.(settingsTab)}
+                <SpatialSettingsPanels
+                  key={`${settingsTab}-${currentSiteId ?? "org"}`}
+                  tab={settingsTab}
+                  siteId={currentSiteId}
+                  locale={locale}
+                  role={role}
+                />
               </Suspense>
             </div>
           </div>

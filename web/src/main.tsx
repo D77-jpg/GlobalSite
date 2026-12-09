@@ -24,9 +24,6 @@ const AgentWorkbench = lazy(() =>
 const CrmConnectionPage = lazy(() =>
   import("./crm").then((m) => ({ default: m.CrmConnectionPage })),
 );
-const InquiriesPage = lazy(() =>
-  import("./inquiries").then((m) => ({ default: m.InquiriesPage })),
-);
 const InquiryDetailPage = lazy(() =>
   import("./inquiries").then((m) => ({ default: m.InquiryDetailPage })),
 );
@@ -38,9 +35,6 @@ const PublishPage = lazy(() =>
 );
 const LatestSitePreview = lazy(() =>
   import("./sites").then((m) => ({ default: m.LatestSitePreview })),
-);
-const SitesPage = lazy(() =>
-  import("./sites").then((m) => ({ default: m.SitesPage })),
 );
 const SiteWorkspace = lazy(() =>
   import("./sites").then((m) => ({ default: m.SiteWorkspace })),
@@ -63,6 +57,16 @@ const AICockpitView = lazy(() =>
     default: m.AICockpitView,
   })),
 );
+const SpatialSitesView = lazy(() =>
+  import("./spatial/SpatialSitesView").then((m) => ({
+    default: m.SpatialSitesView,
+  })),
+);
+const SpatialInquiriesView = lazy(() =>
+  import("./spatial/SpatialInquiriesView").then((m) => ({
+    default: m.SpatialInquiriesView,
+  })),
+);
 const ProductsPage = lazy(() =>
   import("./catalog").then((m) => ({ default: m.ProductsPage })),
 );
@@ -80,9 +84,6 @@ const FactsPage = lazy(() =>
 );
 const WebsitePage = lazy(() =>
   import("./catalog").then((m) => ({ default: m.WebsitePage })),
-);
-const MissionOverview = lazy(() =>
-  import("./overview").then((m) => ({ default: m.MissionOverview })),
 );
 import { createRoot } from "react-dom/client";
 import {
@@ -145,6 +146,7 @@ import "./ui/soho-workspace.css";
 import "./ui/studio-benchmark.css";
 import "./ui/macos-desktop.css";
 import "./ui/spatial-dual.css";
+import "./ui/spatial-next.css";
 type Theme = "dark" | "light";
 const ThemeCtx = createContext<{
   theme: Theme;
@@ -696,21 +698,6 @@ function Loading({ error, retry }: { error?: unknown; retry?: () => void }) {
 type OrganizationSummary = { id: string; name: string; plan: Key };
 type OrganizationResource = ReturnType<typeof useData<OrganizationSummary>>;
 
-function Overview({ org }: { org: OrganizationResource }) {
-  const { locale } = useI18n();
-  const { me } = useContext(Auth);
-  return (
-    <>
-      {org.error ? <Loading error={org.error} retry={org.reload} /> : null}
-      <MissionOverview
-        key={me.organizationId}
-        locale={locale}
-        organization={org.data?.name}
-        role={me.role}
-      />
-    </>
-  );
-}
 function SettingsSection({
   children,
   className = "",
@@ -1731,7 +1718,10 @@ function WorkspaceRoutes({ me }: { me: Me }) {
         }
       >
         <Routes>
-          <Route path="workspace" element={<Overview org={org} />} />
+          <Route
+            path="workspace"
+            element={<SpatialSitesView locale={locale} role={me.role} />}
+          />
           <Route
             path="agent"
             element={<AgentWorkbench locale={locale} role={me.role} />}
@@ -1746,7 +1736,7 @@ function WorkspaceRoutes({ me }: { me: Me }) {
           />
           <Route
             path="inquiries"
-            element={<InquiriesPage locale={locale} role={me.role} />}
+            element={<SpatialInquiriesView locale={locale} role={me.role} />}
           />
           <Route
             path="inquiries/:id"
@@ -1762,7 +1752,7 @@ function WorkspaceRoutes({ me }: { me: Me }) {
           />
           <Route
             path="sites"
-            element={<SitesPage locale={locale} role={me.role} />}
+            element={<SpatialSitesView locale={locale} role={me.role} />}
           />
           <Route
             path="sites/:id"
