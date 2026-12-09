@@ -123,15 +123,29 @@ function SpatialCommandModal({
         icon: Inbox,
       },
       ...(currentSiteId
-        ? SITE_NAV.map((item) => ({
-            path:
-              item.key === "pages" && readPage(currentSiteId)
-                ? refinePath
-                : siteNavHref(item, currentSiteId),
-            label: item.label[zh ? "zh" : "en"],
-            group: zh ? "当前站点" : "Current Site",
-            icon: siteNavIcon[item.key] ?? Layers3,
-          }))
+        ? [
+            {
+              path: `/sites/${currentSiteId}/spatial`,
+              label: zh ? "全景画布（节点流视图）" : "Spatial Canvas",
+              group: zh ? "核心工作台" : "Spatial Workbench",
+              icon: LayoutGrid,
+            },
+            {
+              path: `/sites/${currentSiteId}/cockpit`,
+              label: zh ? "精修驾驶舱（双端预览 + X-Ray）" : "AI Cockpit + X-Ray",
+              group: zh ? "核心工作台" : "Spatial Workbench",
+              icon: Sparkles,
+            },
+            ...SITE_NAV.map((item) => ({
+              path:
+                item.key === "pages" && readPage(currentSiteId)
+                  ? refinePath
+                  : siteNavHref(item, currentSiteId),
+              label: item.label[zh ? "zh" : "en"],
+              group: zh ? "当前站点" : "Current Site",
+              icon: siteNavIcon[item.key] ?? Layers3,
+            })),
+          ]
         : []),
       ...(role !== "viewer"
         ? [
@@ -426,6 +440,9 @@ function SpatialFrameBody({
 
   const onPageEditor = /^\/pages\/[a-f0-9]{24}\/?$/.test(location.pathname);
   const onSiteRoot = /^\/sites\/[a-f0-9]{24}\/?$/.test(location.pathname);
+  const isSpatialFull = /^\/sites\/[a-f0-9]{24}\/(?:spatial|cockpit)\/?$/.test(
+    location.pathname,
+  );
   const splitStage =
     location.pathname === "/sites" ||
     location.pathname === "/assets" ||
@@ -483,9 +500,14 @@ function SpatialFrameBody({
         </div>
       )}
 
-      <div className="sp-stage mac-stage">
-        <SiteSubStrip locale={locale} />
-        <main id="main" className="content sp-content">
+      <div className={"sp-stage mac-stage" + (isSpatialFull ? " is-spatial-full" : "")}>
+        {!isSpatialFull && <SiteSubStrip locale={locale} />}
+        <main
+          id="main"
+          className={
+            "content sp-content" + (isSpatialFull ? " is-spatial-full" : "")
+          }
+        >
           {children}
         </main>
       </div>

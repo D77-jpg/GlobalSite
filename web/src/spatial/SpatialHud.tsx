@@ -22,6 +22,7 @@ import {
   Sun,
   Wrench,
   X,
+  Zap,
 } from "lucide-react";
 import { messages, type Key, type Locale } from "../i18n";
 import { readPage } from "../current-site";
@@ -59,6 +60,9 @@ export function SpatialHud({
     pageStats,
     selectSite,
     setCommandOpen,
+    xrayEnabled,
+    toggleXray,
+    activeCockpitPageId,
   } = useSpatialShell();
 
   const [siteMenuOpen, setSiteMenuOpen] = useState(false);
@@ -107,11 +111,17 @@ export function SpatialHud({
     location.pathname === "/sites" ||
     location.pathname === "/workspace" ||
     location.pathname === "/sites/new";
+  const onCockpitView = /^\/sites\/[a-f0-9]{24}\/cockpit\/?$/.test(
+    location.pathname,
+  );
   const onCockpit =
+    onCockpitView ||
     /^\/sites\/[a-f0-9]{24}\/canvas\/?$/.test(location.pathname) ||
     /^\/pages\/[a-f0-9]{24}\/?$/.test(location.pathname);
   const onSpatialCanvas =
-    /^\/sites\/[a-f0-9]{24}\/?$/.test(location.pathname) && !onCockpit;
+    (/^\/sites\/[a-f0-9]{24}\/spatial\/?$/.test(location.pathname) ||
+      /^\/sites\/[a-f0-9]{24}\/?$/.test(location.pathname)) &&
+    !onCockpit;
   const onInquiries =
     location.pathname.startsWith("/inquiries") ||
     /\/inquiry-settings\/?$/.test(location.pathname);
@@ -119,13 +129,12 @@ export function SpatialHud({
     location.pathname,
   );
 
-  const canvasHref = currentSiteId ? `/sites/${currentSiteId}?tab=guide` : "/sites";
-  const lastPageId = currentSiteId ? readPage(currentSiteId) : undefined;
+  const canvasHref = currentSiteId ? `/sites/${currentSiteId}/spatial` : "/sites";
+  const lastPageId =
+    activeCockpitPageId || (currentSiteId ? readPage(currentSiteId) : "");
   const cockpitHref = currentSiteId
-    ? `/sites/${currentSiteId}/canvas`
-    : lastPageId
-      ? `/pages/${lastPageId}`
-      : "/sites";
+    ? `/sites/${currentSiteId}/cockpit${lastPageId ? `?page=${encodeURIComponent(lastPageId)}` : ""}`
+    : "/sites";
   const publishHref = currentSiteId
     ? `/sites/${currentSiteId}/publishing`
     : role !== "viewer"
@@ -295,7 +304,25 @@ export function SpatialHud({
       {/* Right Ultra-Minimal Action Capsule (1440px-clean) */}
       <div className="sp-hud-right">
         <div className="sp-glass sp-action-pill">
-          {currentSiteId && pageStats && pageStats.total > 0 ? (
+          {onCockpitView ? (
+            <button
+              type="button"
+              className={"sp-xray-toggle" + (xrayEnabled ? " is-on" : "")}
+              aria-pressed={xrayEnabled}
+              onClick={toggleXray}
+            >
+              <Zap size={13} aria-hidden="true" />
+              <span>
+                {zh
+                  ? xrayEnabled
+                    ? "X-Ray 透视 (开)"
+                    : "X-Ray 透视 (关)"
+                  : xrayEnabled
+                    ? "X-Ray (On)"
+                    : "X-Ray (Off)"}
+              </span>
+            </button>
+          ) : currentSiteId && pageStats && pageStats.total > 0 ? (
             <Link
               to={`/sites/${currentSiteId}?tab=pages`}
               className="sp-status-chip"

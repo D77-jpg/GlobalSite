@@ -62,6 +62,11 @@ type SpatialShellContextValue = {
   closeModal: () => void;
   commandOpen: boolean;
   setCommandOpen: (open: boolean) => void;
+  xrayEnabled: boolean;
+  setXrayEnabled: (enabled: boolean) => void;
+  toggleXray: () => void;
+  activeCockpitPageId: string;
+  setActiveCockpitPageId: (pageId: string) => void;
 };
 
 const SpatialShellContext = createContext<SpatialShellContextValue>({
@@ -80,6 +85,11 @@ const SpatialShellContext = createContext<SpatialShellContextValue>({
   closeModal: () => {},
   commandOpen: false,
   setCommandOpen: () => {},
+  xrayEnabled: true,
+  setXrayEnabled: () => {},
+  toggleXray: () => {},
+  activeCockpitPageId: "",
+  setActiveCockpitPageId: () => {},
 });
 
 export function useSpatialShell() {
@@ -97,6 +107,8 @@ export function SpatialShellProvider({ children }: { children: ReactNode }) {
   const [modal, setModal] = useState<SpatialModalKind | null>(null);
   const [settingsTab, setSettingsTab] = useState<SpatialSettingsTab>("site");
   const [commandOpen, setCommandOpen] = useState(false);
+  const [xrayEnabled, setXrayEnabled] = useState(true);
+  const [activeCockpitPageId, setActiveCockpitPageId] = useState("");
 
   const routeSite = /^\/sites\/([a-f0-9]{24})(?:\/|$)/.exec(
     location.pathname,
@@ -179,10 +191,19 @@ export function SpatialShellProvider({ children }: { children: ReactNode }) {
   const selectSite = useCallback(
     (siteId: string) => {
       rememberSite(siteId);
-      navigate(`/sites/${siteId}?tab=guide`);
+      setActiveCockpitPageId("");
+      if (/\/cockpit\/?$/.test(location.pathname)) {
+        navigate(`/sites/${siteId}/cockpit`);
+      } else {
+        navigate(`/sites/${siteId}/spatial`);
+      }
     },
-    [navigate],
+    [navigate, location.pathname],
   );
+
+  const toggleXray = useCallback(() => {
+    setXrayEnabled((v) => !v);
+  }, []);
 
   const refreshSites = useCallback(() => {
     setReloadTick((t) => t + 1);
@@ -223,6 +244,11 @@ export function SpatialShellProvider({ children }: { children: ReactNode }) {
       closeModal,
       commandOpen,
       setCommandOpen,
+      xrayEnabled,
+      setXrayEnabled,
+      toggleXray,
+      activeCockpitPageId,
+      setActiveCockpitPageId,
     }),
     [
       sites,
@@ -239,6 +265,9 @@ export function SpatialShellProvider({ children }: { children: ReactNode }) {
       openModal,
       closeModal,
       commandOpen,
+      xrayEnabled,
+      toggleXray,
+      activeCockpitPageId,
     ],
   );
 

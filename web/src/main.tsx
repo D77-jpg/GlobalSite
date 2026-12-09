@@ -53,6 +53,16 @@ const DecisionCanvas = lazy(() =>
     default: m.DecisionCanvas,
   })),
 );
+const SpatialCanvasView = lazy(() =>
+  import("./spatial/SpatialCanvasView").then((m) => ({
+    default: m.SpatialCanvasView,
+  })),
+);
+const AICockpitView = lazy(() =>
+  import("./spatial/AICockpitView").then((m) => ({
+    default: m.AICockpitView,
+  })),
+);
 const ProductsPage = lazy(() =>
   import("./catalog").then((m) => ({ default: m.ProductsPage })),
 );
@@ -1750,6 +1760,14 @@ function WorkspaceRoutes({ me }: { me: Me }) {
           <Route
             path="sites/:id"
             element={<SiteWorkspace locale={locale} role={me.role} />}
+          />
+          <Route
+            path="sites/:id/spatial"
+            element={<SpatialCanvasView locale={locale} role={me.role} />}
+          />
+          <Route
+            path="sites/:id/cockpit"
+            element={<AICockpitView locale={locale} role={me.role} />}
           />
           <Route
             path="sites/:id/preview"
