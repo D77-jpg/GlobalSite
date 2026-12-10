@@ -3845,26 +3845,26 @@
 .sn-preset-ico {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(226, 232, 240, 0.92);
+  width: 22px;
+  height: 22px;
+  border-radius: 0;
+  background: transparent;
+  color: rgba(241, 245, 249, 0.92);
   flex: 0 0 auto;
 }
 
 .sn-preset-card.is-active .sn-preset-ico {
-  background: rgba(129, 140, 248, 0.22);
+  background: transparent;
   color: #ffffff;
 }
 
 :root[data-theme="light"] .sn-preset-ico {
-  background: rgba(15, 23, 42, 0.05);
-  color: #334155;
+  background: transparent;
+  color: #1e293b;
 }
 
 :root[data-theme="light"] .sn-preset-card.is-active .sn-preset-ico {
-  background: rgba(79, 70, 229, 0.14);
+  background: transparent;
   color: #4f46e5;
 }
 
