@@ -19,15 +19,19 @@ import {
   CheckCircle2,
   ChevronDown,
   Columns2,
+  Crosshair,
   ExternalLink,
   FileEdit,
   Globe2,
   Loader2,
+  Maximize2,
+  Minimize2,
   Monitor,
   Paperclip,
   RefreshCw,
   Smartphone,
   Sparkles,
+  X,
   Zap,
 } from "lucide-react";
 import { api, ApiError } from "../api";
@@ -37,12 +41,11 @@ import { siteMessages } from "../sites-i18n";
 import { trustedPreview } from "../trusted-preview";
 import { useSpatialShell } from "./SpatialShellContext";
 import {
-  resolveXrayCallouts,
+  extractPageFactBindings,
+  labelFactKey,
   type SpatialFactItem,
   type SpatialPageItem,
   type SpatialReadiness,
-  type XrayCallout,
-  type XraySlot,
 } from "./spatial-flow";
 
 type Role = "admin" | "editor" | "viewer";
@@ -93,32 +96,6 @@ function snapDesktopScale(containerWidth: number): number {
   }
   return best;
 }
-
-const SLOT_LEADER_GEOMETRY: Record<
-  XraySlot,
-  { path: string; targetX: number; targetY: number }
-> = {
-  "top-brand": {
-    path: "M 326 98 L 200 98 L 170 60",
-    targetX: 170,
-    targetY: 60,
-  },
-  "mid-specs": {
-    path: "M 272 528 L 368 528 L 402 558",
-    targetX: 402,
-    targetY: 558,
-  },
-  "bottom-lead": {
-    path: "M 684 494 L 728 494 L 752 468",
-    targetX: 752,
-    targetY: 468,
-  },
-  "bottom-ready": {
-    path: "M 684 552 L 728 552 L 752 526",
-    targetX: 752,
-    targetY: 526,
-  },
-};
 
 function runStatusLabel(status: string, zh: boolean): string {
   const map: Record<string, [string, string]> = {
@@ -173,6 +150,8 @@ export function AICockpitView({
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewNonce, setPreviewNonce] = useState(0);
   const [deviceMode, setDeviceMode] = useState<DeviceMode>("dual");
+  const [fullscreenPreview, setFullscreenPreview] = useState(false);
+  const [activeXrayFactId, setActiveXrayFactId] = useState<string | null>(null);
 
   const [instruction, setInstruction] = useState(
     () => searchParams.get("prompt") ?? "",
@@ -194,6 +173,47 @@ export function AICockpitView({
   const pageMenuRef = useRef<HTMLDivElement>(null);
   const uploadMenuRef = useRef<HTMLDivElement>(null);
   const desktopBodyRef = useRef<HTMLDivElement>(null);
+  const desktopIframeRef = useRef<HTMLIFrameElement>(null);
+  const mobileIframeRef = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    if (!fullscreenPreview) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFullscreenPreview(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [fullscreenPreview]);
+
+  function enterFullscreen(mode?: DeviceMode) {
+    if (mode) setDeviceMode(mode);
+    else if (deviceMode === "dual") setDeviceMode("desktop");
+    setFullscreenPreview(true);
+  }
+
+  function scrollPreviewToBlock(blockKey: string | null, factId: string) {
+    setActiveXrayFactId(factId);
+    const iframes = [desktopIframeRef.current, mobileIframeRef.current];
+    for (const frame of iframes) {
+      try {
+        const doc = frame?.contentDocument;
+        if (!doc) continue;
+        if (!blockKey) {
+          frame.contentWindow?.scrollTo({ top: 0, behavior: "smooth" });
+          continue;
+        }
+        const target =
+          doc.getElementById(`block-${blockKey}`) ??
+          doc.querySelector(`[data-block-key="${CSS.escape(blockKey)}"]`) ??
+          doc.querySelector(`.block-${CSS.escape(blockKey)}`);
+        if (target) {
+          target.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      } catch {
+        // ignore sandbox restrictions
+      }
+    }
+  }
 
   useEffect(() => {
     const el = desktopBodyRef.current;
@@ -379,11 +399,11 @@ export function AICockpitView({
     [id, searchParams, setSearchParams, setActiveCockpitPageId],
   );
 
-  // One-click fact confirmation inside X-Ray callout
-  async function handleConfirmFact(callout: XrayCallout) {
-    if (!callout.factId || callout.factRevision === undefined) return;
+  // One-click fact confirmation inside X-Ray inspector
+  async function handleConfirmFact(fact: SpatialFactItem) {
+    if (!fact.id || fact.revision === undefined) return;
     if (confirmingFactId) return;
-    if (callout.demoOnly) {
+    if (fact.demoOnly) {
       setFeedback({
         kind: "warn",
         text: zh
@@ -401,13 +421,13 @@ export function AICockpitView({
       });
       return;
     }
-    setConfirmingFactId(callout.factId);
+    setConfirmingFactId(fact.id);
     setFeedback(null);
     try {
-      await api(`/facts/${callout.factId}/confirm`, "POST", {
-        revision: callout.factRevision,
+      await api(`/facts/${fact.id}/confirm`, "POST", {
+        revision: fact.revision,
       });
-      setJustConfirmedId(callout.factId);
+      setJustConfirmedId(fact.id);
       setFeedback({
         kind: "ok",
         text: zh
@@ -539,17 +559,34 @@ export function AICockpitView({
     (readiness?.issues?.length ?? 0) +
     (readiness?.pages ?? []).reduce((s, p) => s + (p.issues?.length ?? 0), 0);
 
-  const xrayCallouts = useMemo(
-    () =>
-      resolveXrayCallouts(
-        selectedPage,
-        facts,
-        readiness,
-        site?.name ?? "GlobalSite",
-        zh,
-      ),
-    [selectedPage, facts, readiness, site?.name, zh],
-  );
+  const boundPageFacts = useMemo(() => {
+    const bindings = extractPageFactBindings(selectedPage);
+    const list: Array<{
+      fact: SpatialFactItem;
+      blockKey: string | null;
+      blockHeading: string;
+      boundToPage: boolean;
+    }> = [];
+    for (const f of facts) {
+      if (f.status === "rejected") continue;
+      const b = bindings.get(f.id);
+      if (b) {
+        list.push({
+          fact: f,
+          blockKey: b.blockKey,
+          blockHeading: b.blockHeading,
+          boundToPage: true,
+        });
+      }
+    }
+    // Sort pending/candidate facts first so admin can spot items needing review
+    list.sort((a, b) => {
+      const pa = a.fact.status === "confirmed" ? 1 : 0;
+      const pb = b.fact.status === "confirmed" ? 1 : 0;
+      return pa - pb;
+    });
+    return list;
+  }, [selectedPage, facts]);
 
   const previewHost = useMemo(() => {
     const slug = (site?.name || "globalsite")
@@ -568,7 +605,9 @@ export function AICockpitView({
 
   return (
     <section
-      className="sp-cockpit-layout"
+      className={
+        "sp-cockpit-layout" + (fullscreenPreview ? " is-fullscreen" : "")
+      }
       aria-label={zh ? "精修驾驶舱" : "AI Command Cockpit"}
     >
       {/* Left Floating Glass AI Command Cockpit Rail */}
@@ -1070,7 +1109,23 @@ export function AICockpitView({
 
                 <div className="sp-browser-url" title={previewHost}>
                   <Globe2 size={12} aria-hidden="true" />
-                  <span>{previewHost}</span>
+                  {fullscreenPreview && pages.length > 0 && selectedPage ? (
+                    <select
+                      className="sp-fs-page-select"
+                      aria-label={zh ? "全屏预览切换页面" : "Switch preview page"}
+                      value={selectedPage.id}
+                      onChange={(e) => selectPage(e.target.value)}
+                    >
+                      {pages.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {(p.presentation?.navigationLabel || p.title) +
+                            ` (${p.path})`}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span>{previewHost}</span>
+                  )}
                   <button
                     type="button"
                     className="sp-url-refresh"
@@ -1091,36 +1146,92 @@ export function AICockpitView({
                     role="group"
                     aria-label={zh ? "预览设备模式" : "Preview layout"}
                   >
-                    <button
-                      type="button"
-                      className={deviceMode === "dual" ? "is-active" : ""}
-                      title={zh ? "桌面 + 手机双生同屏" : "Desktop + Mobile twin"}
-                      onClick={() => setDeviceMode("dual")}
-                    >
-                      <Columns2 size={13} aria-hidden="true" />
-                    </button>
+                    {!fullscreenPreview && (
+                      <button
+                        type="button"
+                        className={deviceMode === "dual" ? "is-active" : ""}
+                        title={zh ? "桌面 + 手机双生同屏" : "Desktop + Mobile twin"}
+                        onClick={() => setDeviceMode("dual")}
+                      >
+                        <Columns2 size={13} aria-hidden="true" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       className={deviceMode === "desktop" ? "is-active" : ""}
-                      title={zh ? "仅桌面端" : "Desktop only"}
+                      title={zh ? "桌面端 100% 视图" : "Desktop view"}
                       onClick={() => setDeviceMode("desktop")}
                     >
                       <Monitor size={13} aria-hidden="true" />
                     </button>
                     <button
                       type="button"
-                      title={zh ? "仅移动端" : "Mobile only"}
+                      title={zh ? "手机端 390px 视图" : "Mobile view"}
                       onClick={() => setDeviceMode("mobile")}
                     >
                       <Smartphone size={13} aria-hidden="true" />
                     </button>
                   </div>
 
-                  {selectedPage && (
+                  {fullscreenPreview && (
+                    <button
+                      type="button"
+                      className={
+                        "sp-chrome-xray-pill" + (xrayEnabled ? " is-on" : "")
+                      }
+                      onClick={toggleXray}
+                    >
+                      <Zap size={12} aria-hidden="true" />
+                      <span>
+                        {zh
+                          ? xrayEnabled
+                            ? "事实透视 (开)"
+                            : "事实透视"
+                          : xrayEnabled
+                            ? "X-Ray ON"
+                            : "X-Ray"}
+                      </span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    className={
+                      "sp-chrome-fs-btn" + (fullscreenPreview ? " is-active" : "")
+                    }
+                    title={
+                      fullscreenPreview
+                        ? zh
+                          ? "退出全屏预览 (Esc)"
+                          : "Exit fullscreen (Esc)"
+                        : zh
+                          ? "全屏 1:1 沉浸体验网站"
+                          : "Fullscreen 1:1 preview"
+                    }
+                    onClick={() =>
+                      fullscreenPreview
+                        ? setFullscreenPreview(false)
+                        : enterFullscreen("desktop")
+                    }
+                  >
+                    {fullscreenPreview ? (
+                      <>
+                        <Minimize2 size={13} aria-hidden="true" />
+                        <span>{zh ? "退出全屏" : "Exit"}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Maximize2 size={13} aria-hidden="true" />
+                        <span>{zh ? "全屏预览" : "Fullscreen"}</span>
+                      </>
+                    )}
+                  </button>
+
+                  {selectedPage && !fullscreenPreview && (
                     <Link
                       to={`/sites/${id}/canvas?page=${selectedPage.id}`}
                       className="sp-chrome-ext-btn"
-                      title={zh ? "打开全屏可视化画布" : "Open full canvas"}
+                      title={zh ? "打开区块可视化编辑器" : "Open visual block editor"}
                     >
                       <ExternalLink size={13} aria-hidden="true" />
                     </Link>
@@ -1131,10 +1242,11 @@ export function AICockpitView({
               <div
                 ref={desktopBodyRef}
                 className="sp-browser-body"
-                data-desktop-scale={desktopScale}
+                data-desktop-scale={fullscreenPreview ? 100 : desktopScale}
               >
                 {selectedPage && previewHtml ? (
                   <iframe
+                    ref={desktopIframeRef}
                     key={`${selectedPage.id}-${previewNonce}`}
                     className="sp-preview-iframe"
                     sandbox="allow-same-origin"
@@ -1203,10 +1315,40 @@ export function AICockpitView({
                   <button
                     type="button"
                     className="sp-mini-btn"
-                    onClick={() => setDeviceMode("dual")}
+                    onClick={() =>
+                      fullscreenPreview
+                        ? setDeviceMode("desktop")
+                        : setDeviceMode("dual")
+                    }
                   >
-                    <Columns2 size={12} aria-hidden="true" />
-                    <span>{zh ? "切回双端" : "Twin view"}</span>
+                    {fullscreenPreview ? (
+                      <>
+                        <Monitor size={12} aria-hidden="true" />
+                        <span>{zh ? "切回桌面端" : "Desktop"}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Columns2 size={12} aria-hidden="true" />
+                        <span>{zh ? "切回双端" : "Twin view"}</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    className="sp-mini-btn"
+                    onClick={() => setFullscreenPreview((v) => !v)}
+                  >
+                    {fullscreenPreview ? (
+                      <>
+                        <Minimize2 size={12} aria-hidden="true" />
+                        <span>{zh ? "退出全屏" : "Exit"}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Maximize2 size={12} aria-hidden="true" />
+                        <span>{zh ? "全屏预览" : "Fullscreen"}</span>
+                      </>
+                    )}
                   </button>
                   <button
                     type="button"
@@ -1250,6 +1392,7 @@ export function AICockpitView({
                 <div className="sp-phone-screen-body">
                   {selectedPage && previewHtml ? (
                     <iframe
+                      ref={mobileIframeRef}
                       key={`mob-${selectedPage.id}-${previewNonce}`}
                       className="sp-preview-iframe-mobile"
                       sandbox="allow-same-origin"
@@ -1280,130 +1423,162 @@ export function AICockpitView({
             </div>
           )}
 
-          {/* X-Ray Fact-Binding Overlay: COMPLETELY UNMOUNTED when xrayEnabled === false */}
+          {/* X-Ray Fact-Binding Inspector: COMPLETELY UNMOUNTED when xrayEnabled === false */}
           {xrayEnabled && selectedPage && (
-            <div
-              className="sp-xray-layer"
-              aria-label={zh ? "X-Ray 事实透视标注层" : "X-Ray fact binding overlay"}
+            <aside
+              className="sp-glass sp-xray-inspector"
+              aria-label={zh ? "X-Ray 事实溯源清单" : "X-Ray fact provenance inspector"}
             >
-              {/* Crisp Dual-Theme SVG Leader Lines */}
-              <svg
-                className="sp-xray-svg"
-                viewBox="0 0 1000 620"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                {xrayCallouts.map((c) => {
-                  const geo = SLOT_LEADER_GEOMETRY[c.slot];
-                  const tone =
-                    c.kind === "pending"
-                      ? "is-amber"
-                      : c.kind === "confirmed"
-                        ? "is-teal"
-                        : "is-indigo";
-                  return (
-                    <g key={c.id} className={`sp-xray-leader ${tone}`}>
-                      <path d={geo.path} fill="none" className="sp-xray-line-glow" />
-                      <path d={geo.path} fill="none" className="sp-xray-line" />
-                      <circle
-                        cx={geo.targetX}
-                        cy={geo.targetY}
-                        r="3.2"
-                        className="sp-xray-target-ring"
-                      />
-                      <circle
-                        cx={geo.targetX}
-                        cy={geo.targetY}
-                        r="1.6"
-                        className="sp-xray-target-dot"
-                      />
-                    </g>
-                  );
-                })}
-              </svg>
+              <header className="sp-xray-inspector-head">
+                <div className="sp-xray-inspector-title">
+                  <span className="sp-xray-inspector-badge" aria-hidden="true">
+                    <Zap size={12} />
+                  </span>
+                  <div>
+                    <strong>
+                      {zh
+                        ? `X-Ray 事实溯源 · 本页已引用 ${boundPageFacts.length} 条真实资料`
+                        : `X-Ray Fact Provenance · ${boundPageFacts.length} cited facts`}
+                    </strong>
+                    <p>
+                      {zh
+                        ? "页面上的数字、参数与认证均绑定自企业资料库防编造，点击条目可滚动定位区块"
+                        : "Every figure & spec is locked to verified company facts. Click an item to jump to its section."}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="sp-xray-close-btn"
+                  aria-label={zh ? "关闭事实透视" : "Close X-Ray inspector"}
+                  onClick={toggleXray}
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              </header>
 
-              {/* Interactive Floating Glass X-Ray Fact Cards (pointer-events: auto ONLY on cards) */}
-              {xrayCallouts.map((c) => {
-                const isPending = c.kind === "pending";
-                const isConfirmed = c.kind === "confirmed";
-                const busy = confirmingFactId === c.factId;
-                const flashed = justConfirmedId === c.factId;
-                return (
-                  <div
-                    key={c.id}
-                    className={
-                      `sp-glass sp-xray-card slot-${c.slot} ` +
-                      (isPending
-                        ? "is-pending"
-                        : isConfirmed
-                          ? "is-confirmed"
-                          : "is-ready") +
-                      (flashed ? " is-flash" : "")
-                    }
-                    data-xray-kind={c.kind}
-                  >
-                    <div className="sp-xray-card-row">
-                      <span className="sp-xray-icon" aria-hidden="true">
-                        {isPending ? (
-                          <AlertTriangle size={11} />
-                        ) : (
-                          <CheckCircle2 size={11} />
-                        )}
-                      </span>
-                      <div className="sp-xray-copy" title={c.detail}>
-                        <strong className="sp-xray-title">{c.title}</strong>
-                      </div>
-
-                      {isPending && c.factId ? (
+              <div className="sp-xray-inspector-list">
+                {boundPageFacts.length === 0 ? (
+                  <div className="sp-xray-inspector-empty">
+                    <span>
+                      {zh
+                        ? "当前页面为结构或引导页，未引用硬性数据事实。"
+                        : "This page contains structural guidance with no numeric fact citations."}
+                    </span>
+                    <button
+                      type="button"
+                      className="sp-mini-btn"
+                      onClick={() => openDrawer("facts")}
+                    >
+                      {zh ? "打开企业事实库" : "Open Fact Library"}
+                    </button>
+                  </div>
+                ) : (
+                  boundPageFacts.map(({ fact, blockKey, blockHeading }) => {
+                    const isConfirmed = fact.status === "confirmed";
+                    const busy = confirmingFactId === fact.id;
+                    const flashed = justConfirmedId === fact.id;
+                    const selected = activeXrayFactId === fact.id;
+                    const keyLabel = labelFactKey(fact.type ?? fact.key, zh);
+                    const fullValue = [fact.value, fact.unit]
+                      .filter(Boolean)
+                      .join(" ")
+                      .trim();
+                    return (
+                      <div
+                        key={fact.id}
+                        className={
+                          "sp-xray-fact-row " +
+                          (isConfirmed ? "is-confirmed" : "is-pending") +
+                          (selected ? " is-selected" : "") +
+                          (flashed ? " is-flash" : "")
+                        }
+                        data-xray-kind={isConfirmed ? "confirmed" : "pending"}
+                      >
                         <button
                           type="button"
-                          className="sp-xray-confirm-btn"
-                          disabled={busy || Boolean(c.demoOnly) || role !== "admin"}
+                          className="sp-xray-fact-main"
+                          onClick={() => scrollPreviewToBlock(blockKey, fact.id)}
                           title={
-                            c.demoOnly
-                              ? zh
-                                ? "私有演示资料不能确认"
-                                : "Demo fact cannot be confirmed"
-                              : role !== "admin"
-                                ? zh
-                                  ? "需管理员权限"
-                                  : "Admin required"
-                                : zh
-                                  ? "一键确认并锁定此事实"
-                                  : "Confirm and lock fact"
+                            zh
+                              ? "点击滚动预览至引用此事实的区块"
+                              : "Click to scroll preview to citing block"
                           }
-                          onClick={() => void handleConfirmFact(c)}
                         >
-                          {busy
-                            ? zh
-                              ? "确认中…"
-                              : "Saving…"
-                            : c.demoOnly
-                              ? zh
-                                ? "演示只读"
-                                : "Demo"
-                              : zh
-                                ? "一键确认"
-                                : "Confirm"}
+                          <div className="sp-xray-fact-meta">
+                            <span className="sp-xray-icon" aria-hidden="true">
+                              {isConfirmed ? (
+                                <CheckCircle2 size={12} />
+                              ) : (
+                                <AlertTriangle size={12} />
+                              )}
+                            </span>
+                            <span className="sp-xray-fact-type">{keyLabel}</span>
+                            <span className="sp-xray-fact-loc">
+                              <Crosshair size={10} aria-hidden="true" />
+                              <span>
+                                {blockHeading
+                                  ? blockHeading
+                                  : blockKey
+                                    ? blockKey
+                                    : zh
+                                      ? "页面首屏 / SEO"
+                                      : "Page Hero / SEO"}
+                              </span>
+                            </span>
+                          </div>
+                          <p className="sp-xray-fact-value">
+                            {fullValue || (zh ? "未填值" : "Empty")}
+                          </p>
                         </button>
-                      ) : (
-                        <span className="sp-xray-badge">{c.badge}</span>
-                      )}
-                    </div>
 
-                    {c.slot === "mid-specs" && c.chips && c.chips.length > 0 && (
-                      <div className="sp-xray-chips">
-                        {c.chips.map((ch) => (
-                          <span key={ch} className="sp-xray-chip">
-                            {ch}
-                          </span>
-                        ))}
+                        <div className="sp-xray-fact-action">
+                          {!isConfirmed ? (
+                            <button
+                              type="button"
+                              className="sp-xray-confirm-btn"
+                              disabled={
+                                busy || Boolean(fact.demoOnly) || role !== "admin"
+                              }
+                              title={
+                                fact.demoOnly
+                                  ? zh
+                                    ? "私有演示资料不能确认"
+                                    : "Demo fact cannot be confirmed"
+                                  : role !== "admin"
+                                    ? zh
+                                      ? "需管理员权限"
+                                      : "Admin required"
+                                    : zh
+                                      ? "一键确认并锁定此事实"
+                                      : "Confirm and lock fact"
+                              }
+                              onClick={() => void handleConfirmFact(fact)}
+                            >
+                              {busy
+                                ? zh
+                                  ? "确认中…"
+                                  : "Saving…"
+                                : fact.demoOnly
+                                  ? zh
+                                    ? "演示只读"
+                                    : "Demo"
+                                  : zh
+                                    ? "一键确认"
+                                    : "Confirm"}
+                            </button>
+                          ) : (
+                            <span className="sp-xray-badge">
+                              {zh ? `已锁定 · v${fact.revision}` : `Locked v${fact.revision}`}
+                            </span>
+                          )}
+                        </div>
                       </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                    );
+                  })
+                )}
+              </div>
+            </aside>
           )}
         </div>
       </div>

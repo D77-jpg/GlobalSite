@@ -4539,6 +4539,352 @@
   border-color: rgba(15, 23, 42, 0.2) !important;
 }
 
+/* ==========================================================================
+   S48 Preview UX Fixes: Fullscreen Immersive Preview & Interactive X-Ray Drawer
+   ========================================================================== */
+.sp-chrome-fs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(129, 140, 248, 0.36);
+  background: rgba(99, 102, 241, 0.16);
+  color: #e0e7ff;
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.sp-chrome-fs-btn:hover,
+.sp-chrome-fs-btn.is-active {
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  border-color: rgba(165, 180, 252, 0.65);
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .sp-chrome-fs-btn {
+  background: rgba(79, 70, 229, 0.1);
+  border-color: rgba(79, 70, 229, 0.28);
+  color: #3730a3;
+}
+
+:root[data-theme="light"] .sp-chrome-fs-btn:hover,
+:root[data-theme="light"] .sp-chrome-fs-btn.is-active {
+  background: #4f46e5;
+  border-color: #4f46e5;
+  color: #ffffff;
+}
+
+.sp-fs-page-select {
+  max-width: 320px;
+  min-width: 180px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.68);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 500;
+  outline: none;
+  cursor: pointer;
+}
+
+:root[data-theme="light"] .sp-fs-page-select {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #0f172a;
+}
+
+/* Fullscreen 1:1 immersive preview mode */
+.sp-cockpit-layout.is-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 95 !important;
+  display: flex !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  padding: 12px !important;
+  margin: 0 !important;
+  gap: 0 !important;
+  background: var(--sp-bg, #0b0d12) !important;
+}
+
+.sp-cockpit-layout.is-fullscreen .sp-cockpit-rail {
+  display: none !important;
+}
+
+.sp-cockpit-layout.is-fullscreen .sp-cockpit-stage {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+}
+
+.sp-cockpit-layout.is-fullscreen .sp-stage-viewport {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+}
+
+.sp-cockpit-layout.is-fullscreen .sp-device-desktop {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  border-radius: 12px !important;
+}
+
+.sp-cockpit-layout.is-fullscreen .sp-browser-body[data-desktop-scale="100"] .sp-preview-iframe {
+  width: 100% !important;
+  height: 100% !important;
+  transform: none !important;
+}
+
+.sp-cockpit-layout.is-fullscreen .sp-device-mobile.is-solo {
+  margin: auto !important;
+}
+
+/* Interactive Docked X-Ray Fact Provenance Inspector (replaces frozen floating pins) */
+.sp-xray-inspector {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  z-index: 30;
+  width: min(460px, calc(100% - 36px));
+  max-height: min(320px, 46%);
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(13, 18, 30, 0.92) !important;
+  backdrop-filter: blur(22px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
+  border: 1px solid rgba(45, 212, 191, 0.36) !important;
+  box-shadow:
+    0 24px 56px -14px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(45, 212, 191, 0.12) !important;
+}
+
+:root[data-theme="light"] .sp-xray-inspector {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-color: rgba(15, 118, 110, 0.32) !important;
+  box-shadow:
+    0 20px 44px -12px rgba(15, 23, 42, 0.2),
+    0 0 0 1px rgba(15, 118, 110, 0.1) !important;
+}
+
+.sp-xray-inspector-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(45, 212, 191, 0.06);
+}
+
+:root[data-theme="light"] .sp-xray-inspector-head {
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+  background: rgba(15, 118, 110, 0.05);
+}
+
+.sp-xray-inspector-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+
+.sp-xray-inspector-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  flex-shrink: 0;
+  background: rgba(45, 212, 191, 0.16);
+  color: #2dd4bf;
+}
+
+:root[data-theme="light"] .sp-xray-inspector-badge {
+  background: rgba(15, 118, 110, 0.12);
+  color: #0f766e;
+}
+
+.sp-xray-inspector-title strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #f8fafc;
+  line-height: 1.3;
+}
+
+.sp-xray-inspector-title p {
+  margin: 3px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: rgba(203, 213, 225, 0.78);
+}
+
+:root[data-theme="light"] .sp-xray-inspector-title strong {
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .sp-xray-inspector-title p {
+  color: #475569;
+}
+
+.sp-xray-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.sp-xray-close-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .sp-xray-close-btn {
+  border-color: rgba(15, 23, 42, 0.12);
+  background: rgba(15, 23, 42, 0.04);
+  color: #334155;
+}
+
+.sp-xray-inspector-list {
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sp-xray-inspector-empty {
+  padding: 12px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: rgba(203, 213, 225, 0.8);
+}
+
+:root[data-theme="light"] .sp-xray-inspector-empty {
+  color: #475569;
+}
+
+.sp-xray-fact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.035);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.sp-xray-fact-row:hover,
+.sp-xray-fact-row.is-selected {
+  border-color: rgba(45, 212, 191, 0.48);
+  background: rgba(45, 212, 191, 0.08);
+}
+
+.sp-xray-fact-row.is-pending {
+  border-color: rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.06);
+}
+
+:root[data-theme="light"] .sp-xray-fact-row {
+  border-color: rgba(15, 23, 42, 0.09);
+  background: rgba(248, 250, 252, 0.9);
+}
+
+:root[data-theme="light"] .sp-xray-fact-row:hover,
+:root[data-theme="light"] .sp-xray-fact-row.is-selected {
+  border-color: rgba(15, 118, 110, 0.42);
+  background: rgba(15, 118, 110, 0.06);
+}
+
+.sp-xray-fact-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.sp-xray-fact-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.sp-xray-fact-type {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+:root[data-theme="light"] .sp-xray-fact-type {
+  color: #0f172a;
+}
+
+.sp-xray-fact-loc {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  color: #94a3b8;
+  background: rgba(255, 255, 255, 0.06);
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-theme="light"] .sp-xray-fact-loc {
+  color: #475569;
+  background: rgba(15, 23, 42, 0.06);
+}
+
+.sp-xray-fact-value {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.42;
+  color: #cbd5e1;
+  word-break: break-word;
+}
+
+:root[data-theme="light"] .sp-xray-fact-value {
+  color: #334155;
+}
+
+.sp-xray-fact-action {
+  flex-shrink: 0;
+}
+
+
 
 
 

@@ -2162,6 +2162,11 @@ body.composed-site:has(.quote-bar:not([hidden])) .gs-cookie {
 }
 
 @media (max-width: 900px) {
+  .composed-site.b2b-site .frame-gallery .product-grid,
+  .composed-site.b2b-site .frame-gallery .category-grid,
+  .composed-site.b2b-site
+    .frame-gallery
+    .category-grid:has(> :nth-child(3):last-child),
   .composed-site .frame-gallery .product-grid,
   .composed-site .frame-gallery .category-grid,
   .composed-site .product-grid,
@@ -2221,6 +2226,11 @@ body.composed-site:has(.quote-bar:not([hidden])) .gs-cookie {
   .composed-site.b2b-site :is(.b2b-section, .section) {
     padding-block: 36px;
   }
+  .composed-site.b2b-site .frame-gallery .product-grid,
+  .composed-site.b2b-site .frame-gallery .category-grid,
+  .composed-site.b2b-site
+    .frame-gallery
+    .category-grid:has(> :nth-child(3):last-child),
   .composed-site
     :is(
       .feature-grid,
@@ -2231,7 +2241,7 @@ body.composed-site:has(.quote-bar:not([hidden])) .gs-cookie {
       .product-grid
     ) {
     grid-template-columns: 1fr;
-    gap: 18px;
+    gap: 20px;
   }
   .composed-site .layout-compact .feature-grid article,
   .composed-site .frame-story .feature-grid > article,
