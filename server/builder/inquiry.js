@@ -152,8 +152,7 @@
       /* usable in memory */
     }
     const bar = document.querySelector(".quote-bar");
-    if (bar)
-      bar.hidden = !quote.length && !bar.querySelector("[data-quote-add]");
+    if (bar) bar.hidden = !quote.length;
     document
       .querySelectorAll("[data-quote-count]")
       .forEach((n) => (n.textContent = String(quote.length)));

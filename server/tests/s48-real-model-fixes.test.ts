@@ -15,6 +15,7 @@ import {
 } from "../src/services/agents/claim-repair";
 import { unitPrompt } from "../src/services/agents/prompts";
 import { rewritePreviewAssetUrls } from "../src/services/publishing.service";
+import { quoteBar } from "../src/services/b2b-template.service";
 import type { AgentRunDoc, AgentStepUnit } from "../src/services/agents/types";
 import {
   identifierCompoundKeys,
@@ -569,4 +570,34 @@ test("S48: Bug #11 rewritePreviewAssetUrls rewrites srcset and imagesrcset respo
     out,
     /imagesrcset="\/api\/v1\/site-versions\/v123\/preview\/assets\/a-480\.webp 480w, \/api\/v1\/site-versions\/v123\/preview\/assets\/b-768\.webp 768w"/,
   );
+});
+
+test("S48: product-page quoteBar starts hidden until visitor adds an inquiry item", () => {
+  const html = quoteBar(
+    {
+      site: {
+        name: "Keller Flow Systems",
+        language: "en",
+        templateId: "adaptive",
+        buyerProfile: { targetAudience: "OEM skid builders" },
+      },
+      pages: [],
+      products: [],
+      facts: [],
+      assets: {},
+      settings: { canonicalBaseUrl: "https://preview.invalid" },
+      createdAt: "2026-12-10T00:00:00Z",
+    } as any,
+    {
+      id: ID(90),
+      type: "product",
+      productId: P1,
+      path: "/sanitary-valves/kv-900",
+      title: "KV-900 Sanitary Valve",
+      blocks: [],
+      refs: [],
+    } as any,
+  );
+  assert.match(html, /^<aside class="quote-bar" hidden /);
+  assert.match(html, new RegExp(`data-quote-add="${P1}"`));
 });

@@ -1053,9 +1053,7 @@ export function quoteBar(s: Snapshot, p: SnapshotPage) {
   if (!s.site.buyerProfile) return "";
   const copy = getStorefrontCopy(s.site.language);
   return (
-    '<aside class="quote-bar" ' +
-    (p.productId ? "" : "hidden ") +
-    'aria-label="' +
+    '<aside class="quote-bar" hidden aria-label="' +
     e(copy.inquiryShortlist) +
     '"><a href="#inquiry">' +
     e(copy.inquiryList) +

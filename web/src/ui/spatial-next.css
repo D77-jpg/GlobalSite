@@ -4696,13 +4696,40 @@
   white-space: nowrap;
 }
 
+.sp-mobile-solo-wrap .sp-device-mobile.is-solo {
+  position: relative !important;
+  inset: auto !important;
+  width: min(412px, calc(100% - 16px)) !important;
+  height: min(760px, calc(100dvh - 156px)) !important;
+  padding: 10px !important;
+  border-radius: 48px !important;
+  margin: 0 auto !important;
+  transform: none !important;
+}
+
+.sp-mobile-solo-wrap .sp-device-mobile.is-solo .sp-phone-screen {
+  border-radius: 38px !important;
+}
+
+.sp-mobile-solo-wrap .sp-device-mobile.is-solo .sp-preview-iframe-mobile {
+  width: 100% !important;
+  height: 100% !important;
+  transform: none !important;
+}
+
 .sp-cockpit-layout.is-fullscreen .sp-device-mobile.is-solo {
   position: relative !important;
   inset: auto !important;
-  width: 412px !important;
+  width: min(412px, calc(100% - 24px)) !important;
   height: min(820px, calc(100dvh - 82px)) !important;
+  padding: 10px !important;
+  border-radius: 48px !important;
   margin: auto !important;
   transform: none !important;
+}
+
+.sp-cockpit-layout.is-fullscreen .sp-device-mobile.is-solo .sp-phone-screen {
+  border-radius: 38px !important;
 }
 
 /* Interactive Docked X-Ray Fact Provenance Inspector (replaces frozen floating pins) */
