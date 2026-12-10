@@ -168,9 +168,20 @@ async function main() {
             issues.push("footer_leaks_preview_invalid");
           }
 
-          // Flagship home hero alignment on desktop
+          // Flagship home hero alignment & full-bleed photo height check
           const isFlagship = doc.body.classList.contains("pack-flagship");
+          const heroSec = doc.querySelector("main > section.hero.has-visual");
           const heroCopy = doc.querySelector("main > section.hero .hero-copy");
+          if (isFlagship && pageType === "home" && heroSec) {
+            const heroImg = heroSec.querySelector(".hero-visual img");
+            if (heroImg) {
+              const sH = heroSec.getBoundingClientRect().height;
+              const iH = heroImg.getBoundingClientRect().height;
+              if (sH > 200 && iH < sH - 6) {
+                issues.push(`flagship_home_hero_img_short(${Math.round(iH)}/${Math.round(sH)}px)`);
+              }
+            }
+          }
           if (isFlagship && pageType === "home" && vpLabel === "desktop" && heroCopy) {
             const hcStyle = getComputedStyle(heroCopy);
             const hcRect = heroCopy.getBoundingClientRect();

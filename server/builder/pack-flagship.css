@@ -396,7 +396,8 @@ html:is([lang^="zh"], [lang^="ja"], [lang^="ar"])
   align-items: center;
 }
 
-.composed-site.pack-flagship main > section.hero.has-visual .hero-visual {
+.composed-site.pack-flagship main > section.hero.has-visual .hero-visual,
+.composed-site.b2b-site.pack-flagship main > section.hero.has-visual .hero-visual {
   position: absolute;
   inset: 0;
   margin: 0;
@@ -405,21 +406,37 @@ html:is([lang^="zh"], [lang^="ja"], [lang^="ar"])
   border-radius: 0;
   z-index: 0;
   max-width: none;
+  max-height: none;
   width: 100%;
   height: 100%;
 }
 
-.composed-site.pack-flagship main > section.hero.has-visual .hero-stage {
+.composed-site.pack-flagship main > section.hero.has-visual .hero-stage,
+.composed-site.pack-flagship main > section.hero.has-visual .hero-stage > picture {
+  display: block;
   width: 100%;
   height: 100%;
 }
 
-.composed-site.pack-flagship main > section.hero.has-visual .hero-visual img {
+.composed-site.pack-flagship main > section.hero.has-visual .hero-visual img,
+.composed-site.b2b-site.pack-flagship
+  main
+  > section.hero.has-visual:is(
+    .composition-hero-panorama,
+    .composition-hero-split,
+    .composition-hero-editorial,
+    .composition-hero-stacked
+  )
+  .hero-visual
+  img {
   width: 100%;
   height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
   object-fit: cover;
   object-position: 68% 48%;
   border-radius: 0;
+  display: block;
 }
 
 .composed-site.pack-flagship main > section.hero.has-visual::after {
@@ -1082,9 +1099,16 @@ html:is([lang^="zh"], [lang^="ja"], [lang^="ar"])
   main
   > section.hero.has-visual
   .hero-stage
+  picture,
+.composed-site.b2b-site:is(.page-faq, .page-contact, .page-resources).pack-flagship
+  main
+  > section.hero.has-visual
+  .hero-stage
   img {
   width: 100%;
   height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
   object-fit: cover;
   display: block;
 }
