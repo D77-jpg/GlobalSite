@@ -16,6 +16,7 @@ import {
 import { unitPrompt } from "../src/services/agents/prompts";
 import { rewritePreviewAssetUrls } from "../src/services/publishing.service";
 import { quoteBar } from "../src/services/b2b-template.service";
+import { renderStaticPage } from "../src/services/static-template.service";
 import type { AgentRunDoc, AgentStepUnit } from "../src/services/agents/types";
 import {
   identifierCompoundKeys,
@@ -600,4 +601,40 @@ test("S48: product-page quoteBar starts hidden until visitor adds an inquiry ite
   );
   assert.match(html, /^<aside class="quote-bar" hidden /);
   assert.match(html, new RegExp(`data-quote-add="${P1}"`));
+});
+
+test("S48: inner-page breadcrumbs use concise navigationLabel instead of verbose SEO title", () => {
+  const faqPage = {
+    id: ID(91),
+    type: "faq",
+    path: "/faq",
+    title: "Valve Order Questions: MOQ, Lead Time and Documents | Keller Flow Systems",
+    presentation: { navigationLabel: "Buyer questions" },
+    blocks: [],
+    refs: [],
+  };
+  const html = renderStaticPage(
+    {
+      site: {
+        name: "Keller Flow Systems",
+        language: "en",
+        templateId: "adaptive",
+        buyerProfile: { targetAudience: "OEM skid builders" },
+      },
+      pages: [
+        { id: ID(90), type: "home", path: "/", title: "Home", blocks: [], refs: [] },
+        faqPage,
+      ],
+      products: [],
+      facts: [],
+      assets: {},
+      settings: { canonicalBaseUrl: "https://preview.invalid" },
+      createdAt: "2026-12-10T00:00:00Z",
+    } as any,
+    faqPage as any,
+  );
+  assert.match(
+    html,
+    /<nav class="breadcrumbs"[^>]*><a href="\/">Home<\/a><span aria-hidden="true"> \/ <\/span><span>Buyer questions<\/span><\/nav>/,
+  );
 });

@@ -277,24 +277,32 @@ html:is([lang^="zh"], [lang^="ja"], [lang^="ar"])
   box-shadow: none;
 }
 
-/* Inner-page light gallery breadcrumbs melting into light architectural heroes */
+/* Inner-page light gallery breadcrumbs with balanced vertical rhythm above light or dark heroes */
 .composed-site.pack-flagship main > nav.breadcrumbs,
 .composed-site.b2b-site.pack-flagship main > nav.breadcrumbs {
-  padding: 16px var(--fl-pad) 0;
+  padding: 12px var(--fl-pad);
   background: var(--fl-white);
   color: var(--fl-ink-3);
-  border-bottom: 0;
+  border-bottom: 1px solid var(--fl-line);
   font-size: 12px;
+  line-height: 1.4;
   letter-spacing: 0.02em;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
   flex-wrap: wrap;
+}
+
+.composed-site.b2b-site:is(.page-product, .page-category).pack-flagship main > nav.breadcrumbs {
+  padding: 14px var(--fl-pad) 6px;
+  border-bottom: 0;
 }
 
 .composed-site.b2b-site.page-about.pack-flagship main > nav.breadcrumbs,
 .composed-site.b2b-site.page-factory.pack-flagship main > nav.breadcrumbs {
   background: var(--fl-paper);
+  padding: 14px var(--fl-pad) 6px;
+  border-bottom: 0;
 }
 
 .composed-site.pack-flagship main > nav.breadcrumbs a {

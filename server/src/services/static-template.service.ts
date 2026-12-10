@@ -1306,7 +1306,7 @@ export function renderStaticPage(
         '"><a href="/">' +
         e(copy.home) +
         '</a><span aria-hidden="true"> / </span><span>' +
-        e(cleanTitle(p)) +
+        e(p.type === "product" ? cleanTitle(p) : label(p)) +
         "</span></nav>"
       : "") +
     hero +
