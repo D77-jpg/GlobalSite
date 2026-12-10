@@ -479,12 +479,12 @@ function flagshipTrustBar(s: Snapshot) {
     labelEn: string;
     labelZh: string;
   }> = [
-    { re: /(?:certif|standard|compliance|iso\b)/i, labelEn: "Verified Standards", labelZh: "认证与标准" },
-    { re: /(?:capacity|output|production|machin|facility|factory)/i, labelEn: "Production Capacity", labelZh: "制造产能" },
-    { re: /(?:lead.?time|delivery|sample|dispatch|turnaround)/i, labelEn: "Lead Time", labelZh: "标准交期" },
-    { re: /(?:moq|minimum)/i, labelEn: "Minimum Order", labelZh: "起订量" },
-    { re: /(?:quality|test|inspect|traceab|warranty)/i, labelEn: "Quality Assurance", labelZh: "质检与溯源" },
-    { re: /(?:founded|established|experience|year)/i, labelEn: "Manufacturing Heritage", labelZh: "制造资历" },
+    { re: /(?:certif|standard|compliance|iso\b)/i, labelEn: "Certifications", labelZh: "认证标准" },
+    { re: /(?:capacity|output|production|machin|facility|factory)/i, labelEn: "Annual Capacity", labelZh: "年产能" },
+    { re: /(?:lead.?time|delivery|sample|dispatch|turnaround)/i, labelEn: "Standard Lead Time", labelZh: "常规交期" },
+    { re: /(?:moq|minimum)/i, labelEn: "MOQ & Samples", labelZh: "起订与打样" },
+    { re: /(?:quality|test|inspect|traceab|warranty)/i, labelEn: "Quality Control", labelZh: "质检体系" },
+    { re: /(?:founded|established|experience|year)/i, labelEn: "Established", labelZh: "建厂资历" },
   ];
   const picked: Array<{ label: string; value: string }> = [];
   const usedIds = new Set<string>();
@@ -498,6 +498,7 @@ function flagshipTrustBar(s: Snapshot) {
       usedIds.add(String(hit.id ?? hit._id ?? hit.type));
       const val = compactFactValue(
         hit.unit ? `${String(hit.value).trim()} ${String(hit.unit).trim()}` : hit.value,
+        64,
       );
       if (val) picked.push({ label: isZh ? b.labelZh : b.labelEn, value: val });
     }
@@ -1292,7 +1293,13 @@ export function renderStaticPage(
           ? '<a class="secondary-link" href="' +
             e(catalog.path) +
             '">' +
-            e(copy.exploreCollectionArrow) +
+            e(
+              flagship
+                ? (s.site.language ?? "en").startsWith("zh")
+                  ? "浏览产品系列 ↗"
+                  : "Browse product range ↗"
+                : copy.exploreCollectionArrow,
+            ) +
             "</a>"
           : p.type === "home" && about
             ? '<a class="secondary-link" href="' +

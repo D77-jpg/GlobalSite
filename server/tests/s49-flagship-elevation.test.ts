@@ -190,6 +190,8 @@ test("S49-1: flagship homepage renders verified trust bar & comparison matrix st
   // Verified trust bar includes confirmed org standards & capacity, excludes candidate & email PII
   const trustBarMatch = flagHtml.match(/<section class="b2b-section flagship-trust-bar"[\s\S]*?<\/section>/);
   assert.ok(trustBarMatch, "expected flagship-trust-bar section");
+  assert.match(trustBarMatch[0], /Certifications/);
+  assert.doesNotMatch(trustBarMatch[0], /Verified Standards/);
   assert.match(trustBarMatch[0], /ISO 9001:2015 and PED 2014\/68\/EU/);
   assert.match(trustBarMatch[0], /38,000 CNC valve assemblies per year/);
   assert.doesNotMatch(trustBarMatch[0], /UNCONFIRMED 3-day rush claim/);
