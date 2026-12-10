@@ -80,12 +80,7 @@ test("S5 build, private preview, zip export, settings and mobile publishing", as
     },
   });
   await call("POST", "/pages/" + p.id + "/approve", { revision: p.revision });
-  await page.goto("/sites/" + s.id);
-  const managePublish = page.locator(".mac-sidebar .mac-nav-manage");
-  if ((await managePublish.getAttribute("open")) === null) {
-    await managePublish.locator(".mac-nav-manage-summary").click();
-  }
-  await managePublish.getByRole("link", { name: "发布上线", exact: true }).click();
+  await page.goto("/sites/" + s.id + "/publishing");
   await expect(
     page.getByRole("heading", { name: "预览和上线", exact: true }),
   ).toBeVisible();

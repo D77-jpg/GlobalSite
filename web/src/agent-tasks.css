@@ -2,7 +2,7 @@
 .agent-studio {
   container-type: inline-size;
   min-width: 0;
-  background: #fff;
+  background: var(--ui-surface, #fff);
   border-block: 1px solid var(--line);
   color: var(--ink);
 }
@@ -11,13 +11,17 @@
   grid-template-columns: 210px minmax(0, 1fr) 288px;
   min-width: 0;
   height: calc(100dvh - 145px);
-  min-height: 590px;
+  min-height: 520px;
+}
+.project-tab-runs .task-split {
+  height: auto;
+  min-height: 540px;
 }
 .task-navigation {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: #fafafa;
+  background: var(--ui-surface-2, #fafafa);
   border-right: 1px solid var(--line);
   overflow: hidden;
 }
@@ -59,7 +63,7 @@
   font-weight: 400;
 }
 .product-shell .agent-studio .task-toolbar button[aria-pressed="true"] {
-  background: #eaecee;
+  background: var(--mac-nav-active, #eaecee);
   color: var(--ink);
 }
 .task-toolbar button span {
@@ -88,10 +92,10 @@
   box-shadow: none;
 }
 .product-shell .agent-studio button.task-index-item:hover {
-  background: #f0f1f2;
+  background: var(--mac-nav-hover, #f0f1f2);
 }
 .product-shell .agent-studio button.task-index-item[aria-pressed="true"] {
-  background: #eaecee;
+  background: var(--mac-nav-active, #eaecee);
 }
 .task-index-icon {
   flex-shrink: 0;

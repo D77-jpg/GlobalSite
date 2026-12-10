@@ -392,6 +392,8 @@ async function expectControlsFit(page: Page, context: string) {
       ".catalog-toolbar button",
       ".catalog-toolbar input:not([type=checkbox]):not([type=radio])",
       ".catalog-toolbar select",
+      ".sn-filter-bar button",
+      ".sn-filter-bar select",
       ".inquiry-filters button",
       ".inquiry-filters select",
       ".gs-subnav a",
@@ -507,8 +509,8 @@ async function expectControlsFit(page: Page, context: string) {
     // S45 macOS shell renders the page header as `.mac-toolbar` inside the
     // stage; the retired `.studio-top` no longer exists on these routes.
     const topbar = (
+      document.querySelector(".product-shell .sp-hud") ??
       document.querySelector(".product-shell .mac-toolbar") ??
-      document.querySelector(".product-shell .mac-mobile-bar") ??
       document.querySelector(".product-shell .catalog-heading") ??
       document.querySelector(".product-shell .studio-top") ??
       document.querySelector(".product-shell .topbar")
@@ -517,8 +519,8 @@ async function expectControlsFit(page: Page, context: string) {
     // only a rendered header must be usable and, when sticky/fixed, stay inside
     // the viewport.
     const header =
+      document.querySelector<HTMLElement>(".product-shell .sp-hud") ??
       document.querySelector<HTMLElement>(".product-shell .mac-toolbar") ??
-      document.querySelector<HTMLElement>(".product-shell .mac-mobile-bar") ??
       document.querySelector<HTMLElement>(".product-shell .catalog-heading") ??
       document.querySelector<HTMLElement>(".product-shell .studio-top") ??
       document.querySelector<HTMLElement>(".product-shell .topbar");
@@ -592,7 +594,7 @@ test("S43 workspace: readable actions across themes and usable controls at four 
     {
       name: "workspace",
       path: "/workspace",
-      ready: ".mac-overview-wrap",
+      ready: ".sn-page",
       responsive: true,
     },
     {
@@ -634,7 +636,7 @@ test("S43 workspace: readable actions across themes and usable controls at four 
     {
       name: "inquiries",
       path: "/inquiries",
-      ready: ".inquiry-filters",
+      ready: ".sn-filter-bar",
       responsive: true,
     },
     {

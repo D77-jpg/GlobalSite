@@ -1,5 +1,4 @@
 import { useCatalogueQuery as useLoad } from "./catalog-query";
-import { CrmInquiryPanel } from "./crm";
 import { useEffect, useState } from "react";
 import { Inbox } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -148,7 +147,9 @@ function InquiryInbox({
   const t = translator(locale),
     edit = role !== "viewer",
     [selectedId, setSelectedId] = useState(""),
+    [searchText, setSearchText] = useState(""),
     [updating, setUpdating] = useState(false),
+    [actionError, setActionError] = useState<unknown>(),
     [filters, setFilters] = useState<Row>({
       siteId: initialSiteId,
       status: "",
@@ -194,7 +195,6 @@ function InquiryInbox({
       <header className="catalog-heading ops-header">
         <div>
           <h1>{t("inquiries")}</h1>
-          <p>{t("sub")}</p>
         </div>
         <a
           className="button secondary"
@@ -203,7 +203,7 @@ function InquiryInbox({
           {t("export")}
         </a>
       </header>
-      <Notice error={load.error} t={t} />
+      <Notice error={load.error ?? actionError} t={t} />
       {summary.data && (
         <section className="funnel-strip" aria-label={t("inbox")}>
           <div className="funnel-card">
@@ -243,8 +243,26 @@ function InquiryInbox({
           <InquirySitePicker
             t={t}
             value={form.watch("siteId")}
-            onChange={(siteId) => form.setValue("siteId", siteId)}
+            onChange={(siteId) => {
+              form.setValue("siteId", siteId);
+              filter({ ...form.getValues(), siteId });
+            }}
           />
+          <label>
+            {locale === "zh"
+              ? "搜索买家 / 公司 / 留言"
+              : "Search buyer, company or message"}
+            <input
+              type="search"
+              value={searchText}
+              placeholder={
+                locale === "zh"
+                  ? "输入姓名、邮箱、公司名…"
+                  : "Name, email, company…"
+              }
+              onChange={(e) => setSearchText(e.target.value)}
+            />
+          </label>
         </div>
         <div className="ops-status-tabs" role="group" aria-label={t("status")}>
           {["", "new", "following", "resolved", "spam"].map((status) => (
@@ -332,42 +350,78 @@ function InquiryInbox({
           </p>
         )}
         {load.data && !load.data.items.length ? (
-          <div className="mac-empty-card">
-            <span className="mac-sq-icon mac-sq-blue" aria-hidden="true">
-              <Inbox size={20} />
-            </span>
-            <strong>{t("empty")}</strong>
-            <p>
-              {locale === "zh"
-                ? "在站点中启用在线询盘并发布后，海外买家的留言、联系方式与附件会自动汇总到这里。"
-                : "Once online inquiries are enabled on a published site, buyer messages, contacts, and attachments appear here automatically."}
-            </p>
-            <Link
-              className="gs-btn gs-btn-sm"
-              to={
-                filters.siteId
-                  ? "/sites/" + filters.siteId + "/inquiry-settings"
-                  : "/sites"
-              }
-            >
-              {locale === "zh" ? "配置站点询盘表单" : "Configure inquiry form"}
-            </Link>
+          <div className="gs-inbox-split is-empty-split">
+            <div className="gs-inbox-list sp-inbox-empty-list" aria-label={t("inbox")}>
+              <div className="gs-row-between">
+                <strong>{t("inbox")}</strong>
+                <small className="muted">0 {t("thisPage")}</small>
+              </div>
+              <div className="sp-inbox-empty-well">
+                <Inbox size={18} className="sp-empty-icon" aria-hidden="true" />
+                <strong>{locale === "zh" ? "暂无询盘" : "No inquiries"}</strong>
+              </div>
+            </div>
+
+            <article className="gs-inbox-detail sp-inbox-empty-detail">
+              <div className="sp-inbox-empty-center">
+                <span className="sp-empty-badge-icon" aria-hidden="true">
+                  <Inbox size={20} />
+                </span>
+                <h2>
+                  {locale === "zh"
+                    ? "尚未收到买家询盘"
+                    : "No buyer inquiries yet"}
+                </h2>
+                <p className="muted">
+                  {locale === "zh"
+                    ? "站点开启询盘并发布后，买家留言与附件会自动归档于此。"
+                    : "Published site inquiries and attachments appear here automatically."}
+                </p>
+                <div className="sp-inbox-empty-actions">
+                  <Link
+                    className="gs-btn gs-btn-sm gs-btn-primary"
+                    to={
+                      filters.siteId
+                        ? "/sites/" + filters.siteId + "/inquiry-settings"
+                        : "/sites"
+                    }
+                  >
+                    {locale === "zh" ? "配置询盘表单" : "Configure form"}
+                  </Link>
+                </div>
+              </div>
+            </article>
           </div>
         ) : (
           load.data && (() => {
+            const needle = searchText.trim().toLowerCase();
+            const visibleInquiries = needle
+              ? load.data.items.filter((r: Row) =>
+                  `${r.contact?.name ?? ""} ${r.contact?.company ?? ""} ${r.contact?.email ?? ""} ${r.message ?? ""} ${r.productName ?? ""}`
+                    .toLowerCase()
+                    .includes(needle),
+                )
+              : load.data.items;
             const activeItem =
-              load.data.items.find((r: Row) => r.id === selectedId) ??
-              load.data.items[0];
+              visibleInquiries.find((r: Row) => r.id === selectedId) ??
+              visibleInquiries[0];
+            if (!visibleInquiries.length) {
+              return (
+                <div className="mac-empty-card is-compact">
+                  <strong>{t("empty")}</strong>
+                </div>
+              );
+            }
             return (
               <div className="gs-inbox-split">
                 <div className="gs-inbox-list" aria-label={t("inbox")}>
                   <div className="gs-row-between">
                     <strong>{t("inbox")}</strong>
                     <small className="muted">
-                      {load.data.items.length} {t("thisPage")}
+                      {visibleInquiries.length} {t("thisPage")}
                     </small>
                   </div>
-                  {load.data.items.map((r: Row) => (
+                  {visibleInquiries.map((r: Row) => (
                     <button
                       key={r.id}
                       type="button"
@@ -441,6 +495,7 @@ function InquiryInbox({
                                 }
                                 onClick={() => {
                                   setUpdating(true);
+                                  setActionError(undefined);
                                   void api("/inquiries/" + activeItem.id, "PATCH", {
                                     revision: activeItem.revision,
                                     status: stVal,
@@ -449,6 +504,7 @@ function InquiryInbox({
                                       load.reload();
                                       summary.reload();
                                     })
+                                    .catch((e) => setActionError(e))
                                     .finally(() => setUpdating(false));
                                 }}
                               >
@@ -483,12 +539,21 @@ export function InquiryDetailPage(props: Props) {
 }
 function InquiryDetailPageBody({ locale, role, id }: Props & { id: string }) {
   const t = translator(locale),
-    load = useLoad("/inquiries/" + id, 5000),
+    load = useLoad("/inquiries/" + id),
     [error, setError] = useState<unknown>(),
     [busy, setBusy] = useState(false),
     [note, setNote] = useState(""),
     edit = role !== "viewer",
     d = load.data;
+  useEffect(() => {
+    if (!d) return;
+    const stillWorking =
+      d.aiStatus === "pending" ||
+      d.notificationStatus === "pending";
+    if (!stillWorking) return;
+    const timer = setInterval(() => load.reload(), 5000);
+    return () => clearInterval(timer);
+  }, [d?.aiStatus, d?.notificationStatus]);
   async function action(fn: () => Promise<unknown>) {
     setBusy(true);
     setError(undefined);
@@ -599,19 +664,26 @@ function InquiryDetailPageBody({ locale, role, id }: Props & { id: string }) {
                           : d.source.device,
                       ),
                     ],
-                    ["firstVisit", fmt(d.source.firstVisitAt, locale)],
+                    [
+                      "firstVisit",
+                      d.source.firstVisitAt
+                        ? fmt(d.source.firstVisitAt, locale)
+                        : "",
+                    ],
                   ].map(([k, v]) => (
                     <div key={k}>
                       <dt>{t(k)}</dt>
                       <dd>{v || t("notAvailable")}</dd>
                     </div>
                   ))}
-                  {Object.entries(d.source.utm).map(([k, v]) => (
-                    <div key={k}>
-                      <dt>{t("utm_" + k)}</dt>
-                      <dd>{String(v ?? t("notAvailable"))}</dd>
-                    </div>
-                  ))}
+                  {Object.entries(d.source.utm)
+                    .filter(([, v]) => Boolean(v))
+                    .map(([k, v]) => (
+                      <div key={k}>
+                        <dt>{t("utm_" + k)}</dt>
+                        <dd>{String(v)}</dd>
+                      </div>
+                    ))}
                 </dl>
                 {d.source.preview && <p>{t("preview")}</p>}
               </section>
@@ -661,12 +733,36 @@ function InquiryDetailPageBody({ locale, role, id }: Props & { id: string }) {
                   <Status value={d.status} t={t} />
                 </p>
                 <dl className="inquiry-details">
-                  {["company", "email", "country", "phone"].map((k) => (
-                    <div key={k}>
-                      <dt>{t(k)}</dt>
-                      <dd>{d.contact[k] || t("notAvailable")}</dd>
-                    </div>
-                  ))}
+                  <div>
+                    <dt>{t("company")}</dt>
+                    <dd>{d.contact.company || t("notAvailable")}</dd>
+                  </div>
+                  <div>
+                    <dt>{t("email")}</dt>
+                    <dd>
+                      {d.contact.email ? (
+                        <a href={"mailto:" + d.contact.email}>
+                          {d.contact.email}
+                        </a>
+                      ) : (
+                        t("notAvailable")
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t("country")}</dt>
+                    <dd>{d.contact.country || t("notAvailable")}</dd>
+                  </div>
+                  <div>
+                    <dt>{t("phone")}</dt>
+                    <dd>
+                      {d.contact.phone ? (
+                        <a href={"tel:" + d.contact.phone}>{d.contact.phone}</a>
+                      ) : (
+                        t("notAvailable")
+                      )}
+                    </dd>
+                  </div>
                   <div>
                     <dt>{t("quantity")}</dt>
                     <dd>{d.quantity ?? t("notAvailable")}</dd>
@@ -704,13 +800,6 @@ function InquiryDetailPageBody({ locale, role, id }: Props & { id: string }) {
                   <p>{t("readonly")}</p>
                 )}
               </div>
-              <CrmInquiryPanel
-                crm={d.crm}
-                locale={locale}
-                role={role}
-                inquiryId={d.id}
-                onChange={load.reload}
-              />
               <section id="inquiry-delivery" className="catalog-panel">
                 <h2>{t("notification")}</h2>
                 <p>{t(d.notificationStatus)}</p>
@@ -747,11 +836,19 @@ function InquiryDetailPageBody({ locale, role, id }: Props & { id: string }) {
     </div>
   );
 }
-export function InquirySettingsPage(props: Props) {
-  const { id } = useParams();
-  return <InquirySettingsPageBody key={id} {...props} id={id!} />;
+export function InquirySettingsPage(
+  props: Props & { siteId?: string; embedded?: boolean },
+) {
+  const params = useParams();
+  const id = props.siteId ?? params.id ?? "";
+  return <InquirySettingsPageBody key={id} {...props} id={id} />;
 }
-function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
+function InquirySettingsPageBody({
+  locale,
+  role,
+  id,
+  embedded = false,
+}: Props & { id: string; embedded?: boolean }) {
   const t = translator(locale),
     form = useForm<Row>(),
     [data, setData] = useState<Row>(),
@@ -787,16 +884,35 @@ function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
     };
   }, [id, admin, form]);
   return (
-    <div className="catalog inquiries ops-workspace">
-      <header className="catalog-heading ops-header">
-        <div>
-          <h1>{t("settings")}</h1>
-          <p>{site?.name}</p>
-        </div>
-        <Link className="button secondary" to={"/inquiries?siteId=" + id}>
-          {t("back")}
-        </Link>
-      </header>
+    <div
+      className={
+        "catalog inquiries ops-workspace mac-inquiry-settings-wrap" +
+        (embedded ? " is-embedded-inquiry-settings" : "")
+      }
+    >
+      {!embedded && (
+        <header className="catalog-heading ops-header">
+          <div>
+            <h1>{t("settings")}</h1>
+            <p>{site?.name}</p>
+          </div>
+          <div className="mac-editor-top-actions">
+            <Link className="gs-btn gs-btn-sm" to={"/sites/" + id + "/publishing"}>
+              {t("build")}
+            </Link>
+            <Link className="gs-btn gs-btn-sm" to={"/inquiries?siteId=" + id}>
+              {t("back")}
+            </Link>
+          </div>
+        </header>
+      )}
+      {!admin && (
+        <p className="notice" role="note">
+          {locale === "zh"
+            ? "仅组织管理员可修改站点询盘配置。"
+            : "Only organization administrators can change inquiry settings."}
+        </p>
+      )}
       <Notice error={error} t={t} />
       {saved && (
         <p className="notice success" role="status">
@@ -804,7 +920,8 @@ function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
         </p>
       )}
       <form
-        className="catalog-panel"
+        id="inquiry-settings-form"
+        className="mac-settings-form mac-inquiry-form"
         onSubmit={form.handleSubmit(async (d) => {
           setBusy(true);
           setError(undefined);
@@ -841,92 +958,145 @@ function InquirySettingsPageBody({ locale, role, id }: Props & { id: string }) {
           }
         })}
       >
-        <fieldset disabled={!admin || busy || !data}>
-          <legend>{t("settings")}</legend>
-          <label className="inquiry-check">
-            <input type="checkbox" {...form.register("enabled")} />
-            {t("enable")}
-          </label>
-          <p>{t("privacyHint")}</p>
-          <label className="inquiry-check">
-            <input type="checkbox" {...form.register("privacyReviewed")} />
-            {t("privacyReviewed")}
-          </label>
-          <label className="inquiry-check">
-            <input type="checkbox" {...form.register("aiSpamEnabled")} />
-            {t("ai")}
-          </label>
-          <p>{t("aiHint")}</p>
-          <fieldset>
-            <legend>{t("recipients")}</legend>
-            <p>{t("ownerDefault")}</p>
-            {members.map((m) => (
-              <label key={m.id} className="inquiry-check">
+        <fieldset className="mac-form-fieldset" disabled={!admin || busy || !data}>
+          <section className="mac-form-card">
+            <header className="mac-form-card-head">
+              <div>
+                <h2>{t("settings")}</h2>
+              </div>
+            </header>
+            <div className="mac-form-card-body mac-inquiry-group">
+              <label className="inquiry-check">
+                <input type="checkbox" {...form.register("enabled")} />
+                <span>{t("enable")}</span>
+              </label>
+              <label className="inquiry-check">
+                <input type="checkbox" {...form.register("privacyReviewed")} />
+                <span>{t("privacyReviewed")}</span>
+              </label>
+              <label className="inquiry-check">
+                <input type="checkbox" {...form.register("aiSpamEnabled")} />
+                <span>{t("ai")}</span>
+              </label>
+            </div>
+          </section>
+
+          {admin && (
+            <section className="mac-form-card">
+              <header className="mac-form-card-head">
+                <div>
+                  <h2>{t("recipients")}</h2>
+                </div>
+              </header>
+              <div className="mac-form-card-body mac-inquiry-group">
+                {members.map((m) => (
+                  <label key={m.id} className="inquiry-check">
+                    <input
+                      type="checkbox"
+                      value={m.userId}
+                      {...form.register("notificationUserIds")}
+                    />
+                    <span>{m.name || m.email}</span>
+                  </label>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <details
+            className="mac-form-card mac-inspector-fold"
+            open={Boolean(data?.turnstileSiteKey || data?.turnstileConfigured)}
+          >
+            <summary className="mac-form-card-head">
+              <div>
+                <h2>{t("turnstile")}</h2>
+              </div>
+            </summary>
+            <div className="mac-form-card-body mac-form-grid mac-channels-grid">
+              <label>
+                {t("siteKey")}
+                <input
+                  autoComplete="off"
+                  aria-label={t("siteKey")}
+                  placeholder="0x4AAAAAAA..."
+                  {...form.register("turnstileSiteKey")}
+                />
+              </label>
+              <label>
+                {t("secret")}
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  aria-label={t("secret")}
+                  placeholder={
+                    data?.turnstileConfigured
+                      ? locale === "zh"
+                        ? "已保存，留空不变"
+                        : "Saved, leave blank to keep"
+                      : "0x4AAAAAAA..."
+                  }
+                  {...form.register("turnstileSecret")}
+                />
+              </label>
+              <label className="inquiry-check is-wide">
                 <input
                   type="checkbox"
-                  value={m.userId}
-                  {...form.register("notificationUserIds")}
+                  checked={disable}
+                  onChange={(e) => setDisable(e.target.checked)}
                 />
-                {m.name || m.email}
+                <span>{t("disableTurnstile")}</span>
               </label>
-            ))}
-          </fieldset>
-          <h2>{t("turnstile")}</h2>
-          <p>{t("turnstileHint")}</p>
-          <label>
-            {t("siteKey")}
-            <input
-              autoComplete="off"
-              aria-label={t("siteKey")}
-              {...form.register("turnstileSiteKey")}
-            />
-          </label>
-          <label>
-            {t("secret")}
-            <input
-              type="password"
-              autoComplete="new-password"
-              aria-label={t("secret")}
-              {...form.register("turnstileSecret")}
-            />
-          </label>
-          <label className="inquiry-check">
-            <input
-              type="checkbox"
-              checked={disable}
-              onChange={(e) => setDisable(e.target.checked)}
-            />
-            {t("disableTurnstile")}
-          </label>
-          <h2>{t("autoReplySection")}</h2>
-          <p>{t("autoReplyHint")}</p>
-          <label className="inquiry-check">
-            <input type="checkbox" {...form.register("autoReplyEnabled")} />
-            {t("autoReplyEnable")}
-          </label>
-          <label>
-            {t("autoReplySubject")}
-            <input
-              maxLength={140}
-              {...form.register("autoReplySubject")}
-              autoComplete="off"
-            />
-          </label>
-          <label>
-            {t("autoReplyBody")}
-            <textarea
-              rows={3}
-              maxLength={2000}
-              {...form.register("autoReplyBody")}
-            />
-          </label>
-          <button disabled={busy || !data}>{t("save")}</button>
+            </div>
+          </details>
+
+          <section className="mac-form-card">
+            <header className="mac-form-card-head">
+              <div>
+                <h2>{t("autoReplySection")}</h2>
+              </div>
+            </header>
+            <div className="mac-form-card-body mac-inquiry-group">
+              <label className="inquiry-check">
+                <input type="checkbox" {...form.register("autoReplyEnabled")} />
+                <span>{t("autoReplyEnable")}</span>
+              </label>
+              <label>
+                {t("autoReplySubject")}
+                <input
+                  maxLength={140}
+                  placeholder={
+                    locale === "zh"
+                      ? "例：感谢询盘，我们将在 24 小时内回复"
+                      : "e.g. We received your inquiry"
+                  }
+                  {...form.register("autoReplySubject")}
+                  autoComplete="off"
+                />
+              </label>
+              <label>
+                {t("autoReplyBody")}
+                <textarea
+                  rows={3}
+                  maxLength={2000}
+                  placeholder={
+                    locale === "zh"
+                      ? "填写自动回复正文（可选）"
+                      : "Optional auto-reply message"
+                  }
+                  {...form.register("autoReplyBody")}
+                />
+              </label>
+            </div>
+          </section>
+
+          <div className="mac-form-actions">
+            <span className="mac-form-state">{t("rebuild")}</span>
+            <button className="gs-btn gs-btn-primary" disabled={busy || !data}>
+              {t("save")}
+            </button>
+          </div>
         </fieldset>
       </form>
-      <p>{t("rebuild")}</p>
-      <Link className="button secondary" to={"/sites/" + id + "/publishing"}>
-        {t("build")}
-      </Link>
     </div>
   );
 }

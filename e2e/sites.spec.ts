@@ -23,7 +23,10 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
   const productId = (await fixture.json()).data.id;
 
   await page.goto("/sites");
-  await page.getByRole("link", { name: "创建网站", exact: true }).first().click();
+  await page
+    .getByRole("link", { name: "创建新网站", exact: true })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/sites\/new$/);
   await page.screenshot({ path: "test-results/s16-create-desktop.png" });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -92,22 +95,30 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
 
   await expect(page.locator(".mac-toolbar-section")).toHaveText("建站向导");
   await expect(page.locator(".site-guide")).toBeVisible();
-  await expect(page.locator(".soho-preview-fold")).not.toHaveAttribute("open");
+  await expect(page.locator(".soho-preview-fold")).toHaveCount(0);
   await page.screenshot({ path: "test-results/s16-guide-desktop.png" });
   const clickSiteNav = async (label: string) => {
-    const mobileBar = page.locator(".mac-mobile-bar");
-    const isMobile = await mobileBar.isVisible();
-    const container = isMobile
-      ? page.getByRole("dialog")
-      : page.locator(".mac-sidebar");
-    if (isMobile) {
-      await mobileBar.getByRole("button", { name: "打开导航", exact: true }).click();
+    const strip = page.getByRole("navigation", {
+      name: "当前站点模块",
+      exact: true,
+    });
+    if (await strip.isVisible()) {
+      await strip.getByRole("link", { name: label, exact: true }).click();
+      return;
     }
-    const manage = container.locator(".mac-nav-manage");
-    if ((await manage.getAttribute("open")) === null) {
-      await manage.locator(".mac-nav-manage-summary").click();
-    }
-    await manage.getByRole("link", { name: label, exact: true }).click();
+    const tabByLabel: Record<string, string> = {
+      网站栏目: "planning",
+      编辑页面: "pages",
+      设计方向: "design",
+      客户和业务: "business",
+      建站访谈: "interview",
+      检查网站: "quality",
+      建站向导: "guide",
+      站点设置: "settings",
+    };
+    const tab = tabByLabel[label];
+    if (!tab) throw Error("Unknown site nav tab: " + label);
+    await gotoWorkspace(page, `/sites/${siteData.id}?tab=${tab}`);
   };
   await clickSiteNav("网站栏目");
   await expect(page.locator(".mac-toolbar-section")).toHaveText("网站栏目");
@@ -249,10 +260,12 @@ test("site desktop: create, edit and confirm map, blocked facts, safe preview, a
   } finally {
     page.off("response", onCancelResponse);
   }
-  await page.getByRole("button", { name: "切换语言", exact: true }).click();
+  await page.locator(".sp-avatar-btn").click();
+  await page.getByRole("menuitem", { name: "切换语言", exact: true }).click();
   await expect(page.locator(".mac-toolbar-section")).toHaveText("Site history");
+  await page.locator(".sp-avatar-btn").click();
   await page
-    .getByRole("button", { name: "Change language", exact: true })
+    .getByRole("menuitem", { name: "Change language", exact: true })
     .click();
   await page.setViewportSize({ width: 390, height: 844 });
   const reloadUrl = page.url();

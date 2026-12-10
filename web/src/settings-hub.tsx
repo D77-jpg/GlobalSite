@@ -3,7 +3,6 @@ import { NavLink } from "react-router-dom";
 import {
   Building2,
   ChartNoAxesCombined,
-  Plug,
   ShieldCheck,
   Sparkles,
   Users,
@@ -22,10 +21,7 @@ export function SettingsShell({
   const t = (key: Key) => messages[locale][key];
   const items = [
     ...(role === "admin"
-      ? [
-          { path: "/ai", label: t("ai"), Icon: Sparkles },
-          { path: "/crm", label: t("crm"), Icon: Plug },
-        ]
+      ? [{ path: "/ai", label: t("ai"), Icon: Sparkles }]
       : []),
     { path: "/organization", label: t("organization"), Icon: Building2 },
     { path: "/members", label: t("members"), Icon: Users },

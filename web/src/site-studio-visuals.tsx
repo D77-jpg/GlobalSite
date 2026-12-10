@@ -15,7 +15,6 @@ import {
   Package,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Tablet,
 } from "lucide-react";
 import { api } from "./api";
@@ -73,8 +72,7 @@ function linkParents(nodes: Row[], homeKey: string) {
 function pickNodeThumb(
   page: Row | undefined,
   assetById: Map<string, Row>,
-  idx: number,
-) {
+): string | null {
   if (page?.blocks?.length) {
     for (const b of page.blocks) {
       if (b.assetId && assetById.has(b.assetId)) {
@@ -91,9 +89,7 @@ function pickNodeThumb(
       }
     }
   }
-  return idx % 2 === 0
-    ? "/assets/studio/hero-arch.jpg"
-    : "/assets/studio/storefront-showcase.svg";
+  return null;
 }
 
 export function StudioMasthead({
@@ -238,11 +234,8 @@ export function SiteBlueprintCanvas({
         ? lower
         : type || String(block.key || "");
     };
-    const selectedIdx = Math.max(
-      0,
-      ordered.findIndex((n) => n.key === selectedNode?.key),
-    );
     const issueCount = matchedPage?.issues?.length ?? 0;
+    const nodeThumb = pickNodeThumb(matchedPage, assetById);
 
     return (
       <section className="gs-blueprint-workbench">
@@ -297,9 +290,11 @@ export function SiteBlueprintCanvas({
               )}
             </header>
             <div className="gs-blueprint-page-summary">
-              <div className="gs-blueprint-cover">
-                <img src={pickNodeThumb(matchedPage, assetById, selectedIdx)} alt="" />
-              </div>
+              {nodeThumb && (
+                <div className="gs-blueprint-cover">
+                  <img src={nodeThumb} alt="" />
+                </div>
+              )}
               <dl className="gs-blueprint-stats">
                 <div><dt>{zh ? "页面状态" : "Status"}</dt><dd>{pageMark(matchedPage, zh)}</dd></div>
                 <div><dt>{zh ? "内容区块" : "Content sections"}</dt><dd>{matchedPage ? sections.length : "—"}</dd></div>
@@ -343,8 +338,7 @@ export function SiteBlueprintCanvas({
       <section className="gs-card gs-arch-panel">
         <div className="gs-card-header">
           <h2 className="gs-card-title">
-            {zh ? "网站结构规划" : "Site Architecture"}{" "}
-            <em className="gs-inline-en">Site Architecture</em>
+            {zh ? "网站结构规划" : "Site Architecture"}
           </h2>
           <button
             type="button"
@@ -362,8 +356,9 @@ export function SiteBlueprintCanvas({
           </button>
         </div>
         <ol className="gs-arch-list">
-          {ordered.slice(0, 6).map((n, idx) => {
+          {ordered.slice(0, 6).map((n) => {
             const p = (pages ?? []).find((x) => x.nodeKey === n.key);
+            const thumb = pickNodeThumb(p, assetById);
             return (
               <li
                 key={n.key}
@@ -379,9 +374,11 @@ export function SiteBlueprintCanvas({
                     (p?.status === "approved" ? " is-done" : "")
                   }
                 />
-                <div className="gs-arch-thumb">
-                  <img src={pickNodeThumb(p, assetById, idx)} alt="" />
-                </div>
+                {thumb && (
+                  <div className="gs-arch-thumb">
+                    <img src={thumb} alt="" />
+                  </div>
+                )}
                 <div className="gs-arch-copy">
                   <strong>{n.title}</strong>
                   <small>{n.path}</small>
@@ -424,8 +421,7 @@ export function SiteBlueprintCanvas({
       <section className="gs-card gs-concepts-panel">
         <div className="gs-row-between">
           <h2 className="gs-card-title">
-            {zh ? "首页 Hero 方案" : "Hero Concepts"}{" "}
-            <em className="gs-inline-en">Hero Concepts</em>
+            {zh ? "首页首屏方案" : "Hero Concepts"}
           </h2>
           <button
             type="button"
@@ -518,7 +514,7 @@ export function SiteLiveInspector({
   site,
   sources,
   pages,
-  runs,
+  runs: _runs,
   locale,
   mode,
   focusPageId,
@@ -596,43 +592,6 @@ export function SiteLiveInspector({
   const products: Row[] = sources?.products ?? [];
   const assetById = new Map(assets.map((asset) => [asset.id, asset]));
   const facts: Row[] = sources?.facts ?? [];
-  const planCount = site.plan?.nodes?.length ?? 0;
-  const plannedPages = (pages ?? []).filter((page) =>
-    site.plan?.nodes.some((node: Row) => node.key === page.nodeKey),
-  );
-  const approvedCount = plannedPages.filter(
-    (p) => p.status === "approved",
-  ).length;
-  const buildSteps = [
-    {
-      label: zh ? "已选要展示的产品" : "Products selected",
-      done: products.length > 0,
-    },
-    {
-      label: zh ? "确认网页和样式" : "Pages and design confirmed",
-      done: Boolean(
-        site.planConfirmed &&
-          (site.templateId !== "adaptive" || site.designDirection),
-      ),
-    },
-    {
-      label: zh ? "生成全部规划网页" : "All planned pages drafted",
-      done: planCount > 0 && plannedPages.length === planCount,
-    },
-    {
-      label: zh ? "逐页检查并审核通过" : "All pages approved",
-      done: planCount > 0 && approvedCount === planCount,
-    },
-    {
-      label: zh ? "已有截图检查记录" : "Screenshot check recorded",
-      done: (runs ?? []).some(
-        (r) => r.step === "review" && r.status === "succeeded",
-      ),
-    },
-  ];
-  const completedSteps = buildSteps.filter((step) => step.done).length;
-  const nextBuildStep = buildSteps.findIndex((step) => !step.done);
-
   return (
     <aside className="gs-live-inspector">
       {/* Live Website Preview Card */}
@@ -641,7 +600,6 @@ export function SiteLiveInspector({
           <h2 className="gs-card-title">
             <Globe2 size={15} aria-hidden="true" />
             {zh ? "实时网站预览" : "Live Preview"}
-            <em className="gs-inline-en">Live Preview</em>
           </h2>
           <div className="gs-viewport-bar">
             {(
@@ -725,47 +683,37 @@ export function SiteLiveInspector({
       </section>
 
       {mode === "tree" ? (
-        /* Screen 2 Right Bottom: Build Tasks Progress */
-        <section className="gs-card">
+        <section className="gs-card mac-planning-next">
           <div className="gs-row-between">
             <h2 className="gs-card-title">
-              <Sparkles size={15} aria-hidden="true" />
-              {zh ? "建站进度" : "Website progress"}
+              {zh ? "下一步操作" : "Next step"}
             </h2>
-            <Badge tone="accent">{completedSteps} / 5</Badge>
+            <Badge tone={site.planConfirmed ? "ok" : "neutral"}>
+              {site.planConfirmed
+                ? zh
+                  ? "结构已确认"
+                  : "Plan confirmed"
+                : zh
+                  ? "待确认结构"
+                  : "Plan pending"}
+            </Badge>
           </div>
-          <ol className="gs-build-tasks">
-            {buildSteps.map((item, idx) => (
-              <li
-                key={item.label}
-                className={
-                  item.done
-                    ? "is-done"
-                    : idx === nextBuildStep
-                      ? "is-active"
-                      : ""
-                }
-              >
-                <span className="gs-task-bullet">
-                  {item.done ? <Check size={11} /> : idx + 1}
-                </span>
-                <span>{item.label}</span>
-                <small>
-                  {item.done
-                    ? zh
-                      ? "已完成"
-                      : "Done"
-                    : idx === nextBuildStep
-                      ? zh
-                        ? "下一步"
-                        : "Next"
-                      : zh
-                        ? "待执行"
-                        : "Pending"}
-                </small>
-              </li>
-            ))}
-          </ol>
+          <p className="muted">
+            {site.planConfirmed
+              ? zh
+                ? "页面结构已就绪，可回到建站向导一键生成样稿与整站页面。"
+                : "Sitemap confirmed. Return to the Site Guide to generate samples and pages."
+              : zh
+                ? "核对完栏目与路径后，回到建站向导即可一键推进后续生成。"
+                : "After checking sections and paths, return to the Site Guide to build your site."}
+          </p>
+          <Link
+            className="gs-btn gs-btn-primary"
+            to={`/sites/${site.id}?tab=guide`}
+          >
+            {zh ? "返回建站向导" : "Back to site guide"}
+            <ArrowRight size={14} aria-hidden="true" />
+          </Link>
         </section>
       ) : (
         <>

@@ -106,10 +106,11 @@ test("catalog desktop: image upload, product/spec/table editing, import worker, 
   await page.getByLabel("参数名称", { exact: true }).fill("Power");
   await page.getByLabel("值", { exact: true }).fill("10");
   await page.getByLabel("单位", { exact: true }).fill("kW");
-  await page
-    .getByLabel("列标题（用逗号分隔）", { exact: true })
-    .fill("Model, Weight");
-  await page.getByRole("button", { name: "添加一行", exact: true }).click();
+  const colInput = page.getByPlaceholder(/输入列名/);
+  await colInput.fill("Model");
+  await page.getByRole("button", { name: "新增一列", exact: true }).click();
+  await colInput.fill("Weight");
+  await page.getByRole("button", { name: "新增一列", exact: true }).click();
   await page.getByLabel("Model 1", { exact: true }).fill("A");
   await page.getByLabel("Weight 1", { exact: true }).fill("10 kg");
   await page.locator(".catalog-pick").getByRole("checkbox").check();
@@ -208,7 +209,8 @@ test("catalog desktop: image upload, product/spec/table editing, import worker, 
     path: "test-results/s3-facts-desktop.png",
     fullPage: true,
   });
-  await page.getByRole("button", { name: "切换语言", exact: true }).click();
+  await page.locator(".sp-avatar-btn").click();
+  await page.getByRole("menuitem", { name: "切换语言", exact: true }).click();
   await expect(page.locator("main h1").first()).toContainText(
     "Company information",
   );

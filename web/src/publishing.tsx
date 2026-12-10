@@ -16,11 +16,16 @@ type Row = Record<string, any>;
 export function PublishPage({
   locale,
   role,
+  siteId,
+  embedded,
 }: {
   locale: Locale;
   role: string;
+  siteId?: string;
+  embedded?: boolean;
 }) {
-  const { id } = useParams(),
+  const params = useParams(),
+    id = siteId ?? params.id,
     base = "/sites/" + id,
     idx = locale === "zh" ? 0 : 1,
     t = (key: string) =>
@@ -118,12 +123,33 @@ export function PublishPage({
           if (live) setError(e.code ?? "error");
         });
     load();
-    const timer = setInterval(load, 3000);
+    return () => {
+      live = false;
+    };
+  }, [base]);
+  const hasRunningReleaseJob =
+    versions.some((v) => ["queued", "building"].includes(v.status)) ||
+    deployments.some((d) =>
+      ["queued", "uploading", "verifying", "unknown"].includes(d.status),
+    );
+  useEffect(() => {
+    if (!hasRunningReleaseJob) return;
+    let live = true;
+    const timer = setInterval(() => {
+      void Promise.all([api(base + "/versions"), api(base + "/deployments")])
+        .then(([v, d]) => {
+          if (live) {
+            setVersions(v);
+            setDeployments(d);
+          }
+        })
+        .catch(() => undefined);
+    }, 3000);
     return () => {
       live = false;
       clearInterval(timer);
     };
-  }, [base]);
+  }, [base, hasRunningReleaseJob]);
   async function action(fn: () => Promise<unknown>) {
     setBusy(true);
     setError("");
@@ -150,6 +176,7 @@ export function PublishPage({
         { "Idempotency-Key": crypto.randomUUID() },
       ),
     );
+    setSection("deployments");
   }
   const issueGroups = Object.entries(
     (report?.issues ?? []).reduce(
@@ -163,12 +190,17 @@ export function PublishPage({
   ) as Array<[string, Row[]]>;
 
   return (
-    <div className="catalog sites publish mac-split-view mac-publish-split">
+    <div
+      className={
+        "catalog sites publish mac-split-view mac-publish-split" +
+        (embedded ? " is-embedded-publish" : "")
+      }
+    >
       <section className="mac-main-sheet" aria-label={t("title")}>
         <header className="mac-toolbar">
           <div className="mac-toolbar-left">
-            <h1 className="mac-toolbar-title">{t("title")}</h1>
-            {site?.name && (
+            {!embedded && <h1 className="mac-toolbar-title">{t("title")}</h1>}
+            {!embedded && site?.name && (
               <span className="mac-toolbar-count">{site.name}</span>
             )}
             <div
@@ -196,9 +228,27 @@ export function PublishPage({
             </div>
           </div>
           <div className="mac-toolbar-right">
-            <Link className="gs-btn gs-btn-sm" to={base}>
-              {t("back")}
-            </Link>
+            {!embedded && (
+              <Link className="gs-btn gs-btn-sm" to={base}>
+                {t("back")}
+              </Link>
+            )}
+            {embedded && edit && section === "preflight" && (
+              <button
+                type="button"
+                className="gs-btn gs-btn-sm sp-amber-ghost-btn"
+                disabled={busy}
+                onClick={() =>
+                  void action(async () =>
+                    setReport(
+                      await api(base + "/preflight/repair", "POST", {}),
+                    ),
+                  )
+                }
+              >
+                {t("repair")}
+              </button>
+            )}
             {versions.some((v) => v.status === "ready") && (
               <Link
                 className="gs-btn gs-btn-sm gs-btn-primary"
@@ -294,14 +344,15 @@ export function PublishPage({
                         className="gs-btn gs-btn-sm gs-btn-primary"
                         disabled={busy || !report?.ready}
                         onClick={() =>
-                          void action(() =>
-                            api(
+                          void action(async () => {
+                            await api(
                               base + "/builds",
                               "POST",
                               {},
                               { "Idempotency-Key": crypto.randomUUID() },
-                            ),
-                          )
+                            );
+                            setSection("versions");
+                          })
                         }
                       >
                         {t("build")}
@@ -311,22 +362,15 @@ export function PublishPage({
                 </div>
               </div>
 
-              <p className="mac-publish-hint">{t("repairHint")}</p>
+              {!embedded && <p className="mac-publish-hint">{t("repairHint")}</p>}
 
               {report && !report.ready && (
-                <div className="mac-publish-guide">
-                  <div className="mac-publish-guide-copy">
-                    <strong>
-                      {locale === "zh"
-                        ? "按这 3 步快速完成上线准备"
-                        : "3 quick steps to get ready for launch"}
-                    </strong>
-                    <p>
-                      {locale === "zh"
-                        ? "先核对缺少依据的数字和认证，再逐页点击批准，最后在右侧填写正式网址即可生成网站预览。"
-                        : "Confirm unverified numbers/certifications, approve your pages, then enter your live HTTPS URL on the right to build a preview."}
-                    </p>
-                  </div>
+                <div className="mac-publish-guide is-compact">
+                  <span className="mac-publish-guide-label">
+                    {locale === "zh"
+                      ? "快捷处理入口"
+                      : "Quick actions"}
+                  </span>
                   <div className="mac-publish-guide-links">
                     <Link className="gs-btn gs-btn-sm" to="/facts">
                       {locale === "zh" ? "核对公司资料" : "Verify facts"}
@@ -530,26 +574,29 @@ export function PublishPage({
                                       (d) =>
                                         d.versionId === v.id &&
                                         d.status === "live",
-                                    ) && (
-                                      <button
-                                        type="button"
-                                        className="gs-btn gs-btn-sm"
-                                        disabled={
-                                          busy ||
-                                          deployments.some((d) =>
-                                            [
-                                              "queued",
-                                              "uploading",
-                                              "verifying",
-                                              "unknown",
-                                            ].includes(d.status),
-                                          )
-                                        }
-                                        onClick={() => void deploy(v, true)}
-                                      >
-                                        {t("rollback")}
-                                      </button>
-                                    )}
+                                    ) &&
+                                      deployments.find(
+                                        (d) => d.status === "live",
+                                      )?.versionId !== v.id && (
+                                        <button
+                                          type="button"
+                                          className="gs-btn gs-btn-sm"
+                                          disabled={
+                                            busy ||
+                                            deployments.some((d) =>
+                                              [
+                                                "queued",
+                                                "uploading",
+                                                "verifying",
+                                                "unknown",
+                                              ].includes(d.status),
+                                            )
+                                          }
+                                          onClick={() => void deploy(v, true)}
+                                        >
+                                          {t("rollback")}
+                                        </button>
+                                      )}
                                   </>
                                 )}
                               </>
@@ -578,23 +625,28 @@ export function PublishPage({
                 </p>
               )}
               <ul className="mac-issue-list">
-                {deployments.map((d) => (
-                  <li key={d.id} className="mac-issue-item">
-                    <div className="mac-publish-head">
-                      <span>
-                        {new Date(d.createdAt).toLocaleString()} ·{" "}
-                        {t(d.status)}
-                      </span>
-                      {d.url && (
-                        <a
-                          href={d.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {d.url}
-                        </a>
-                      )}
-                    </div>
+                {deployments.map((d) => {
+                  const ver = versions.find((v) => v.id === d.versionId);
+                  return (
+                    <li key={d.id} className="mac-issue-item">
+                      <div className="mac-publish-head">
+                        <span>
+                          {ver ? `v${ver.number} · ` : ""}
+                          {new Date(d.createdAt).toLocaleString(
+                            locale === "zh" ? "zh-CN" : "en-US",
+                          )}{" "}
+                          · {t(d.status)}
+                        </span>
+                        {d.url && (
+                          <a
+                            href={d.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {d.url}
+                          </a>
+                        )}
+                      </div>
                     {d.errorCode && <p>{t(d.errorCode)}</p>}
                     {admin && ["unknown", "verifying"].includes(d.status) && (
                       <button
@@ -614,8 +666,9 @@ export function PublishPage({
                         {t("reconcile")}
                       </button>
                     )}
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           )}
@@ -641,9 +694,11 @@ export function PublishPage({
                   : "Offline"}
             </span>
           </div>
-          <p className="mac-inspector-desc">
-            {t(cfg?.configured ? "configured" : "offline")}
-          </p>
+          {!embedded && (
+            <p className="mac-inspector-desc">
+              {t(cfg?.configured ? "configured" : "offline")}
+            </p>
+          )}
           <form
             className="mac-inspector-form"
             onSubmit={form.handleSubmit((d) =>
@@ -697,47 +752,83 @@ export function PublishPage({
               }),
             )}
           >
+            {!admin && (
+              <p className="notice" role="note">
+                {locale === "zh"
+                  ? "仅组织管理员可修改发布与域名设置。"
+                  : "Only organization administrators can modify publishing settings."}
+              </p>
+            )}
             <fieldset
               className="mac-fieldset"
               disabled={!admin || busy || !cfg}
             >
-              {[
-                "canonicalBaseUrl",
-                "accountId",
-                "projectName",
-                "productionBranch",
-                "domain",
-              ].map((k, i) => (
-                <label className="mac-field" key={k}>
-                  <span>
-                    {t(["base", "account", "project", "branch", "domain"][i])}
-                  </span>
-                  <input
-                    aria-label={t(
-                      ["base", "account", "project", "branch", "domain"][i],
-                    )}
-                    {...form.register(k)}
-                    autoComplete="off"
-                  />
-                </label>
-              ))}
               <label className="mac-field">
-                <span>{t("token")}</span>
+                <span>{t("base")}</span>
                 <input
-                  type="password"
-                  aria-label={t("token")}
-                  {...form.register("token")}
-                  autoComplete="new-password"
+                  aria-label={t("base")}
+                  placeholder="https://www.yourcompany.com"
+                  {...form.register("canonicalBaseUrl")}
+                  autoComplete="off"
                 />
               </label>
-              <label className="mac-check-row">
-                <input
-                  type="checkbox"
-                  checked={clear}
-                  onChange={(e) => setClear(e.target.checked)}
-                />
-                <span>{t("clear")}</span>
-              </label>
+
+              <details
+                className="mac-inspector-fold"
+                open={Boolean(cfg?.configured || cfg?.domain)}
+              >
+                <summary>
+                  {locale === "zh"
+                    ? "绑定自有域名并自动上线（Cloudflare，可选）"
+                    : "Cloudflare Pages live deploy (optional)"}
+                </summary>
+                <div className="mac-inspector-fold-body">
+                  {(
+                    [
+                      ["accountId", "account", "32-char Account ID"],
+                      ["projectName", "project", "my-company-site"],
+                      ["productionBranch", "branch", "main"],
+                      ["domain", "domain", "www.yourcompany.com"],
+                    ] as const
+                  ).map(([k, labelKey, placeholder]) => (
+                    <label className="mac-field" key={k}>
+                      <span>{t(labelKey)}</span>
+                      <input
+                        aria-label={t(labelKey)}
+                        placeholder={placeholder}
+                        {...form.register(k)}
+                        autoComplete="off"
+                      />
+                    </label>
+                  ))}
+                  <label className="mac-field">
+                    <span>{t("token")}</span>
+                    <input
+                      type="password"
+                      aria-label={t("token")}
+                      placeholder={
+                        cfg?.configured
+                          ? locale === "zh"
+                            ? "已安全保存（留空保持不变）"
+                            : "Saved securely (leave blank to keep)"
+                          : "Cloudflare API Token"
+                      }
+                      {...form.register("token")}
+                      autoComplete="new-password"
+                    />
+                  </label>
+                  {cfg?.configured && (
+                    <label className="mac-check-row">
+                      <input
+                        type="checkbox"
+                        checked={clear}
+                        onChange={(e) => setClear(e.target.checked)}
+                      />
+                      <span>{t("clear")}</span>
+                    </label>
+                  )}
+                </div>
+              </details>
 
               <details className="mac-inspector-fold">
                 <summary>{t("seoSection")}</summary>
@@ -830,31 +921,33 @@ export function PublishPage({
                 </div>
               </details>
 
-              <button
-                type="submit"
-                className="gs-btn gs-btn-primary mac-full-btn"
-                disabled={busy || !cfg}
-              >
-                {t("save")}
-              </button>
+              <div className="sp-publish-action-row">
+                <button
+                  type="submit"
+                  className="gs-btn gs-btn-primary"
+                  disabled={busy || !cfg}
+                >
+                  {t("save")}
+                </button>
+                {admin && (
+                  <button
+                    type="button"
+                    className="gs-btn gs-btn-sm"
+                    disabled={busy}
+                    onClick={() =>
+                      void action(async () =>
+                        setDomain(await api(base + "/domain-check", "POST", {})),
+                      )
+                    }
+                  >
+                    {t("domainCheck")}
+                  </button>
+                )}
+              </div>
             </fieldset>
           </form>
 
-          <p className="mac-inspector-desc">{t("domainHint")}</p>
-          {admin && (
-            <button
-              type="button"
-              className="gs-btn gs-btn-sm mac-full-btn"
-              disabled={busy}
-              onClick={() =>
-                void action(async () =>
-                  setDomain(await api(base + "/domain-check", "POST", {})),
-                )
-              }
-            >
-              {t("domainCheck")}
-            </button>
-          )}
+          {!embedded && <p className="mac-inspector-desc">{t("domainHint")}</p>}
           {domain && (
             <div className="diag-panel" role="status">
               <p>{t(domain.status)}</p>

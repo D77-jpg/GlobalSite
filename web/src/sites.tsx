@@ -28,6 +28,7 @@ import {
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api } from "./api";
 import { st } from "./sites-i18n";
+import { publishingMessages } from "./publishing-i18n";
 import type { Locale } from "./i18n";
 import {
   Badge,
@@ -82,10 +83,10 @@ export function LatestSitePreview({ locale }: { locale: Locale }) {
   );
 }
 const themeDisplayNames: Record<string, [string, string]> = {
-  "flagship-minimal": ["瑞士旗舰", "Flagship Minimal"],
-  "precision-industrial": ["精密工业", "Precision Industrial"],
-  "atelier-editorial": ["画册格调", "Atelier Editorial"],
-  "monolith-dark": ["暗黑科技", "Monolith Dark"],
+  "flagship-editorial": ["瑞士旗舰", "Swiss Flagship"],
+  "precision-industrial": ["德系工业", "German Industrial"],
+  "editorial-brand": ["品牌画册", "Editorial Brand"],
+  "wholesale-catalog": ["批发目录", "Wholesale Catalog"],
 };
 
 export function SitesPage({ locale, role }: Props) {
@@ -166,11 +167,6 @@ export function SitesPage({ locale, role }: Props) {
                     onClick={() => setSelectedId(s.id)}
                   >
                     <div className="mac-site-card-chrome">
-                      <span className="mac-dots" aria-hidden="true">
-                        <i />
-                        <i />
-                        <i />
-                      </span>
                       <span className="mac-site-pill">
                         {String(s.language ?? "en").toUpperCase()}
                       </span>
@@ -218,31 +214,67 @@ export function SitesPage({ locale, role }: Props) {
                       </div>
                     )}
                     <div className="mac-site-card-foot">
-                      <Link
-                        className="gs-btn gs-btn-sm gs-btn-primary"
-                        to={"/sites/" + s.id + "/canvas"}
-                      >
-                        <Monitor size={13} aria-hidden="true" />
-                        {zh ? "打开画布" : "Open canvas"}
-                      </Link>
-                      <Link
-                        className="gs-btn gs-btn-sm"
-                        to={"/sites/" + s.id + "?tab=pages"}
-                      >
-                        <CheckCheck size={13} aria-hidden="true" />
-                        {t("pages")}
-                      </Link>
-                      <Link
-                        className="gs-btn gs-btn-sm"
-                        to={"/sites/" + s.id + "/preview"}
-                      >
-                        {t("previewSite")}
-                        <ArrowRight size={13} aria-hidden="true" />
-                      </Link>
+                      {s.plan?.nodes?.length ? (
+                        <>
+                          <Link
+                            className="gs-btn gs-btn-sm gs-btn-primary"
+                            to={"/sites/" + s.id + "/spatial"}
+                          >
+                            <LayoutGrid size={13} aria-hidden="true" />
+                            {zh ? "进入全景画布" : "Spatial Canvas"}
+                          </Link>
+                          <Link
+                            className="gs-btn gs-btn-sm"
+                            to={"/sites/" + s.id + "/cockpit"}
+                          >
+                            <Monitor size={13} aria-hidden="true" />
+                            {zh ? "精修驾驶舱" : "AI Cockpit"}
+                          </Link>
+                          <Link
+                            className="gs-btn gs-btn-sm"
+                            to={"/sites/" + s.id + "?tab=guide"}
+                          >
+                            {zh ? "建站向导" : "Guide"}
+                          </Link>
+                        </>
+                      ) : (
+                        <>
+                          <Link
+                            className="gs-btn gs-btn-sm gs-btn-primary"
+                            to={"/sites/" + s.id + "/spatial"}
+                          >
+                            <LayoutGrid size={13} aria-hidden="true" />
+                            {zh ? "进入全景画布" : "Spatial Canvas"}
+                          </Link>
+                          <Link
+                            className="gs-btn gs-btn-sm"
+                            to={"/sites/" + s.id + "?tab=guide"}
+                          >
+                            {zh ? "建站向导" : "Guide"}
+                          </Link>
+                        </>
+                      )}
                     </div>
                   </article>
                 );
               })}
+              {role !== "viewer" && (
+                <Link
+                  to="/sites/new"
+                  className="sp-new-site-ghost"
+                  aria-label={zh ? "新建独立站" : "Create new website"}
+                >
+                  <span className="sp-new-site-plus" aria-hidden="true">
+                    +
+                  </span>
+                  <strong>{zh ? "新建独立站" : "New Website"}</strong>
+                  <small>
+                    {zh
+                      ? "创建一个新的品牌独立站"
+                      : "Create a new brand website"}
+                  </small>
+                </Link>
+              )}
             </div>
           )}
 
@@ -289,68 +321,56 @@ export function SitesPage({ locale, role }: Props) {
             </div>
 
             <div className="mac-inspector-section">
-              <h3>{zh ? "快速入口" : "Quick Actions"}</h3>
+              <h3>{zh ? "快捷入口" : "Shortcuts"}</h3>
               <div className="mac-launch-list">
                 <Link
                   className="mac-launch-row"
-                  to={"/sites/" + activeSite.id + "/canvas"}
+                  to={"/sites/" + activeSite.id + "/spatial"}
                 >
-                  <span className="mac-sq-icon mac-sq-blue" aria-hidden="true">
-                    <Monitor size={14} />
+                  <span className="mac-sq-icon mac-sq-slate" aria-hidden="true">
+                    <LayoutGrid size={14} />
                   </span>
-                  <span>{zh ? "实时画布预览" : "Live Decision Canvas"}</span>
+                  <span>{zh ? "全景画布" : "Spatial Canvas"}</span>
                   <ChevronRight size={14} aria-hidden="true" />
                 </Link>
                 <Link
                   className="mac-launch-row"
-                  to={"/sites/" + activeSite.id + "?tab=guide"}
+                  to={"/sites/" + activeSite.id + "/cockpit"}
                 >
-                  <span
-                    className="mac-sq-icon mac-sq-indigo"
-                    aria-hidden="true"
-                  >
-                    <LayoutGrid size={14} />
+                  <span className="mac-sq-icon mac-sq-slate" aria-hidden="true">
+                    <Monitor size={14} />
                   </span>
-                  <span>{zh ? "建站向导" : "Site Guide"}</span>
+                  <span>{zh ? "精修驾驶舱" : "AI Cockpit"}</span>
                   <ChevronRight size={14} aria-hidden="true" />
                 </Link>
                 <Link
                   className="mac-launch-row"
                   to={"/sites/" + activeSite.id + "?tab=planning"}
                 >
-                  <span
-                    className="mac-sq-icon mac-sq-green"
-                    aria-hidden="true"
-                  >
+                  <span className="mac-sq-icon mac-sq-slate" aria-hidden="true">
                     <Network size={14} />
                   </span>
-                  <span>{zh ? "页面结构与地图" : "Structure & Sitemap"}</span>
+                  <span>{zh ? "栏目结构" : "Sitemap"}</span>
                   <ChevronRight size={14} aria-hidden="true" />
                 </Link>
                 <Link
                   className="mac-launch-row"
                   to={"/sites/" + activeSite.id + "/publishing"}
                 >
-                  <span
-                    className="mac-sq-icon mac-sq-amber"
-                    aria-hidden="true"
-                  >
+                  <span className="mac-sq-icon mac-sq-slate" aria-hidden="true">
                     <Rocket size={14} />
                   </span>
-                  <span>{zh ? "体检与发布上线" : "Preflight & Publish"}</span>
+                  <span>{zh ? "发布上线" : "Publish"}</span>
                   <ChevronRight size={14} aria-hidden="true" />
                 </Link>
                 <Link
                   className="mac-launch-row"
                   to={"/sites/" + activeSite.id + "/inquiry-settings"}
                 >
-                  <span
-                    className="mac-sq-icon mac-sq-slate"
-                    aria-hidden="true"
-                  >
+                  <span className="mac-sq-icon mac-sq-slate" aria-hidden="true">
                     <SlidersHorizontal size={14} />
                   </span>
-                  <span>{zh ? "询盘表单设置" : "Inquiry Settings"}</span>
+                  <span>{zh ? "询盘设置" : "Inquiry Settings"}</span>
                   <ChevronRight size={14} aria-hidden="true" />
                 </Link>
               </div>
@@ -591,24 +611,26 @@ export function SiteWorkspace({ locale, role }: Props) {
                 }}
                 setTab={setTab}
               />
-              <details className="soho-preview-fold">
-                <summary>
-                  {zh ? "查看当前网页" : "Preview your current web pages"}
-                </summary>
-                <SiteCanvasWorkspace
-                  key={site.id}
-                  site={site}
-                  pages={pages.data?.items}
-                  runs={runs.data?.items}
-                  locale={locale}
-                  canEdit={canEdit}
-                  busy={a.busy}
-                  onQueue={(step, instructions) =>
-                    a.run(() => queue(step, undefined, instructions))
-                  }
-                  onNavigateTab={setTab}
-                />
-              </details>
+              {sitePages.length > 0 && (
+                <details className="soho-preview-fold">
+                  <summary>
+                    {zh ? "查看当前网页" : "Preview your current web pages"}
+                  </summary>
+                  <SiteCanvasWorkspace
+                    key={site.id}
+                    site={site}
+                    pages={pages.data?.items}
+                    runs={runs.data?.items}
+                    locale={locale}
+                    canEdit={canEdit}
+                    busy={a.busy}
+                    onQueue={(step, instructions) =>
+                      a.run(() => queue(step, undefined, instructions))
+                    }
+                    onNavigateTab={setTab}
+                  />
+                </details>
+              )}
             </>
           )}
           {tab === "design" && (
@@ -875,12 +897,40 @@ export function SiteWorkspace({ locale, role }: Props) {
                         )}
                       </span>
                       <span className="mac-issue-count">
-                        {ready.data?.issues?.length
-                          ? `${ready.data.issues.length}`
-                          : "✓"}
+                        {(() => {
+                          const totalIssues =
+                            (ready.data?.issues?.length ?? 0) +
+                            (ready.data?.pages ?? []).reduce(
+                              (sum: number, p: Row) =>
+                                sum + (p.issues?.length ?? 0),
+                              0,
+                            );
+                          return ready.data?.ready
+                            ? "✓"
+                            : totalIssues > 0
+                              ? `${totalIssues}`
+                              : "!";
+                        })()}
                       </span>
                     </summary>
-                    <IssueList issues={ready.data?.issues ?? []} t={t} />
+                    <IssueList
+                      issues={[
+                        ...(ready.data?.issues ?? []),
+                        ...(ready.data?.pages ?? []).flatMap((p: Row) =>
+                          (p.issues ?? []).map((iss: Row) => ({
+                            ...iss,
+                            message: p.title ? `${p.title}` : iss.message,
+                          })),
+                        ),
+                      ]}
+                      t={(key) =>
+                        (publishingMessages[
+                          key as keyof typeof publishingMessages
+                        ]?.[locale === "zh" ? 0 : 1] ?? t(key)) as ReturnType<
+                          typeof t
+                        >
+                      }
+                    />
                   </details>
                 </div>
               </section>
@@ -923,6 +973,23 @@ export function SiteWorkspace({ locale, role }: Props) {
                   ) : null;
                 })()}
               <div className="mac-page-list">
+                {!(site.plan?.nodes?.length) && (
+                  <div className="mac-empty-card">
+                    <h3>{zh ? "还没有规划和生成的网页" : "No planned or generated pages yet"}</h3>
+                    <p>
+                      {zh
+                        ? "请先在建站向导中确认网站方案并启动生成，生成的全部页面草稿将汇总在这里逐页检查与批准。"
+                        : "Confirm your sitemap and start building in the Site Guide; generated draft pages will appear here for review and approval."}
+                    </p>
+                    <button
+                      type="button"
+                      className="gs-btn gs-btn-primary"
+                      onClick={() => setTab("guide")}
+                    >
+                      {zh ? "前往建站向导" : "Go to site guide"}
+                    </button>
+                  </div>
+                )}
                 {site.plan?.nodes.map((n: Row) => {
                   const p = pages.data?.items.find(
                     (p: Row) => p.nodeKey === n.key,
@@ -1085,6 +1152,69 @@ export function SiteWorkspace({ locale, role }: Props) {
           />
         </aside>
       )}
+    </div>
+  );
+}
+
+export function SiteSettingsEmbed({
+  siteId,
+  locale,
+  role,
+}: {
+  siteId: string;
+  locale: Locale;
+  role: "admin" | "editor" | "viewer";
+}) {
+  const t = st(locale);
+  const zh = locale === "zh";
+  const load = useLoad(siteId ? "/sites/" + siteId : "");
+  const site = load.data;
+  const canEdit = role !== "viewer" && site?.status !== "archived";
+
+  if (!siteId) {
+    return (
+      <p className="muted">
+        {zh ? "请先创建或选择一个站点。" : "Select or create a site first."}
+      </p>
+    );
+  }
+  if (!site) {
+    return (
+      <p className="muted">
+        {load.error
+          ? zh
+            ? "未能加载站点配置。"
+            : "Could not load site settings."
+          : zh
+            ? "正在加载站点配置…"
+            : "Loading site settings…"}
+      </p>
+    );
+  }
+  if (!canEdit) return <p>{t("readOnly")}</p>;
+  return (
+    <div className="sp-settings-embed-stack">
+      <SiteForm
+        key={site.revision}
+        site={site}
+        t={t}
+        locale={locale}
+        done={load.set}
+      />
+      <SiteAiOptions
+        site={site}
+        role={role}
+        locale={locale}
+        t={t}
+        onSaved={load.set}
+      />
+      <LogoStudio
+        site={site}
+        role={role}
+        locale={locale}
+        t={t}
+        onChanged={load.reload}
+      />
     </div>
   );
 }

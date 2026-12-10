@@ -128,11 +128,28 @@ export function BuyerWorkspace({
               </select>
             </label>
           </div>
-          {(["audiences", "buyerNeeds", "referenceUrls"] as const).map((k) => (
+          {(
+            [
+              [
+                "audiences",
+                locale === "zh"
+                  ? "例如：\n欧洲咖啡设备经销商\n连锁酒店工程采购团队"
+                  : "e.g.\nEuropean specialty distributors\nHotel procurement teams",
+              ],
+              [
+                "buyerNeeds",
+                locale === "zh"
+                  ? "例如：\n最小起订量与打样周期\n是否支持 CE/UL 认证与 OEM 贴牌"
+                  : "e.g.\nMOQ and sample lead time\nCE/UL certification & OEM support",
+              ],
+              ["referenceUrls", "https://example-benchmark.com"],
+            ] as const
+          ).map(([k, placeholder]) => (
             <label key={k}>
               {t(k)}
               <textarea
                 rows={k === "buyerNeeds" ? 4 : 3}
+                placeholder={placeholder}
                 value={profile[k].join("\n")}
                 onChange={(e) =>
                   setProfile({ ...profile, [k]: e.target.value.split("\n") })
@@ -141,14 +158,24 @@ export function BuyerWorkspace({
             </label>
           ))}
           {canEdit && (
-            <button
-              onClick={() => void save()}
-              disabled={
-                busy || !profile.audiences.some((v: string) => v.trim())
-              }
-            >
-              {t("saveBuyerProfile")}
-            </button>
+            <div className="mac-action-with-hint">
+              <button
+                className="gs-btn gs-btn-primary"
+                onClick={() => void save()}
+                disabled={
+                  busy || !profile.audiences.some((v: string) => v.trim())
+                }
+              >
+                {t("saveBuyerProfile")}
+              </button>
+              {!profile.audiences.some((v: string) => v.trim()) && (
+                <small className="mac-disabled-hint">
+                  {locale === "zh"
+                    ? "请先填写至少 1 类目标采购商再保存。"
+                    : "Add at least one target buyer type before saving."}
+                </small>
+              )}
+            </div>
           )}
         </fieldset>
         {error && (
@@ -172,19 +199,38 @@ export function BuyerWorkspace({
               />
             </div>
             <p>
-              {t(
-                coverage.canPublish ? "procurementReady" : "procurementMissing",
-              )}
+              {coverage.canPublish
+                ? t("procurementReady")
+                : coverage.gaps.length === 0 && (site.demoMode || site.demoOnly)
+                  ? locale === "zh"
+                    ? "当前 100% 仅覆盖演示预览资料；正式上线前需在「公司资料」核对并确认真实资料。"
+                    : "100% covers demo preview data only; confirm real details in Company Info before publishing."
+                  : t("procurementMissing")}
             </p>
             <div className="catalog-actions">
-              <Link to="/facts">{t("facts")}</Link>
-              <Link to="/products">{t("products")}</Link>
+              <Link className="gs-btn gs-btn-sm" to="/facts">
+                {t("facts")}
+              </Link>
+              <Link className="gs-btn gs-btn-sm" to="/products">
+                {t("products")}
+              </Link>
             </div>
-            {gapSaved && <p role="status">{gapSaved}</p>}
+            {gapSaved && (
+              <p role="status" className="notice ok">
+                {gapSaved}{" "}
+                <Link to="/facts?status=candidate">
+                  {locale === "zh"
+                    ? "去「公司资料」确认"
+                    : "Confirm in Company Info"}
+                </Link>
+              </p>
+            )}
             <ul className="b2b-gap-list">
               {coverage.gaps.map((g: Row, i: number) => {
                 const gapKey = `${g.type}:${g.subjectId ?? "org"}`;
                 const open = fillingGap === gapKey;
+                const isImageGap = g.type === "product.images";
+                const isProductsGap = g.type === "products";
                 return (
                   <li key={i}>
                     <span
@@ -202,20 +248,32 @@ export function BuyerWorkspace({
                           t("products"))
                         : t("organizationFact")}
                     </small>
-                    {canEdit && (
-                      <button
-                        type="button"
-                        className="secondary"
-                        onClick={() => {
-                          setFillingGap(open ? null : gapKey);
-                          setGapValue("");
-                          setGapQuote("");
-                          setGapSaved("");
-                        }}
-                      >
-                        {t("quickFillFact")}
-                      </button>
-                    )}
+                    {canEdit &&
+                      (isImageGap && g.subjectId ? (
+                        <Link
+                          className="gs-btn gs-btn-sm"
+                          to={`/products/${g.subjectId}#product-images`}
+                        >
+                          {locale === "zh" ? "添加产品图" : "Add photos"}
+                        </Link>
+                      ) : isProductsGap ? (
+                        <Link className="gs-btn gs-btn-sm" to="/products/new">
+                          {locale === "zh" ? "添加产品" : "Add product"}
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          className="secondary"
+                          onClick={() => {
+                            setFillingGap(open ? null : gapKey);
+                            setGapValue("");
+                            setGapQuote("");
+                            setGapSaved("");
+                          }}
+                        >
+                          {t("quickFillFact")}
+                        </button>
+                      ))}
                     {open && canEdit && (
                       <div className="gap-quick-form">
                         <label>
@@ -284,21 +342,25 @@ export function BuyerWorkspace({
                 );
               })}
             </ul>
-            <h3>{t("pageBriefs")}</h3>
-            {coverage.pageBriefs.map((b: Row) => (
-              <details key={b.nodeKey}>
-                <summary>
-                  {site.plan.nodes.find((n: Row) => n.key === b.nodeKey)
-                    ?.title ?? b.nodeKey}
-                </summary>
-                <ul>
-                  {b.questions.map((q: string) => (
-                    <li key={q}>{q}</li>
-                  ))}
-                </ul>
-                <p>{b.sections.map((s: string) => t(s)).join(" · ")}</p>
-              </details>
-            ))}
+            {coverage.pageBriefs?.length > 0 && (
+              <>
+                <h3>{t("pageBriefs")}</h3>
+                {coverage.pageBriefs.map((b: Row) => (
+                  <details key={b.nodeKey}>
+                    <summary>
+                      {site.plan?.nodes?.find((n: Row) => n.key === b.nodeKey)
+                        ?.title ?? b.nodeKey}
+                    </summary>
+                    <ul>
+                      {b.questions.map((q: string) => (
+                        <li key={q}>{q}</li>
+                      ))}
+                    </ul>
+                    <p>{b.sections.map((s: string) => t(s)).join(" · ")}</p>
+                  </details>
+                ))}
+              </>
+            )}
           </>
         )}
       </section>
@@ -326,7 +388,8 @@ export function SiteQuality({
     [instructions, setInstructions] = useState(""),
     [selectedReport, setSelectedReport] = useState(""),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [acceptedIds, setAcceptedIds] = useState<string[]>([]);
   const reviews = runs.filter((r) => r.step === "review"),
     latest = reviews.find((r) => r.status === "succeeded"),
     refinement = runs.find((r) => r.step === "refine"),
@@ -346,37 +409,65 @@ export function SiteQuality({
     }
   }
   return (
-    <section className="catalog-panel">
-      <h2>{t("siteQuality")}</h2>
-      <p>{t("siteQualityHint")}</p>
-      <label>
-        {t("refineInstructions")}
-        <textarea
-          value={instructions}
-          maxLength={1000}
-          onChange={(e) => setInstructions(e.target.value)}
-          disabled={!canEdit || busy}
-        />
-      </label>
-      <div className="catalog-actions">
-        <button
-          disabled={
-            !canEdit || !consent || !site.planConfirmed || busy || active
-          }
-          onClick={() => void start("review")}
-        >
-          {t("reviewSite")}
-        </button>
-        <button
-          className="secondary"
-          disabled={!canEdit || !consent || !latest || busy || active}
-          onClick={() => void start("refine")}
-        >
-          {t("refineSite")}
-        </button>
-        <Link to={"/sites/" + site.id + "/publishing"}>
-          {t("buildPublish")}
-        </Link>
+    <section className="catalog-panel mac-form-card mac-quality-card">
+      <header className="mac-form-card-head">
+        <div>
+          <h2>{t("siteQuality")}</h2>
+          <p>{t("siteQualityHint")}</p>
+        </div>
+      </header>
+      <div className="mac-form-card-body mac-quality-body">
+        <label className="mac-quality-field">
+          <span>{t("refineInstructions")}</span>
+          <textarea
+            rows={4}
+            placeholder={
+              locale === "zh"
+                ? "例如：检查手机端首屏排版、突出 OEM 定制能力与询盘入口"
+                : "e.g. check mobile hero legibility and highlight OEM inquiry entry"
+            }
+            value={instructions}
+            maxLength={1000}
+            onChange={(e) => setInstructions(e.target.value)}
+            disabled={!canEdit || busy}
+          />
+        </label>
+        <div className="catalog-actions mac-quality-actions">
+          <button
+            className="gs-btn gs-btn-primary"
+            disabled={
+              !canEdit || !consent || !site.planConfirmed || busy || active
+            }
+            onClick={() => void start("review")}
+          >
+            {t("reviewSite")}
+          </button>
+          <button
+            className="gs-btn secondary"
+            disabled={!canEdit || !consent || !latest || busy || active}
+            onClick={() => void start("refine")}
+          >
+            {t("refineSite")}
+          </button>
+          <Link className="gs-btn" to={"/sites/" + site.id + "/publishing"}>
+            {t("buildPublish")}
+          </Link>
+        </div>
+        {canEdit && (!consent || !site.planConfirmed || active) && (
+          <p className="mac-disabled-hint">
+            {active
+              ? locale === "zh"
+                ? "当前有进行中的生成或检查任务，请等待完成后操作。"
+                : "Wait for the current task to finish first."
+              : !site.planConfirmed
+                ? locale === "zh"
+                  ? "请先在「建站向导」或「网站栏目」确认页面结构后再运行检查。"
+                  : "Confirm the sitemap first before running a quality check."
+                : locale === "zh"
+                  ? "请先勾选上方的 AI 使用同意框后再发起检查。"
+                  : "Check the AI consent box above before starting."}
+          </p>
+        )}
       </div>
       {error && (
         <p role="alert" className="notice error">
@@ -418,7 +509,9 @@ export function SiteQuality({
         </label>
       )}
       {!reviews.length ? (
-        <p>{t("noQualityReview")}</p>
+        <div className="mac-empty-card is-compact">
+          <p>{t("noQualityReview")}</p>
+        </div>
       ) : (
         reviews
           .filter(
@@ -429,9 +522,12 @@ export function SiteQuality({
           .map((r) => (
             <article className="b2b-review" key={r.id}>
               <h3>
-                {new Date(r.createdAt).toLocaleString()} · {t(r.status)}
+                {new Date(r.createdAt).toLocaleString(
+                  locale === "zh" ? "zh-CN" : "en-US",
+                )}{" "}
+                · {t(r.status)}
               </h3>
-              {r.qualityAcceptedAt ? (
+              {r.qualityAcceptedAt || acceptedIds.includes(r.id) ? (
                 <p role="status">{t("qualityAccepted")}</p>
               ) : (
                 r.status === "succeeded" &&
@@ -447,7 +543,9 @@ export function SiteQuality({
                         {},
                       )
                         .then(() => {
-                          r.qualityAcceptedAt = new Date().toISOString();
+                          setAcceptedIds((old) =>
+                            old.includes(r.id) ? old : [...old, r.id],
+                          );
                         })
                         .catch((e) =>
                           setError(
@@ -465,8 +563,8 @@ export function SiteQuality({
               {r.steps.map((u: Row, i: number) => (
                 <details key={u.key} open={r.id === latest?.id && i === 0}>
                   <summary>
-                    {site.plan.nodes.find((n: Row) => n.key === u.key)?.title ??
-                      u.key}{" "}
+                    {site.plan?.nodes?.find((n: Row) => n.key === u.key)
+                      ?.title ?? u.key}{" "}
                     · {t(u.status)}
                   </summary>
                   {u.output && (
@@ -483,14 +581,21 @@ export function SiteQuality({
                         <p className="notice">{t("humanVisualReview")}</p>
                       )}
                       <ul>
-                        {u.output.findings?.map((f: Row, i: number) => (
-                          <li key={i}>
-                            <strong>{t(f.severity)}</strong> ·{" "}
-                            {u.output.reviewMode === "structural"
-                              ? t("structuralFinding_" + f.code)
-                              : f.recommendation}
-                          </li>
-                        ))}
+                        {u.output.findings?.map((f: Row, i: number) => {
+                          const structKey = "structuralFinding_" + f.code;
+                          const translated = t(structKey);
+                          const findingText =
+                            u.output.reviewMode === "structural"
+                              ? translated !== structKey
+                                ? translated
+                                : f.recommendation || f.message || f.code
+                              : f.recommendation || f.message || "";
+                          return (
+                            <li key={i}>
+                              <strong>{t(f.severity)}</strong> · {findingText}
+                            </li>
+                          );
+                        })}
                       </ul>
                       <div className="b2b-screen-grid">
                         {u.output.screenshots?.map((s: Row) => (

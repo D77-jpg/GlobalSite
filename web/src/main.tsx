@@ -1,6 +1,7 @@
 import { WorkspaceFrame } from "./workspace-frame";
 import { KnowledgeShell } from "./knowledge-hub";
 import { SettingsShell } from "./settings-hub";
+import { GlobalSiteLogo } from "./ui/GlobalSiteLogo";
 import "./catalog.css";
 import { safeReturnTo } from "./navigation";
 import React, {
@@ -24,9 +25,6 @@ const AgentWorkbench = lazy(() =>
 const CrmConnectionPage = lazy(() =>
   import("./crm").then((m) => ({ default: m.CrmConnectionPage })),
 );
-const InquiriesPage = lazy(() =>
-  import("./inquiries").then((m) => ({ default: m.InquiriesPage })),
-);
 const InquiryDetailPage = lazy(() =>
   import("./inquiries").then((m) => ({ default: m.InquiryDetailPage })),
 );
@@ -39,9 +37,6 @@ const PublishPage = lazy(() =>
 const LatestSitePreview = lazy(() =>
   import("./sites").then((m) => ({ default: m.LatestSitePreview })),
 );
-const SitesPage = lazy(() =>
-  import("./sites").then((m) => ({ default: m.SitesPage })),
-);
 const SiteWorkspace = lazy(() =>
   import("./sites").then((m) => ({ default: m.SiteWorkspace })),
 );
@@ -51,6 +46,26 @@ const PageReview = lazy(() =>
 const DecisionCanvas = lazy(() =>
   import("./canvas/DecisionCanvas").then((m) => ({
     default: m.DecisionCanvas,
+  })),
+);
+const SpatialCanvasView = lazy(() =>
+  import("./spatial/SpatialCanvasView").then((m) => ({
+    default: m.SpatialCanvasView,
+  })),
+);
+const AICockpitView = lazy(() =>
+  import("./spatial/AICockpitView").then((m) => ({
+    default: m.AICockpitView,
+  })),
+);
+const SpatialSitesView = lazy(() =>
+  import("./spatial/SpatialSitesView").then((m) => ({
+    default: m.SpatialSitesView,
+  })),
+);
+const SpatialInquiriesView = lazy(() =>
+  import("./spatial/SpatialInquiriesView").then((m) => ({
+    default: m.SpatialInquiriesView,
   })),
 );
 const ProductsPage = lazy(() =>
@@ -70,9 +85,6 @@ const FactsPage = lazy(() =>
 );
 const WebsitePage = lazy(() =>
   import("./catalog").then((m) => ({ default: m.WebsitePage })),
-);
-const MissionOverview = lazy(() =>
-  import("./overview").then((m) => ({ default: m.MissionOverview })),
 );
 import { createRoot } from "react-dom/client";
 import {
@@ -134,11 +146,13 @@ import "./ui/page-editor-layout.css";
 import "./ui/soho-workspace.css";
 import "./ui/studio-benchmark.css";
 import "./ui/macos-desktop.css";
+import "./ui/spatial-dual.css";
+import "./ui/spatial-next.css";
 type Theme = "dark" | "light";
 const ThemeCtx = createContext<{
   theme: Theme;
   toggleTheme: () => void;
-}>({ theme: "light", toggleTheme: () => {} });
+}>({ theme: "dark", toggleTheme: () => {} });
 const useTheme = () => useContext(ThemeCtx);
 type Me = {
   user: { id: string; name: string; email: string; twoFactorEnabled: boolean };
@@ -287,7 +301,9 @@ function Form({
       {children}
       <button className="button primary" disabled={isSubmitting} type="submit">
         {t(isSubmitting ? "saving" : submit)}
-        {!isSubmitting && <ArrowRight size={17} aria-hidden="true" />}
+        {!isSubmitting && submit !== "save" && (
+          <ArrowRight size={17} aria-hidden="true" />
+        )}
       </button>
     </form>
   );
@@ -371,8 +387,8 @@ function AuthFrame({ children }: { children: React.ReactNode }) {
     <div className="auth-page">
       <section className="auth-story">
         <Link to="/login" className="brand">
-          <span className="brand-icon" aria-hidden="true">
-            GS
+          <span className="brand-icon is-logo" aria-hidden="true">
+            <GlobalSiteLogo size={30} />
           </span>
           GlobalSite
           <span className="brand-dot" aria-hidden="true">
@@ -400,8 +416,8 @@ function AuthFrame({ children }: { children: React.ReactNode }) {
           <LocaleButton />
         </div>
         <Link to="/login" className="brand auth-mark">
-          <span className="brand-icon" aria-hidden="true">
-            GS
+          <span className="brand-icon is-logo" aria-hidden="true">
+            <GlobalSiteLogo size={28} />
           </span>
           GlobalSite
         </Link>
@@ -522,7 +538,13 @@ function Verify() {
   const [status, setStatus] = useState<"loading" | "done" | "error">("loading");
   const [error, setError] = useState<unknown>();
   useEffect(() => {
-    void api("/auth/verify-email", "POST", { token: query.get("token") })
+    const token = query.get("token");
+    if (!token) {
+      setError(new ApiError("TOKEN_INVALID", 400));
+      setStatus("error");
+      return;
+    }
+    void api("/auth/verify-email", "POST", { token })
       .then(() => setStatus("done"))
       .catch((e) => {
         setError(e);
@@ -540,7 +562,9 @@ function Verify() {
           error={error}
         />
       )}
-      <Link to="/login">{t("backLogin")}</Link>
+      <Link className="text-link" to="/login">
+        {t("backLogin")}
+      </Link>
     </AuthFrame>
   );
 }
@@ -578,7 +602,9 @@ function PasswordPage({ reset = false }: { reset?: boolean }) {
   return (
     <AuthFrame>
       <h1>{t(reset ? "reset" : "forgot")}</h1>
-      <p className="sub">{t("forgotSub")}</p>
+      <p className="sub">
+        {reset ? t("newPassword") + " (≥ 12)" : t("forgotSub")}
+      </p>
       {result ? (
         <>
           <Notice success={t(reset ? "resetSuccess" : "verificationSent")} />
@@ -673,21 +699,6 @@ function Loading({ error, retry }: { error?: unknown; retry?: () => void }) {
 type OrganizationSummary = { id: string; name: string; plan: Key };
 type OrganizationResource = ReturnType<typeof useData<OrganizationSummary>>;
 
-function Overview({ org }: { org: OrganizationResource }) {
-  const { locale } = useI18n();
-  const { me } = useContext(Auth);
-  return (
-    <>
-      {org.error ? <Loading error={org.error} retry={org.reload} /> : null}
-      <MissionOverview
-        key={me.organizationId}
-        locale={locale}
-        organization={org.data?.name}
-        role={me.role}
-      />
-    </>
-  );
-}
 function SettingsSection({
   children,
   className = "",
@@ -750,7 +761,7 @@ function OrganizationPage({ org }: { org: OrganizationResource }) {
                       "/organizations/" + e.target.value + "/select",
                       "POST",
                     )
-                      .then(() => window.location.assign("/"))
+                      .then(() => window.location.assign("/workspace"))
                       .catch(setSwitchError);
                   }}
                 >
@@ -769,10 +780,6 @@ function OrganizationPage({ org }: { org: OrganizationResource }) {
               <h2>{t("workspaceAccess")}</h2>
             </div>{" "}
             <div className="detail-row">
-              <span>{t("organizationId")}</span>
-              <code>{data.id}</code>
-            </div>
-            <div className="detail-row">
               <span>{t("plan")}</span>
               <span className="badge">{t(data.plan as Key)}</span>
             </div>
@@ -780,6 +787,18 @@ function OrganizationPage({ org }: { org: OrganizationResource }) {
               <span>{t("accountRole")}</span>
               <strong>{t(me.role)}</strong>
             </div>
+            <details className="mac-tech-fold">
+              <summary className="mac-tech-fold-summary">
+                <span>{t("organizationId")}</span>
+                <span className="mac-tech-fold-hint">
+                  {data.id.slice(0, 8)}…
+                </span>
+              </summary>
+              <div className="detail-row">
+                <span>{t("organizationId")}</span>
+                <code>{data.id}</code>
+              </div>
+            </details>
             <div className="org-links">
               <Link to="/members">
                 {t("members")}
@@ -907,6 +926,12 @@ function MembersPage() {
                           <button
                             className="text-danger"
                             onClick={() => {
+                              if (
+                                !window.confirm(
+                                  `${t("revokeMember")} (${m.name ?? m.email})?`,
+                                )
+                              )
+                                return;
                               setActionError(undefined);
                               void api("/members/" + m.id, "PATCH", {
                                 status: "revoked",
@@ -960,6 +985,32 @@ function MembersPage() {
       )}
     </div>
   );
+}
+function formatUserAgent(ua?: string | null): string {
+  if (!ua) return "";
+  const browser = /Edg\//.test(ua)
+    ? "Edge"
+    : /Chrome\//.test(ua)
+      ? "Chrome"
+      : /Firefox\//.test(ua)
+        ? "Firefox"
+        : /Safari\//.test(ua)
+          ? "Safari"
+          : "";
+  const os = /Windows/.test(ua)
+    ? "Windows"
+    : /Mac OS X|Macintosh/.test(ua)
+      ? "macOS"
+      : /iPhone|iPad/.test(ua)
+        ? "iOS"
+        : /Android/.test(ua)
+          ? "Android"
+          : /Linux/.test(ua)
+            ? "Linux"
+            : "";
+  if (browser && os) return `${browser} · ${os}`;
+  if (browser || os) return browser || os;
+  return ua.slice(0, 48);
 }
 function SecurityPage() {
   const { t, locale } = useI18n();
@@ -1030,7 +1081,7 @@ function SecurityPage() {
                   <strong>
                     {s.current
                       ? t("currentSession")
-                      : s.userAgent || t("unknownDevice")}
+                      : formatUserAgent(s.userAgent) || t("unknownDevice")}
                   </strong>
                   <p>
                     {t("created")}:{" "}
@@ -1051,6 +1102,7 @@ function SecurityPage() {
                   <button
                     className="button secondary"
                     onClick={() => {
+                      if (!window.confirm(t("revoke") + "?")) return;
                       setActionError(undefined);
                       void api("/auth/sessions/" + s.id, "DELETE")
                         .then(reload)
@@ -1076,20 +1128,13 @@ function UsagePage() {
     n === null
       ? t("unlimited")
       : key === "storage_bytes"
-        ? (n / 1073741824).toFixed(2) + " GiB"
+        ? n < 1024 * 1024 * 1024
+          ? `${(n / (1024 * 1024)).toFixed(n === 0 ? 0 : 1)} MB`
+          : `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`
         : new Intl.NumberFormat(locale).format(n);
   return (
     <div className="account-page account-usage">
-      <PageHeader
-        title="usage"
-        sub="usageSub"
-        tag={
-          <Link className="button secondary" to="/organization">
-            {t("organization")}
-            <ArrowUpRight size={15} />
-          </Link>
-        }
-      />
+      <PageHeader title="usage" sub="usageSub" />
       {!data ? (
         <Loading error={error} retry={reload} />
       ) : (
@@ -1189,16 +1234,15 @@ function UsagePage() {
                   <h2>{fmt(row.consumed, key)}</h2>
                   <p>
                     {t("limit")} {fmt(data.limits[key], key)}
+                    {row.reserved > 0
+                      ? ` · ${t("reserved")} ${fmt(row.reserved, key)}`
+                      : ""}
                   </p>
                   {data.limits[key] === null ? (
-                    <p>{t("countOnly")}</p>
+                    <p className="muted">{t("countOnly")}</p>
                   ) : (
                     <progress max={100} value={percent} aria-label={t(key)} />
                   )}
-                  <div className="detail-row">
-                    <span>{t("reserved")}</span>
-                    <strong>{fmt(row.reserved, key)}</strong>
-                  </div>
                 </section>
               );
             })}
@@ -1322,11 +1366,13 @@ function AiPage() {
     <div className="account-page account-provider">
       <PageHeader
         title="ai"
-        sub={isPlatformManaged(data) ? "aiManagedSub" : "aiSub"}
+        sub={!data ? "loading" : isPlatformManaged(data) ? "aiManagedSub" : "aiSub"}
         tag={
-          <span className="badge">
-            {t(isPlatformManaged(data) ? "aiManagedBadge" : "optional")}
-          </span>
+          data ? (
+            <span className="badge">
+              {t(isPlatformManaged(data) ? "aiManagedBadge" : "optional")}
+            </span>
+          ) : undefined
         }
       />
       {me.role !== "admin" ? (
@@ -1555,7 +1601,6 @@ function AcceptInvite() {
   const { t } = useI18n();
   const [query] = useSearchParams();
   const [accepted, setAccepted] = useState<string>();
-  const navigate = useNavigate();
   return (
     <>
       <PageHeader title="acceptInvite" sub="acceptSub" />
@@ -1567,7 +1612,7 @@ function AcceptInvite() {
               className="button primary"
               onClick={() => {
                 void api("/organizations/" + accepted + "/select", "POST").then(
-                  () => navigate(0),
+                  () => window.location.assign("/workspace"),
                 );
               }}
             >
@@ -1624,7 +1669,8 @@ function Workspace() {
   );
 }
 function WorkspaceRoutes({ me }: { me: Me }) {
-  const { locale, t } = useI18n();
+  const { locale, setLocale, t } = useI18n();
+  const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   const org = useData<OrganizationSummary>("/organization");
   if (/^\/sites\/[a-f0-9]{24}\/canvas\/?$/.test(location.pathname))
@@ -1649,11 +1695,19 @@ function WorkspaceRoutes({ me }: { me: Me }) {
   return (
     <WorkspaceFrame
       locale={locale}
+      theme={theme}
+      onToggleTheme={toggleTheme}
+      onToggleLocale={() => setLocale(locale === "zh" ? "en" : "zh")}
       userName={me.user.name}
       role={me.role}
       organizationName={org.data?.name}
-      themeButton={<ThemeButton />}
-      languageButton={<LocaleButton />}
+      renderOrgSettingsTab={(tab) => {
+        if (tab === "ai") return <AiPage />;
+        if (tab === "organization") return <OrganizationPage org={org} />;
+        if (tab === "members") return <MembersPage />;
+        if (tab === "usage") return <UsagePage />;
+        return <SecurityPage />;
+      }}
     >
       <Suspense
         fallback={
@@ -1665,7 +1719,10 @@ function WorkspaceRoutes({ me }: { me: Me }) {
         }
       >
         <Routes>
-          <Route path="workspace" element={<Overview org={org} />} />
+          <Route
+            path="workspace"
+            element={<SpatialSitesView locale={locale} role={me.role} />}
+          />
           <Route
             path="agent"
             element={<AgentWorkbench locale={locale} role={me.role} />}
@@ -1680,7 +1737,7 @@ function WorkspaceRoutes({ me }: { me: Me }) {
           />
           <Route
             path="inquiries"
-            element={<InquiriesPage locale={locale} role={me.role} />}
+            element={<SpatialInquiriesView locale={locale} role={me.role} />}
           />
           <Route
             path="inquiries/:id"
@@ -1696,11 +1753,19 @@ function WorkspaceRoutes({ me }: { me: Me }) {
           />
           <Route
             path="sites"
-            element={<SitesPage locale={locale} role={me.role} />}
+            element={<SpatialSitesView locale={locale} role={me.role} />}
           />
           <Route
             path="sites/:id"
             element={<SiteWorkspace locale={locale} role={me.role} />}
+          />
+          <Route
+            path="sites/:id/spatial"
+            element={<SpatialCanvasView locale={locale} role={me.role} />}
+          />
+          <Route
+            path="sites/:id/cockpit"
+            element={<AICockpitView locale={locale} role={me.role} />}
           />
           <Route
             path="sites/:id/preview"
@@ -1835,9 +1900,9 @@ function App() {
     localStorage.getItem("globalsite_locale") === "en" ? "en" : "zh",
   );
   const [theme, setThemeState] = useState<Theme>(
-    localStorage.getItem("globalsite_studio_theme") === "dark"
-      ? "dark"
-      : "light",
+    localStorage.getItem("globalsite_studio_theme") === "light"
+      ? "light"
+      : "dark",
   );
   const setLocale = (next: Locale) => {
     setLocaleState(next);
@@ -1857,7 +1922,7 @@ function App() {
     document.documentElement.dataset.theme = theme;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta)
-      meta.setAttribute("content", theme === "dark" ? "#161618" : "#f2f2f4");
+      meta.setAttribute("content", theme === "dark" ? "#0B0D12" : "#F4F3EF");
   }, [theme]);
   return (
     <ThemeCtx.Provider value={{ theme, toggleTheme }}>

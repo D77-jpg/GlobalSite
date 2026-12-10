@@ -85,6 +85,10 @@ export function SiteForm({
           },
     });
   const brief = String(watch("businessBrief") ?? "");
+  const selectedLang = String(watch("language") ?? site?.language ?? "en");
+  const initialIdsKey = [...(site?.productIds ?? [])].sort().join(",");
+  const currentIdsKey = [...ids].sort().join(",");
+  const hasUnsavedChanges = formState.isDirty || initialIdsKey !== currentIdsKey;
   const available = (products.data?.items ?? []).filter(
     (p: Row) => p.status !== "archived",
   );
@@ -95,12 +99,42 @@ export function SiteForm({
       )
     : available;
   const channels = [
-    ["channelWhatsapp", t("whatsapp"), 20],
-    ["channelPhone", t("directPhone"), 32],
-    ["channelEmail", t("directEmail"), 160],
-    ["channelWechat", t("wechat"), 60],
-    ["channelLinkedin", t("linkedin"), 240],
-    ["channelYoutube", t("youtube"), 240],
+    [
+      "channelWhatsapp",
+      "WhatsApp",
+      20,
+      text("国际区号，如 +8613800138000", "e.g. +8613800138000"),
+    ],
+    [
+      "channelPhone",
+      t("directPhone"),
+      32,
+      text("例如 +86 512 6600 1234", "e.g. +86 512 6600 1234"),
+    ],
+    [
+      "channelEmail",
+      t("directEmail"),
+      160,
+      text("sales@yourcompany.com", "sales@yourcompany.com"),
+    ],
+    [
+      "channelWechat",
+      t("wechat"),
+      60,
+      text("填写微信号或企业微信", "WeChat ID"),
+    ],
+    [
+      "channelLinkedin",
+      t("linkedin"),
+      240,
+      "https://linkedin.com/company/...",
+    ],
+    [
+      "channelYoutube",
+      t("youtube"),
+      240,
+      "https://youtube.com/@...",
+    ],
   ] as const;
   return (
     <form
@@ -143,13 +177,7 @@ export function SiteForm({
       )}
     >
       <fieldset className="mac-form-fieldset" disabled={a.busy}>
-        <FormCard
-          title={text("站点身份", "Site identity")}
-          hint={text(
-            "客户在浏览器标签、搜索结果和页面页眉里看到的名字。",
-            "The name customers see in the browser tab, search results and page header.",
-          )}
-        >
+        <FormCard title={text("站点身份", "Site identity")}>
           <div className="mac-form-grid">
             <label className="is-wide">
               {t("name")}
@@ -157,9 +185,13 @@ export function SiteForm({
                 aria-label={t("name")}
                 required
                 maxLength={120}
+                placeholder={
+                  selectedLang === "en"
+                    ? "e.g. Verona Brewtech"
+                    : text("对外展示的品牌或公司名称", "Brand or company name")
+                }
                 {...register("name")}
               />
-              <small>{t("nameHint")}</small>
             </label>
             <label>
               {t("language")}
@@ -201,10 +233,11 @@ export function SiteForm({
 
         <FormCard
           title={text("市场与业务", "Markets and business")}
-          hint={text(
-            "这两项决定 AI 写什么、按哪个市场的采购习惯排页面。改动后需要重新确认页面结构。",
-            "These steer what the agent writes and how pages are ordered for your buyers. Changing them asks you to confirm the page plan again.",
-          )}
+          aside={
+            <span className="mac-form-count">
+              {brief.length}/2000
+            </span>
+          }
         >
           <div className="mac-form-grid">
             <label className="is-wide">
@@ -212,42 +245,28 @@ export function SiteForm({
               <input
                 required
                 aria-label={t("markets")}
-                placeholder={text(
-                  "Germany, Switzerland, United States",
-                  "Germany, Switzerland, United States",
-                )}
+                placeholder="Germany, Switzerland, United States"
                 {...register("targetMarkets")}
               />
             </label>
             <label className="is-wide">
               {t("businessBrief")}
               <textarea
-                rows={6}
+                rows={4}
                 maxLength={2000}
                 aria-label={t("businessBrief")}
                 placeholder={text(
-                  "你做什么产品、给谁用、怎么交付、和同行有什么不同。",
-                  "What you make, who buys it, how you deliver, and what sets you apart.",
+                  "主营产品、目标采购商与交付优势（仅用于规划与生成，改动后需重确认页面结构）",
+                  "Core products, target buyers, and delivery edge (used for drafting only)",
                 )}
                 {...register("businessBrief")}
               />
-              <small className="mac-form-counter">
-                {brief.length}/2000 ·{" "}
-                {text(
-                  "只用于生成内容和规划，不会原样发布。",
-                  "Used for planning and drafting only; never published verbatim.",
-                )}
-              </small>
             </label>
           </div>
         </FormCard>
 
         <FormCard
           title={text("选用产品", "Products on this site")}
-          hint={text(
-            "选中的产品才会生成详情页、规格表和询价入口。此处选择不等于资料已确认。",
-            "Only selected products get detail pages, spec tables and inquiry entry points. Selecting is not the same as confirming facts.",
-          )}
           aside={
             <span className="mac-form-count">
               <strong>{ids.length}</strong>/50
@@ -277,44 +296,50 @@ export function SiteForm({
               ) : !shown.length ? (
                 <p className="mac-form-empty">{t("empty")}</p>
               ) : (
-                shown.map((p: Row) => (
-                  <label
-                    key={p.id}
-                    className={
-                      "mac-product-option" +
-                      (ids.includes(p.id) ? " is-picked" : "")
-                    }
-                  >
-                    <input
-                      type="checkbox"
-                      checked={ids.includes(p.id)}
-                      onChange={(e) =>
-                        setIds((old) =>
-                          e.target.checked
-                            ? [...old, p.id]
-                            : old.filter((x) => x !== p.id),
-                        )
+                shown.map((p: Row) => {
+                  const isPicked = ids.includes(p.id);
+                  const atLimit = !isPicked && ids.length >= 50;
+                  return (
+                    <label
+                      key={p.id}
+                      className={
+                        "mac-product-option" +
+                        (isPicked ? " is-picked" : "") +
+                        (atLimit ? " is-disabled" : "")
                       }
-                    />
-                    <span className="mac-product-name">{p.name}</span>
-                    <span className="mac-product-sku">{p.sku}</span>
-                  </label>
-                ))
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isPicked}
+                        disabled={atLimit}
+                        onChange={(e) =>
+                          setIds((old) =>
+                            e.target.checked
+                              ? old.length >= 50
+                                ? old
+                                : [...old, p.id]
+                              : old.filter((x) => x !== p.id),
+                          )
+                        }
+                      />
+                      <span className="mac-product-name">{p.name}</span>
+                      <span className="mac-product-sku">{p.sku}</span>
+                    </label>
+                  );
+                })
               )}
             </div>
           </div>
         </FormCard>
 
-        <FormCard
-          title={text("直链渠道", "Direct channels")}
-          hint={t("brandChannelsHint")}
-        >
-          <div className="mac-form-grid is-compact">
-            {channels.map(([field, label, max]) => (
+        <FormCard title={text("直链渠道", "Direct channels")}>
+          <div className="mac-form-grid mac-channels-grid">
+            {channels.map(([field, label, max, placeholder]) => (
               <label key={field}>
                 {label}
                 <input
                   maxLength={max}
+                  placeholder={placeholder}
                   type={
                     field === "channelEmail"
                       ? "email"
@@ -333,7 +358,7 @@ export function SiteForm({
 
         <div className="mac-form-actions">
           <span className="mac-form-state">
-            {formState.isDirty
+            {hasUnsavedChanges
               ? text("有未保存的修改", "Unsaved changes")
               : text("已与服务器同步", "Saved")}
           </span>

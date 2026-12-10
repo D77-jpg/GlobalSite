@@ -117,9 +117,9 @@ test("J1 two applications: CRM UI credential, sync, preview inquiry, attachment 
       fullPage: true,
     });
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator(".mac-mobile-bar")).toBeVisible();
+    await expect(page.locator(".sp-hud")).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "打开导航", exact: true }),
+      page.getByRole("button", { name: "打开导航菜单", exact: true }),
     ).toBeVisible();
     expect(
       await page.evaluate(
@@ -130,12 +130,18 @@ test("J1 two applications: CRM UI credential, sync, preview inquiry, attachment 
       path: "test-results/j1-connection-mobile.png",
       fullPage: false,
     });
-    await page.getByRole("button", { name: "切换语言", exact: true }).click();
+    await page.locator(".sp-mobile-menu-btn").click();
+    await page
+      .locator(".sp-mobile-sheet")
+      .getByRole("button", { name: /切换语言/ })
+      .click();
     await expect(
       page.getByRole("heading", { name: "Connect GlobalCRM", exact: true }),
     ).toBeVisible();
+    await page.locator(".sp-mobile-menu-btn").click();
     await page
-      .getByRole("button", { name: "Change language", exact: true })
+      .locator(".sp-mobile-sheet")
+      .getByRole("button", { name: /Switch language/ })
       .click();
     await page.setViewportSize({ width: 1440, height: 1000 });
     console.log("J1: creating site preview");
@@ -367,9 +373,9 @@ test("J1 two applications: CRM UI credential, sync, preview inquiry, attachment 
       fullPage: false,
     });
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator(".mac-mobile-bar")).toBeVisible();
+    await expect(page.locator(".sp-hud")).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "打开导航", exact: true }),
+      page.getByRole("button", { name: "打开导航菜单", exact: true }),
     ).toBeVisible();
     await expect(page.getByLabel("状态", { exact: true })).toBeVisible();
     expect(

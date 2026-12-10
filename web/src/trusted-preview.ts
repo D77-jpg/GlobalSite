@@ -7,10 +7,14 @@ import flagship from "../../server/builder/pack-flagship.css?url";
 import storefrontPresets from "../../server/builder/storefront-presets.css?url";
 // S35: scoped "Illustrative" image labels and the private demo-content banner.
 import notes from "../../server/builder/concept.css?url";
+import previewMobile from "./ui/preview-mobile.css?url";
 // Only developer-owned bundled styles; no model CSS/JS or relaxed parent CSP.
 // S35/S37/S39c: pack-*.css files are fully scoped to .composed-site.pack-<name>, so
 // loading them for every preview leaves pages without composition.pack unchanged.
-export function trustedPreview(html: string) {
+export function trustedPreview(
+  html: string,
+  options?: { hideScrollbar?: boolean },
+) {
   const clean = html
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
     .replace(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi, "");
@@ -32,6 +36,9 @@ export function trustedPreview(html: string) {
       notes +
       '"><link rel="stylesheet" href="' +
       storefrontPresets +
+      (options?.hideScrollbar
+        ? '"><link rel="stylesheet" href="' + previewMobile
+        : "") +
       '"></head>',
   );
 }

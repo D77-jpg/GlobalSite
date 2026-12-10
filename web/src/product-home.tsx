@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { GlobalSiteLogo } from "./ui/GlobalSiteLogo";
 import {
   Check,
   Globe2,
@@ -231,7 +232,9 @@ export function ProductHome({
       <div className="ph-dark-top">
         <header className="ph-header ph-container">
           <Link className="ph-brand" to="/" aria-label="GlobalSite">
-            <span className="ph-brand-mark" aria-hidden="true" />
+            <span className="ph-brand-mark is-logo" aria-hidden="true">
+              <GlobalSiteLogo size={28} />
+            </span>
             GlobalSite<span className="ph-brand-ai">AI</span>
           </Link>
           <nav
@@ -268,7 +271,10 @@ export function ProductHome({
             <Link className="ph-login" to="/workspace">
               {c.login}
             </Link>
-            <Link className="ph-button ph-header-cta" to="/sites/new">
+            <Link
+              className="ph-button ph-header-cta"
+              to="/register?next=%2Fsites%2Fnew"
+            >
               {c.create}
             </Link>
             <button
@@ -304,7 +310,7 @@ export function ProductHome({
               </h1>
               <p className="ph-hero-intro">{c.intro}</p>
               <div className="ph-hero-actions">
-                <Link className="ph-button" to="/sites/new">
+                <Link className="ph-button" to="/register?next=%2Fsites%2Fnew">
                   {c.create}
                   <MousePointer2 size={17} aria-hidden="true" />
                 </Link>
@@ -502,7 +508,7 @@ export function ProductHome({
                 </span>
                 <h2 id="start-title">{c.ctaTitle}</h2>
                 <p>{c.ctaText}</p>
-                <Link className="ph-button" to="/sites/new">
+                <Link className="ph-button" to="/register?next=%2Fsites%2Fnew">
                   {c.create}
                   <MousePointer2 size={17} aria-hidden="true" />
                 </Link>
@@ -517,7 +523,9 @@ export function ProductHome({
       <footer className="ph-footer">
         <div className="ph-container">
           <Link className="ph-brand" to="/">
-            <span className="ph-brand-mark" aria-hidden="true" />
+            <span className="ph-brand-mark is-logo" aria-hidden="true">
+              <GlobalSiteLogo size={26} />
+            </span>
             GlobalSite<span className="ph-brand-ai">AI</span>
           </Link>
           <p>{c.footer}</p>
