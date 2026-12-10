@@ -25,7 +25,6 @@ import {
   Loader2,
   Monitor,
   RefreshCw,
-  ShieldCheck,
   Smartphone,
   Sparkles,
   Zap,
@@ -317,7 +316,11 @@ export function AICockpitView({
     setPreviewLoading(true);
     void api<{ html?: string }>(`/pages/${selectedPage.id}/preview`)
       .then((res) => {
-        if (alive) setPreviewHtml(res.html ? trustedPreview(res.html) : "");
+        if (alive) {
+          setPreviewHtml(
+            res.html ? trustedPreview(res.html, { hideScrollbar: true }) : "",
+          );
+        }
       })
       .catch(() => {
         if (alive) setPreviewHtml("");
@@ -684,17 +687,17 @@ export function AICockpitView({
           {/* Step 1: Products */}
           <div className={"sp-tl-item " + (products.length > 0 ? "is-done" : "is-idle")}>
             <span className="sp-tl-marker" aria-hidden="true">
-              <Check size={11} />
+              {products.length > 0 ? <Check size={11} strokeWidth={2.75} /> : null}
             </span>
             <div className="sp-tl-body">
               <strong>
                 {zh
-                  ? `已接入 ${products.length} 款产品参数`
-                  : `${products.length} products connected`}
+                  ? `已提取 ${products.length} 款产品参数`
+                  : `${products.length} products synced`}
               </strong>
               {products.length > 0 && (
                 <div className="sp-tl-thumbs">
-                  {products.slice(0, 5).map((p) => {
+                  {products.slice(0, 6).map((p) => {
                     const imgId = p.primaryImageId || p.assetIds?.[0];
                     return (
                       <span
@@ -718,7 +721,7 @@ export function AICockpitView({
               <small>
                 {products.length > 0
                   ? zh
-                    ? "产品库已同步"
+                    ? "参数已入库"
                     : "Catalog synced"
                   : zh
                     ? "未关联产品"
@@ -741,28 +744,28 @@ export function AICockpitView({
             <span className="sp-tl-marker" aria-hidden="true">
               {pendingFacts > 0 ? (
                 <span className="sp-tl-pulse-core" />
-              ) : (
-                <Check size={11} />
-              )}
+              ) : confirmedFacts > 0 ? (
+                <Check size={11} strokeWidth={2.75} />
+              ) : null}
             </span>
             <div className="sp-tl-body">
               <strong>
                 {pendingFacts > 0
                   ? zh
-                    ? `${pendingFacts} 条事实待核对`
-                    : `${pendingFacts} fact(s) pending`
+                    ? `正在校验 ${pages.length} 页事实依据 · ${pendingFacts} 条待核对`
+                    : `Verifying ${pages.length} pages · ${pendingFacts} pending`
                   : zh
-                    ? `已确认 ${confirmedFacts} 条事实`
-                    : `${confirmedFacts} facts confirmed`}
+                    ? `已锁定 ${confirmedFacts} 条事实依据`
+                    : `${confirmedFacts} facts verified`}
               </strong>
               <small>
                 {pendingFacts > 0
                   ? zh
-                    ? "开启 X-Ray 可就地确认"
-                    : "Confirm inline via X-Ray"
+                    ? "开启 X-Ray 可在页面上就地核验"
+                    : "Toggle X-Ray to confirm inline"
                   : zh
-                    ? "事实依据已锁定"
-                    : "Fact grounding locked"}
+                    ? "深度事实绑定已就绪"
+                    : "Deep fact grounding active"}
               </small>
             </div>
           </div>
@@ -770,23 +773,18 @@ export function AICockpitView({
           {/* Step 3: Pages & Approval */}
           <div
             className={
-              "sp-tl-item " +
-              (pages.length > 0 && approvedPages === pages.length
-                ? "is-done"
-                : pages.length > 0
-                  ? "is-done"
-                  : "is-idle")
+              "sp-tl-item " + (pages.length > 0 ? "is-done" : "is-idle")
             }
           >
             <span className="sp-tl-marker" aria-hidden="true">
-              <Check size={11} />
+              {pages.length > 0 ? <Check size={11} strokeWidth={2.75} /> : null}
             </span>
             <div className="sp-tl-body">
               <strong>
                 {pages.length > 0
                   ? zh
-                    ? `已生成 ${pages.length} 个页面`
-                    : `${pages.length} pages generated`
+                    ? "页面结构与设计方案已生成"
+                    : "Site structure & design generated"
                   : zh
                     ? "尚未生成页面"
                     : "No pages generated"}
@@ -794,8 +792,8 @@ export function AICockpitView({
               <small>
                 {pages.length > 0
                   ? zh
-                    ? `已批准 ${approvedPages}/${pages.length}`
-                    : `${approvedPages}/${pages.length} approved`
+                    ? `${pages.length} 页初稿就绪 · 已批准 ${approvedPages}/${pages.length}`
+                    : `${pages.length} drafts ready · ${approvedPages}/${pages.length} approved`
                   : zh
                     ? "前往建站向导启动"
                     : "Start in Site Guide"}
@@ -818,9 +816,9 @@ export function AICockpitView({
               <span className="sp-tl-marker" aria-hidden="true">
                 {runs[0].status === "running" || runs[0].status === "queued" ? (
                   <Loader2 size={11} className="sp-spin" />
-                ) : (
-                  <Check size={11} />
-                )}
+                ) : runs[0].status === "succeeded" ? (
+                  <Check size={11} strokeWidth={2.75} />
+                ) : null}
               </span>
               <div className="sp-tl-body">
                 <strong>
@@ -840,18 +838,47 @@ export function AICockpitView({
             }
           >
             <span className="sp-tl-marker" aria-hidden="true">
-              <ShieldCheck size={11} />
+              {readiness?.ready && !site?.demoOnly ? (
+                <Check size={11} strokeWidth={2.75} />
+              ) : null}
             </span>
             <div className="sp-tl-body">
               <strong>
                 {readiness?.ready && !site?.demoOnly
                   ? zh
-                    ? "发布检查已通过"
-                    : "Pre-launch checks passed"
+                    ? "发布前体检与节点预检就绪"
+                    : "Pre-launch & edge checks ready"
                   : zh
-                    ? `发布前待处理 ${totalBlockers} 项`
-                    : `${totalBlockers} check(s) remaining`}
+                    ? `发布前预检待处理 ${totalBlockers} 项`
+                    : `${totalBlockers} pre-launch check(s) remaining`}
               </strong>
+            </div>
+          </div>
+
+          {/* Step 6: SEO & Multilingual Metadata */}
+          <div
+            className={
+              "sp-tl-item " +
+              (pages.length > 0 && approvedPages === pages.length
+                ? "is-done"
+                : "is-idle")
+            }
+          >
+            <span className="sp-tl-marker" aria-hidden="true">
+              {pages.length > 0 && approvedPages === pages.length ? (
+                <Check size={11} strokeWidth={2.75} />
+              ) : null}
+            </span>
+            <div className="sp-tl-body">
+              <strong>
+                {zh ? "SEO 与多语言元数据配置" : "SEO & multilingual metadata"}
+              </strong>
+              <small>
+                {(site?.language ?? "en").toUpperCase()}
+                {" · "}
+                {previewHost ||
+                  (zh ? "私有预览环境" : "Private preview host")}
+              </small>
             </div>
           </div>
         </div>
@@ -923,6 +950,13 @@ export function AICockpitView({
             <button
               type="submit"
               className="sp-composer-send"
+              title={
+                !consent
+                  ? zh
+                    ? "请先勾选左侧「同意执行」再发送"
+                    : "Check Confirm first to run AI"
+                  : undefined
+              }
               disabled={
                 role === "viewer" || submitting || !selectedPage || !consent
               }
@@ -1072,18 +1106,19 @@ export function AICockpitView({
             </div>
           )}
 
-          {/* Overlapping Mobile Phone Live Twin Frame */}
+          {/* Overlapping Mobile Phone Live Twin Frame (Realistic iPhone 16 Pro Hardware) */}
           {deviceMode !== "desktop" && (
             <div
               className={
                 "sp-device-mobile" + (deviceMode === "mobile" ? " is-solo" : "")
               }
             >
-              <div className="sp-phone-status" aria-hidden="true">
-                <span>9:41</span>
-                <span className="sp-phone-notch" />
-                <span>5G</span>
-              </div>
+              {/* Physical titanium side hardware buttons */}
+              <span className="sp-phone-hw-btn is-mute" aria-hidden="true" />
+              <span className="sp-phone-hw-btn is-vol-up" aria-hidden="true" />
+              <span className="sp-phone-hw-btn is-vol-dn" aria-hidden="true" />
+              <span className="sp-phone-hw-btn is-power" aria-hidden="true" />
+
               {deviceMode === "mobile" && (
                 <div className="sp-phone-solo-bar">
                   <button
@@ -1106,32 +1141,62 @@ export function AICockpitView({
                   </button>
                 </div>
               )}
+
               <div className="sp-phone-screen">
-                {selectedPage && previewHtml ? (
-                  <iframe
-                    key={`mob-${selectedPage.id}-${previewNonce}`}
-                    className="sp-preview-iframe-mobile"
-                    sandbox="allow-same-origin"
-                    title={
-                      zh
-                        ? `移动端实时预览：${selectedPage.title}`
-                        : `Mobile preview: ${selectedPage.title}`
-                    }
-                    srcDoc={previewHtml}
-                    onLoad={(e) => {
-                      try {
-                        e.currentTarget.contentWindow?.scrollTo(0, 0);
-                      } catch {
-                        // ignore cross-origin restrictions
+                <div className="sp-phone-status" aria-hidden="true">
+                  <span className="sp-phone-time">9:41</span>
+                  <span className="sp-phone-island">
+                    <span className="sp-phone-lens" />
+                  </span>
+                  <span className="sp-phone-sys-icons">
+                    <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor">
+                      <rect x="0.5" y="6.5" width="2.2" height="3" rx="0.6" />
+                      <rect x="3.8" y="4.8" width="2.2" height="4.7" rx="0.6" />
+                      <rect x="7.1" y="2.8" width="2.2" height="6.7" rx="0.6" />
+                      <rect x="10.4" y="0.8" width="2.2" height="8.7" rx="0.6" />
+                    </svg>
+                    <svg width="13" height="10" viewBox="0 0 14 10" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round">
+                      <path d="M1.4 3.4C4.6 0.6 9.4 0.6 12.6 3.4" />
+                      <path d="M3.4 5.7C5.4 3.9 8.6 3.9 10.6 5.7" />
+                      <circle cx="7" cy="8.4" r="1.05" fill="currentColor" stroke="none" />
+                    </svg>
+                    <svg width="20" height="10" viewBox="0 0 22 11" fill="none">
+                      <rect x="0.75" y="1.25" width="17.5" height="8.5" rx="2.4" stroke="currentColor" strokeWidth="1.2" opacity="0.65" />
+                      <rect x="2.2" y="2.7" width="13.2" height="5.6" rx="1.2" fill="currentColor" />
+                      <path d="M19.6 3.8V7.2C20.4 6.9 20.9 6.3 20.9 5.5C20.9 4.7 20.4 4.1 19.6 3.8Z" fill="currentColor" opacity="0.6" />
+                    </svg>
+                  </span>
+                </div>
+
+                <div className="sp-phone-screen-body">
+                  {selectedPage && previewHtml ? (
+                    <iframe
+                      key={`mob-${selectedPage.id}-${previewNonce}`}
+                      className="sp-preview-iframe-mobile"
+                      sandbox="allow-same-origin"
+                      title={
+                        zh
+                          ? `移动端实时预览：${selectedPage.title}`
+                          : `Mobile preview: ${selectedPage.title}`
                       }
-                    }}
-                  />
-                ) : (
-                  <div className="sp-phone-empty">
-                    <Smartphone size={20} aria-hidden="true" />
-                    <span>{zh ? "移动端预览" : "Mobile preview"}</span>
-                  </div>
-                )}
+                      srcDoc={previewHtml}
+                      onLoad={(e) => {
+                        try {
+                          e.currentTarget.contentWindow?.scrollTo(0, 0);
+                        } catch {
+                          // ignore cross-origin restrictions
+                        }
+                      }}
+                    />
+                  ) : (
+                    <div className="sp-phone-empty">
+                      <Smartphone size={20} aria-hidden="true" />
+                      <span>{zh ? "移动端预览" : "Mobile preview"}</span>
+                    </div>
+                  )}
+                </div>
+
+                <span className="sp-phone-home-indicator" aria-hidden="true" />
               </div>
             </div>
           )}
