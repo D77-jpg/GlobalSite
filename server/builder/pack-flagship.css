@@ -738,6 +738,9 @@ html:is([lang^="zh"], [lang^="ja"], [lang^="ar"])
 .composed-site.b2b-site.page-product.pack-flagship main > section.hero.has-visual .hero-copy {
   padding: 6px 0 0;
   max-width: none;
+  text-align: start;
+  align-items: start;
+  justify-items: start;
 }
 
 .composed-site.b2b-site.page-product.pack-flagship main > section.hero .hero-eyebrow {
@@ -762,14 +765,24 @@ html:is([lang^="zh"], [lang^="ja"], [lang^="ar"])
   margin-bottom: 26px;
 }
 
+.composed-site.b2b-site.page-product.pack-flagship main > section.hero .hero-actions {
+  justify-content: flex-start;
+}
+
 .composed-site.pack-flagship .pdp-hero-specs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px 24px;
+  width: 100%;
+  text-align: start;
   margin: 0 0 28px;
   padding: 20px 0;
   border-top: 1px solid var(--fl-line-strong);
   border-bottom: 1px solid var(--fl-line);
+}
+
+.composed-site.pack-flagship .pdp-hero-specs:has(> div:only-child) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .composed-site.pack-flagship .pdp-hero-specs > div {
