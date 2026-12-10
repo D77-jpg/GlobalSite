@@ -29,7 +29,7 @@
 - 新增配置写入 `.env.example` 与 `production.env.example`。可选 SMTP/AI 未配置时降级，不能导致核心启动失败。
 - 前端文案 zh/en 同步；产品 UI 不暴露实现细节。密码/密钥禁止 localStorage；语言与主题偏好可存 localStorage。
 - 不提交 `.env`、`storage`、`node_modules`、`dist`、`.dsh`、测试截图/缓存或真实数据。不删除其他项目文件/卷/进程；清理前核对绝对路径。
-- 交付前跑 `npm run typecheck`、`npm run build`、`npm run lint`、`npm test`；前端/鉴权改动跑 Compose + `test:e2e`；依赖改动跑生产依赖审计。CI 含 Gitleaks，浏览器作业固定 `ubuntu-24.04` 与 Playwright 1.56。
+- 交付前跑 `npm run typecheck`、`npm run build`、`npm run lint`、`npm test`；前端/鉴权改动跑 Compose + `test:e2e`；依赖改动跑生产依赖审计。CI（`.github/workflows/ci.yml`）已改为手动触发 `workflow_dispatch`（默认仅跑 `checks`+`secrets`，按需勾选 `run_browser` 跑 `ubuntu-24.04` + Playwright 1.56），开发阶段不自动消耗 Actions 额度。
 - 开始前阅读相关代码/文档并简述计划；结束更新文档与本文件；如实汇报未跑/失败/剩余风险。
 
 ## 3. 阶段索引（细节见对应文档）
