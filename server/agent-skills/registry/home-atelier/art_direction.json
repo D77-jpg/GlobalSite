@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0",
+  "defaultPalette": "ivory",
+  "lenses": {
+    "campaign": {
+      "placement": "right-third",
+      "negativeSpaceLeftPct": 40,
+      "mood": "warm-gallery-daylight"
+    },
+    "still-life": {
+      "backdrop": "matte-warm-alabaster-stone",
+      "lighting": "soft-architectural-daylight",
+      "applyDarkPalette": false
+    },
+    "detail": {
+      "mood": "natural-daylight-documentary",
+      "subjects": ["material-finish", "craftsmanship", "interior-space"],
+      "applyDarkPalette": false
+    }
+  }
+}

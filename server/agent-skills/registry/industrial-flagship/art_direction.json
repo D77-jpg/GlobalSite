@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0",
+  "defaultPalette": "obsidian",
+  "lenses": {
+    "campaign": {
+      "placement": "right-third",
+      "negativeSpaceLeftPct": 45,
+      "mood": "architectural-dark-chiaroscuro"
+    },
+    "still-life": {
+      "backdrop": "matte-warm-alabaster-stone",
+      "lighting": "clean-directional-studio",
+      "applyDarkPalette": false
+    },
+    "detail": {
+      "mood": "natural-daylight-documentary",
+      "subjects": ["cnc-machining", "metrology-lab", "cleanroom-assembly", "field-installation"],
+      "applyDarkPalette": false
+    }
+  }
+}

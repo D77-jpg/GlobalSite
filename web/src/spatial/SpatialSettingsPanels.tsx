@@ -9,11 +9,13 @@ import {
   Globe,
   Image as ImageIcon,
   Loader2,
+  Lock,
   Monitor,
   Plus,
   Search,
   ShieldCheck,
   Sparkles,
+  Unlock,
   Zap,
 } from "lucide-react";
 import { api, ApiError } from "../api";
@@ -229,6 +231,10 @@ function SiteSettingsPanel({
   const [site, setSite] = useState<Row | null>(null);
   const [products, setProducts] = useState<Row[]>([]);
   const [assets, setAssets] = useState<Row[]>([]);
+  const [skills, setSkills] = useState<Row[]>([]);
+  const [skillPlan, setSkillPlan] = useState<string>("trial");
+  const [selfServeUnlock, setSelfServeUnlock] = useState(false);
+  const [skillBusyId, setSkillBusyId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
@@ -258,12 +264,18 @@ function SiteSettingsPanel({
       api<Row>(`/sites/${siteId}`),
       api<{ items?: Row[] }>("/products?limit=100").catch(() => ({ items: [] })),
       api<{ items?: Row[] }>("/assets?limit=100").catch(() => ({ items: [] })),
+      api<{ plan?: string; selfServeUnlockEnabled?: boolean; items?: Row[] }>(
+        "/skills",
+      ).catch(() => ({ plan: "trial", selfServeUnlockEnabled: false, items: [] })),
     ])
-      .then(([s, p, a]) => {
+      .then(([s, p, a, sk]) => {
         if (!alive) return;
         setSite(s);
         setProducts((p.items ?? []).filter((x) => x.status !== "archived"));
         setAssets((a.items ?? []).filter((x) => String(x.mime ?? "").startsWith("image/")));
+        setSkills(sk.items ?? []);
+        setSkillPlan(sk.plan ?? "trial");
+        setSelfServeUnlock(Boolean(sk.selfServeUnlockEnabled));
         setName(s.name ?? "");
         setLanguage(s.language ?? "en");
         setLogoId(s.logoId ?? "");
@@ -329,6 +341,56 @@ function SiteSettingsPanel({
       setNotice({ kind: "err", text: errMsg(err, locale) });
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleSelectSkill(skillId: string) {
+    if (!site || !canEdit || skillBusyId) return;
+    setSkillBusyId(skillId);
+    setNotice(null);
+    try {
+      const updated = await api<Row>(`/sites/${site.id}/skill`, "PUT", {
+        skillId,
+        revision: site.revision,
+      });
+      setSite(updated);
+      refreshSites();
+      setNotice({
+        kind: "ok",
+        text: zh ? "行业建站包已切换生效" : "Industry skill pack applied",
+      });
+    } catch (err) {
+      setNotice({ kind: "err", text: errMsg(err, locale) });
+    } finally {
+      setSkillBusyId(null);
+    }
+  }
+
+  async function handleToggleSkillGrant(skillId: string, action: "grant" | "revoke") {
+    if (role !== "admin" || skillBusyId) return;
+    setSkillBusyId(skillId);
+    setNotice(null);
+    try {
+      await api(`/skills/${skillId}/entitlement`, "POST", { action });
+      const sk = await api<{ plan?: string; selfServeUnlockEnabled?: boolean; items?: Row[] }>(
+        "/skills",
+      );
+      setSkills(sk.items ?? []);
+      setNotice({
+        kind: "ok",
+        text:
+          action === "grant"
+            ? zh
+              ? "已为当前组织解锁该行业建站包"
+              : "Skill pack unlocked for this organization"
+            : zh
+              ? "已回收该行业建站包授权"
+              : "Skill pack entitlement revoked",
+      });
+    } catch (err) {
+      setNotice({ kind: "err", text: errMsg(err, locale) });
+    } finally {
+      setSkillBusyId(null);
     }
   }
 
@@ -499,6 +561,139 @@ function SiteSettingsPanel({
               }
             />
           </label>
+        </div>
+
+        <div className="sn-settings-group">
+          <div className="sn-field-head">
+            <h4 className="sn-settings-group-title">
+              {zh ? "行业建站包 (Skill Packs)" : "Industry Skill Packs"}
+            </h4>
+            <span className="sn-field-meta">
+              {zh ? `当前方案：${skillPlan.toUpperCase()}` : `Plan: ${skillPlan.toUpperCase()}`}
+            </span>
+          </div>
+          <div className="sn-skill-grid">
+            {skills.map((sk) => {
+              const activeSkillId =
+                site?.skillId ??
+                (site?.storefrontTheme === "flagship-editorial"
+                  ? "industrial-flagship"
+                  : site?.storefrontTheme === "precision-industrial"
+                    ? "industrial-precision"
+                    : site?.storefrontTheme === "editorial-brand"
+                      ? "home-atelier"
+                      : site?.designDirection?.composition?.pack === "flagship"
+                        ? "industrial-flagship"
+                        : site?.designDirection?.composition?.pack === "precision"
+                          ? "industrial-precision"
+                          : site?.designDirection?.composition?.pack === "atelier"
+                            ? "home-atelier"
+                            : site?.designDirection?.composition?.pack === "monolith"
+                              ? "architectural-monolith"
+                              : null);
+              const isSelected = activeSkillId === sk.id;
+              const unlocked = Boolean(sk.unlocked);
+              const tierLabel =
+                sk.tier === "free"
+                  ? zh
+                    ? "基础免费"
+                    : "Included"
+                  : sk.tier === "pro"
+                    ? zh
+                      ? "专业版 Pro"
+                      : "Pro Plan"
+                    : sk.addonPriceUsd
+                      ? zh
+                        ? `行业增购 $${sk.addonPriceUsd}`
+                        : `Add-on $${sk.addonPriceUsd}`
+                      : zh
+                        ? "行业增购包"
+                        : "Industry Add-on";
+              return (
+                <article
+                  key={sk.id}
+                  className={
+                    "sn-skill-card" +
+                    (isSelected ? " is-selected" : "") +
+                    (!unlocked ? " is-locked" : "")
+                  }
+                >
+                  <div className="sn-skill-head">
+                    <div>
+                      <div className="sn-skill-title-row">
+                        <strong>{zh ? sk.name?.zh : sk.name?.en}</strong>
+                        <span className="sn-skill-ver">v{sk.version}</span>
+                      </div>
+                      <p className="sn-skill-tagline">
+                        {zh ? sk.tagline?.zh : sk.tagline?.en}
+                      </p>
+                    </div>
+                    <span className={"sn-skill-tier is-" + String(sk.tier ?? "free")}>
+                      {!unlocked && <Lock size={11} aria-hidden="true" />}
+                      <span>{tierLabel}</span>
+                    </span>
+                  </div>
+                  <div className="sn-skill-tags">
+                    {(sk.industries ?? []).slice(0, 3).map((ind: Row, idx: number) => (
+                      <span key={idx} className="sn-skill-tag">
+                        {zh ? ind.zh : ind.en}
+                      </span>
+                    ))}
+                  </div>
+                  <ul className="sn-skill-highlights">
+                    {(sk.highlights ?? []).slice(0, 2).map((h: Row, idx: number) => (
+                      <li key={idx}>{zh ? h.zh : h.en}</li>
+                    ))}
+                  </ul>
+                  <div className="sn-skill-foot">
+                    {isSelected ? (
+                      <span className="sn-skill-active-pill">
+                        <Check size={12} aria-hidden="true" />
+                        <span>{zh ? "当前使用中" : "Active"}</span>
+                      </span>
+                    ) : unlocked ? (
+                      <button
+                        type="button"
+                        className="sn-btn is-sm sn-skill-apply-btn"
+                        disabled={!canEdit || skillBusyId !== null}
+                        onClick={() => void handleSelectSkill(sk.id)}
+                      >
+                        {skillBusyId === sk.id ? (
+                          <Loader2 size={12} className="sp-spin" aria-hidden="true" />
+                        ) : (
+                          <Sparkles size={12} aria-hidden="true" />
+                        )}
+                        <span>{zh ? "应用此建站包" : "Use Skill Pack"}</span>
+                      </button>
+                    ) : selfServeUnlock && role === "admin" ? (
+                      <button
+                        type="button"
+                        className="sn-btn is-sm"
+                        disabled={skillBusyId !== null}
+                        onClick={() => void handleToggleSkillGrant(sk.id, "grant")}
+                      >
+                        <Unlock size={12} aria-hidden="true" />
+                        <span>{zh ? "试用解锁 (Admin)" : "Unlock for Org"}</span>
+                      </button>
+                    ) : (
+                      <span className="sn-skill-lock-note">
+                        <Lock size={11} aria-hidden="true" />
+                        <span>
+                          {sk.tier === "pro"
+                            ? zh
+                              ? "升级 Starter / Growth 套餐可用"
+                              : "Available on Starter & Growth"
+                            : zh
+                              ? "订阅该行业增购包后可用"
+                              : "Requires industry add-on"}
+                        </span>
+                      </span>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         </div>
 
         <div className="sn-settings-group">

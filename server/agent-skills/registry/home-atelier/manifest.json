@@ -1,0 +1,40 @@
+{
+  "id": "home-atelier",
+  "version": "1.0.0",
+  "pack": "atelier",
+  "storefrontTheme": "editorial-brand",
+  "tier": "free",
+  "addonPriceUsd": null,
+  "benchmarkRef": "v0.1-editorial",
+  "copyRulesFile": "../../packs/atelier.md",
+  "rtlReady": true,
+  "supportedLanguages": ["en", "zh", "de", "fr", "es", "ja", "ru", "ar"],
+  "recommendedForJourneys": ["visual-selection", "consultation"],
+  "name": {
+    "en": "Design Atelier",
+    "zh": "美学品牌画廊"
+  },
+  "tagline": {
+    "en": "Warm daylight gallery storefront for furniture, lighting, homeware, and design-led consumer exports.",
+    "zh": "暖调画廊质感与大留白摄影节奏，适合家具家居、灯具、陶瓷与设计驱动型外贸品牌。"
+  },
+  "industries": [
+    { "en": "Furniture & Lighting", "zh": "家具与灯具" },
+    { "en": "Homeware & Ceramics", "zh": "家居器皿与陶瓷" },
+    { "en": "Lifestyle & Consumer OEM", "zh": "消费品与生活美学 OEM" }
+  ],
+  "highlights": [
+    {
+      "en": "Generous warm-ivory gallery whitespace putting product craftsmanship center stage",
+      "zh": "柔和暖象牙白画廊留白，突出产品材质细节与空间氛围"
+    },
+    {
+      "en": "Visual-first collection discovery with material specs and finish options",
+      "zh": "视觉导向的系列浏览体验，兼顾材质参数与定制工艺说明"
+    },
+    {
+      "en": "Soft rounded cards and refined editorial typography across desktop & mobile",
+      "zh": "圆润精致的杂志排版与双端响应适配"
+    }
+  ]
+}

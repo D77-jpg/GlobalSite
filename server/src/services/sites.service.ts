@@ -50,6 +50,7 @@ export function siteDto(s: any) {
     ...(s.demoMode ? { demoMode: true } : {}),
     ...(s.demoOnly ? { demoOnly: true } : {}),
     ...(s.storefrontTheme ? { storefrontTheme: s.storefrontTheme } : {}),
+    ...(s.skillId ? { skillId: s.skillId } : {}),
     ...(s.storefrontRecipe ? { storefrontRecipe: s.storefrontRecipe } : {}),
     ...(s.autoImages ? { autoImages: true } : {}),
     name: s.name,

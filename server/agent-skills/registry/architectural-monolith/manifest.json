@@ -1,0 +1,40 @@
+{
+  "id": "architectural-monolith",
+  "version": "1.0.0",
+  "pack": "monolith",
+  "storefrontTheme": null,
+  "tier": "addon",
+  "addonPriceUsd": 49,
+  "benchmarkRef": "v0.1-architectural",
+  "copyRulesFile": "../../packs/monolith.md",
+  "rtlReady": true,
+  "supportedLanguages": ["en", "zh", "de", "fr", "es", "ja", "ru", "ar"],
+  "recommendedForJourneys": ["consultation", "visual-selection"],
+  "name": {
+    "en": "Architectural Monolith",
+    "zh": "建筑建材与工程石材"
+  },
+  "tagline": {
+    "en": "High-contrast architectural grid engineered for building materials, facades, surfaces, and project specification buyers.",
+    "zh": "高对比建筑网格与工程项目叙事，面向幕墙建材、石材岩板、门窗与工程定制供应商。"
+  },
+  "industries": [
+    { "en": "Building Materials & Facades", "zh": "建筑材料与幕墙系统" },
+    { "en": "Architectural Surfaces & Stone", "zh": "石材岩板与装饰面材" },
+    { "en": "Energy Storage & Hardware Systems", "zh": "储能硬件与工程系统" }
+  ],
+  "highlights": [
+    {
+      "en": "Bold architectural grid hierarchy built around project case studies and material performance",
+      "zh": "强建筑几何网格与工程案例叙事，突出材料耐候与力学性能"
+    },
+    {
+      "en": "Structured project specification briefs tailored for architects and EPC contractors",
+      "zh": "面向建筑师与工程总包（EPC）的规格说明与打样流程"
+    },
+    {
+      "en": "Includes dedicated 3-lens surface photography guidance & strict visual QA guardrails",
+      "zh": "内置建筑材质 3 镜头摄影规范与双端自动视觉验收门禁"
+    }
+  ]
+}

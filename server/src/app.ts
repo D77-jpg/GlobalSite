@@ -3,6 +3,7 @@ import inquiryRoutes from "./routes/inquiry.routes";
 import { createInquiryGateway } from "./routes/inquiry-gateway.routes";
 import publishingRoutes from "./routes/publishing.routes";
 import sitesRoutes from "./routes/sites.routes";
+import skillsRoutes from "./routes/skills.routes";
 import sitePipelineRoutes from "./routes/site-pipeline.routes";
 import catalogRoutes from "./routes/catalog.routes";
 import canvasSuggestionRoutes from "./routes/canvas-suggestion.routes";
@@ -274,6 +275,7 @@ export function createApp() {
   app.use("/api/v1", catalogRoutes);
   app.use("/api/v1", canvasSuggestionRoutes);
   app.use("/api/v1", sitePipelineRoutes);
+  app.use("/api/v1", skillsRoutes);
   app.use("/api/v1", sitesRoutes);
   app.use("/api/v1", publishingRoutes);
   app.use("/api/v1", inquiryRoutes);
