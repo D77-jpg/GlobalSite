@@ -246,15 +246,15 @@ test("product theme: login uses neutral surfaces and studio accent in both modes
   await page.goto("/login");
   const submit = page.locator(".auth-form button.primary");
   const form = page.locator(".auth-main");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect(submit).toHaveCSS("background-color", "rgb(29, 29, 31)");
-  await expect(submit).toHaveCSS("background-image", "none");
-  await expect(submit).toHaveCSS("color", "rgb(255, 255, 255)");
-  await expect(form).toHaveCSS("background-color", "rgb(242, 242, 244)");
-  await page.locator(".theme-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(submit).toHaveCSS("background-color", "rgb(47, 124, 246)");
+  await expect(submit).toHaveCSS("background-image", "none");
+  await expect(submit).toHaveCSS("color", "rgb(255, 255, 255)");
   await expect(form).toHaveCSS("background-color", "rgb(22, 22, 24)");
+  await page.locator(".theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(submit).toHaveCSS("background-color", "rgb(29, 29, 31)");
+  await expect(form).toHaveCSS("background-color", "rgb(242, 242, 244)");
   for (const width of [375, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(submit).toBeVisible();
@@ -266,7 +266,8 @@ test("product theme: login uses neutral surfaces and studio accent in both modes
     });
   }
   await page.locator(".theme-toggle").click();
-  await expect(form).toHaveCSS("background-color", "rgb(242, 242, 244)");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(form).toHaveCSS("background-color", "rgb(22, 22, 24)");
 });
 
 test("product homepage: workspace and canvas retain authentication and safe return targets", async ({
@@ -293,9 +294,12 @@ test("product homepage: workspace and canvas retain authentication and safe retu
   await signIn(page);
   await expect(page).toHaveURL(/\/workspace$/);
   await expect(
-    page.getByRole("navigation", { name: "工作空间", exact: true }),
+    page.getByRole("navigation", { name: "主视图切换", exact: true }),
   ).toBeVisible();
-  await expect(page.locator(".mac-brand")).toHaveAttribute("href", "/workspace");
+  await expect(page.locator(".sp-hud .sp-brand-logo")).toHaveAttribute(
+    "href",
+    "/sites",
+  );
 
   const receipt = JSON.parse(process.env.S38_DEMO_RECEIPT ?? "{}") as {
     siteId?: string;

@@ -79,6 +79,9 @@ export function SpatialInquiriesView({
   const { currentSiteId, openModal, selectSite } = useSpatialShell();
 
   const [sites, setSites] = useState<SiteOption[]>([]);
+  const [siteCursor, setSiteCursor] = useState({ cursor: "", attempt: 0 });
+  const [siteNextCursor, setSiteNextCursor] = useState<string | null>(null);
+  const [siteLoadState, setSiteLoadState] = useState<"loading" | "ready" | "error">("loading");
   const [siteId, setSiteId] = useState(params.get("siteId") ?? "");
   const [status, setStatus] = useState("");
   const [searchText, setSearchText] = useState("");
@@ -95,15 +98,34 @@ export function SpatialInquiriesView({
 
   useEffect(() => {
     let alive = true;
-    void api<{ items?: SiteOption[] }>("/sites?limit=50")
+    const q = new URLSearchParams({ limit: "100" });
+    if (siteCursor.cursor) q.set("cursor", siteCursor.cursor);
+    setSiteLoadState("loading");
+    void api<{ items?: SiteOption[]; nextCursor?: string | null }>(
+      "/sites?" + q.toString(),
+    )
       .then((res) => {
-        if (alive) setSites(res.items ?? []);
+        if (!alive) return;
+        const incoming = res.items ?? [];
+        setSites((prev) => {
+          const merged = new Map(prev.map((s) => [s.id, s]));
+          for (const s of incoming) merged.set(s.id, s);
+          return [...merged.values()];
+        });
+        setSiteNextCursor(
+          res.nextCursor && res.nextCursor !== siteCursor.cursor
+            ? res.nextCursor
+            : null,
+        );
+        setSiteLoadState("ready");
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (alive) setSiteLoadState("error");
+      });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [siteCursor]);
 
   const queryString = useMemo(() => {
     const q = new URLSearchParams();
@@ -303,17 +325,55 @@ export function SpatialInquiriesView({
       <div className="sn-filter-bar">
         <select
           className="sn-select sn-filter-search"
-          aria-label={zh ? "筛选站点" : "Filter site"}
+          aria-label={zh ? "站点" : "Site"}
           value={siteId}
           onChange={(e) => setSiteId(e.target.value)}
         >
           <option value="">{zh ? "全部站点" : "All sites"}</option>
+          {siteId && !sites.some((s) => s.id === siteId) && (
+            <option value={siteId}>
+              {zh ? "当前选定站点" : "Selected site"}
+            </option>
+          )}
           {sites.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
             </option>
           ))}
         </select>
+        {siteLoadState === "ready" && siteNextCursor && (
+          <button
+            type="button"
+            className="sn-btn is-sm"
+            onClick={() =>
+              setSiteCursor((prev) => ({
+                cursor: siteNextCursor,
+                attempt: prev.attempt + 1,
+              }))
+            }
+          >
+            {zh ? "加载更多站点" : "Load more sites"}
+          </button>
+        )}
+        {siteLoadState === "error" && (
+          <>
+            <span className="sn-filter-err" role="alert">
+              {zh ? "未能加载这批站点。" : "Could not load this batch of sites."}
+            </span>
+            <button
+              type="button"
+              className="sn-btn is-sm"
+              onClick={() =>
+                setSiteCursor((prev) => ({
+                  cursor: prev.cursor,
+                  attempt: prev.attempt + 1,
+                }))
+              }
+            >
+              {zh ? "重新加载站点" : "Retry sites"}
+            </button>
+          </>
+        )}
 
         <div className="sn-input-icon-wrap sn-filter-search">
           <Search size={14} aria-hidden="true" />

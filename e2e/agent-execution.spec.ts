@@ -83,8 +83,8 @@ test("agent work panel queues, pauses and cancels a real Worker task with explic
   await expect(
     controls.getByRole("link", { name: "配置 AI 服务", exact: true }),
   ).toHaveAttribute("href", "/ai");
-  await expect(page.locator(".mac-sidebar")).toBeVisible();
-  await expect(page.locator(".mac-sidebar .mac-nav-item.is-active")).toBeVisible();
+  await expect(page.locator(".sp-hud")).toBeVisible();
+  await expect(page.locator(".sp-hud-nav")).toBeVisible();
   await page.screenshot({ path: "test-results/s20-agent-live-desktop.png" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page

@@ -147,14 +147,14 @@ test("S42 site workspace: neutral chrome, real pages, device previews and recove
   );
   await expect(surface).toHaveAttribute("sandbox", "allow-same-origin");
   expect((await storefrontAppearance(surface)).scripts).toBe(0);
-  // S42 guarantees neutral chrome, not one fixed shade: the macOS shell may be
-  // light or dark, but the workspace surface must stay grey (no blue cast).
+  // S42/S47 guarantee low-chroma chrome surfaces: Dark Spatial (#0B0D12, delta 7)
+  // and Warm Alabaster (#F4F3EF, delta 5) stay restrained without heavy color cast.
   const neutralChrome = async (selector: string) => {
     const value = await page
       .locator(selector)
       .evaluate((el) => getComputedStyle(el).backgroundColor);
     const [r, g, b] = (value.match(/\d+/g) ?? []).map(Number);
-    expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThanOrEqual(6);
+    expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThanOrEqual(10);
   };
   await neutralChrome(".product-shell.mac-shell");
   await neutralChrome(".site-canvas-pages");

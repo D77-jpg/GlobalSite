@@ -209,7 +209,8 @@ test("catalog desktop: image upload, product/spec/table editing, import worker, 
     path: "test-results/s3-facts-desktop.png",
     fullPage: true,
   });
-  await page.getByRole("button", { name: "切换语言", exact: true }).click();
+  await page.locator(".sp-avatar-btn").click();
+  await page.getByRole("menuitem", { name: "切换语言", exact: true }).click();
   await expect(page.locator("main h1").first()).toContainText(
     "Company information",
   );

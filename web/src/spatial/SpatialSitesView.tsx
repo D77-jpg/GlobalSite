@@ -497,7 +497,7 @@ export function SpatialSitesView({
                         <span>{zh ? "进入精修驾驶舱" : "AI Cockpit"}</span>
                       </Link>
                       <Link
-                        to={`/sites/${s.id}/canvas`}
+                        to={`/sites/${s.id}/preview`}
                         className="sn-site-preview-link"
                         onClick={(e) => e.stopPropagation()}
                       >

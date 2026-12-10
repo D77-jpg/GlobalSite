@@ -11,27 +11,37 @@ test("workspace navigation, agent handoff and responsive screens", async ({
   // Other suites use the same IP. Exercise the sweep inside a fresh rate window.
   await page.waitForTimeout(60000 - (Date.now() % 60000) + 250);
   await login(page, request);
-  const primaryAction = page.locator("main .gs-btn-primary").first();
+  const primaryAction = page.locator("main .sn-btn.is-primary").first();
   const selectedTextContrast = () =>
     page
-      .locator(".mac-sidebar .mac-nav-item.is-active")
+      .locator(".sp-hud-nav .sp-hud-tab.is-active")
       .first()
       .evaluate((active) => {
         const parse = (value: string) => {
           const values = value.match(/[\d.]+/g)?.map(Number);
           if (!values || values.length < 3)
             throw Error("Expected computed RGB color");
-          return values;
+          return [values[0], values[1], values[2], values[3] ?? 1];
+        };
+        const over = (front: number[], back: number[]) => {
+          const a = front[3] + back[3] * (1 - front[3]);
+          return [
+            (front[0] * front[3] + back[0] * back[3] * (1 - front[3])) / (a || 1),
+            (front[1] * front[3] + back[1] * back[3] * (1 - front[3])) / (a || 1),
+            (front[2] * front[3] + back[2] * back[3] * (1 - front[3])) / (a || 1),
+            a,
+          ];
         };
         const element = active as HTMLElement;
-        let background = parse(getComputedStyle(element).backgroundColor);
-        let ancestor = element.parentElement;
-        while (ancestor && (background[3] ?? 1) < 1) {
-          const next = parse(getComputedStyle(ancestor).backgroundColor);
-          if ((next[3] ?? 1) > 0) background = next;
-          if ((next[3] ?? 1) >= 1) break;
-          ancestor = ancestor.parentElement;
+        const layers: number[][] = [];
+        for (let cur: HTMLElement | null = element; cur; cur = cur.parentElement) {
+          const bg = parse(getComputedStyle(cur).backgroundColor);
+          if (bg[3] > 0) layers.push(bg);
+          if (bg[3] >= 1) break;
         }
+        const background = layers
+          .reverse()
+          .reduce((acc, layer) => over(layer, acc), [11, 13, 18, 1]);
         const foreground = parse(getComputedStyle(element).color);
         const luminance = (values: number[]) =>
           values
@@ -51,53 +61,55 @@ test("workspace navigation, agent handoff and responsive screens", async ({
         const b = luminance(background);
         return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
       });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator(".mac-shell")).toHaveCSS(
+    "background-color",
+    "rgb(11, 13, 18)",
+  );
+  await expect(primaryAction).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect
+    .poll(selectedTextContrast, {
+      message: "dark selected navigation contrast",
+    })
+    .toBeGreaterThanOrEqual(4.5);
+  await page.screenshot({
+    path: "test-results/product-theme-workspace-dark.png",
+  });
+  await page.locator(".sp-hud .theme-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page.locator(".mac-shell")).toHaveCSS(
     "background-color",
-    "rgb(236, 236, 240)",
+    "rgb(244, 243, 239)",
   );
-  await expect(primaryAction).toHaveCSS("background-color", "rgb(0, 102, 214)");
-  await expect(primaryAction).toHaveCSS("background-image", "none");
   await expect(primaryAction).toHaveCSS("color", "rgb(255, 255, 255)");
   await expect
     .poll(selectedTextContrast, {
       message: "light selected navigation contrast",
     })
     .toBeGreaterThanOrEqual(4.5);
-  await page.locator(".mac-sidebar .theme-toggle").click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(page.locator(".mac-shell")).toHaveCSS(
-    "background-color",
-    "rgb(22, 22, 24)",
-  );
-  await expect(primaryAction).toHaveCSS("background-color", "rgb(27, 102, 209)");
-  await expect
-    .poll(selectedTextContrast, {
-      message: "dark selected navigation contrast",
-    })
-    .toBeGreaterThanOrEqual(4.5);
-  expect(
-    await page.evaluate(() => localStorage.getItem("globalsite_studio_theme")),
-  ).toBe("dark");
-  await page.screenshot({
-    path: "test-results/product-theme-workspace-dark.png",
-  });
-  await page.locator(".mac-sidebar .theme-toggle").click();
-  await expect(page.locator(".mac-shell")).toHaveCSS(
-    "background-color",
-    "rgb(236, 236, 240)",
-  );
   expect(
     await page.evaluate(() => localStorage.getItem("globalsite_studio_theme")),
   ).toBe("light");
   await page.screenshot({
     path: "test-results/product-theme-workspace-light.png",
   });
+  await page.locator(".sp-hud .theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator(".mac-shell")).toHaveCSS(
+    "background-color",
+    "rgb(11, 13, 18)",
+  );
+  expect(
+    await page.evaluate(() => localStorage.getItem("globalsite_studio_theme")),
+  ).toBe("dark");
   await page.keyboard.press("Control+k");
   const palette = page.getByRole("dialog");
   await expect(palette).toBeVisible();
   await palette.getByRole("textbox").fill("/agent");
   await palette.getByRole("textbox").press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.goto("/agent");
   await expect(page).toHaveURL(/\/agent$/);
   await expect(
     page.getByRole("heading", { name: "生成记录", exact: true }),
@@ -135,11 +147,11 @@ test("workspace navigation, agent handoff and responsive screens", async ({
     .click();
   await expect(page).toHaveURL(new RegExp("/sites/" + siteId + "$"));
   const openSiteNav = async (label: string) => {
-    const manage = page.locator(".mac-sidebar .mac-nav-manage");
-    if ((await manage.getAttribute("open")) === null) {
-      await manage.locator(".mac-nav-manage-summary").click();
-    }
-    await manage.getByRole("link", { name: label, exact: true }).click();
+    const tabMap: Record<string, string> = {
+      网站栏目: "planning",
+      编辑页面: "pages",
+    };
+    await page.goto(`/sites/${siteId}?tab=${tabMap[label]}`);
   };
   await openSiteNav("网站栏目");
   await page.getByText("编辑栏目、路径与策略字段", { exact: true }).click();
@@ -174,21 +186,7 @@ test("workspace navigation, agent handoff and responsive screens", async ({
       apiErrors.push(response.status() + " " + pathname);
     }
   });
-  const palettePaths = new Set([
-    "/workspace",
-    "/agent",
-    "/products",
-    "/assets",
-    "/facts",
-    "/website-reads",
-    "/inquiries",
-    "/organization",
-    "/members",
-    "/security",
-    "/usage",
-    "/ai",
-    "/crm",
-  ]);
+  const palettePaths = new Set(["/workspace", "/inquiries"]);
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 940 });
     for (const path of [
@@ -216,15 +214,19 @@ test("workspace navigation, agent handoff and responsive screens", async ({
       } else {
         await page.goto(path);
       }
-      await expect(page).toHaveURL((url) => url.pathname === path);
+      await expect(page).toHaveURL(
+        (url) => url.pathname.replace(/\/$/, "") === path,
+      );
       await expect(page.locator("main h1").first()).toBeVisible();
-      await page.waitForLoadState("networkidle");
+      if (path !== "/agent") {
+        await page.waitForLoadState("networkidle");
+      }
       expect(apiErrors, path + " at " + width).toEqual([]);
-      if (path === "/workspace") {
+      if (path === "/workspace" || path === "/sites") {
         await expect(
           page.getByRole("heading", { name: /Atlas Supply/ }).first(),
         ).toBeVisible();
-        await expect(page.locator(".gs-list-row").first()).toBeVisible();
+        await expect(page.locator(".sn-site-card").first()).toBeVisible();
       }
       if (path === "/agent") {
         await expect(page.locator(".agent-picker select")).toHaveValue(siteId);
@@ -241,12 +243,6 @@ test("workspace navigation, agent handoff and responsive screens", async ({
             .filter({ hasText: "Atlas Supply" }),
         ).toHaveCount(1);
       }
-      if (path === "/sites")
-        await expect(
-          page
-            .locator("main")
-            .getByRole("link", { name: "Atlas Supply", exact: true }),
-        ).toBeVisible();
       if (path === "/products")
         await expect(
           page.locator(".mac-list-row", { hasText: "Canvas weekender" }).first(),

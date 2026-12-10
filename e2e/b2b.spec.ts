@@ -39,11 +39,7 @@ test("S8-S11 buyer brief, B2B catalogue, cross-page shortlist and real worker sc
     logoId: null,
     productIds: products.map((p) => p.id),
   });
-  await page.goto("/sites/" + site.id);
-  const manage = page.locator(".mac-sidebar .mac-nav-manage");
-  await manage.locator(".mac-nav-manage-summary").click();
-  await expect(manage).toHaveAttribute("open", "");
-  await manage.getByRole("link", { name: "客户和业务", exact: true }).click();
+  await page.goto("/sites/" + site.id + "?tab=business");
   await page
     .getByLabel("目标采购商（每行一项，最多五项）")
     .fill("Retail buyers");
@@ -260,18 +256,7 @@ test("S8-S11 buyer brief, B2B catalogue, cross-page shortlist and real worker sc
     path: "test-results/s8-buyer-preview-mobile.png",
     fullPage: true,
   });
-  await page.goto("/sites/" + site.id);
-  await page
-    .locator(".mac-mobile-bar")
-    .getByRole("button", { name: "打开导航", exact: true })
-    .click();
-  const manageReview = page.getByRole("dialog").locator(".mac-nav-manage");
-  if ((await manageReview.getAttribute("open")) === null) {
-    await manageReview.locator(".mac-nav-manage-summary").click();
-  }
-  await manageReview
-    .getByRole("link", { name: "检查网站", exact: true })
-    .click();
+  await page.goto("/sites/" + site.id + "?tab=quality");
   await page.locator(".project-tab-quality .sites-consent input").check();
   await page
     .getByRole("button", { name: "截图并检查网站问题", exact: true })

@@ -239,7 +239,7 @@ test("S6 preview: privacy choices, multi-product inquiry with attachment, manage
     await more.click();
     await expect(page.getByText("未能加载这批站点。")).toBeVisible();
     await expect(
-      page.locator(".gs-inbox-item", { hasText: "Fixture Buyer" }),
+      page.locator(".sn-inquiry-item", { hasText: "Fixture Buyer" }),
     ).toBeVisible();
     await expect(picker.locator("option")).toHaveCount(102);
     await page.getByRole("button", { name: "重新加载站点" }).click();
@@ -248,19 +248,19 @@ test("S6 preview: privacy choices, multi-product inquiry with attachment, manage
     await expect(more).toBeHidden();
     expect(nextPageRequests).toBe(2);
     await picker.selectOption(firstPage[99].id);
-    await page.getByRole("button", { name: "应用筛选" }).click();
-    await expect(page.getByText("暂无符合条件的询盘。")).toBeVisible();
-    await picker.selectOption(site.id);
-    await page.getByRole("button", { name: "应用筛选" }).click();
     await expect(
-      page.locator(".gs-inbox-item", { hasText: "Fixture Buyer" }),
+      page.getByText("当前筛选条件下没有匹配的买家询盘。"),
+    ).toBeVisible();
+    await picker.selectOption(site.id);
+    await expect(
+      page.locator(".sn-inquiry-item", { hasText: "Fixture Buyer" }),
     ).toBeVisible();
     await page.unroute(pickerRoute);
   });
-  await page.locator(".gs-inbox-item", { hasText: "Fixture Buyer" }).click();
+  await page.locator(".sn-inquiry-item", { hasText: "Fixture Buyer" }).click();
   await page
-    .locator(".gs-inbox-detail")
-    .getByRole("link", { name: "查看详情", exact: true })
+    .locator('article[aria-label="询盘详情"]')
+    .getByRole("link", { name: "完整详情", exact: true })
     .click();
   await expect(page).toHaveURL(/\/inquiries\/[a-f0-9]{24}$/);
   await expect(
@@ -307,20 +307,22 @@ test("S6 preview: privacy choices, multi-product inquiry with attachment, manage
     fullPage: false,
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator(".mac-mobile-bar")).toBeVisible();
-  await expect(page.getByRole("button", { name: "打开导航", exact: true })).toBeVisible();
+  await expect(page.locator(".sp-hud")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "打开导航菜单", exact: true }),
+  ).toBeVisible();
   await expect(page.getByLabel("状态", { exact: true })).toBeVisible();
   await page.goto("/inquiries?siteId=" + site.id);
   await page
-    .getByRole("group", { name: "状态", exact: true })
-    .getByRole("button", { name: "跟进中", exact: true })
+    .getByRole("group", { name: "询盘状态", exact: true })
+    .getByRole("button", { name: /^跟进中/ })
     .click();
-  const record = page.locator(".gs-inbox-item", { hasText: "Fixture Buyer" });
+  const record = page.locator(".sn-inquiry-item", { hasText: "Fixture Buyer" });
   await expect(record.getByText("跟进中", { exact: true })).toBeVisible();
   await record.click();
   await page
-    .locator(".gs-inbox-detail")
-    .getByRole("link", { name: "查看详情", exact: true })
+    .locator('article[aria-label="询盘详情"]')
+    .getByRole("link", { name: "完整详情", exact: true })
     .click();
   await expect(page).toHaveURL(/\/inquiries\/[a-f0-9]{24}$/);
   await expect(

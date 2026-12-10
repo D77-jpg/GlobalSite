@@ -4,7 +4,7 @@
 
 ## 0. 当前阶段与仓库边界
 
-- 仓库 `D:/Trade/genesis/GlobalSite`。当前主线：S45 SOHO 一站式建站（T0→T4 已交付，实施与验收记录见 `docs/design/S45-SOHO一站式建站实施与验收记录.md`），后续排期 T5–T7。
+- 仓库 `D:/Trade/genesis/GlobalSite`。当前主线：S45 SOHO 一站式建站（T0→T4 已交付，见 `docs/design/S45-SOHO一站式建站实施与验收记录.md`）与 S47 暗黑空间双形态 UI 重构（已交付，见 `docs/design/S47-暗黑空间双形态UI重构与验收记录.md`），后续排期 T5–T7。
 - 每条命令、编辑和 git 操作前确认工作目录属于本仓库。GlobalCRM 路径 `D:/Trade/genesis/CRM/GlobalCRM`；J1 双仓任务需分别授权，其他本站任务只读参考，废弃旧目录禁止读取或修改。
 - 分支用 `feat/<任务编号>-<简述>`，不直接推 main。已获持续授权：完成并自测后创建 PR，CI 全绿且无冲突时直接合并。两仓独立分支/提交/PR，不混仓。
 - GlobalSite 只连自己的 globalsite 数据库；CRM 只能经 Integration API，不得 import/npm link 对方代码。复制代码须保留源路径、源 commit、改造说明并补测试。
@@ -53,6 +53,7 @@
 | S40–S43 官网与工作区 | `docs/design/S40…S43` | `/` 为公开产品首页，`/workspace` 为原总览；公开首页不读组织业务数据、不自动触发 AI。真实站点展示素材本地分发并记录来源，不宣称由本产品生成。后台默认深色/炭黑层级，蓝色只用于主操作/焦点/选中；`data-theme` 与偏好键保留。`studio-benchmark.css`、`charcoal-workspace.css`、`page-editor-layout.css` 顺序固定。 |
 | S44 导航 | `docs/design/S44-单侧栏导航与门禁清单.md` | **S45 起 12 项站内导航降级为「完整管理」折叠区**（`SITE_NAV_FOLDER`），默认收起；折叠态以图标轨保留全部深链；工作台为唯一主入口。禁止在站点工具栏恢复第二套分区控件或动作按钮组；`?tab=` 深链与 `/pages/:id` 高亮保持。 |
 | S45 一站式建站 | `docs/design/S45-SOHO一站式建站任务计划-待评审.md` | T0→T4 顺序推进；先契约后实现；`SitePipeline` 独立集合 + Outbox + Reconciler；`consentScope` 与重同意边界；两拍样稿/试点锁；T3 修 `design` 阶段 pack 注入与 `defaultLogoDesign` 的 `flagship` 分支；T4 双终点（Cloudflare `build→deploy` / 仅预览+ZIP）与 RBAC 矩阵、防重扣费 E2E、375/390/768/1440 视觉走查。 |
+| S47 暗黑空间 UI | `docs/design/S47-暗黑空间双形态UI重构与验收记录.md` | 前端三层空间架构（顶层悬浮三段 HUD 切换我的网站/全景画布/精修驾驶舱/客户询盘 + 70% 右侧知识库/任务毛玻璃抽屉 + 居中发布/系统设置模态窗）；默认暗黑空间 `#0B0D12`、一键切暖白石膏 `#F4F3EF`，CSS Variables 驱动、零内联样式、双主题 WCAG AA ≥4.5:1；零破坏后端 API、RBAC、显式 AI 同意与发布门禁；品牌标识「出海之帆 2.0」(`GlobalSiteLogo.tsx`) 统一接入。 |
 
 ## 4. 品牌、设计与渲染
 
@@ -63,12 +64,12 @@
 - 页面 `presentation` 独立于 SEO；公开 headline/summary/navigationLabel/primaryActionLabel 同样引用 `page.refs` 执行事实校验；`designNotes` 仅后台。所有展示变更撤回审批并进入版本冻结。
 - 发布验收必须观察实际 Agent 页面，至少检查 375/390、768、1440，记录真实预览截图；不得用全绿性能/SEO 指标代替视觉验收，不得用伪造证明填满页面。质量基线评分只有在视觉模型实际收到截图时才可标注“视觉评分”，否则标注“结构评分”。
 
-## 5. 前端 UI 层（S44 / macOS Native Desktop）
+## 5. 前端 UI 层（S47 暗黑空间双形态 / 暖白石膏对偶）
 
-- `web/src/ui/macos-desktop.css` 在 `web/src/main.tsx` 末尾确定性导入；默认浅色中性桌面画布 `#F2F2F4` + 纯白浮动工作区与检查器（`1px` 细边框、`8–14px` 圆角），完整保留 `data-theme="dark"`、双语、严格 CSP、`.product-home` 与预览 iframe 隔离。
-- `workspace-frame.tsx` 为单一可折叠左侧栏（216px ↔ 58px，进入 `/pages/:id` 自动折叠）；`/assets`、`/products`、`/facts`、`/sites/:id`、`/sites/:id/publishing`、`/pages/:id`、`/agent` 使用两栏或三栏浮动 Sheet。`publishing.tsx` 的体检翻译统一兜底 `siteMessages`。
-- 站点设置页为用途卡片 + 右侧粘性状态栏（真实计数、检查阻断项、唯一下一步）；禁止恢复单列拉满字段、全宽保存条或无来源的评分类数字。
-- 所有角色权限、显式 AI 同意、事实确认、页面审批与发布门禁在前端保持不变；首屏突出当前唯一主动作，手机预览时继续按钮可见。
+- `web/src/ui/macos-desktop.css` → `web/src/ui/spatial-dual.css` → `web/src/ui/spatial-next.css` 在 `web/src/main.tsx` 末尾确定性导入；默认暗黑空间 `#0B0D12` + 建筑点阵与 `blur(20px)` 毛玻璃，支持顶部 HUD 一键切换暖白石膏 `#F4F3EF` + `#DCD9D0` 点阵，双主题全站通过 WCAG AA ≥ 4.5:1，完整保留双语、严格 CSP（零内联 `style`）、`.product-home` 与预览 iframe 隔离。
+- `workspace-frame.tsx` + `SpatialHud.tsx` 取消传统左侧常驻菜单，改由顶部三段悬浮毛玻璃 HUD（品牌与站点切换 / 4 顶层视图 / 状态、主题、设置、头像菜单与发布入口）+ `⌘K` 命令面板 + 右侧 70% 知识库毛玻璃抽屉 + 发布/设置聚焦模态窗承载；保留所有 `?tab=` 深链、`/pages/:id` 与移动端抽屉导航。
+- 全景画布（原生零依赖 SVG 三次贝塞尔节点流）与精修驾驶舱（双端实时预览 + 逼真 iPhone 16 Pro 390px 等比缩放 + 可开关 X-Ray 事实透视浮层）共享站点与页面状态；关闭 X-Ray 后完全释放预览交互事件。
+- 所有角色权限、显式 AI 同意、事实确认、页面审批与发布门禁在前端保持不变；客户界面不出现模型名、服务商或 Token（托管态只读）。
 
 ## 6. 测试与验收惯例
 

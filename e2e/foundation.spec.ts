@@ -112,14 +112,14 @@ test("desktop: register, verify, sign in, organization, invitation, usage and tw
   await page.getByLabel("工作邮箱", { exact: true }).fill(email);
   await page.getByLabel("密码", { exact: true }).fill(password);
   await authClick(page, "登录");
-  await expect(
-    page.getByRole("heading", { name: "Demo Export Studio", exact: true }),
-  ).toBeVisible();
+  await expect(page.locator(".sp-hud .sp-brand-site")).toHaveText(
+    "Demo Export Studio",
+  );
   await page.screenshot({
     path: "test-results/desktop-workspace.png",
     fullPage: true,
   });
-  await page.locator(".mac-sidebar .mac-foot-org").click();
+  await page.goto("/organization");
   await page
     .getByLabel("企业 / 组织名称", { exact: true })
     .fill("Demo Export Team");
@@ -142,11 +142,13 @@ test("desktop: register, verify, sign in, organization, invitation, usage and tw
   await expect(
     page.getByRole("progressbar", { name: "AI 额度", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "切换语言" }).click();
+  await page.locator(".sp-avatar-btn").click();
+  await page.getByRole("menuitem", { name: "切换语言" }).click();
   await expect(
     page.getByRole("heading", { name: "Plan & usage", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Change language" }).click();
+  await page.locator(".sp-avatar-btn").click();
+  await page.getByRole("menuitem", { name: "Change language" }).click();
   await settingsNav.getByRole("link", { name: "个人安全" }).click();
   await page.getByLabel("密码", { exact: true }).fill(password);
   await authClick(page, "发送验证码");
@@ -158,7 +160,8 @@ test("desktop: register, verify, sign in, organization, invitation, usage and tw
   await authClick(page, "启用");
   await expect(page.getByText("已启用", { exact: true })).toBeVisible();
   await expect(page.getByText("当前会话", { exact: true })).toBeVisible();
-  await page.locator(".mac-sidebar").getByRole("button", { name: "退出登录" }).click();
+  await page.locator(".sp-avatar-btn").click();
+  await page.getByRole("menuitem", { name: "退出登录" }).click();
   await page.getByLabel("工作邮箱", { exact: true }).fill(email);
   await page.getByLabel("密码", { exact: true }).fill(password);
   await authClick(page, "登录");
@@ -172,7 +175,7 @@ test("desktop: register, verify, sign in, organization, invitation, usage and tw
   await page.getByLabel("六位验证码").fill(loginCode);
   await authClick(page, "验证并继续");
   await expect(
-    page.getByRole("navigation", { name: "工作空间", exact: true }),
+    page.getByRole("navigation", { name: "主视图切换", exact: true }),
   ).toBeVisible();
   expect(failures).toEqual([]);
 });
@@ -186,9 +189,9 @@ test("mobile: sign in, navigate settings, switch language and avoid horizontal o
   await page.getByLabel("工作邮箱", { exact: true }).fill(user.email);
   await page.getByLabel("密码", { exact: true }).fill(user.password);
   await authClick(page, "登录");
-  await expect(
-    page.getByRole("heading", { name: "Demo Export Studio", exact: true }),
-  ).toBeVisible();
+  await expect(page.locator(".sp-hud .sp-brand-site")).toHaveText(
+    "Demo Export Studio",
+  );
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -198,14 +201,23 @@ test("mobile: sign in, navigate settings, switch language and avoid horizontal o
     path: "test-results/mobile-workspace.png",
     fullPage: true,
   });
-  await page.locator(".mac-mobile-bar").getByRole("button", { name: "查找功能", exact: true }).click();
-  await page.getByRole("dialog").locator('button[data-path="/security"]').click();
+  await page.locator(".sp-mobile-menu-btn").click();
+  await page
+    .locator(".sp-mobile-sheet")
+    .getByRole("button", { name: "工作空间设置" })
+    .click();
+  await page
+    .getByRole("navigation", { name: "工作空间设置", exact: true })
+    .getByRole("link", { name: "个人安全" })
+    .click();
   await expect(
     page.getByRole("heading", { name: "个人安全", exact: true }),
   ).toBeVisible();
-  await page.locator(".mac-mobile-bar").getByRole("button", { name: "打开导航", exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "切换语言" }).click();
-  await page.keyboard.press("Escape");
+  await page.locator(".sp-mobile-menu-btn").click();
+  await page
+    .locator(".sp-mobile-sheet")
+    .getByRole("button", { name: /切换语言/ })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Personal security", exact: true }),
   ).toBeVisible();

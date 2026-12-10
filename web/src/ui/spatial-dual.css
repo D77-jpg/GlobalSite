@@ -30,9 +30,9 @@
 
   --sp-text: #f1f5f9;
   --sp-text-2: #cbd5e1;
-  --sp-muted: #8b97ad;
+  --sp-muted: #a3b0c4;
 
-  --sp-indigo-from: #6366f1;
+  --sp-indigo-from: #5856eb;
   --sp-indigo-to: #4f46e5;
   --sp-indigo-soft: rgba(99, 102, 241, 0.16);
   --sp-indigo-border: rgba(99, 102, 241, 0.42);
@@ -65,8 +65,8 @@
 
 :root[data-theme="light"] {
   --sp-bg: #f4f3ef;
-  --sp-grid-dot: #ccc8bd;
-  --sp-grid-line: rgba(196, 191, 179, 0.48);
+  --sp-grid-dot: #dcd9d0;
+  --sp-grid-line: rgba(214, 210, 200, 0.42);
   --sp-crosshair: rgba(120, 113, 102, 0.34);
   --sp-ambient-glow:
     radial-gradient(60% 48% at 50% 42%, rgba(15, 118, 110, 0.05), transparent 68%),
@@ -87,26 +87,26 @@
 
   --sp-text: #111827;
   --sp-text-2: #374151;
-  --sp-muted: #6b7280;
+  --sp-muted: #525a66;
 
   --sp-indigo-from: #4f46e5;
   --sp-indigo-to: #4338ca;
   --sp-indigo-soft: rgba(79, 70, 229, 0.1);
   --sp-indigo-border: rgba(79, 70, 229, 0.3);
 
-  --sp-teal: #0f766e;
+  --sp-teal: #115e59;
   --sp-teal-soft: rgba(15, 118, 110, 0.1);
   --sp-teal-border: rgba(15, 118, 110, 0.3);
 
-  --sp-emerald: #059669;
+  --sp-emerald: #047857;
   --sp-emerald-soft: rgba(5, 150, 105, 0.1);
   --sp-emerald-border: rgba(5, 150, 105, 0.28);
 
-  --sp-amber: #d97706;
+  --sp-amber: #b45309;
   --sp-amber-soft: rgba(217, 119, 6, 0.11);
   --sp-amber-border: rgba(217, 119, 6, 0.3);
 
-  --sp-danger: #dc2626;
+  --sp-danger: #b91c1c;
   --sp-danger-soft: rgba(220, 38, 38, 0.09);
   --sp-danger-border: rgba(220, 38, 38, 0.28);
 
@@ -544,11 +544,8 @@
   width: 26px;
   height: 26px;
   border-radius: 999px;
-  background: linear-gradient(
-    135deg,
-    var(--sp-indigo-from),
-    var(--sp-teal)
-  );
+  background-color: #4f46e5;
+  background-image: linear-gradient(135deg, #4f46e5, #0f766e);
   color: #ffffff;
   font-size: 11.5px;
   font-weight: 700;
@@ -568,7 +565,8 @@
   padding: 0 14px;
   margin-left: 2px;
   border-radius: 999px;
-  background: linear-gradient(
+  background-color: var(--sp-indigo-to);
+  background-image: linear-gradient(
     135deg,
     var(--sp-indigo-from),
     var(--sp-indigo-to)
@@ -1079,10 +1077,11 @@
 }
 
 /* Buttons: Deep Indigo Gradient for Primary, Crisp Glass for Secondary */
-.product-shell.mac-shell.sp-shell .gs-btn-primary,
-.product-shell.mac-shell.sp-shell button.primary,
-.product-shell.mac-shell.sp-shell .button.primary {
-  background: linear-gradient(
+.product-shell.mac-shell.sp-shell .gs-btn-primary:not(:disabled):not([aria-disabled="true"]),
+.product-shell.mac-shell.sp-shell button.primary:not(:disabled):not([aria-disabled="true"]),
+.product-shell.mac-shell.sp-shell .button.primary:not(:disabled):not([aria-disabled="true"]) {
+  background-color: var(--sp-indigo-to) !important;
+  background-image: linear-gradient(
     135deg,
     var(--sp-indigo-from),
     var(--sp-indigo-to)
@@ -1090,6 +1089,20 @@
   color: #ffffff !important;
   border-color: transparent !important;
   box-shadow: var(--sp-shadow-btn);
+}
+
+.product-shell.mac-shell.sp-shell .gs-blueprint-workbench {
+  background: var(--sp-surface);
+  border: 1px solid var(--sp-border);
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.product-shell.mac-shell.sp-shell .gs-blueprint-page-copy small,
+.product-shell.mac-shell.sp-shell .gs-blueprint-tree button.active small,
+.product-shell.mac-shell.sp-shell .gs-blueprint-tree button[aria-current="true"] small,
+.product-shell.mac-shell.sp-shell .gs-blueprint-tree button[aria-pressed="true"] small {
+  color: var(--sp-text-2);
 }
 
 .product-shell.mac-shell.sp-shell .gs-btn:not(.gs-btn-primary):not(.gs-btn-ghost),

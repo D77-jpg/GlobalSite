@@ -259,10 +259,8 @@ test("task center prioritizes outcomes, recovery, history and responsive diagnos
   await page.goto("/sites/" + siteId + "?tab=runs");
   await expect(page.locator(".task-center")).toBeVisible();
   await expect(page.locator(".studio-metrics")).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "切换语言", exact: true })
-    .first()
-    .click();
+  await page.locator(".sp-avatar-btn").click();
+  await page.getByRole("menuitem", { name: "切换语言", exact: true }).click();
   await expect(
     page
       .locator(".task-center")

@@ -72,9 +72,7 @@ export async function login(
     await page.getByRole("button", { name: "登录", exact: true }).click();
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        await expect(
-          page.getByRole("heading", { name, exact: true }),
-        ).toBeVisible();
+        await expect(page.locator(".sp-hud .sp-brand-site")).toHaveText(name);
         return;
       } catch (error) {
         if (!rateHit || attempt === 1) throw error;
