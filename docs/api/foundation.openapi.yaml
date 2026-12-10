@@ -12405,6 +12405,141 @@ paths:
         "404": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "409": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
       x-roles: [admin, editor]
+  /skills:
+    get:
+      operationId: s49listskills
+      summary: S49-2 list allowlisted 5-in-1 industry Skill Registry packs with organization entitlement status
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { const: true }
+                  data:
+                    type: object
+                    properties:
+                      plan: { type: string, enum: [trial, starter, growth] }
+                      selfServeUnlockEnabled: { type: boolean }
+                      items:
+                        type: array
+                        items: { type: object }
+                    required: [plan, selfServeUnlockEnabled, items]
+                required: [success, data]
+                additionalProperties: false
+        "401": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+      x-roles: [admin, editor, viewer]
+  /skills/{skillId}:
+    get:
+      operationId: s49getskill
+      summary: S49-2 get full manifest, blueprint, art direction, guardrails, and entitlement status for one Skill pack
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: skillId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-z0-9-]+$" }
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { const: true }
+                  data: { type: object }
+                required: [success, data]
+                additionalProperties: false
+        "401": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+      x-roles: [admin, editor, viewer]
+  /skills/{skillId}/entitlement:
+    post:
+      operationId: s49setskillentitlement
+      summary: S49-2 grant or revoke an organization Skill pack entitlement (admin only; requires ALLOW_SELF_SERVE_SKILL_UNLOCK in production)
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - name: skillId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-z0-9-]+$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action: { type: string, enum: [grant, revoke] }
+                notes: { type: string, maxLength: 200 }
+              required: [action]
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { const: true }
+                  data: { type: object }
+                required: [success, data]
+                additionalProperties: false
+        "400": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+      x-roles: [admin]
+  /sites/{id}/skill:
+    put:
+      operationId: s49selectsiteskill
+      summary: S49-2 select an unlocked Skill Registry pack for a site
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-f0-9]{24}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                skillId: { type: string, pattern: "^[a-z0-9-]+$" }
+                revision: { type: integer, minimum: 1 }
+              required: [skillId, revision]
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { const: true }
+                  data: { $ref: "#/components/schemas/Site" }
+                required: [success, data]
+                additionalProperties: false
+        "400": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "403": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+      x-roles: [admin, editor]
 components:
   securitySchemes:
     cookieAuth:
@@ -16394,6 +16529,10 @@ components:
           description: S35 AI illustration opt-in; omitted when off.
         storefrontTheme:
           $ref: '#/components/schemas/StorefrontTheme'
+        skillId:
+          type: string
+          pattern: '^[a-z0-9-]+$'
+          description: S49-2 allowlisted Skill Registry bundle ID bound to this site; omitted when unset.
         storefrontRecipe:
           const: coffee-home-v1
           description: Optional English homepage recipe; other routes retain their own recipes.

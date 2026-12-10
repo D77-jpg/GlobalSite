@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0",
+  "defaultPalette": "graphite",
+  "lenses": {
+    "campaign": {
+      "placement": "right-third",
+      "negativeSpaceLeftPct": 45,
+      "mood": "architectural-monolith-contrast"
+    },
+    "still-life": {
+      "backdrop": "matte-warm-alabaster-stone",
+      "lighting": "crisp-raking-surface-light",
+      "applyDarkPalette": false
+    },
+    "detail": {
+      "mood": "natural-daylight-documentary",
+      "subjects": ["facade-detail", "surface-texture", "project-installation"],
+      "applyDarkPalette": false
+    }
+  }
+}

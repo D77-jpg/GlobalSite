@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "1.0",
+  "maxHomeBlocks": 8,
+  "targetHomeWords": [480, 780],
+  "toneCadence": ["dark", "light", "sage", "light", "sage", "dark"],
+  "pageBlueprints": {
+    "home": {
+      "heroStyle": "full-bleed-dark-asymmetric",
+      "trustBar": true,
+      "seriesComparisonMatrix": true,
+      "sections": ["hero", "metrics", "product-grid", "split", "comparison", "certifications", "process", "inquiry"]
+    },
+    "category": {
+      "heroStyle": "compact-white-editorial",
+      "sections": ["hero", "product-grid", "features", "inquiry"]
+    },
+    "product": {
+      "heroStyle": "light-studio-pdp",
+      "sections": ["hero", "product-guide", "specs", "customization", "faq", "inquiry"]
+    },
+    "oem": {
+      "heroStyle": "warm-stone-manifesto-split",
+      "sections": ["hero", "process", "customization", "inquiry"]
+    },
+    "factory": {
+      "heroStyle": "warm-stone-manifesto-split",
+      "sections": ["hero", "split", "certifications", "inquiry"]
+    },
+    "faq": {
+      "heroStyle": "clean-white-framed-header",
+      "sections": ["hero", "faq", "inquiry"]
+    },
+    "contact": {
+      "heroStyle": "clean-white-framed-header",
+      "sections": ["hero", "inquiry"]
+    }
+  }
+}

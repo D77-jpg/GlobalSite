@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "maxHomeBlocks": 8,
+  "targetHomeWords": [420, 720],
+  "toneCadence": ["dark", "light", "light", "sage", "light"],
+  "pageBlueprints": {
+    "home": {
+      "heroStyle": "technical-dark-split",
+      "trustBar": false,
+      "seriesComparisonMatrix": false,
+      "sections": ["hero", "category-grid", "product-grid", "comparison", "certifications", "process", "inquiry"]
+    },
+    "category": {
+      "heroStyle": "compact-technical-header",
+      "sections": ["hero", "product-grid", "specs", "inquiry"]
+    },
+    "product": {
+      "heroStyle": "technical-datasheet-pdp",
+      "sections": ["hero", "specs", "customization", "faq", "inquiry"]
+    }
+  }
+}

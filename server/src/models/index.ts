@@ -493,6 +493,8 @@ export const Site = entity<any>(
         "flagship-editorial",
       ],
     },
+    // S49-2: pinned allowlisted industry skill bundle ID (e.g. "industrial-flagship").
+    skillId: { type: String },
     storefrontRecipe: { type: String, enum: ["coffee-home-v1"] },
     autoImages: { type: Boolean, default: false },
     logoDesign: Schema.Types.Mixed,
@@ -977,7 +979,35 @@ export const SitePipeline = entity<any>(
   ],
 );
 
+// S49-2: Organization-scoped Skill Pack entitlements (free / pro / paid industry add-ons).
+export const OrganizationSkillEntitlement = entity<any>(
+  "OrganizationSkillEntitlement",
+  {
+    skillId: { type: String, required: true },
+    source: {
+      type: String,
+      enum: ["plan", "addon", "promo", "admin_grant"],
+      default: "admin_grant",
+    },
+    status: {
+      type: String,
+      enum: ["active", "revoked"],
+      default: "active",
+    },
+    grantedBy: Schema.Types.ObjectId,
+    grantedAt: { type: Date, default: Date.now },
+    expiresAt: Date,
+    notes: String,
+  },
+  {},
+  [
+    [{ organizationId: 1, skillId: 1 }, { unique: true }],
+    [{ organizationId: 1, status: 1 }],
+  ],
+);
+
 export const models = [
+  OrganizationSkillEntitlement,
   SitePipeline,
   CrmConnection,
   CrmSyncState,

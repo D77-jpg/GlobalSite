@@ -1,0 +1,40 @@
+{
+  "id": "industrial-precision",
+  "version": "1.0.0",
+  "pack": "precision",
+  "storefrontTheme": "precision-industrial",
+  "tier": "free",
+  "addonPriceUsd": null,
+  "benchmarkRef": "v0.1-industrial",
+  "copyRulesFile": "../../packs/precision.md",
+  "rtlReady": true,
+  "supportedLanguages": ["en", "zh", "de", "fr", "es", "ja", "ru", "ar"],
+  "recommendedForJourneys": ["technical-selection", "configured-sourcing"],
+  "name": {
+    "en": "Precision Engineering",
+    "zh": "精密工程目录"
+  },
+  "tagline": {
+    "en": "German-industrial specification-first storefront built for machine tools, sensors, and configured components.",
+    "zh": "德系精密工业规格优先模板，适合机床设备、传感器与标准工业零部件快速选型。"
+  },
+  "industries": [
+    { "en": "Machine Tools & CNC", "zh": "机床与数控加工" },
+    { "en": "Sensors & Industrial Controls", "zh": "传感器与工控部件" },
+    { "en": "Commercial Appliances & Equipment", "zh": "商用设备与器具" }
+  ],
+  "highlights": [
+    {
+      "en": "High-density technical typography with tabular-nums specification tables",
+      "zh": "高密度德系工程排版，强化等宽参数表格与技术选型效率"
+    },
+    {
+      "en": "Structured catalogue filtering and clear SKU-to-RFQ buyer workflow",
+      "zh": "清晰的目录检索与多型号加入询盘清单流程"
+    },
+    {
+      "en": "Full 8-language & RTL Arabic support with 390px zero-overflow mobile compliance",
+      "zh": "完整支持 8 种外贸语种与阿拉伯语 RTL，移动端零横向溢出"
+    }
+  ]
+}

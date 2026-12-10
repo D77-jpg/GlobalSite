@@ -1,0 +1,40 @@
+{
+  "id": "industrial-flagship",
+  "version": "1.1.0",
+  "pack": "flagship",
+  "storefrontTheme": "flagship-editorial",
+  "tier": "pro",
+  "addonPriceUsd": null,
+  "benchmarkRef": "v0.1-industrial",
+  "copyRulesFile": "../../packs/flagship.md",
+  "rtlReady": true,
+  "supportedLanguages": ["en", "zh", "de", "fr", "es", "ja", "ru", "ar"],
+  "recommendedForJourneys": ["technical-selection", "consultation"],
+  "name": {
+    "en": "Industrial Flagship",
+    "zh": "工业旗舰展厅"
+  },
+  "tagline": {
+    "en": "Swiss-editorial dark cinema hero paired with high-trust engineering proof and direct RFQ conversion.",
+    "zh": "瑞士建筑极简暗调首屏 + 硬核工程参数背书，对标一线工业大厂旗舰官网。"
+  },
+  "industries": [
+    { "en": "Industrial Valves & Flow Control", "zh": "工业阀门与流体控制" },
+    { "en": "Precision CNC & Machinery", "zh": "精密机械与数控设备" },
+    { "en": "Automation & Process Equipment", "zh": "自动化与流程装备" }
+  ],
+  "highlights": [
+    {
+      "en": "Asymmetric left-text hero + 4-column verified factory credentials bar in the first fold",
+      "zh": "首屏左文右图非对称构图 + 第一屏底部 4 列工厂认证与产能硬背书"
+    },
+    {
+      "en": "Per-page differentiated headers: dark cinema home, light studio PDP, warm-stone OEM split, crisp white FAQ",
+      "zh": "分页面角色差异化布局：深色首页、棚拍详情页、暖石膏 OEM 分栏、清爽白底 FAQ"
+    },
+    {
+      "en": "3-lens art direction + auto series comparison matrix built strictly from confirmed product facts",
+      "zh": "3 镜头分层生图规范 + 基于已核实参数的全系型号横向对照矩阵"
+    }
+  ]
+}

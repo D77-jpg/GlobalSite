@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "1.0",
+  "maxHomeBlocks": 7,
+  "targetHomeWords": [360, 640],
+  "toneCadence": ["light", "sage", "light", "sage", "light"],
+  "pageBlueprints": {
+    "home": {
+      "heroStyle": "warm-editorial-split",
+      "trustBar": false,
+      "seriesComparisonMatrix": false,
+      "sections": ["hero", "category-grid", "split", "product-grid", "process", "inquiry"]
+    },
+    "product": {
+      "heroStyle": "gallery-pdp",
+      "sections": ["hero", "specs", "customization", "faq", "inquiry"]
+    }
+  }
+}

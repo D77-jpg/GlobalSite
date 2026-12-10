@@ -34,6 +34,7 @@ type SiteItem = {
   language?: string;
   templateId?: string;
   storefrontTheme?: string;
+  skillId?: string;
   targetMarkets?: string[];
   productIds?: string[];
   planConfirmed?: boolean;
@@ -222,7 +223,15 @@ export function SpatialSitesView({
   const ringCircumference = 2 * Math.PI * 24;
   const ringOffset = ringCircumference * (1 - readinessPct / 100);
 
+  const SKILL_LABELS: Record<string, [string, string]> = {
+    "industrial-flagship": ["工业旗舰展厅", "Industrial Flagship"],
+    "industrial-precision": ["精密工程目录", "Precision Engineering"],
+    "home-atelier": ["美学品牌画廊", "Design Atelier"],
+    "architectural-monolith": ["建筑建材工程", "Architectural Monolith"],
+  };
   const styleLabel = (s: SiteItem) => {
+    const sk = String(s.skillId ?? "");
+    if (sk && SKILL_LABELS[sk]) return SKILL_LABELS[sk][zh ? 0 : 1];
     const key = String(s.storefrontTheme ?? "");
     return (
       THEME_LABELS[key]?.[zh ? 0 : 1] ??

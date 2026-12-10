@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1.0",
+  "viewports": [
+    { "label": "desktop", "width": 1440, "height": 900 },
+    { "label": "mobile", "width": 390, "height": 844 }
+  ],
+  "maxHorizontalOverflowPx": 1,
+  "requireFullBleedHomeHero": true,
+  "requireLeftAlignedDesktopHomeHero": true,
+  "requireHiddenEmptyQuoteBar": true,
+  "requireZeroEllipsisTrustBar": true,
+  "minSingleProductCardWidthRatio": 0.75,
+  "minBreadcrumbBottomPaddingPx": 4,
+  "forbidPreviewInvalidFooter": true
+}

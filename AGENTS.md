@@ -55,6 +55,7 @@
 | S45 一站式建站 | `docs/design/S45-SOHO一站式建站任务计划-待评审.md` | T0→T4 顺序推进；先契约后实现；`SitePipeline` 独立集合 + Outbox + Reconciler；`consentScope` 与重同意边界；两拍样稿/试点锁；T3 修 `design` 阶段 pack 注入与 `defaultLogoDesign` 的 `flagship` 分支；T4 双终点（Cloudflare `build→deploy` / 仅预览+ZIP）与 RBAC 矩阵、防重扣费 E2E、375/390/768/1440 视觉走查。 |
 | S47 暗黑空间 UI | `docs/design/S47-暗黑空间双形态UI重构与验收记录.md` | 前端三层空间架构（顶层悬浮三段 HUD 切换我的网站/全景画布/精修驾驶舱/客户询盘 + 70% 右侧知识库/任务毛玻璃抽屉 + 居中发布/系统设置模态窗）；默认暗黑空间 `#0B0D12`、一键切暖白石膏 `#F4F3EF`，CSS Variables 驱动、零内联样式、双主题 WCAG AA ≥4.5:1；零破坏后端 API、RBAC、显式 AI 同意与发布门禁；品牌标识「出海之帆 2.0」(`GlobalSiteLogo.tsx`) 统一接入。 |
 | S48 真实模型联调 | `docs/design/S48-真实模型整站闭环联调与修复记录.md` | 真实推理模型 + 生图全站闭环验收（`research` 走长任务 SSE、SSE 线缆 16 MiB 上限、推理 `maxTokens` 扩容、`completeFactRefs` 版本对齐与多段技术规格匹配、连字符产品名修饰词豁免、工业标准引用/多行规格表/指标卡片 `supportsText`、2 页试点 `pilotSample` 门禁界定、私有构建预览 `srcset` 改写）。 |
+| S49 旗舰成片与 Skill 模块化 | `server/agent-skills/registry/` + `scripts/s49-visual-qa.mjs` | S49-1 工业旗舰站成片拔高（左文右图暗调首屏、桌面首屏底部 4 列事实信任条零省略号、移动端首屏 `100svh` 干净构图、三类镜头生图分离、跨页视觉差异化、14 页×1440/390 全站视觉硬门禁）；S49-2 建站 Skill 独立模块化与商业化授权底座（`SHIPPED_SKILL_IDS` 严格白名单五合一 Skill 包、`OrganizationSkillEntitlement` 组织租户隔离授权、`GET /skills` / `POST /skills/:id/entitlement` / `PUT /sites/:id/skill` 契约与权限校验、站点设置双主题行业建站包画廊）。 |
 
 ## 4. 品牌、设计与渲染
 

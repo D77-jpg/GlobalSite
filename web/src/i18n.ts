@@ -543,4 +543,13 @@ export const errors: Record<string, [string, string]> = {
   ],
   BODY_TOO_LARGE: ["文件或请求内容过大", "File or request is too large"],
   FILE_INVALID: ["不支持的文件类型", "Unsupported file type"],
+  SKILL_NOT_FOUND: ["未找到对应的行业建站包", "Industry skill pack not found"],
+  SKILL_ENTITLEMENT_REQUIRED: [
+    "当前套餐尚未解锁该行业建站包，请升级套餐或解锁增购包",
+    "This industry skill pack is locked on your current plan. Upgrade or unlock it first.",
+  ],
+  BILLING_CHECKOUT_REQUIRED: [
+    "付费行业建站包需通过套餐升级或正式订阅解锁",
+    "Paid industry skill packs require a plan upgrade or checkout.",
+  ],
 };
