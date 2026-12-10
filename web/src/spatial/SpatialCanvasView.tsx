@@ -139,7 +139,7 @@ export function SpatialCanvasView({
       api<{ items: SpatialFactItem[] }>("/facts?limit=100").catch(() => ({
         items: [],
       })),
-      api<{ items: AssetRow[] }>("/assets?kind=image&limit=24").catch(() => ({
+      api<{ items: AssetRow[] }>("/assets?kind=image&limit=100").catch(() => ({
         items: [],
       })),
       api<SpatialReadiness>(`/sites/${id}/readiness`).catch(() => null),
@@ -215,7 +215,13 @@ export function SpatialCanvasView({
     void Promise.all(
       missing.map((pid) =>
         api<{ html?: string }>(`/pages/${pid}/preview`)
-          .then((res) => [pid, res.html ? trustedPreview(res.html) : ""] as const)
+          .then(
+            (res) =>
+              [
+                pid,
+                res.html ? trustedPreview(res.html, { hideScrollbar: true }) : "",
+              ] as const,
+          )
           .catch(() => [pid, ""] as const),
       ),
     ).then((pairs) => {
@@ -953,6 +959,24 @@ export function SpatialCanvasView({
                 </span>
               </footer>
             </article>
+            {allSubpages.length > 4 && (
+              <button
+                type="button"
+                className="sp-glass sp-more-subs-btn is-centered"
+                onClick={() => setShowAllSubpages((v) => !v)}
+              >
+                <Layers3 size={13} aria-hidden="true" />
+                <span>
+                  {showAllSubpages
+                    ? zh
+                      ? "收起其余子页面"
+                      : "Show fewer subpages"
+                    : zh
+                      ? `展开其余 ${allSubpages.length - 4} 个子页面`
+                      : `Show ${allSubpages.length - 4} more subpages`}
+                </span>
+              </button>
+            )}
           </div>
 
           {/* Column 3: Subpage Nodes */}
@@ -1050,24 +1074,6 @@ export function SpatialCanvasView({
                     </article>
                   );
                 })}
-                {allSubpages.length > 4 && (
-                  <button
-                    type="button"
-                    className="sp-glass sp-more-subs-btn"
-                    onClick={() => setShowAllSubpages((v) => !v)}
-                  >
-                    <Layers3 size={13} aria-hidden="true" />
-                    <span>
-                      {showAllSubpages
-                        ? zh
-                          ? "收起其余子页面"
-                          : "Show fewer subpages"
-                        : zh
-                          ? `展开其余 ${allSubpages.length - 4} 个子页面`
-                          : `Show ${allSubpages.length - 4} more subpages`}
-                    </span>
-                  </button>
-                )}
               </>
             ) : (
               <div className="sp-glass sp-node sp-sub-empty">

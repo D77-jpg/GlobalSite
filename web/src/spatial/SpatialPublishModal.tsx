@@ -60,6 +60,7 @@ export function SpatialPublishModal({
   const [cfg, setCfg] = useState<Row | null>(null);
   const [versions, setVersions] = useState<Row[]>([]);
   const [deployments, setDeployments] = useState<Row[]>([]);
+  const [imageAssets, setImageAssets] = useState<Row[]>([]);
   const [domainResult, setDomainResult] = useState<Row | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -77,6 +78,7 @@ export function SpatialPublishModal({
   const [ga4, setGa4] = useState("");
   const [gtm, setGtm] = useState("");
   const [metaPixel, setMetaPixel] = useState("");
+  const [ogImageAssetId, setOgImageAssetId] = useState("");
   const [redirectsText, setRedirectsText] = useState("");
   const [webhookUrl, setWebhookUrl] = useState("");
   const [webhookSecret, setWebhookSecret] = useState("");
@@ -91,8 +93,9 @@ export function SpatialPublishModal({
       api<Row>(`/sites/${siteId}/publishing-settings`).catch(() => null),
       api<Row[]>(`/sites/${siteId}/versions`).catch(() => []),
       api<Row[]>(`/sites/${siteId}/deployments`).catch(() => []),
+      api<{ items?: Row[] }>("/assets?kind=image&limit=100").catch(() => ({ items: [] })),
     ])
-      .then(([s, p, pre, c, v, d]) => {
+      .then(([s, p, pre, c, v, d, a]) => {
         if (!alive) return;
         setSite(s);
         setPages(p.items ?? []);
@@ -100,6 +103,7 @@ export function SpatialPublishModal({
         setCfg(c);
         setVersions(Array.isArray(v) ? v : []);
         setDeployments(Array.isArray(d) ? d : []);
+        setImageAssets(a?.items ?? []);
         if (c) {
           setBaseUrl(c.canonicalBaseUrl ?? "");
           setCfEnabled(Boolean(c.configured || c.accountId || c.projectName || c.domain));
@@ -110,6 +114,7 @@ export function SpatialPublishModal({
           setGa4(c.seoAnalytics?.ga4MeasurementId ?? "");
           setGtm(c.seoAnalytics?.gtmContainerId ?? "");
           setMetaPixel(c.seoAnalytics?.metaPixelId ?? "");
+          setOgImageAssetId(c.seoAnalytics?.ogImageAssetId ?? "");
           setRedirectsText(formatRedirects(c.seoAnalytics?.redirects));
           setWebhookUrl(c.deployWebhookUrl ?? "");
         }
@@ -173,7 +178,7 @@ export function SpatialPublishModal({
           metaPixelId: metaPixel.trim() || null,
           googleSiteVerification: cfg.seoAnalytics?.googleSiteVerification ?? null,
           bingSiteVerification: cfg.seoAnalytics?.bingSiteVerification ?? null,
-          ogImageAssetId: cfg.seoAnalytics?.ogImageAssetId ?? null,
+          ogImageAssetId: ogImageAssetId.trim() || null,
           redirects: parseRedirects(redirectsText),
         },
       });
@@ -614,6 +619,36 @@ export function SpatialPublishModal({
                           onChange={(e) => setGtm(e.target.value)}
                           placeholder="GTM-XXXXXXX"
                         />
+                      </label>
+                      <label className="sn-field">
+                        <span className="sn-label">Meta Pixel ID</span>
+                        <input
+                          className="sn-input"
+                          disabled={!admin || busy}
+                          value={metaPixel}
+                          onChange={(e) => setMetaPixel(e.target.value)}
+                          placeholder="123456789012345"
+                        />
+                      </label>
+                      <label className="sn-field">
+                        <span className="sn-label">
+                          {zh ? "社交分享默认图 (OG)" : "Default OG Share Image"}
+                        </span>
+                        <select
+                          className="sn-select"
+                          disabled={!admin || busy}
+                          value={ogImageAssetId}
+                          onChange={(e) => setOgImageAssetId(e.target.value)}
+                        >
+                          <option value="">
+                            {zh ? "自动使用页面主图" : "Auto page hero image"}
+                          </option>
+                          {imageAssets.map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {a.fileName}
+                            </option>
+                          ))}
+                        </select>
                       </label>
                     </div>
                     <label className="sn-field">

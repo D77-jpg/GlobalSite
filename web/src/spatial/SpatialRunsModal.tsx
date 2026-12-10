@@ -205,9 +205,9 @@ export function SpatialRunsModal({
             <p>{zh ? "正在读取执行记录…" : "Loading runs…"}</p>
           </div>
         ) : !filtered.length ? (
-          <div className="sn-empty-state">
-            <span className="sn-empty-icon">
-              <Activity size={20} />
+          <div className="sn-empty-state is-glow">
+            <span className="sn-empty-icon is-hero">
+              <Activity size={24} />
             </span>
             <h3>{zh ? "还没有执行任务" : "No runs yet"}</h3>
             <p>

@@ -4075,5 +4075,468 @@
   filter: drop-shadow(0 4px 14px rgba(56, 189, 248, 0.52));
 }
 
+/* ==========================================================================
+   Remaining 9 Screens Pixel-Level Polish (01, 02-Attach, 03, 04, 05-10)
+   ========================================================================== */
+
+/* --- 01 Spatial Canvas: Zero Minimap Overlap, Frosted Glass & Borderless ⌘K Dock --- */
+.sp-flow-world {
+  padding-bottom: 88px !important;
+}
+
+.sp-col-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.sp-hero-node {
+  background: linear-gradient(
+    180deg,
+    rgba(25, 33, 50, 0.82) 0%,
+    rgba(16, 21, 34, 0.88) 100%
+  ) !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  box-shadow:
+    0 28px 72px -18px rgba(0, 0, 0, 0.76),
+    0 0 88px -18px rgba(45, 212, 191, 0.2),
+    0 0 110px -24px rgba(99, 102, 241, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+}
+
+.sp-kb-node,
+.sp-sub-node {
+  background: linear-gradient(
+    180deg,
+    rgba(24, 31, 47, 0.8) 0%,
+    rgba(16, 21, 34, 0.86) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  box-shadow:
+    0 18px 44px -14px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+:root[data-theme="light"] .sp-hero-node,
+:root[data-theme="light"] .sp-kb-node,
+:root[data-theme="light"] .sp-sub-node {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(249, 248, 244, 0.95) 100%
+  ) !important;
+  border-color: rgba(15, 23, 42, 0.11) !important;
+  box-shadow:
+    0 16px 38px -16px rgba(15, 23, 42, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 1) !important;
+}
+
+/* Compact Right Subpage Stack — Clears Bottom-Right Zoom & Minimap Completely */
+.sp-col-subs {
+  gap: 10px !important;
+  padding-bottom: 12px;
+}
+
+.sp-sub-node {
+  width: 248px !important;
+  padding: 8px 9px 9px !important;
+  border-radius: 13px !important;
+}
+
+.sp-sub-node .sp-sub-preview-box {
+  height: 92px !important;
+  border-radius: 8px !important;
+}
+
+.sp-more-subs-btn.is-centered {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 14px !important;
+  border-radius: 999px !important;
+  font-size: 12px;
+  font-weight: 550;
+  color: rgba(203, 213, 225, 0.9) !important;
+  background: rgba(24, 31, 47, 0.8) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  cursor: pointer;
+}
+
+.sp-more-subs-btn.is-centered:hover {
+  border-color: rgba(129, 140, 248, 0.45) !important;
+  color: #ffffff !important;
+}
+
+:root[data-theme="light"] .sp-more-subs-btn.is-centered {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  color: #334155 !important;
+}
+
+/* Borderless ⌘K Command Dock Input (Kills Double Gray Rectangle!) */
+.sp-command-dock {
+  background: linear-gradient(
+    180deg,
+    rgba(24, 31, 47, 0.84) 0%,
+    rgba(16, 21, 34, 0.9) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  box-shadow:
+    0 20px 54px -14px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+}
+
+:root[data-theme="light"] .sp-command-dock {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 16px 40px -16px rgba(15, 23, 42, 0.18) !important;
+}
+
+.product-shell.mac-shell.sp-shell .sp-dock-wrap .sp-command-dock input[type="text"].sp-dock-input,
+.product-shell.mac-shell.sp-shell .sp-dock-wrap .sp-command-dock input[type="text"].sp-dock-input:focus {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding: 0 6px !important;
+}
+
+/* --- 02 Cockpit Quick Upload Popover (Paperclip 📎) --- */
+.sn-upload-menu-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.sp-shell .sn-composer-attach,
+.sn-composer-attach {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: rgba(165, 178, 204, 0.82) !important;
+  cursor: pointer;
+}
+
+.sn-composer-attach:hover,
+.sn-composer-attach.is-active {
+  background: rgba(99, 102, 241, 0.2) !important;
+  color: #e0e7ff !important;
+}
+
+:root[data-theme="light"] .sn-composer-attach {
+  color: #64748b !important;
+}
+
+:root[data-theme="light"] .sn-composer-attach:hover,
+:root[data-theme="light"] .sn-composer-attach.is-active {
+  background: rgba(79, 70, 229, 0.12) !important;
+  color: #4338ca !important;
+}
+
+.sn-upload-popover {
+  position: absolute !important;
+  top: auto !important;
+  bottom: calc(100% + 10px) !important;
+  left: 0 !important;
+  right: auto !important;
+  z-index: 60;
+  min-width: 196px;
+  padding: 6px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* --- 05–10 Unified Luminous Frosted Glass Shell for Drawers, Publish & Runs Modals --- */
+.sp-drawer-sheet,
+.sp-modal-sheet.is-publish,
+.sp-modal-sheet.is-runs {
+  background: linear-gradient(
+    180deg,
+    rgba(24, 31, 47, 0.88) 0%,
+    rgba(16, 21, 34, 0.92) 100%
+  ) !important;
+  backdrop-filter: blur(34px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(150%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  box-shadow:
+    0 34px 96px -18px rgba(0, 0, 0, 0.84),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15) !important;
+}
+
+:root[data-theme="light"] .sp-drawer-sheet,
+:root[data-theme="light"] .sp-modal-sheet.is-publish,
+:root[data-theme="light"] .sp-modal-sheet.is-runs {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(248, 247, 243, 0.96) 100%
+  ) !important;
+  border-color: rgba(17, 24, 39, 0.11) !important;
+  box-shadow:
+    0 28px 72px -18px rgba(15, 23, 42, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 1) !important;
+}
+
+/* Lifted Frosted Inputs inside Drawers, Publish, Runs, Sites & Inquiries */
+.product-shell.mac-shell.sp-shell .sp-drawer-sheet input.sn-input,
+.product-shell.mac-shell.sp-shell .sp-drawer-sheet select.sn-select,
+.product-shell.mac-shell.sp-shell .sp-drawer-sheet textarea.sn-textarea,
+.product-shell.mac-shell.sp-shell .sp-modal-sheet.is-publish input.sn-input,
+.product-shell.mac-shell.sp-shell .sp-modal-sheet.is-publish select.sn-select,
+.product-shell.mac-shell.sp-shell .sp-modal-sheet.is-publish textarea.sn-textarea,
+.product-shell.mac-shell.sp-shell .sp-modal-sheet.is-runs input.sn-input,
+.product-shell.mac-shell.sp-shell .sp-modal-sheet.is-runs select.sn-select,
+.product-shell.mac-shell.sp-shell .sp-modal-sheet.is-runs textarea.sn-textarea,
+.product-shell.mac-shell.sp-shell .sn-page input.sn-input,
+.product-shell.mac-shell.sp-shell .sn-page select.sn-select,
+.product-shell.mac-shell.sp-shell .sn-page textarea.sn-textarea {
+  background: rgba(255, 255, 255, 0.055) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 10px !important;
+  color: #f1f5f9 !important;
+}
+
+.sp-drawer-sheet select.sn-select option,
+.sp-modal-sheet.is-publish select.sn-select option,
+.sp-modal-sheet.is-runs select.sn-select option,
+.sn-page select.sn-select option {
+  background: #141a29;
+  color: #f1f5f9;
+}
+
+:root[data-theme="light"] .product-shell.mac-shell.sp-shell .sp-drawer-sheet input.sn-input,
+:root[data-theme="light"] .product-shell.mac-shell.sp-shell .sp-drawer-sheet select.sn-select,
+:root[data-theme="light"] .product-shell.mac-shell.sp-shell .sp-drawer-sheet textarea.sn-textarea,
+:root[data-theme="light"] .product-shell.mac-shell.sp-shell .sp-modal-sheet.is-publish input.sn-input,
+:root[data-theme="light"] .product-shell.mac-shell.sp-shell .sp-modal-sheet.is-publish select.sn-select,
+:root[data-theme="light"] .product-shell.mac-shell.sp-shell .sp-modal-sheet.is-publish textarea.sn-textarea,
+:root[data-theme="light"] .product-shell.mac-shell.sp-shell .sp-modal-sheet.is-runs input.sn-input,
+:root[data-theme="light"] .product-shell.mac-shell.sp-shell .sp-modal-sheet.is-runs select.sn-select,
+:root[data-theme="light"] .product-shell.mac-shell.sp-shell .sp-modal-sheet.is-runs textarea.sn-textarea,
+:root[data-theme="light"] .product-shell.mac-shell.sp-shell .sn-page input.sn-input,
+:root[data-theme="light"] .product-shell.mac-shell.sp-shell .sn-page select.sn-select,
+:root[data-theme="light"] .product-shell.mac-shell.sp-shell .sn-page textarea.sn-textarea {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(15, 23, 42, 0.13) !important;
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .sp-drawer-sheet select.sn-select option,
+:root[data-theme="light"] .sp-modal-sheet.is-publish select.sn-select option,
+:root[data-theme="light"] .sp-modal-sheet.is-runs select.sn-select option,
+:root[data-theme="light"] .sn-page select.sn-select option {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+/* 05 Products Architectural Hairline Spec Table & Pinned Footer */
+.sp-drawer-sheet .sn-spec-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 0 18px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="light"] .sp-drawer-sheet .sn-spec-grid {
+  border-top-color: rgba(15, 23, 42, 0.08);
+}
+
+.sp-drawer-sheet .sn-spec-cell {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+:root[data-theme="light"] .sp-drawer-sheet .sn-spec-cell {
+  border-bottom-color: rgba(15, 23, 42, 0.07);
+}
+
+.sp-drawer-sheet .sn-spec-cell.is-wide {
+  grid-column: 1 / -1;
+}
+
+.sp-drawer-sheet .sn-spec-cell dt {
+  font-size: 11.5px;
+  color: var(--sp-muted);
+  flex: 0 1 48%;
+  min-width: 0;
+}
+
+.sp-drawer-sheet .sn-spec-cell dd {
+  font-size: 12px;
+  font-weight: 560;
+  color: var(--sp-text);
+  text-align: right;
+  margin: 0;
+  flex: 0 1 52%;
+  min-width: 0;
+}
+
+.sp-drawer-sheet .sn-drawer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 20px !important;
+  background: rgba(12, 16, 27, 0.45) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+:root[data-theme="light"] .sp-drawer-sheet .sn-drawer-foot {
+  background: rgba(244, 243, 239, 0.72) !important;
+  border-top-color: rgba(17, 24, 39, 0.08) !important;
+}
+
+/* 08 Scraper & 09 Runs Glowing Empty State + Readiness Summary Bar */
+.sn-empty-state.is-glow {
+  justify-content: center;
+  min-height: 240px;
+}
+
+.sn-empty-icon.is-hero {
+  width: 54px !important;
+  height: 54px !important;
+  border-radius: 16px !important;
+  background: linear-gradient(
+    135deg,
+    rgba(99, 102, 241, 0.22),
+    rgba(45, 212, 191, 0.16)
+  ) !important;
+  border: 1px solid rgba(129, 140, 248, 0.34) !important;
+  color: #a5b4fc !important;
+  box-shadow:
+    0 0 32px -6px rgba(99, 102, 241, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+}
+
+:root[data-theme="light"] .sn-empty-icon.is-hero {
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.12), rgba(15, 118, 110, 0.1)) !important;
+  border-color: rgba(79, 70, 229, 0.22) !important;
+  color: #4f46e5 !important;
+  box-shadow: none !important;
+}
+
+.sn-scraper-empty-wrap {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  gap: 16px;
+}
+
+.sn-scraper-ready-bar {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+:root[data-theme="light"] .sn-scraper-ready-bar {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+.sn-scraper-ready-bar strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sp-text);
+}
+
+.sn-scraper-ready-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 11.5px;
+  color: var(--sp-muted);
+}
+
+/* 10 Publish Checklist & Deploy Card Polish */
+.sp-modal-sheet.is-publish .sn-check-card,
+.sp-modal-sheet.is-publish .sn-deploy-box {
+  background: rgba(255, 255, 255, 0.045) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+:root[data-theme="light"] .sp-modal-sheet.is-publish .sn-check-card,
+:root[data-theme="light"] .sp-modal-sheet.is-publish .sn-deploy-box {
+  background: rgba(255, 255, 255, 0.9) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+
+/* --- 03 My Sites & 04 Inquiries CRM Frosted Glass Polish --- */
+.sn-site-card,
+.sn-sites-rail,
+.sn-kpi-card,
+.sn-filter-bar,
+.sn-inbox-pane,
+.sn-detail-pane {
+  background: linear-gradient(
+    180deg,
+    rgba(24, 31, 47, 0.78) 0%,
+    rgba(16, 21, 34, 0.86) 100%
+  ) !important;
+  backdrop-filter: blur(24px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  box-shadow:
+    0 20px 52px -16px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+:root[data-theme="light"] .sn-site-card,
+:root[data-theme="light"] .sn-sites-rail,
+:root[data-theme="light"] .sn-kpi-card,
+:root[data-theme="light"] .sn-filter-bar,
+:root[data-theme="light"] .sn-inbox-pane,
+:root[data-theme="light"] .sn-detail-pane {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(249, 248, 244, 0.95) 100%
+  ) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+  box-shadow:
+    0 14px 36px -16px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 1) !important;
+}
+
+/* Match 03 Mockup: Compact Top-Aligned "+ 新建独立站" Card (Not Stretched Full-Height!) */
+.sn-new-site-card {
+  align-self: start !important;
+  min-height: 184px !important;
+  height: 184px !important;
+  background: rgba(24, 31, 47, 0.45) !important;
+  border: 1px dashed rgba(148, 163, 184, 0.28) !important;
+}
+
+.sn-new-site-card:hover {
+  background: rgba(99, 102, 241, 0.1) !important;
+  border-color: rgba(129, 140, 248, 0.55) !important;
+}
+
+:root[data-theme="light"] .sn-new-site-card {
+  background: rgba(255, 255, 255, 0.62) !important;
+  border-color: rgba(15, 23, 42, 0.2) !important;
+}
+
+
 
 

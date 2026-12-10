@@ -468,25 +468,6 @@ function ProductsDrawer({
                   </dl>
                 </div>
               )}
-
-              <div className="sn-page-head-actions">
-                <Link
-                  to={`/products/${active.id}`}
-                  className="sn-btn is-sm"
-                  onClick={closeDrawer}
-                >
-                  <Edit3 size={13} aria-hidden="true" />
-                  <span>{role === "viewer" ? (zh ? "查看详情" : "View") : zh ? "编辑产品" : "Edit"}</span>
-                </Link>
-                <button
-                  type="button"
-                  className="sn-btn is-sm"
-                  onClick={() => openDrawer("facts")}
-                >
-                  <BookOpenCheck size={13} aria-hidden="true" />
-                  <span>{zh ? "核对关联事实" : "Review Facts"}</span>
-                </button>
-              </div>
             </>
           ) : (
             <div className="sn-empty-state">
@@ -497,6 +478,28 @@ function ProductsDrawer({
       </div>
 
       <footer className="sn-drawer-foot">
+        <div className="sn-page-head-actions">
+          {active && (
+            <>
+              <Link
+                to={`/products/${active.id}`}
+                className="sn-btn is-sm"
+                onClick={closeDrawer}
+              >
+                <Edit3 size={13} aria-hidden="true" />
+                <span>{role === "viewer" ? (zh ? "查看详情" : "View") : zh ? "编辑产品" : "Edit"}</span>
+              </Link>
+              <button
+                type="button"
+                className="sn-btn is-sm"
+                onClick={() => openDrawer("facts")}
+              >
+                <BookOpenCheck size={13} aria-hidden="true" />
+                <span>{zh ? "核对关联事实" : "Review Facts"}</span>
+              </button>
+            </>
+          )}
+        </div>
         <span>
           {zh
             ? `共 ${items.length} 款产品已入库，可在站点设置中勾选启用`
@@ -1636,16 +1639,26 @@ function ScraperDrawer({ locale, role }: { locale: Locale; role: Role }) {
         </h3>
 
         {!history.length ? (
-          <div className="sn-empty-state">
-            <span className="sn-empty-icon">
-              <Globe2 size={22} />
-            </span>
-            <h3>{zh ? "暂无历史抓取任务" : "No scrapes yet"}</h3>
-            <p>
-              {zh
-                ? "输入旧官网地址后，抓取进度、提取的产品草稿与候选事实将实时显示在这里。"
-                : "Start a scrape to see progress, product drafts, and extracted facts here."}
-            </p>
+          <div className="sn-scraper-empty-wrap">
+            <div className="sn-empty-state is-glow">
+              <span className="sn-empty-icon is-hero">
+                <Globe2 size={24} />
+              </span>
+              <h3>{zh ? "暂无历史抓取任务" : "No scrapes yet"}</h3>
+              <p>
+                {zh
+                  ? "输入旧官网地址后，抓取进度、提取的产品草稿与候选事实将实时显示在这里。"
+                  : "Start a scrape to see progress, product drafts, and extracted facts here."}
+              </p>
+            </div>
+            <div className="sn-scraper-ready-bar">
+              <strong>{zh ? "抓取引擎就绪 · 待运行" : "Scraper Ready"}</strong>
+              <div className="sn-scraper-ready-stats">
+                <span>{zh ? `0/${maxPages} 页已读取` : `0/${maxPages} pages`}</span>
+                <span>{zh ? "0 个产品提取" : "0 products"}</span>
+                <span>{zh ? "0 项事实入库" : "0 facts"}</span>
+              </div>
+            </div>
           </div>
         ) : (
           <>

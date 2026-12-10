@@ -24,6 +24,7 @@ import {
   Globe2,
   Loader2,
   Monitor,
+  Paperclip,
   RefreshCw,
   Smartphone,
   Sparkles,
@@ -155,6 +156,7 @@ export function AICockpitView({
   const {
     xrayEnabled,
     toggleXray,
+    openDrawer,
     setActiveCockpitPageId,
     refreshSites,
     overlayTick,
@@ -187,8 +189,10 @@ export function AICockpitView({
   } | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
   const [pageMenuOpen, setPageMenuOpen] = useState(false);
+  const [uploadMenuOpen, setUploadMenuOpen] = useState(false);
   const [desktopScale, setDesktopScale] = useState(68);
   const pageMenuRef = useRef<HTMLDivElement>(null);
+  const uploadMenuRef = useRef<HTMLDivElement>(null);
   const desktopBodyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -202,14 +206,23 @@ export function AICockpitView({
   }, [deviceMode]);
 
   useEffect(() => {
-    if (!pageMenuOpen) return;
+    if (!pageMenuOpen && !uploadMenuOpen) return;
     const onDown = (e: MouseEvent) => {
       if (pageMenuRef.current && !pageMenuRef.current.contains(e.target as Node)) {
         setPageMenuOpen(false);
       }
+      if (
+        uploadMenuRef.current &&
+        !uploadMenuRef.current.contains(e.target as Node)
+      ) {
+        setUploadMenuOpen(false);
+      }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPageMenuOpen(false);
+      if (e.key === "Escape") {
+        setPageMenuOpen(false);
+        setUploadMenuOpen(false);
+      }
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
@@ -217,7 +230,7 @@ export function AICockpitView({
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [pageMenuOpen]);
+  }, [pageMenuOpen, uploadMenuOpen]);
 
   const requestedPageId = searchParams.get("page") ?? "";
 
@@ -919,6 +932,72 @@ export function AICockpitView({
 
           <div className="sp-composer-foot">
             <div className="sn-composer-left-tools">
+              <div className="sn-upload-menu-wrap" ref={uploadMenuRef}>
+                <button
+                  type="button"
+                  className={
+                    "sn-composer-attach" + (uploadMenuOpen ? " is-active" : "")
+                  }
+                  aria-expanded={uploadMenuOpen}
+                  aria-haspopup="menu"
+                  title={zh ? "上传素材、产品表、PDF 或抓取旧站" : "Upload files or import data"}
+                  onClick={() => setUploadMenuOpen((v) => !v)}
+                >
+                  <Paperclip size={13} aria-hidden="true" />
+                </button>
+                {uploadMenuOpen && (
+                  <div
+                    className="sp-glass sp-popover sn-upload-popover"
+                    role="menu"
+                    aria-label={zh ? "快速上传资料" : "Quick upload"}
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="sp-popover-item"
+                      onClick={() => {
+                        setUploadMenuOpen(false);
+                        openDrawer("assets");
+                      }}
+                    >
+                      <span>{zh ? "上传图片与高清素材" : "Upload images & media"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="sp-popover-item"
+                      onClick={() => {
+                        setUploadMenuOpen(false);
+                        openDrawer("products");
+                      }}
+                    >
+                      <span>{zh ? "导入产品 Excel 报价表" : "Import product Excel"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="sp-popover-item"
+                      onClick={() => {
+                        setUploadMenuOpen(false);
+                        openDrawer("facts");
+                      }}
+                    >
+                      <span>{zh ? "添加公司事实与资质" : "Add company facts"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="sp-popover-item"
+                      onClick={() => {
+                        setUploadMenuOpen(false);
+                        openDrawer("website-reads");
+                      }}
+                    >
+                      <span>{zh ? "抓取旧官网迁移资料" : "Scrape legacy website"}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
               <button
                 type="button"
                 className={
