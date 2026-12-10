@@ -4060,14 +4060,19 @@
 
 .gs-brand-svg {
   display: block;
-  border-radius: 8px;
-  box-shadow: 0 6px 16px -6px rgba(79, 70, 229, 0.65);
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  border-radius: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 10px rgba(56, 189, 248, 0.32));
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+:root[data-theme="light"] .gs-brand-svg {
+  filter: drop-shadow(0 2px 6px rgba(15, 41, 84, 0.22));
 }
 
 .sp-brand-logo:hover .gs-brand-svg {
-  transform: scale(1.04);
-  box-shadow: 0 8px 20px -6px rgba(99, 102, 241, 0.8);
+  transform: scale(1.06);
+  filter: drop-shadow(0 4px 14px rgba(56, 189, 248, 0.52));
 }
 
 

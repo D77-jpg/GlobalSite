@@ -164,7 +164,7 @@ export function SpatialHud({
             title={t("app")}
           >
             <span className="sp-brand-mark is-logo" aria-hidden="true">
-              <GlobalSiteLogo size={30} />
+              <GlobalSiteLogo size={34} />
             </span>
           </Link>
           <button
