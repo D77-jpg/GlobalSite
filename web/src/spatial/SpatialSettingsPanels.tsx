@@ -6,6 +6,8 @@ import {
   Copy,
   Eye,
   EyeOff,
+  Globe,
+  Image as ImageIcon,
   Loader2,
   Monitor,
   Plus,
@@ -72,6 +74,57 @@ const AI_PRESETS = [
     vision: "Qwen/Qwen2.5-VL-72B-Instruct",
   },
 ] as const;
+
+function PresetBrandIcon({ id }: { id: string }) {
+  if (id === "openai") {
+    return (
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 3a4.5 4.5 0 0 1 4.1 2.7A4.5 4.5 0 0 1 20 10a4.5 4.5 0 0 1-1.3 3.2A4.5 4.5 0 0 1 16 20.5a4.5 4.5 0 0 1-4-.8 4.5 4.5 0 0 1-4 .8A4.5 4.5 0 0 1 5.3 13.2 4.5 4.5 0 0 1 4 10a4.5 4.5 0 0 1 3.9-4.3A4.5 4.5 0 0 1 12 3Z" />
+        <circle cx="12" cy="12" r="2.6" />
+      </svg>
+    );
+  }
+  if (id === "deepseek") {
+    return (
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M3 13c2-5 6.5-7 11-6 2.6.6 5 2.5 7 5-2 3-4.6 5-8 5-3.6 0-6.2-1.8-7.5-4" />
+        <path d="M14 11.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" fill="currentColor" />
+      </svg>
+    );
+  }
+  if (id === "openrouter") {
+    return (
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="5" cy="12" r="2.2" />
+        <circle cx="19" cy="6" r="2.2" />
+        <circle cx="19" cy="18" r="2.2" />
+        <path d="M7.2 11.2 16.8 6.8" />
+        <path d="M7.2 12.8 16.8 17.2" />
+      </svg>
+    );
+  }
+  if (id === "gemini") {
+    return (
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2.5c.8 5.2 4.3 8.7 9.5 9.5-5.2.8-8.7 4.3-9.5 9.5-.8-5.2-4.3-8.7-9.5-9.5 5.2-.8 8.7-4.3 9.5-9.5Z" />
+      </svg>
+    );
+  }
+  if (id === "dashscope") {
+    return (
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <polygon points="12 3 20 8 20 16 12 21 4 16 4 8 12 3" />
+        <path d="M12 8v8M8 10.5l4 2.5 4-2.5" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+      <path d="M8.5 15.5 11 8.5h4.5M9.5 12.5h4" />
+    </svg>
+  );
+}
 
 function errMsg(e: unknown, locale: Locale): string {
   const code = e instanceof ApiError ? e.code : "";
@@ -333,46 +386,60 @@ function SiteSettingsPanel({
           <div className="sn-grid-3">
             <label className="sn-field">
               <span className="sn-label">{zh ? "网站语言" : "Language"}</span>
-              <select
-                className="sn-select"
-                disabled={!canEdit || busy}
-                value={language}
-                onChange={(e) => setLanguage(e.target.value)}
-              >
-                {Object.entries(languageLabels).map(([code, label]) => (
-                  <option key={code} value={code}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+              <span className="sn-select-wrap">
+                <Globe size={14} className="sn-select-prefix" aria-hidden="true" />
+                <select
+                  className="sn-select is-adorned"
+                  disabled={!canEdit || busy}
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value)}
+                >
+                  {Object.entries(languageLabels).map(([code, label]) => (
+                    <option key={code} value={code}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </span>
             </label>
             <label className="sn-field">
               <span className="sn-label">{zh ? "企业 Logo" : "Logo"}</span>
-              <select
-                className="sn-select"
-                disabled={!canEdit || busy}
-                value={logoId}
-                onChange={(e) => setLogoId(e.target.value)}
-              >
-                <option value="">{zh ? "自动矢量字标" : "Auto SVG wordmark"}</option>
-                {assets.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.fileName}
-                  </option>
-                ))}
-              </select>
+              <span className="sn-select-wrap">
+                <ImageIcon size={14} className="sn-select-prefix" aria-hidden="true" />
+                <select
+                  className="sn-select is-adorned"
+                  disabled={!canEdit || busy}
+                  value={logoId}
+                  onChange={(e) => setLogoId(e.target.value)}
+                >
+                  <option value="">{zh ? "自动矢量字标" : "Auto SVG wordmark"}</option>
+                  {assets.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.fileName}
+                    </option>
+                  ))}
+                </select>
+              </span>
             </label>
             <label className="sn-field">
               <span className="sn-label">{zh ? "站点状态" : "Status"}</span>
-              <select
-                className="sn-select"
-                disabled={!canEdit || busy}
-                value={status}
-                onChange={(e) => setStatus(e.target.value)}
-              >
-                <option value="draft">{zh ? "待审核" : "Draft"}</option>
-                <option value="archived">{zh ? "已归档" : "Archived"}</option>
-              </select>
+              <span className="sn-select-wrap">
+                <span
+                  className={
+                    "sn-select-dot " + (status === "archived" ? "is-muted" : "is-amber")
+                  }
+                  aria-hidden="true"
+                />
+                <select
+                  className="sn-select is-adorned"
+                  disabled={!canEdit || busy}
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value)}
+                >
+                  <option value="draft">{zh ? "待审核" : "Draft"}</option>
+                  <option value="archived">{zh ? "已归档" : "Archived"}</option>
+                </select>
+              </span>
             </label>
           </div>
         </div>
@@ -414,9 +481,12 @@ function SiteSettingsPanel({
         </div>
 
         <div className="sn-settings-group">
-          <h4 className="sn-settings-group-title">
-            <span>{zh ? `选用产品 (${pickedIds.length}/50)` : `Selected Products (${pickedIds.length}/50)`}</span>
-          </h4>
+          <div className="sn-field-head">
+            <h4 className="sn-settings-group-title">
+              {zh ? "选用产品" : "Selected Products"}
+            </h4>
+            <span className="sn-field-meta">{pickedIds.length} / 50</span>
+          </div>
           <div className="sn-pill-picker">
             {products.map((p) => {
               const picked = pickedIds.includes(p.id);
@@ -716,7 +786,7 @@ function InquirySettingsPanel({
           <h4 className="sn-settings-group-title">
             {zh ? "询盘核心配置" : "Core Inquiry Settings"}
           </h4>
-          <label className="sn-switch-row">
+          <label className="sn-switch-row is-inline">
             <span className="sn-switch">
               <input
                 type="checkbox"
@@ -726,12 +796,12 @@ function InquirySettingsPanel({
               />
               <span className="sn-switch-track" />
             </span>
-            <span className="sn-switch-copy">
+            <span className="sn-switch-copy is-inline">
               <strong>{zh ? "启用在线询盘" : "Enable online inquiries"}</strong>
               <small>{zh ? "在站点页面显示询盘表单与联系入口" : "Show inquiry forms on published pages"}</small>
             </span>
           </label>
-          <label className="sn-switch-row">
+          <label className="sn-switch-row is-inline">
             <span className="sn-switch">
               <input
                 type="checkbox"
@@ -741,12 +811,12 @@ function InquirySettingsPanel({
               />
               <span className="sn-switch-track" />
             </span>
-            <span className="sn-switch-copy">
+            <span className="sn-switch-copy is-inline">
               <strong>{zh ? "已审阅隐私政策模板与合规说明" : "Privacy notice reviewed"}</strong>
               <small>{zh ? "在表单底部显示隐私授权条款" : "Display privacy consent notice on form"}</small>
             </span>
           </label>
-          <label className="sn-switch-row">
+          <label className="sn-switch-row is-inline">
             <span className="sn-switch">
               <input
                 type="checkbox"
@@ -756,44 +826,53 @@ function InquirySettingsPanel({
               />
               <span className="sn-switch-track" />
             </span>
-            <span className="sn-switch-copy">
+            <span className="sn-switch-copy is-inline">
               <strong>{zh ? "启用 AI 垃圾与意图评分" : "Enable AI spam & intent triage"}</strong>
               <small>{zh ? "自动拦截垃圾表单并识别询盘意向" : "Filter spam and triage buyer intent"}</small>
             </span>
           </label>
         </div>
 
-        <div className="sn-grid-2">
+        <div className="sn-grid-2 sn-equal-cards">
           <div className="sn-settings-group">
             <h4 className="sn-settings-group-title">
               {zh ? "通知接收成员" : "Notification Recipients"}
             </h4>
-            <div className="sn-deploy-box">
+            <div className="sn-deploy-box sn-recipient-list">
               {members.length === 0 ? (
                 <span className="sn-field-meta">{zh ? "默认发送给组织管理员" : "Defaults to organization admins"}</span>
               ) : (
                 members.map((m) => {
                   const picked = recipientIds.includes(m.userId);
                   return (
-                    <label key={m.id} className="sn-switch-row">
-                      <span className="sn-switch">
-                        <input
-                          type="checkbox"
-                          checked={picked}
-                          disabled={!admin || busy}
-                          onChange={(e) =>
-                            setRecipientIds((old) =>
-                              e.target.checked
-                                ? [...new Set([...old, m.userId])]
-                                : old.filter((id) => id !== m.userId),
-                            )
-                          }
-                        />
-                        <span className="sn-switch-track" />
+                    <label key={m.id} className="sn-recipient-row">
+                      <input
+                        type="checkbox"
+                        className="sn-check-box"
+                        checked={picked}
+                        disabled={!admin || busy}
+                        onChange={(e) =>
+                          setRecipientIds((old) =>
+                            e.target.checked
+                              ? [...new Set([...old, m.userId])]
+                              : old.filter((id) => id !== m.userId),
+                          )
+                        }
+                      />
+                      <span className="sn-recipient-info">
+                        <span className="sn-recipient-head">
+                          <strong>{m.name || m.email}</strong>
+                          {m.role && (
+                            <span className="sn-micro-pill">
+                              {messages[locale][m.role as Key] ?? m.role}
+                            </span>
+                          )}
+                        </span>
+                        <small title={m.email || ""}>{m.email}</small>
                       </span>
-                      <span className="sn-switch-copy">
-                        <strong>{m.name || m.email}</strong>
-                        <small>{m.email}</small>
+                      <span className="sn-online-tag">
+                        <span className="sn-dot" />
+                        {zh ? "正常" : "Active"}
                       </span>
                     </label>
                   );
@@ -806,18 +885,25 @@ function InquirySettingsPanel({
             <h4 className="sn-settings-group-title">
               {zh ? "Cloudflare Turnstile 防机器人" : "Cloudflare Turnstile"}
             </h4>
-            <details className="sn-fold" open={Boolean(data?.turnstileConfigured || tsKey)}>
+            <details className="sn-fold sn-turnstile-card" open={Boolean(data?.turnstileConfigured || tsKey)}>
               <summary>
-                <span className={"sn-badge " + (data?.turnstileConfigured ? "is-teal" : "")}>
-                  <span className="sn-dot" />
-                  {data?.turnstileConfigured
-                    ? zh
-                      ? "已就绪"
-                      : "Ready"
-                    : zh
-                      ? "未配置（点击展开）"
-                      : "Not configured"}
-                </span>
+                <div className="sn-turnstile-summary">
+                  <span className={"sn-badge " + (data?.turnstileConfigured ? "is-teal" : "is-amber")}>
+                    <span className="sn-dot" />
+                    {data?.turnstileConfigured
+                      ? zh
+                        ? "已就绪"
+                        : "Ready"
+                      : zh
+                        ? "未配置 · 点击配置"
+                        : "Not configured"}
+                  </span>
+                  <small>
+                    {zh
+                      ? "自动拦截恶意爬虫与垃圾表单提交"
+                      : "Blocks automated bots and spam submissions"}
+                  </small>
+                </div>
                 <ChevronDown size={14} aria-hidden="true" />
               </summary>
               <div className="sn-fold-body">
@@ -1088,7 +1174,7 @@ function AiProviderPanel({ locale, role }: { locale: Locale; role: Role }) {
           </div>
         )}
 
-        {/* 3x2 Provider Preset Cards (matching 13) */}
+        {/* 3x2 Provider Preset Cards with Brand Icons (matching 13) */}
         <div className="sn-preset-grid">
           {AI_PRESETS.map((preset) => {
             const active = activePresetId === preset.id;
@@ -1104,10 +1190,15 @@ function AiProviderPanel({ locale, role }: { locale: Locale; role: Role }) {
                   setSupportsVision(Boolean(preset.vision));
                 }}
               >
-                <span>{preset.label}</span>
+                <span className="sn-preset-left">
+                  <span className="sn-preset-ico">
+                    <PresetBrandIcon id={preset.id} />
+                  </span>
+                  <span>{preset.label}</span>
+                </span>
                 {active && (
                   <span className="sn-preset-check" aria-hidden="true">
-                    <Check size={11} />
+                    <Check size={11} strokeWidth={2.75} />
                   </span>
                 )}
               </button>
@@ -1138,13 +1229,16 @@ function AiProviderPanel({ locale, role }: { locale: Locale; role: Role }) {
             />
           </label>
           <label className="sn-field">
-            <span className="sn-label">{zh ? "视觉模型名称 (可选)" : "Vision Model (Optional)"}</span>
-            <input
-              className="sn-input"
-              value={visionModel}
-              onChange={(e) => setVisionModel(e.target.value)}
-              placeholder={zh ? "留空则使用主力模型" : "Defaults to primary model"}
-            />
+            <span className="sn-label">{zh ? "视觉模型名称" : "Vision Model"}</span>
+            <div className="sn-input-action-wrap">
+              <input
+                className="sn-input is-with-tag"
+                value={visionModel}
+                onChange={(e) => setVisionModel(e.target.value)}
+                placeholder={zh ? "留空则使用主力模型" : "Defaults to primary model"}
+              />
+              <span className="sn-input-opt-tag">{zh ? "可选" : "Optional"}</span>
+            </div>
           </label>
           <label className="sn-field">
             <span className="sn-label">{zh ? "API 密钥 (API Key)" : "API Key"}</span>
@@ -1312,11 +1406,11 @@ function OrgSettingsPanel({ locale, role }: { locale: Locale; role: Role }) {
           </div>
           <div className="sn-stat-tile">
             <span>{zh ? "组织编号" : "Org ID"}</span>
-            <strong>
-              {String(org.id).slice(0, 10)}…{" "}
+            <strong className="sn-stat-id-row">
+              <span className="sn-truncate">{String(org.id).slice(0, 12)}…</span>
               <button
                 type="button"
-                className="sn-input-eye"
+                className="sn-copy-btn"
                 aria-label={zh ? "复制组织编号" : "Copy Org ID"}
                 onClick={() => {
                   void navigator.clipboard?.writeText(String(org.id));
@@ -1532,7 +1626,9 @@ function MembersPanel({ locale, role }: { locale: Locale; role: Role }) {
                         <strong>{m.name || messages[locale].invited}</strong>
                       </span>
                     </td>
-                    <td>{m.email || "—"}</td>
+                    <td className="sn-email-td" title={m.email || ""}>
+                      {m.email || "—"}
+                    </td>
                     <td>
                       <span className="sn-badge is-indigo">
                         {messages[locale][m.role as Key] ?? m.role}
@@ -1565,8 +1661,8 @@ function MembersPanel({ locale, role }: { locale: Locale; role: Role }) {
             <h4 className="sn-settings-group-title">
               {zh ? "快速邀请成员" : "Quick Invite Member"}
             </h4>
-            <div className="sn-grid-3">
-              <label className="sn-field">
+            <div className="sn-invite-row">
+              <label className="sn-field is-email">
                 <span className="sn-label">{zh ? "受邀邮箱" : "Email Address"}</span>
                 <input
                   type="email"
@@ -1577,7 +1673,7 @@ function MembersPanel({ locale, role }: { locale: Locale; role: Role }) {
                   placeholder="colleague@company.com"
                 />
               </label>
-              <label className="sn-field">
+              <label className="sn-field is-role">
                 <span className="sn-label">{zh ? "分配角色" : "Role"}</span>
                 <select
                   className="sn-select"
@@ -1591,17 +1687,14 @@ function MembersPanel({ locale, role }: { locale: Locale; role: Role }) {
                   <option value="admin">{messages[locale].admin}</option>
                 </select>
               </label>
-              <div className="sn-field">
-                <span className="sn-label">&nbsp;</span>
-                <button
-                  type="submit"
-                  className="sn-btn is-primary"
-                  disabled={busy}
-                >
-                  <Plus size={13} aria-hidden="true" />
-                  <span>{zh ? "发送邀请" : "Send Invite"}</span>
-                </button>
-              </div>
+              <button
+                type="submit"
+                className="sn-btn is-primary sn-invite-btn"
+                disabled={busy}
+              >
+                <Plus size={14} aria-hidden="true" />
+                <span>{zh ? "发送邀请" : "Send Invite"}</span>
+              </button>
             </div>
           </form>
         )}
@@ -1760,6 +1853,7 @@ function SecurityPanel({ locale }: { locale: Locale }) {
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [challenge, setChallenge] = useState<Row | null>(null);
+  const [show2faForm, setShow2faForm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
@@ -1846,45 +1940,68 @@ function SecurityPanel({ locale }: { locale: Locale }) {
           </div>
         )}
 
-        <div className="sn-deploy-box">
-          <div className="sn-settings-group-title">
-            <span>
-              <ShieldCheck size={14} aria-hidden="true" />{" "}
-              {zh ? "两步验证 (2FA)" : "Two-Factor Authentication (2FA)"}
-            </span>
-            <span className={"sn-badge " + (twoFaOn ? "is-teal" : "is-amber")}>
-              {twoFaOn ? (zh ? "已启用" : "Enabled") : zh ? "未启用 · 推荐开启" : "Disabled"}
-            </span>
+        <div className="sn-security-card">
+          <div className="sn-security-row">
+            <div className="sn-security-row-main">
+              <strong>
+                <ShieldCheck size={14} aria-hidden="true" />
+                <span>{zh ? "两步验证 (2FA)" : "Two-Factor Authentication (2FA)"}</span>
+              </strong>
+              <span className={"sn-badge " + (twoFaOn ? "is-teal" : "is-amber")}>
+                {twoFaOn ? (zh ? "已启用" : "Enabled") : zh ? "未启用 · 推荐开启" : "Disabled · Recommended"}
+              </span>
+            </div>
+            <button
+              type="button"
+              className={"sn-btn is-sm" + (show2faForm ? "" : " is-ghost-outline")}
+              onClick={() => setShow2faForm((v) => !v)}
+            >
+              {show2faForm
+                ? zh
+                  ? "收起"
+                  : "Cancel"
+                : twoFaOn
+                  ? zh
+                    ? "停用 2FA"
+                    : "Disable 2FA"
+                  : zh
+                    ? "启用 2FA"
+                    : "Enable 2FA"}
+            </button>
           </div>
 
-          {challenge ? (
-            <form className="sn-grid-2" onSubmit={(e) => void confirm2fa(e)}>
-              <input
-                className="sn-input"
-                required
-                inputMode="numeric"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder={zh ? "输入 6 位邮箱验证码" : "Enter 6-digit code"}
-              />
-              <button type="submit" className="sn-btn is-primary" disabled={busy}>
-                {twoFaOn ? (zh ? "停用 2FA" : "Disable 2FA") : zh ? "启用 2FA" : "Enable 2FA"}
-              </button>
-            </form>
-          ) : (
-            <form className="sn-grid-2" onSubmit={(e) => void request2faCode(e)}>
-              <input
-                type="password"
-                className="sn-input"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={zh ? "输入当前登录密码以发送验证码" : "Current password to send code"}
-              />
-              <button type="submit" className="sn-btn" disabled={busy}>
-                {twoFaOn ? (zh ? "发送验证码以停用" : "Send code to disable") : zh ? "启用 2FA" : "Enable 2FA"}
-              </button>
-            </form>
+          {(show2faForm || challenge) && (
+            <div className="sn-security-expand">
+              {challenge ? (
+                <form className="sn-inline-form" onSubmit={(e) => void confirm2fa(e)}>
+                  <input
+                    className="sn-input"
+                    required
+                    inputMode="numeric"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    placeholder={zh ? "输入 6 位邮箱验证码" : "Enter 6-digit code"}
+                  />
+                  <button type="submit" className="sn-btn is-primary" disabled={busy}>
+                    {twoFaOn ? (zh ? "确认停用" : "Confirm Disable") : zh ? "确认启用" : "Confirm Enable"}
+                  </button>
+                </form>
+              ) : (
+                <form className="sn-inline-form" onSubmit={(e) => void request2faCode(e)}>
+                  <input
+                    type="password"
+                    className="sn-input"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={zh ? "输入当前登录密码以发送邮箱验证码" : "Current password to send code"}
+                  />
+                  <button type="submit" className="sn-btn is-primary" disabled={busy}>
+                    {zh ? "发送验证码" : "Send Code"}
+                  </button>
+                </form>
+              )}
+            </div>
           )}
         </div>
 

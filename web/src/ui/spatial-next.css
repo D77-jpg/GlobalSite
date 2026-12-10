@@ -3357,3 +3357,690 @@
   color: #0f766e;
 }
 
+/* ==========================================================================
+   System Settings Modal Pixel-Level Overhaul (11–15 Mockup Fidelity)
+   ========================================================================== */
+.sp-overlay-backdrop.is-modal {
+  background: rgba(6, 9, 16, 0.56) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+
+:root[data-theme="light"] .sp-overlay-backdrop.is-modal {
+  background: rgba(15, 23, 42, 0.24) !important;
+}
+
+.sp-modal-sheet.is-settings {
+  width: min(960px, 94vw) !important;
+  height: min(690px, 88dvh) !important;
+  background: linear-gradient(
+    180deg,
+    rgba(24, 31, 47, 0.86) 0%,
+    rgba(16, 21, 34, 0.91) 100%
+  ) !important;
+  backdrop-filter: blur(34px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(150%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  border-radius: 18px !important;
+  box-shadow:
+    0 34px 96px -18px rgba(0, 0, 0, 0.84),
+    0 0 0 1px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+}
+
+:root[data-theme="light"] .sp-modal-sheet.is-settings {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(248, 247, 243, 0.96) 100%
+  ) !important;
+  border-color: rgba(17, 24, 39, 0.11) !important;
+  box-shadow:
+    0 28px 72px -18px rgba(15, 23, 42, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 1) !important;
+}
+
+.sp-modal-sheet.is-settings .sp-modal-head {
+  height: 48px !important;
+  padding: 0 18px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+:root[data-theme="light"] .sp-modal-sheet.is-settings .sp-modal-head {
+  border-bottom-color: rgba(17, 24, 39, 0.08) !important;
+  background: rgba(15, 23, 42, 0.015);
+}
+
+.sp-modal-sheet.is-settings .sp-settings-modal-nav {
+  width: 218px !important;
+  background: rgba(10, 14, 24, 0.28) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.075) !important;
+  padding: 14px 12px !important;
+}
+
+:root[data-theme="light"] .sp-modal-sheet.is-settings .sp-settings-modal-nav {
+  background: rgba(244, 243, 239, 0.65) !important;
+  border-right-color: rgba(17, 24, 39, 0.08) !important;
+}
+
+.sp-modal-sheet.is-settings .sp-settings-nav-item {
+  height: 36px;
+  border-radius: 10px !important;
+  padding: 0 11px !important;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(203, 213, 225, 0.84) !important;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.sp-modal-sheet.is-settings .sp-settings-nav-item:hover {
+  background: rgba(255, 255, 255, 0.055) !important;
+  color: #f8fafc !important;
+}
+
+.sp-modal-sheet.is-settings .sp-settings-nav-item.is-active {
+  background: linear-gradient(
+    90deg,
+    rgba(99, 102, 241, 0.32) 0%,
+    rgba(79, 70, 229, 0.14) 100%
+  ) !important;
+  border: 1px solid rgba(129, 140, 248, 0.42) !important;
+  color: #ffffff !important;
+  font-weight: 600;
+  box-shadow:
+    0 6px 18px -8px rgba(99, 102, 241, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+:root[data-theme="light"] .sp-modal-sheet.is-settings .sp-settings-nav-item {
+  color: #475569 !important;
+}
+
+:root[data-theme="light"] .sp-modal-sheet.is-settings .sp-settings-nav-item:hover {
+  background: rgba(15, 23, 42, 0.05) !important;
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .sp-modal-sheet.is-settings .sp-settings-nav-item.is-active {
+  background: linear-gradient(
+    90deg,
+    rgba(79, 70, 229, 0.14) 0%,
+    rgba(79, 70, 229, 0.06) 100%
+  ) !important;
+  border-color: rgba(79, 70, 229, 0.28) !important;
+  color: #3730a3 !important;
+  box-shadow: none;
+}
+
+/* Lifted Translucent Frosted Inputs (No Gloomy Black Pits!) */
+.sp-modal-sheet.is-settings .sn-settings-scroll {
+  padding: 20px 26px 18px !important;
+  gap: 16px !important;
+}
+
+.sp-modal-sheet.is-settings .sn-settings-title h3 {
+  font-size: 17px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.015em;
+}
+
+.sp-modal-sheet.is-settings .sn-settings-title p {
+  font-size: 12.5px !important;
+  color: rgba(165, 178, 204, 0.78) !important;
+}
+
+:root[data-theme="light"] .sp-modal-sheet.is-settings .sn-settings-title p {
+  color: #64748b !important;
+}
+
+.sp-modal-sheet.is-settings .sn-settings-group {
+  gap: 10px !important;
+}
+
+.sp-modal-sheet.is-settings .sn-settings-group-title {
+  font-size: 13px !important;
+  font-weight: 620 !important;
+  color: rgba(241, 245, 249, 0.95) !important;
+}
+
+:root[data-theme="light"] .sp-modal-sheet.is-settings .sn-settings-group-title {
+  color: #0f172a !important;
+}
+
+.product-shell.mac-shell.sp-shell .sp-modal-sheet.is-settings input.sn-input,
+.product-shell.mac-shell.sp-shell .sp-modal-sheet.is-settings select.sn-select,
+.product-shell.mac-shell.sp-shell .sp-modal-sheet.is-settings textarea.sn-textarea {
+  background: rgba(255, 255, 255, 0.055) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 10px !important;
+  color: #f1f5f9 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.product-shell.mac-shell.sp-shell .sp-modal-sheet.is-settings input.sn-input:hover:not(:disabled),
+.product-shell.mac-shell.sp-shell .sp-modal-sheet.is-settings select.sn-select:hover:not(:disabled),
+.product-shell.mac-shell.sp-shell .sp-modal-sheet.is-settings textarea.sn-textarea:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.075) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+.product-shell.mac-shell.sp-shell .sp-modal-sheet.is-settings input.sn-input:focus,
+.product-shell.mac-shell.sp-shell .sp-modal-sheet.is-settings select.sn-select:focus,
+.product-shell.mac-shell.sp-shell .sp-modal-sheet.is-settings textarea.sn-textarea:focus {
+  border-color: rgba(129, 140, 248, 0.65) !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16) !important;
+}
+
+.sp-modal-sheet.is-settings select.sn-select option {
+  background: #141a29;
+  color: #f1f5f9;
+}
+
+:root[data-theme="light"] .product-shell.mac-shell.sp-shell .sp-modal-sheet.is-settings input.sn-input,
+:root[data-theme="light"] .product-shell.mac-shell.sp-shell .sp-modal-sheet.is-settings select.sn-select,
+:root[data-theme="light"] .product-shell.mac-shell.sp-shell .sp-modal-sheet.is-settings textarea.sn-textarea {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: rgba(15, 23, 42, 0.13) !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+:root[data-theme="light"] .sp-modal-sheet.is-settings select.sn-select option {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+/* Adorned Select Wrapper (11: Globe / Logo / Status Dot) */
+.sn-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.sn-select-prefix {
+  position: absolute;
+  left: 11px;
+  color: rgba(165, 178, 204, 0.8);
+  pointer-events: none;
+  z-index: 2;
+}
+
+:root[data-theme="light"] .sn-select-prefix {
+  color: #64748b;
+}
+
+.sn-select-dot {
+  position: absolute;
+  left: 13px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.sn-select-dot.is-amber {
+  background: #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.65);
+}
+
+.sn-select-dot.is-muted {
+  background: #94a3b8;
+}
+
+.product-shell.mac-shell.sp-shell .sp-modal-sheet.is-settings select.sn-select.is-adorned {
+  padding-left: 31px !important;
+}
+
+/* Sleek iOS/macOS Indigo Toggle Switches (12 & 13) */
+.sp-modal-sheet.is-settings .sn-switch-track {
+  width: 36px !important;
+  height: 20px !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
+:root[data-theme="light"] .sp-modal-sheet.is-settings .sn-switch-track {
+  background: rgba(15, 23, 42, 0.14) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+
+.sp-modal-sheet.is-settings .sn-switch-track::after {
+  width: 14px !important;
+  height: 14px !important;
+  top: 2px !important;
+  left: 2px !important;
+  background: #e2e8f0 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.sp-modal-sheet.is-settings .sn-switch input:checked + .sn-switch-track {
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%) !important;
+  border-color: rgba(165, 180, 252, 0.5) !important;
+  box-shadow: 0 0 12px -2px rgba(99, 102, 241, 0.65) !important;
+}
+
+.sp-modal-sheet.is-settings .sn-switch input:checked + .sn-switch-track::after {
+  transform: translateX(16px) !important;
+  background: #ffffff !important;
+}
+
+/* Compact Single-Line Inquiry Switches (12) */
+.sn-switch-row.is-inline {
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 3px 0;
+}
+
+.sn-switch-copy.is-inline {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px !important;
+  min-width: 0;
+}
+
+.sn-switch-copy.is-inline strong {
+  font-size: 13px !important;
+  font-weight: 580 !important;
+}
+
+.sn-switch-copy.is-inline small {
+  font-size: 12px !important;
+  color: rgba(148, 163, 184, 0.78) !important;
+}
+
+/* Equal-Height Recipients + Turnstile Cards (12 — Zero Email Overflow!) */
+.sn-equal-cards {
+  align-items: stretch !important;
+}
+
+.sn-equal-cards > .sn-settings-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sn-recipient-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 14px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 12px !important;
+  min-width: 0;
+  overflow: hidden;
+}
+
+:root[data-theme="light"] .sn-recipient-list {
+  background: rgba(255, 255, 255, 0.84) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+
+.sn-recipient-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.sn-check-box {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  accent-color: #6366f1;
+  margin: 0;
+}
+
+.sn-recipient-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sn-recipient-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sn-recipient-head strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sp-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sn-micro-pill {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--sp-text-2);
+}
+
+:root[data-theme="light"] .sn-micro-pill {
+  background: rgba(15, 23, 42, 0.06);
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+.sn-recipient-info small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--sp-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sn-online-tag {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 560;
+  color: #34d399;
+}
+
+.sn-online-tag .sn-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #10b981;
+}
+
+:root[data-theme="light"] .sn-online-tag {
+  color: #0f766e;
+}
+
+.sn-turnstile-card {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 12px !important;
+}
+
+:root[data-theme="light"] .sn-turnstile-card {
+  background: rgba(255, 255, 255, 0.84) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+
+.sn-turnstile-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.sn-turnstile-summary small {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--sp-muted);
+}
+
+/* AI Provider Preset Cards with Brand Icons (13) */
+.sp-modal-sheet.is-settings .sn-preset-card {
+  height: 50px !important;
+  padding: 0 14px !important;
+  border-radius: 12px !important;
+  background: rgba(255, 255, 255, 0.045) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.sp-modal-sheet.is-settings .sn-preset-card:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+.sp-modal-sheet.is-settings .sn-preset-card.is-active {
+  background: linear-gradient(
+    135deg,
+    rgba(99, 102, 241, 0.24) 0%,
+    rgba(79, 70, 229, 0.12) 100%
+  ) !important;
+  border: 1px solid rgba(129, 140, 248, 0.72) !important;
+  box-shadow:
+    0 0 0 1px rgba(99, 102, 241, 0.22),
+    0 10px 24px -10px rgba(99, 102, 241, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+}
+
+:root[data-theme="light"] .sp-modal-sheet.is-settings .sn-preset-card {
+  background: rgba(255, 255, 255, 0.9) !important;
+  border-color: rgba(15, 23, 42, 0.11) !important;
+}
+
+:root[data-theme="light"] .sp-modal-sheet.is-settings .sn-preset-card.is-active {
+  background: rgba(79, 70, 229, 0.08) !important;
+  border-color: rgba(79, 70, 229, 0.55) !important;
+  box-shadow: 0 6px 16px -8px rgba(79, 70, 229, 0.25) !important;
+}
+
+.sn-preset-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.sn-preset-ico {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(226, 232, 240, 0.92);
+  flex: 0 0 auto;
+}
+
+.sn-preset-card.is-active .sn-preset-ico {
+  background: rgba(129, 140, 248, 0.22);
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .sn-preset-ico {
+  background: rgba(15, 23, 42, 0.05);
+  color: #334155;
+}
+
+:root[data-theme="light"] .sn-preset-card.is-active .sn-preset-ico {
+  background: rgba(79, 70, 229, 0.14);
+  color: #4f46e5;
+}
+
+.sn-input.is-with-tag {
+  padding-right: 64px !important;
+}
+
+.sn-input-opt-tag {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 550;
+  color: rgba(148, 163, 184, 0.85);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  pointer-events: none;
+}
+
+:root[data-theme="light"] .sn-input-opt-tag {
+  color: #64748b;
+  background: rgba(15, 23, 42, 0.05);
+  border-color: rgba(15, 23, 42, 0.09);
+}
+
+/* Org, Members, Usage & Security Glass Polish (14 & 15) */
+.sp-modal-sheet.is-settings .sn-stat-tile,
+.sp-modal-sheet.is-settings .sn-usage-card,
+.sp-modal-sheet.is-settings .sn-table-wrap,
+.sp-modal-sheet.is-settings .sn-session-row,
+.sp-modal-sheet.is-settings .sn-deploy-box,
+.sn-security-card {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 12px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+:root[data-theme="light"] .sp-modal-sheet.is-settings .sn-stat-tile,
+:root[data-theme="light"] .sp-modal-sheet.is-settings .sn-usage-card,
+:root[data-theme="light"] .sp-modal-sheet.is-settings .sn-table-wrap,
+:root[data-theme="light"] .sp-modal-sheet.is-settings .sn-session-row,
+:root[data-theme="light"] .sp-modal-sheet.is-settings .sn-deploy-box,
+:root[data-theme="light"] .sn-security-card {
+  background: rgba(255, 255, 255, 0.86) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+  box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.08);
+}
+
+.sn-stat-id-row {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.sn-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sn-copy-btn {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  border: 0 !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: var(--sp-muted) !important;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.sn-copy-btn:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: var(--sp-text) !important;
+}
+
+.sn-email-td {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sp-text-2) !important;
+}
+
+.sn-invite-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(130px, 0.9fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.sn-invite-btn {
+  height: 36px !important;
+  white-space: nowrap;
+}
+
+.sn-security-card {
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sn-security-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sn-security-row-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sn-security-row-main strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--sp-text);
+}
+
+.sn-security-expand {
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="light"] .sn-security-expand {
+  border-top-color: rgba(15, 23, 42, 0.08);
+}
+
+.sn-inline-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+
+/* Luminous Footer & Primary Buttons */
+.sp-modal-sheet.is-settings .sn-settings-foot {
+  background: rgba(12, 16, 27, 0.45) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  padding: 13px 26px !important;
+}
+
+:root[data-theme="light"] .sp-modal-sheet.is-settings .sn-settings-foot {
+  background: rgba(244, 243, 239, 0.72) !important;
+  border-top-color: rgba(17, 24, 39, 0.08) !important;
+}
+
+.sp-modal-sheet.is-settings .sn-btn.is-primary {
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%) !important;
+  border: 1px solid rgba(165, 180, 252, 0.36) !important;
+  box-shadow:
+    0 6px 18px -5px rgba(99, 102, 241, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+}
+
+@media (max-width: 820px) {
+  .sn-invite-row,
+  .sn-inline-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+
