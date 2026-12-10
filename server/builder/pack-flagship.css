@@ -385,7 +385,7 @@ html:is([lang^="zh"], [lang^="ja"], [lang^="ar"])
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  min-height: clamp(640px, 89vh, 920px);
+  min-height: clamp(540px, calc(100vh - 188px), 650px);
   margin: 0;
   padding: 0;
   border: 0;
@@ -462,7 +462,7 @@ html:is([lang^="zh"], [lang^="ja"], [lang^="ar"])
 .composed-site.b2b-site.pack-flagship main > section.hero.has-visual:is(.composition-hero-panorama, .composition-hero-split, .composition-hero-editorial, .composition-hero-stacked) .hero-copy {
   position: relative;
   z-index: 2;
-  padding: clamp(64px, 8vh, 108px) var(--fl-pad) clamp(72px, 9vh, 116px);
+  padding: clamp(44px, 5.5vh, 72px) var(--fl-pad) clamp(48px, 6vh, 76px);
   width: 100%;
   max-width: min(calc(var(--fl-pad) + 640px), 58%);
   margin-inline: 0;
@@ -1869,15 +1869,23 @@ html:is([lang^="zh"], [lang^="ja"], [lang^="ar"])
 .composed-site.pack-flagship .concept-note {
   padding: 2px 7px;
   border-radius: 0;
-  background: rgba(16, 17, 19, 0.48);
+  background: rgba(16, 17, 19, 0.42);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: rgba(255, 255, 255, 0.86);
-  font-size: 9.5px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 9px;
   font-weight: 500;
   letter-spacing: 0.08em;
-  opacity: 0.84;
+  opacity: 0.72;
+}
+
+.composed-site.pack-flagship .hero-visual .concept-note {
+  right: 12px;
+  bottom: 10px;
+  background: rgba(10, 11, 13, 0.34);
+  border-color: rgba(255, 255, 255, 0.1);
+  opacity: 0.56;
 }
 
 /* S49: Elevated Swiss-Industrial Certification & Standards Wall */
@@ -1947,9 +1955,8 @@ html:is([lang^="zh"], [lang^="ja"], [lang^="ar"])
 }
 
 .composed-site.pack-flagship .flagship-trust-item {
-  padding: 24px 24px 24px 0;
+  padding: 18px 22px 18px 22px;
   border-inline-start: 1px solid var(--fl-line-inv);
-  padding-inline-start: 24px;
   min-width: 0;
 }
 
@@ -1962,12 +1969,12 @@ html:is([lang^="zh"], [lang^="ja"], [lang^="ar"])
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.56);
-  margin: 0 0 6px;
+  margin: 0 0 5px;
 }
 
 .composed-site.pack-flagship .flagship-trust-item dt::before {
@@ -1981,9 +1988,9 @@ html:is([lang^="zh"], [lang^="ja"], [lang^="ar"])
 
 .composed-site.pack-flagship .flagship-trust-item dd {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 1.38;
   font-variant-numeric: tabular-nums;
   color: #ffffff;
 }
@@ -2577,11 +2584,11 @@ body.composed-site.pack-flagship:has(.gs-cookie:not([hidden])) .quote-bar {
     grid-row: auto;
   }
   .composed-site.b2b-site.page-home.pack-flagship main > section.hero.has-visual {
-    min-height: 620px;
+    min-height: clamp(500px, 72svh, 580px);
   }
   .composed-site.b2b-site.page-home.pack-flagship main > section.hero.has-visual .hero-copy,
   .composed-site.b2b-site.pack-flagship main > section.hero.has-visual:is(.composition-hero-panorama, .composition-hero-split, .composition-hero-editorial, .composition-hero-stacked) .hero-copy {
-    padding: 84px var(--fl-pad) 44px;
+    padding: 56px var(--fl-pad) 40px;
     max-width: none;
   }
   .composed-site.b2b-site:is(.page-faq, .page-contact, .page-resources).pack-flagship main > section.hero.has-visual .hero-copy,
@@ -2589,13 +2596,18 @@ body.composed-site.pack-flagship:has(.gs-cookie:not([hidden])) .quote-bar {
     padding: 0;
     max-width: none;
   }
+  .composed-site.pack-flagship .flagship-trust-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 14px;
+    padding: 18px 0;
+  }
   .composed-site.pack-flagship .flagship-trust-item {
     border-inline-start: 0;
-    border-top: 1px solid var(--fl-line-inv);
-    padding: 16px 0;
-  }
-  .composed-site.pack-flagship .flagship-trust-item:first-child {
     border-top: 0;
+    padding: 0;
+  }
+  .composed-site.pack-flagship .flagship-trust-item dd {
+    font-size: 13px;
   }
   .composed-site.pack-flagship .metric-card dt,
   .composed-site.pack-flagship .metric-card h3,
