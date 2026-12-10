@@ -99,6 +99,20 @@ function quoteIndex(t: string, f: FactLike, blockKey: string | null) {
   // wherever it is quoted; a bare figure ("5") needs its group keyword below.
   const whole = literal(full).exec(t);
   if (whole && (!/\d/.test(full) || /[\p{L}%]/u.test(full))) return whole.index;
+  // S48: multi-part technical specs separated by /, ; or , (e.g.
+  // "PN63 / Class 600, DN15–DN100" or "CF8M / 316L, ISO 5211") may be cited
+  // when text quotes a specific alphanumeric segment verbatim ("PN63",
+  // "Class 600", "316L"). Pure numeric segments stay gated below.
+  const segments = full
+    .split(/[,;/]+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 3 && /\d/.test(s) && /[\p{L}%]/u.test(s));
+  if (segments.length > 1) {
+    for (const seg of segments) {
+      const m = literal(seg).exec(t);
+      if (m) return m.index;
+    }
+  }
   if (!/\d/.test(value)) {
     const bare = literal(value).exec(t);
     return bare ? bare.index : -1;
@@ -201,6 +215,42 @@ export function citeQuotedFacts(
  * text on the block; item text on the item (block refs already count there).
  * Returns the input object unchanged when nothing was added.
  */
+/**
+ * S48: reconciles LLM-emitted refs against the frozen snapshot of citable facts.
+ * Real LLMs frequently emit `revision: 1` for confirmed facts (whose revision
+ * bumped to `2` upon confirmation) or mistype a 24-hex ObjectId. Syncing the
+ * revision to the exact frozen snapshot fact and dropping unresolvable/foreign
+ * refs never weakens `validatePage`: any unsourced number or claim in the text
+ * still fails validation unless backed by a real confirmed fact.
+ */
+function reconcileRefs(
+  refs: Ref[],
+  byId: Map<string, FactLike>,
+  context: Context,
+): boolean {
+  if (!refs.length) return false;
+  let changed = false;
+  const seen = new Set<string>();
+  const kept: Ref[] = [];
+  for (const r of refs) {
+    const f = byId.get(r.factId);
+    if (!f || !citableFact(f, context) || !subjectAllowed(f, context)) {
+      changed = true;
+      continue;
+    }
+    if (seen.has(r.factId)) {
+      changed = true;
+      continue;
+    }
+    seen.add(r.factId);
+    const rev = f.revision as number;
+    if (r.revision !== rev) changed = true;
+    kept.push({ factId: r.factId, revision: rev });
+  }
+  if (changed) refs.splice(0, refs.length, ...kept);
+  return changed;
+}
+
 export function completeFactRefs(
   input: PageInput,
   facts: Fact[],
@@ -209,6 +259,8 @@ export function completeFactRefs(
 ): PageInput {
   const page = structuredClone(input);
   let changed = false;
+  const byId = new Map((facts as FactLike[]).map((f) => [factId(f), f]));
+  if (reconcileRefs(page.refs, byId, context)) changed = true;
   const p = page.presentation;
   const pageText = [
     page.title,
@@ -227,6 +279,7 @@ export function completeFactRefs(
     )
       changed = true;
   for (const b of page.blocks) {
+    if (reconcileRefs(b.refs, byId, context)) changed = true;
     const texts = [
       b.heading,
       b.body,
@@ -242,7 +295,8 @@ export function completeFactRefs(
         citeQuotedFacts(b.refs, value, facts, context, b.key, products)
       )
         changed = true;
-    for (const item of b.items ?? [])
+    for (const item of b.items ?? []) {
+      if (reconcileRefs(item.refs, byId, context)) changed = true;
       if (
         citeQuotedFacts(
           item.refs,
@@ -255,6 +309,7 @@ export function completeFactRefs(
         )
       )
         changed = true;
+    }
   }
   return changed ? page : input;
 }

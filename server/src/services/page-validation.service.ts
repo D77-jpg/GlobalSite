@@ -91,6 +91,49 @@ export function isIdentifierFigure(
   const token = tokenAround(text, start, end);
   return mixedToken(token) && keys.has(identifierKey(token));
 }
+// S48: hyphenated structural modifiers that appear verbatim in a known site,
+// product, or planned page name (e.g. "Three-Piece", "Two-Way", "Five-Axis",
+// "3-Piece") are product identifiers, not MOQ/quantity claims. Measurement,
+// duration and plural quantity tails remain strictly fact-gated.
+const MEASURED_COMPOUND_TAIL =
+  /^(?:kg|mm|cm|ml|tons?|tonnes?|units?|pieces|pcs|days?|weeks?|years?|hours?|percent|kw|sqm)$/i;
+const compoundKey = (s: string) =>
+  s
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\u2010\u2011]/g, "-");
+/** Normalized hyphenated number-word/digit compound tokens from known names. */
+export function identifierCompoundKeys(
+  values: ReadonlyArray<unknown>,
+): Set<string> {
+  const keys = new Set<string>();
+  for (const value of values) {
+    for (const token of String(value ?? "")
+      .normalize("NFKC")
+      .match(IDENTIFIER_TOKEN) ?? []) {
+      if (!JOIN.test(token)) continue;
+      const parts = token.split(JOIN);
+      if (parts.length < 2) continue;
+      const head = parts[0].toLowerCase();
+      if (!(/^\d+$/.test(head) || head in words)) continue;
+      const tail = parts[1];
+      if (!/^\p{L}+$/u.test(tail) || MEASURED_COMPOUND_TAIL.test(tail)) continue;
+      keys.add(compoundKey(token));
+    }
+  }
+  return keys;
+}
+/** True when a number/word at text[start, end) is inside a known compound name token. */
+export function isIdentifierCompound(
+  text: string,
+  start: number,
+  end: number,
+  keys: ReadonlySet<string>,
+) {
+  if (!keys.size) return false;
+  const token = tokenAround(text, start, end);
+  return JOIN.test(token) && keys.has(compoundKey(token));
+}
 /**
  * Identifier sources for validatePage: the site name, product names and plan
  * node titles. Accepts strings and {name}/{title} objects (or arrays of them).
@@ -342,7 +385,10 @@ export function validatePage(
   const legacy = !!context.legacyCopyRules,
     issues: Issue[] = [],
     factMap = new Map(facts.map((f) => [String(f._id ?? f.id), f])),
-    identifiers = identifierKeys(legacy ? [] : (context.identifiers ?? []));
+    identifiers = identifierKeys(legacy ? [] : (context.identifiers ?? [])),
+    compoundIdentifiers = identifierCompoundKeys(
+      legacy ? [] : (context.identifiers ?? []),
+    );
   const citable = (f: ValidationFact | null | undefined) =>
     !!f &&
     ((f.status === "confirmed" && !f.demoOnly && f.source?.kind !== "demo-fixture") ||
@@ -420,6 +466,15 @@ export function validatePage(
         .match(legacy ? legacyUnit : explicitUnit)?.[1]
         .toLowerCase();
       if (
+        isIdentifierCompound(
+          sanitized,
+          match.index,
+          match.index + match[0].length,
+          compoundIdentifiers,
+        )
+      )
+        continue;
+      if (
         !unit &&
         /\d/.test(match[0]) &&
         isIdentifierFigure(
@@ -459,10 +514,8 @@ export function validatePage(
       )
         continue;
       if (
-        !candidates.some(
-          (f) =>
-            /cert|compliance|standard/i.test(String(f.type ?? "")) &&
-            normalize(String(f.value)).includes(normalize(m[0])),
+        !candidates.some((f) =>
+          normalize(String(f.value)).includes(normalize(m[0])),
         )
       )
         add("UNSOURCED_CERTIFICATION", field, key, m[0]);
@@ -568,7 +621,7 @@ export function validatePage(
           (f) =>
             new RegExp(
               b.key === "oem"
-                ? "oem|odm"
+                ? "oem|odm|custom"
                 : b.key === "certifications"
                   ? "cert|compliance|standard"
                   : b.key === "samples"
@@ -578,7 +631,9 @@ export function validatePage(
                     : b.key,
               "i",
             ).test(String(f.type ?? "")) &&
-            normalize(b.body).includes(normalize(String(f.value))),
+            (legacy
+              ? normalize(b.body).includes(normalize(String(f.value)))
+              : supportsText(f.value, b.body, 0.6)),
         )
       )
         add("UNSOURCED_DETAIL", "blocks." + b.key + ".body", b.key);
@@ -586,7 +641,9 @@ export function validatePage(
         for (const [row, i] of b.table.rows.map((row, i) => [row, i] as const))
           if (
             !known.some((f) =>
-              normalize(row.join(" ")).includes(normalize(String(f.value))),
+              legacy
+                ? normalize(row.join(" ")).includes(normalize(String(f.value)))
+                : supportsText(f.value, row.join(" "), 0.5),
             )
           )
             add("UNSOURCED_DETAIL", "blocks." + b.key + ".table." + i, b.key);
@@ -654,8 +711,12 @@ export function validatePage(
           const f = factMap.get(r.factId);
           if (!f) return false;
           const itemText = item.body + " " + item.title;
-          return !legacy && b.type === "customization"
-            ? supportsText(f.value, itemText, 0.5)
+          return !legacy
+            ? supportsText(
+                f.value,
+                itemText,
+                b.type === "customization" ? 0.5 : 0.6,
+              )
             : normalize(itemText).includes(normalize(String(f.value)));
         })
       )

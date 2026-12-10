@@ -103,6 +103,34 @@ function prune(page: PageInput, issues: Issue[], context: Context) {
         block.body = SAFE_PLACEHOLDER;
     }
   }
+  // S48: drop optional item-led blocks that became empty zombie shells after
+  // pruning unsupported items (no items, no table, no faq, no image).
+  const ITEM_DRIVEN_TYPES = new Set([
+    "metrics",
+    "certifications",
+    "customization",
+    "evidence",
+    "case-study",
+    "downloads",
+    "product-grid",
+    "category-grid",
+  ]);
+  const requiredKeys = new Set(
+    context.type === "product"
+      ? (context.requiredProductSections ?? productSections)
+      : [],
+  );
+  out.blocks = out.blocks.filter((b) => {
+    if (!dropItems.has(b.key)) return true;
+    if (requiredKeys.has(b.key)) return true;
+    const noItems = !b.items || b.items.length === 0;
+    const noOtherMedia = !b.table && b.faq.length === 0 && !b.assetId;
+    const empty =
+      noItems &&
+      noOtherMedia &&
+      (ITEM_DRIVEN_TYPES.has(b.type) || !b.body.trim());
+    return !empty;
+  });
   return out;
 }
 
@@ -403,6 +431,31 @@ function specLabelFromType(type: string): string {
     .replace(/^./, (c) => c.toUpperCase());
 }
 
+function buildProductSpecTable(facts: Fact[], context: Context) {
+  const specFacts = (facts as FactLike[]).filter(
+    (f) =>
+      citableFact(f, context) &&
+      f.subjectType === "product" &&
+      (!context.productId ||
+        String(f.subjectId) === String(context.productId)) &&
+      /spec|dimension|size|weight|burr|boiler|group|control|capacity|pressure|temperature|rating|voltage|power|flow|torque|class|port|connection|bore|seal|body|stem/i.test(
+        String(f.type ?? ""),
+      ),
+  );
+  const rows: string[][] = [];
+  const refs: Array<{ factId: string; revision: number }> = [];
+  for (const f of specFacts.slice(0, 20)) {
+    const val = formatFactValue(f);
+    if (!val) continue;
+    rows.push([specLabelFromType(String(f.type ?? "Specification")), val]);
+    mergeRefs(refs, [{ factId: factId(f), revision: f.revision as number }]);
+  }
+  return {
+    table: { columns: ["Specification", "Details"], rows },
+    refs,
+  };
+}
+
 /**
  * Normalizes non-standard required product section keys (merging when the
  * target key already exists) and fills empty/placeholder/missing required
@@ -483,34 +536,17 @@ export function normalizeRequiredProductSections(
     );
     if (!block) {
       if (key === "specs") {
-        const specFacts = (facts as FactLike[]).filter(
-          (f) =>
-            citableFact(f, context) &&
-            f.subjectType === "product" &&
-            (!context.productId ||
-              String(f.subjectId) === String(context.productId)) &&
-            /spec|dimension|size|weight|burr|boiler|group|control|capacity/i.test(
-              String(f.type ?? ""),
-            ),
-        );
-        const rows: string[][] = [];
-        const refs: Array<{ factId: string; revision: number }> = [];
-        for (const f of specFacts.slice(0, 20)) {
-          const val = formatFactValue(f);
-          if (!val) continue;
-          rows.push([specLabelFromType(String(f.type ?? "Specification")), val]);
-          mergeRefs(refs, [{ factId: factId(f), revision: f.revision as number }]);
-        }
+        const built = buildProductSpecTable(facts, context);
         block = {
           key: "specs",
           type: "specs",
           heading: SECTION_HEADING.specs,
-          body: rows.length ? "" : SAFE_PLACEHOLDER,
-          table: { columns: ["Specification", "Details"], rows },
+          body: built.table.rows.length ? "" : SAFE_PLACEHOLDER,
+          table: built.table,
           faq: [],
           assetId: null,
           alt: "",
-          refs,
+          refs: built.refs,
           ...(hasDesign
             ? {
                 design: {
@@ -550,6 +586,16 @@ export function normalizeRequiredProductSections(
         };
       }
       out.blocks.splice(insertAt, 0, block);
+      changed = true;
+    } else if (key === "specs" && !block.table) {
+      // S48: model emitted a specs block with table: null; synthesize the
+      // verbatim specification table from citable product facts.
+      const built = buildProductSpecTable(facts, context);
+      block.table = built.table;
+      mergeRefs(block.refs, built.refs);
+      if (!block.table.rows.length && !block.body.trim()) {
+        block.body = SAFE_PLACEHOLDER;
+      }
       changed = true;
     }
 

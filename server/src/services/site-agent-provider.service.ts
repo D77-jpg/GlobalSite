@@ -72,7 +72,10 @@ export async function readSseChatStream(
     idleTimeoutMs?: number;
   } = {},
 ): Promise<SseChatPayload> {
-  const byteLimit = options.byteLimit ?? 2 * 1024 * 1024;
+  // Reasoning models emit one ~300B SSE envelope per thinking/output token;
+  // 32k streamed tokens can reach ~10-12 MiB on the wire while assembled
+  // `content` stays well below the strict 512 KiB contentLimit.
+  const byteLimit = options.byteLimit ?? 16 * 1024 * 1024;
   const contentLimit = options.contentLimit ?? 512 * 1024;
   const idleTimeoutMs = options.idleTimeoutMs ?? 90000;
   const reader = body.getReader();
@@ -192,6 +195,32 @@ export function resolveModelForTask(
   }
   return taskModel || provider.modelName;
 }
+export function resolveTaskExecutionProfile(
+  task?: string,
+  hasBuyerProfile = false,
+): { fullPageTask: boolean; longTask: boolean; maxTokens: number } {
+  const fullPageTask = ["design", "content", "refine"].includes(task ?? "");
+  // S35/S48: quality review and buyer-profile research (up to 16k tokens)
+  // often exceed 120 s or hit upstream sync idle timeouts on reasoning models;
+  // they share the long-task streaming & deadline settings.
+  const longTask = fullPageTask || task === "review" || task === "research";
+  // Reasoning models share this cap across internal thinking tokens and
+  // structured JSON output; buyer-profile research and full-page review need
+  // ample headroom to avoid finish_reason="length" truncation.
+  const maxTokens = fullPageTask
+    ? 32768
+    : task === "review"
+      ? 24576
+      : task === "research"
+        ? hasBuyerProfile
+          ? 32768
+          : 12288
+        : task === "canvas-suggestion"
+          ? 4096 // One plain-text leaf, not a full page or image.
+          : 8192;
+  return { fullPageTask, longTask, maxTokens };
+}
+
 export async function callSiteAgent(
   system: string,
   input: unknown,
@@ -250,22 +279,10 @@ export async function callSiteAgent(
     outputSchema?: unknown;
   };
   const task = taskInput?.task;
-  const fullPageTask = ["design", "content", "refine"].includes(task ?? "");
-  // S35: quality review also sends a full rendered page plus measurements and
-  // often exceeds 120 s on reasoning models; it shares the long-task deadline.
-  const longTask = fullPageTask || task === "review";
-  // Reasoning models share this cap with their complete structured page output.
-  const maxTokens = fullPageTask
-    ? 32768
-    : task === "review"
-      ? 16384
-      : task === "research"
-        ? taskInput?.site?.buyerProfile
-          ? 16384
-          : 6144
-        : task === "canvas-suggestion"
-          ? 4096 // One plain-text leaf, not a full page or image.
-          : 8192;
+  const { longTask, maxTokens } = resolveTaskExecutionProfile(
+    task,
+    Boolean(taskInput?.site?.buyerProfile),
+  );
   // UTF-8 bytes bound message tokens; max_tokens already counts output tokens,
   // including reasoning. Add envelope headroom instead of multiplying tokens by bytes.
   const budget =
