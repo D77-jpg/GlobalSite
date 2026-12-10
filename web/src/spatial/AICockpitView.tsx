@@ -175,6 +175,70 @@ export function AICockpitView({
   const desktopBodyRef = useRef<HTMLDivElement>(null);
   const desktopIframeRef = useRef<HTMLIFrameElement>(null);
   const mobileIframeRef = useRef<HTMLIFrameElement>(null);
+  const pagesRef = useRef<SpatialPageItem[]>([]);
+  pagesRef.current = pages;
+
+  function bindPreviewIframe(iframe: HTMLIFrameElement) {
+    try {
+      iframe.contentWindow?.scrollTo(0, 0);
+      const doc = iframe.contentDocument;
+      if (!doc || doc.documentElement.dataset.gsPreviewBound === "1") return;
+      doc.documentElement.dataset.gsPreviewBound = "1";
+      doc.addEventListener("click", (ev) => {
+        const target = ev.target as HTMLElement | null;
+        if (!target) return;
+        // Close sibling open nav dropdowns when clicking outside or another menu
+        const clickedDetails = target.closest("details.range-menu");
+        for (const d of doc.querySelectorAll("details.range-menu[open]")) {
+          if (d !== clickedDetails) d.removeAttribute("open");
+        }
+        const anchor = target.closest("a[href]") as HTMLAnchorElement | null;
+        if (!anchor) return;
+        const rawHref = (anchor.getAttribute("href") ?? "").trim();
+        if (!rawHref) return;
+        if (rawHref.startsWith("#")) {
+          ev.preventDefault();
+          const hashId = rawHref.slice(1);
+          const el = hashId ? doc.getElementById(hashId) : null;
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+          else iframe.contentWindow?.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+        if (/^(mailto:|tel:|https?:\/\/)/i.test(rawHref)) {
+          ev.preventDefault();
+          return;
+        }
+        // Internal site link inside srcDoc preview: route seamlessly via Cockpit page state
+        ev.preventDefault();
+        const [pathPart, hashPart] = rawHref.split("#");
+        const norm = (p: string) => {
+          const clean = (p || "/").replace(/\/+$/, "");
+          return clean || "/";
+        };
+        const wanted = norm(pathPart);
+        const match = pagesRef.current.find((pg) => norm(pg.path) === wanted);
+        if (match) {
+          selectPage(match.id);
+          return;
+        }
+        if (hashPart) {
+          const el = doc.getElementById(hashPart);
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+            return;
+          }
+        }
+        setFeedback({
+          kind: "ok",
+          text: zh
+            ? `「${rawHref}」为静态构建生成页，点右上角「发布上线 → 预览成品」可完整访问。`
+            : `"${rawHref}" is generated in the static build — open Publish → Preview Build to view it.`,
+        });
+      });
+    } catch {
+      // ignore sandbox restrictions
+    }
+  }
 
   useEffect(() => {
     if (!fullscreenPreview) return;
@@ -1256,13 +1320,7 @@ export function AICockpitView({
                         : `Desktop preview: ${selectedPage.title}`
                     }
                     srcDoc={previewHtml}
-                    onLoad={(e) => {
-                      try {
-                        e.currentTarget.contentWindow?.scrollTo(0, 0);
-                      } catch {
-                        // ignore cross-origin restrictions
-                      }
-                    }}
+                    onLoad={(e) => bindPreviewIframe(e.currentTarget)}
                   />
                 ) : (
                   <div className="sp-preview-empty">
