@@ -595,7 +595,9 @@ export function renderStaticPage(
     })
     .join("");
   const rangeMenu =
-    '<details class="range-menu"><summary>' +
+    '<details class="range-menu"' +
+    (composition?.pack ? ' name="site-nav"' : "") +
+    "><summary>" +
     e(copy.products) +
     '</summary><div class="range-panel"><div class="range-index">' +
     catalogueLink +
@@ -630,7 +632,9 @@ export function renderStaticPage(
     if (!rows.length) return "";
     if (rows.length === 1 && !extra) return link(rows[0].path, label(rows[0]));
     return (
-      '<details class="range-menu"><summary>' +
+      '<details class="range-menu"' +
+      (composition?.pack ? ' name="site-nav"' : "") +
+      "><summary>" +
       e(title) +
       '</summary><div class="buyer-menu">' +
       extra +
@@ -1316,53 +1320,82 @@ export function renderStaticPage(
     lightbox +
     "</main>" +
     (flagship
-      ? '<footer class="flagship-footer"><div class="footer-grid"><div class="footer-brand"><span class="footer-logo">' +
-        (logoAsset && s.site.logoId
-          ? image(s, s.site.logoId, s.site.name + " logo", false, false)
-          : wordmarkSvg(s.site.name, { decorative: true, style: markStyle })) +
-        "</span>" +
-        (home?.presentation?.summary
-          ? '<p class="footer-statement">' + e(cardSummary(home)) + "</p>"
-          : "") +
-        (footerContact ? '<p class="footer-contact">' + e(footerContact) + "</p>" : "") +
-        (socialLinks ? '<div class="footer-social">' + socialLinks + "</div>" : "") +
-        '</div><div class="footer-col"><h3>' +
-        e(copy.products) +
-        "</h3><nav aria-label=\"" +
-        e(copy.products) +
-        '">' +
-        [...categories, ...products.slice(0, 5)]
-          .map((v) => link(v.path, label(v)))
-          .join("") +
-        catalogueLink +
-        '</nav></div><div class="footer-col"><h3>' +
-        e(copy.company) +
-        '</h3><nav aria-label="' +
-        e(copy.footerNav) +
-        '">' +
-        (s.pages
-          .filter((v) => !["home", "product", "category"].includes(v.type))
-          .map((v) => link(v.path, label(v)))
-          .join("") || '<a href="/">' + e(copy.home) + "</a>") +
-        '<a href="#inquiry">' +
-        e(copy.requestQuote) +
-        '</a></nav></div><div class="footer-col"><h3>' +
-        e(copy.privacyPolicy) +
-        '</h3><nav aria-label="' +
-        e(copy.privacyPolicy) +
-        '"><a href="' +
-        e(privacyPath(s)) +
-        '">' +
-        e(copy.privacyPolicy) +
-        '</a><button type="button" data-cookie-settings>' +
-        e(copy.privacyChoices) +
-        '</button><a class="back-top" href="#main">' +
-        e(copy.backToTop) +
-        '</a></nav></div></div><div class="footer-bottom"><span>' +
-        e(s.site.name) +
-        "</span><span>" +
-        e(footerContact || s.settings.canonicalBaseUrl) +
-        "</span></div></footer>"
+      ? (() => {
+          const flagshipContact =
+            footerContact || fact(s, "location") || "";
+          const flagshipCert = fact(s, "certification") || fact(s, "certifications") || "";
+          const seenFooterLabels = new Set<string>();
+          const footerProductLinks = [...categories, ...products]
+            .filter((v) => {
+              const key = label(v).trim().toLowerCase();
+              if (!key || seenFooterLabels.has(key)) return false;
+              seenFooterLabels.add(key);
+              return true;
+            })
+            .slice(0, 6)
+            .map((v) => link(v.path, label(v)))
+            .join("");
+          const publicHost =
+            s.settings.canonicalBaseUrl &&
+            !/\.invalid(?:\/|$)/i.test(s.settings.canonicalBaseUrl)
+              ? s.settings.canonicalBaseUrl.replace(/^https?:\/\//i, "").replace(/\/+$/, "")
+              : "";
+          const year = new Date(s.createdAt || Date.now()).getUTCFullYear() || new Date().getUTCFullYear();
+          return (
+            '<footer class="flagship-footer"><div class="footer-grid"><div class="footer-brand"><span class="footer-logo">' +
+            (logoAsset && s.site.logoId
+              ? image(s, s.site.logoId, s.site.name + " logo", false, false)
+              : wordmarkSvg(s.site.name, { decorative: true, style: markStyle })) +
+            "</span>" +
+            (home?.presentation?.summary
+              ? '<p class="footer-statement">' + e(cardSummary(home)) + "</p>"
+              : "") +
+            (flagshipContact
+              ? '<p class="footer-contact">' + e(flagshipContact) + "</p>"
+              : "") +
+            (flagshipCert
+              ? '<p class="footer-cert">' + e(flagshipCert) + "</p>"
+              : "") +
+            (socialLinks ? '<div class="footer-social">' + socialLinks + "</div>" : "") +
+            '</div><div class="footer-col"><h3>' +
+            e(copy.products) +
+            '</h3><nav aria-label="' +
+            e(copy.products) +
+            '">' +
+            footerProductLinks +
+            catalogueLink +
+            '</nav></div><div class="footer-col"><h3>' +
+            e(copy.company) +
+            '</h3><nav aria-label="' +
+            e(copy.footerNav) +
+            '">' +
+            (s.pages
+              .filter((v) => !["home", "product", "category"].includes(v.type))
+              .map((v) => link(v.path, label(v)))
+              .join("") || '<a href="/">' + e(copy.home) + "</a>") +
+            '<a href="#inquiry">' +
+            e(copy.requestQuote) +
+            '</a></nav></div><div class="footer-col"><h3>' +
+            e(copy.privacyPolicy) +
+            '</h3><nav aria-label="' +
+            e(copy.privacyPolicy) +
+            '"><a href="' +
+            e(privacyPath(s)) +
+            '">' +
+            e(copy.privacyPolicy) +
+            '</a><button type="button" data-cookie-settings>' +
+            e(copy.privacyChoices) +
+            '</button><a class="back-top" href="#main">' +
+            e(copy.backToTop) +
+            '</a></nav></div></div><div class="footer-bottom"><span>© ' +
+            String(year) +
+            " " +
+            e(s.site.name) +
+            "</span><span>" +
+            e(publicHost || flagshipContact || copy.requestQuote) +
+            "</span></div></footer>"
+          );
+        })()
       : '<footer><div class="footer-brand"><span class="footer-logo">' +
         (logoAsset && s.site.logoId
           ? image(s, s.site.logoId, s.site.name + " logo", false, false)

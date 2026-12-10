@@ -1088,10 +1088,21 @@ html:is([lang^="zh"], [lang^="ja"], [lang^="ar"])
 }
 
 /* ACT 3: BORDERLESS GALLERY CARDS (Product Grid / Category Grid / Features) */
-.composed-site.pack-flagship :is(.feature-grid, .product-grid, .category-grid, .b2b-grid) {
+.composed-site.pack-flagship :is(.feature-grid, .product-grid, .category-grid, .b2b-grid),
+.composed-site.b2b-site.pack-flagship .frame-index .feature-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  gap: clamp(28px, 3.4vw, 48px);
+  gap: clamp(24px, 3vw, 40px);
+  align-items: start;
+}
+
+/* Balanced 2-column grid for 4-item feature blocks with media (never 1200px giant posters) */
+.composed-site.b2b-site.pack-flagship
+  .frame-index
+  .feature-grid:has(> article:nth-child(4):last-child),
+.composed-site.b2b-site.pack-flagship
+  .feature-grid:has(> article:nth-child(4):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .composed-site.pack-flagship
@@ -1106,14 +1117,34 @@ html:is([lang^="zh"], [lang^="ja"], [lang^="ar"])
   gap: 14px;
 }
 
+.composed-site.b2b-site.pack-flagship .frame-story .feature-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(28px, 4vw, 48px);
+}
+
+.composed-site.b2b-site.pack-flagship .frame-story .feature-grid > article {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(24px, 3.5vw, 56px);
+  align-items: center;
+  padding: 0;
+}
+
+.composed-site.b2b-site.pack-flagship .frame-story .feature-grid > article img {
+  max-height: 360px;
+}
+
 .composed-site.pack-flagship
   :is(.feature-grid > article, .product-grid > article, .category-grid > article, .b2b-card)
   img {
   width: 100%;
   aspect-ratio: 16 / 10;
+  max-height: 280px;
   object-fit: cover;
   border-radius: 0;
   background: var(--fl-carbon-2);
+  display: block;
 }
 
 .composed-site.pack-flagship .fit-contain img {
@@ -1946,67 +1977,85 @@ body.composed-site.pack-flagship:has(.gs-cookie:not([hidden])) .quote-bar {
   margin: 0;
   background: var(--fl-carbon);
   color: var(--fl-inv-2);
-  border-top: 1px solid var(--fl-line-inv);
-  padding: clamp(56px, 7vw, 96px) var(--fl-pad) 40px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding: clamp(44px, 5vw, 68px) var(--fl-pad) 28px;
   display: block;
 }
 
 .composed-site.pack-flagship footer.flagship-footer .footer-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) repeat(3, minmax(0, 1fr));
-  gap: clamp(32px, 4vw, 64px);
-  padding-bottom: clamp(40px, 5vw, 64px);
-  border-bottom: 1px solid var(--fl-line-inv);
+  grid-template-columns: minmax(0, 1.55fr) repeat(3, minmax(0, 1fr));
+  gap: clamp(28px, 3.6vw, 52px);
+  padding-bottom: clamp(32px, 4vw, 48px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .composed-site.pack-flagship footer.flagship-footer .footer-brand {
   display: grid;
   align-content: start;
-  gap: 14px;
+  gap: 12px;
 }
 
 .composed-site.pack-flagship footer.flagship-footer .footer-statement {
   margin: 0;
   max-width: 38ch;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.62;
-  color: var(--fl-inv-2);
+  color: rgba(255, 255, 255, 0.72);
 }
 
 .composed-site.pack-flagship footer.flagship-footer .footer-contact {
-  margin: 0;
+  margin: 2px 0 0;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.56);
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.composed-site.pack-flagship footer.flagship-footer .footer-cert {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+  color: rgba(255, 255, 255, 0.78);
 }
 
 .composed-site.pack-flagship footer.flagship-footer .footer-col h3 {
-  margin: 0 0 18px;
+  margin: 0 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.48);
+  color: rgba(255, 255, 255, 0.56);
 }
 
 .composed-site.pack-flagship footer.flagship-footer .footer-col nav {
   display: grid;
-  gap: 11px;
+  gap: 10px;
   justify-items: start;
 }
 
 .composed-site.pack-flagship footer.flagship-footer .footer-col :is(a, button) {
   background: transparent;
   border: 0;
-  padding: 0;
+  padding: 2px 0;
   font: inherit;
   font-size: 13.5px;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(255, 255, 255, 0.82);
   text-decoration: none;
   cursor: pointer;
+  transition: color 0.16s ease, transform 0.16s ease;
 }
 
 .composed-site.pack-flagship footer.flagship-footer .footer-col :is(a, button):hover {
   color: #ffffff;
+  transform: translateX(2px);
 }
 
 .composed-site.pack-flagship footer.flagship-footer .footer-bottom {
@@ -2015,9 +2064,9 @@ body.composed-site.pack-flagship:has(.gs-cookie:not([hidden])) .quote-bar {
   justify-content: space-between;
   align-items: center;
   gap: 12px 24px;
-  padding-top: 24px;
+  padding-top: 20px;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.46);
+  color: rgba(255, 255, 255, 0.54);
 }
 
 .composed-site.pack-flagship footer :is(strong, a, .brand-wordmark) {
@@ -2063,6 +2112,10 @@ body.composed-site.pack-flagship:has(.gs-cookie:not([hidden])) .quote-bar {
   .composed-site.b2b-site.page-home.pack-flagship main > section.block-split:not(.hero),
   .composed-site.pack-flagship
     :is(.block-case-study .feature-grid > article, .showcase-grid, .showcase-card.showcase-lead),
+  .composed-site.b2b-site.pack-flagship .frame-index .feature-grid,
+  .composed-site.b2b-site.pack-flagship .frame-index .feature-grid:has(> article:nth-child(4):last-child),
+  .composed-site.b2b-site.pack-flagship .feature-grid:has(> article:nth-child(4):last-child),
+  .composed-site.b2b-site.pack-flagship .frame-story .feature-grid > article,
   .composed-site.pack-flagship footer.flagship-footer .footer-grid {
     grid-template-columns: 1fr;
   }
