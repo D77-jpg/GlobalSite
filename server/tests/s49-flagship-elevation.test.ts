@@ -46,7 +46,7 @@ function sampleSnapshot(pack?: "flagship" | "precision"): Snapshot {
         id: "f2",
         subjectType: "organization",
         type: "company.capacity",
-        value: "38,000 CNC valve assemblies per year",
+        value: "38,000 CNC valve assemblies per year across 14 five-axis machining centers",
         status: "confirmed",
       },
       {
@@ -192,8 +192,9 @@ test("S49-1: flagship homepage renders verified trust bar & comparison matrix st
   assert.ok(trustBarMatch, "expected flagship-trust-bar section");
   assert.match(trustBarMatch[0], /Certifications/);
   assert.doesNotMatch(trustBarMatch[0], /Verified Standards/);
+  assert.doesNotMatch(trustBarMatch[0], /…|\.\.\./);
   assert.match(trustBarMatch[0], /ISO 9001:2015 and PED 2014\/68\/EU/);
-  assert.match(trustBarMatch[0], /38,000 CNC valve assemblies per year/);
+  assert.match(trustBarMatch[0], /38,000 CNC valve assemblies per year<\/dd>/);
   assert.doesNotMatch(trustBarMatch[0], /UNCONFIRMED 3-day rush claim/);
   assert.doesNotMatch(trustBarMatch[0], /private@keller\.example\.invalid/);
 

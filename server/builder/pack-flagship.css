@@ -2584,11 +2584,12 @@ body.composed-site.pack-flagship:has(.gs-cookie:not([hidden])) .quote-bar {
     grid-row: auto;
   }
   .composed-site.b2b-site.page-home.pack-flagship main > section.hero.has-visual {
-    min-height: clamp(500px, 72svh, 580px);
+    min-height: calc(100vh - 64px);
+    min-height: calc(100svh - 64px);
   }
   .composed-site.b2b-site.page-home.pack-flagship main > section.hero.has-visual .hero-copy,
   .composed-site.b2b-site.pack-flagship main > section.hero.has-visual:is(.composition-hero-panorama, .composition-hero-split, .composition-hero-editorial, .composition-hero-stacked) .hero-copy {
-    padding: 56px var(--fl-pad) 40px;
+    padding: 48px var(--fl-pad) 56px;
     max-width: none;
   }
   .composed-site.b2b-site:is(.page-faq, .page-contact, .page-resources).pack-flagship main > section.hero.has-visual .hero-copy,
@@ -2598,8 +2599,8 @@ body.composed-site.pack-flagship:has(.gs-cookie:not([hidden])) .quote-bar {
   }
   .composed-site.pack-flagship .flagship-trust-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px 14px;
-    padding: 18px 0;
+    gap: 22px 16px;
+    padding: 26px 0;
   }
   .composed-site.pack-flagship .flagship-trust-item {
     border-inline-start: 0;
@@ -2607,7 +2608,8 @@ body.composed-site.pack-flagship:has(.gs-cookie:not([hidden])) .quote-bar {
     padding: 0;
   }
   .composed-site.pack-flagship .flagship-trust-item dd {
-    font-size: 13px;
+    font-size: 13.5px;
+    line-height: 1.42;
   }
   .composed-site.pack-flagship .metric-card dt,
   .composed-site.pack-flagship .metric-card h3,

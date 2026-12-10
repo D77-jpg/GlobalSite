@@ -450,6 +450,31 @@ function humanizeFactKey(rawKey: string): string {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
+// S49-1: Extract a clean, complete phrase from a confirmed fact for the trust bar
+// without ever appending mid-sentence "..." ellipsis truncation.
+function compactTrustValue(raw: unknown): string {
+  let text = String(raw ?? "").replace(/\s+/g, " ").trim();
+  if (!text) return "";
+  // Prefer the leading complete clause before a semicolon or sentence break
+  const semi = text.split(/\s*[;；]\s*/)[0]?.trim();
+  if (semi && semi.length >= 10) text = semi;
+  const firstSentence = text.split(/(?<=[.。!?])\s+/)[0]?.replace(/[.。]$/, "").trim();
+  if (firstSentence && firstSentence.length >= 10) text = firstSentence;
+  // If still long (> 50 chars), trim trailing prepositional qualifiers at a natural phrase boundary
+  if (text.length > 50) {
+    const trimmed = text
+      .replace(/\s+(?:across|with|including|covering|supported by|backed by|using|via)\b.*$/i, "")
+      .replace(/[,，]\s*$/, "")
+      .trim();
+    if (trimmed.length >= 12) text = trimmed;
+  }
+  if (text.length > 56) {
+    const leadClause = text.split(/\s*[,，]\s*/)[0]?.trim();
+    if (leadClause && leadClause.length >= 12) text = leadClause;
+  }
+  return text;
+}
+
 function compactFactValue(raw: unknown, maxLen = 84): string {
   const text = String(raw ?? "").replace(/\s+/g, " ").trim();
   if (!text || text.length <= maxLen) return text;
@@ -496,9 +521,8 @@ function flagshipTrustBar(s: Snapshot) {
     });
     if (hit) {
       usedIds.add(String(hit.id ?? hit._id ?? hit.type));
-      const val = compactFactValue(
+      const val = compactTrustValue(
         hit.unit ? `${String(hit.value).trim()} ${String(hit.unit).trim()}` : hit.value,
-        64,
       );
       if (val) picked.push({ label: isZh ? b.labelZh : b.labelEn, value: val });
     }
