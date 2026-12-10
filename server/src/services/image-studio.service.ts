@@ -26,16 +26,16 @@ export const imageProviderInput = z
 
 const shots = {
   campaign:
-    "Wide landscape editorial campaign photograph. Stage the subject in the right half. Leave quiet negative space on the left for a headline.",
+    "Wide 16:9 editorial campaign photograph. Place the hero product or industrial assembly strictly in the right third of the frame. Leave the left 45% as calm, clean dark architectural negative space for left-aligned headline typography.",
   "still-life":
-    "Art-directed product still life. Full silhouette in frame, tactile materials, a deliberate graphic backdrop and directional studio light.",
+    "Clean industrial design studio product photograph. Full product silhouette centered with generous margin on a seamless matte warm-alabaster / light architectural stone backdrop, crisp directional studio key light, soft realistic contact shadow, razor-sharp metallic and material finish, zero moody dark shadows.",
   detail:
-    "Tight editorial detail photograph. Show texture, a point of interaction and a purposeful crop with soft side lighting.",
+    "Authentic natural-daylight industrial documentary photograph. Bright workshop, precision metrology lab, cleanroom assembly, or real application site with natural architectural light and crisp tactile detail, zero dark cinematic vignette.",
   logo: "Flat vector logo design on a plain solid background. Simple geometric symbol and clean wordmark, high contrast, works on both light and dark backgrounds.",
 };
 const paletteAtmosphere: Record<string, string> = {
   obsidian:
-    "Moody dark architectural chiaroscuro lighting, dark walnut, honed black stone or brushed dark steel environment, warm bronze specular highlights, zero pure-white studio background.",
+    "Moody dark architectural chiaroscuro lighting, honed black stone or brushed dark steel environment, subtle specular highlights, deep dark left negative space, zero pure-white studio background.",
   ivory:
     "Warm gallery daylight, honed travertine limestone or alabaster surfaces, soft architectural shadows, refined editorial warmth.",
   clay: "Warm Mediterranean sunlight, terracotta and textured plaster backdrop, natural tactile warmth.",
@@ -50,6 +50,26 @@ const paletteAtmosphere: Record<string, string> = {
   violet:
     "Modern avant-garde studio lighting, sculptural matte neutral surfaces with subtle cool rim light.",
 };
+
+// S49-1: 3-lens art direction — keep dark palette mood strictly for `campaign` hero shots so
+// `still-life` product catalog shots stay crisp on light gallery stone and `detail` factory/workshop
+// shots read as authentic natural-daylight documentary rather than monochrome dark-on-dark.
+export function buildImagePrompt(input: z.infer<typeof imageBrief>): string {
+  const applyPaletteMood =
+    input.composition === "campaign" &&
+    input.palette &&
+    paletteAtmosphere[input.palette];
+  return [
+    shots[input.composition],
+    applyPaletteMood ? paletteAtmosphere[input.palette!] : "",
+    input.subject,
+    input.composition === "logo"
+      ? "Original logo concept. No photorealistic people, no watermark, badges or certification marks; no text other than the exact brand name given."
+      : "Original illustrative brand imagery. Strictly zero text, zero letters, zero digits, zero labels, zero brand logos, zero screen readouts or engraved markings on machines or packaging; clean unbranded surfaces only.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
 
 export const imageBrief = z
   .object({
@@ -262,18 +282,7 @@ export async function generateImage(
   );
   const operation = "image:" + key;
   ensure(await reserve("images", 1, operation), 409, "IMAGE_ALREADY_SUBMITTED");
-  const prompt = [
-    shots[input.composition],
-    input.palette && paletteAtmosphere[input.palette] && input.composition !== "logo"
-      ? paletteAtmosphere[input.palette]
-      : "",
-    input.subject,
-    input.composition === "logo"
-      ? "Original logo concept. No photorealistic people, no watermark, badges or certification marks; no text other than the exact brand name given."
-      : "Original illustrative brand imagery. Strictly zero text, zero letters, zero digits, zero labels, zero brand logos, zero screen readouts or engraved markings on machines or packaging; clean unbranded surfaces only.",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const prompt = buildImagePrompt(input);
   const model = imageModel.parse(p.modelName || defaultModel);
   const mode = p.mode;
   const chat = mode === "chat" || (mode === "auto" && /gemini/i.test(model));
