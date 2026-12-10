@@ -1161,56 +1161,138 @@ export function AICockpitView({
       {/* Right Stage: Twin Desktop + Mobile Live Preview + Optional X-Ray Layer */}
       <div className="sp-cockpit-stage" data-device-mode={deviceMode}>
         <div className="sp-stage-viewport">
-          {/* Desktop Browser Frame */}
-          {deviceMode !== "mobile" && (
-            <div className="sp-glass sp-device-desktop">
-              <header className="sp-browser-chrome">
-                <div className="sp-traffic-lights" aria-hidden="true">
-                  <span className="tl-red" />
-                  <span className="tl-amber" />
-                  <span className="tl-green" />
-                </div>
+          {/* Unified Fullscreen Top Bar (shared cleanly by Desktop & Mobile fullscreen!) */}
+          {fullscreenPreview && (
+            <header className="sp-glass sp-fs-topbar">
+              <div className="sp-traffic-lights" aria-hidden="true">
+                <span className="tl-red" />
+                <span className="tl-amber" />
+                <span className="tl-green" />
+              </div>
 
-                <div className="sp-browser-url" title={previewHost}>
-                  <Globe2 size={12} aria-hidden="true" />
-                  {fullscreenPreview && pages.length > 0 && selectedPage ? (
-                    <select
-                      className="sp-fs-page-select"
-                      aria-label={zh ? "全屏预览切换页面" : "Switch preview page"}
-                      value={selectedPage.id}
-                      onChange={(e) => selectPage(e.target.value)}
-                    >
-                      {pages.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {(p.presentation?.navigationLabel || p.title) +
-                            ` (${p.path})`}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <span>{previewHost}</span>
-                  )}
+              <div className="sp-browser-url" title={previewHost}>
+                <Globe2 size={12} aria-hidden="true" />
+                {pages.length > 0 && selectedPage ? (
+                  <select
+                    className="sp-fs-page-select"
+                    aria-label={zh ? "全屏预览切换页面" : "Switch preview page"}
+                    value={selectedPage.id}
+                    onChange={(e) => selectPage(e.target.value)}
+                  >
+                    {pages.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {(p.presentation?.navigationLabel || p.title) +
+                          ` (${p.path})`}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <span>{previewHost}</span>
+                )}
+                <button
+                  type="button"
+                  className="sp-url-refresh"
+                  aria-label={zh ? "刷新实时预览" : "Refresh preview"}
+                  onClick={() => setPreviewNonce((n) => n + 1)}
+                >
+                  <RefreshCw
+                    size={12}
+                    className={previewLoading ? "sp-spin" : ""}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+
+              <div className="sp-chrome-tools">
+                <div
+                  className="sp-device-switch"
+                  role="group"
+                  aria-label={zh ? "全屏设备切换" : "Fullscreen device mode"}
+                >
                   <button
                     type="button"
-                    className="sp-url-refresh"
-                    aria-label={zh ? "刷新实时预览" : "Refresh preview"}
-                    onClick={() => setPreviewNonce((n) => n + 1)}
+                    className={deviceMode !== "mobile" ? "is-active" : ""}
+                    title={zh ? "桌面端 100% 视图" : "Desktop view"}
+                    onClick={() => setDeviceMode("desktop")}
                   >
-                    <RefreshCw
-                      size={12}
-                      className={previewLoading ? "sp-spin" : ""}
-                      aria-hidden="true"
-                    />
+                    <Monitor size={13} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className={deviceMode === "mobile" ? "is-active" : ""}
+                    title={zh ? "手机端 390px 视图" : "Mobile 390px view"}
+                    onClick={() => setDeviceMode("mobile")}
+                  >
+                    <Smartphone size={13} aria-hidden="true" />
                   </button>
                 </div>
 
-                <div className="sp-chrome-tools">
-                  <div
-                    className="sp-device-switch"
-                    role="group"
-                    aria-label={zh ? "预览设备模式" : "Preview layout"}
-                  >
-                    {!fullscreenPreview && (
+                <button
+                  type="button"
+                  className={
+                    "sp-chrome-xray-pill" + (xrayEnabled ? " is-on" : "")
+                  }
+                  onClick={toggleXray}
+                >
+                  <Zap size={12} aria-hidden="true" />
+                  <span>
+                    {zh
+                      ? xrayEnabled
+                        ? "事实透视 (开)"
+                        : "事实透视"
+                      : xrayEnabled
+                        ? "X-Ray ON"
+                        : "X-Ray"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className="sp-chrome-fs-btn is-active"
+                  title={zh ? "退出全屏预览 (Esc)" : "Exit fullscreen (Esc)"}
+                  onClick={() => setFullscreenPreview(false)}
+                >
+                  <Minimize2 size={13} aria-hidden="true" />
+                  <span>{zh ? "退出全屏" : "Exit"}</span>
+                </button>
+              </div>
+            </header>
+          )}
+
+          {/* Desktop Browser Frame */}
+          {deviceMode !== "mobile" && (
+            <div className="sp-glass sp-device-desktop">
+              {!fullscreenPreview && (
+                <header className="sp-browser-chrome">
+                  <div className="sp-traffic-lights" aria-hidden="true">
+                    <span className="tl-red" />
+                    <span className="tl-amber" />
+                    <span className="tl-green" />
+                  </div>
+
+                  <div className="sp-browser-url" title={previewHost}>
+                    <Globe2 size={12} aria-hidden="true" />
+                    <span>{previewHost}</span>
+                    <button
+                      type="button"
+                      className="sp-url-refresh"
+                      aria-label={zh ? "刷新实时预览" : "Refresh preview"}
+                      onClick={() => setPreviewNonce((n) => n + 1)}
+                    >
+                      <RefreshCw
+                        size={12}
+                        className={previewLoading ? "sp-spin" : ""}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
+
+                  <div className="sp-chrome-tools">
+                    <div
+                      className="sp-device-switch"
+                      role="group"
+                      aria-label={zh ? "预览设备模式" : "Preview layout"}
+                    >
                       <button
                         type="button"
                         className={deviceMode === "dual" ? "is-active" : ""}
@@ -1219,89 +1301,45 @@ export function AICockpitView({
                       >
                         <Columns2 size={13} aria-hidden="true" />
                       </button>
+                      <button
+                        type="button"
+                        className={deviceMode === "desktop" ? "is-active" : ""}
+                        title={zh ? "仅桌面端" : "Desktop only"}
+                        onClick={() => setDeviceMode("desktop")}
+                      >
+                        <Monitor size={13} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        title={zh ? "仅移动端" : "Mobile only"}
+                        onClick={() => setDeviceMode("mobile")}
+                      >
+                        <Smartphone size={13} aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="sp-chrome-fs-btn"
+                      title={zh ? "全屏 1:1 沉浸体验网站" : "Fullscreen 1:1 preview"}
+                      onClick={() => enterFullscreen("desktop")}
+                    >
+                      <Maximize2 size={13} aria-hidden="true" />
+                      <span>{zh ? "全屏预览" : "Fullscreen"}</span>
+                    </button>
+
+                    {selectedPage && (
+                      <Link
+                        to={`/sites/${id}/canvas?page=${selectedPage.id}`}
+                        className="sp-chrome-ext-btn"
+                        title={zh ? "打开区块可视化编辑器" : "Open visual block editor"}
+                      >
+                        <ExternalLink size={13} aria-hidden="true" />
+                      </Link>
                     )}
-                    <button
-                      type="button"
-                      className={deviceMode === "desktop" ? "is-active" : ""}
-                      title={zh ? "桌面端 100% 视图" : "Desktop view"}
-                      onClick={() => setDeviceMode("desktop")}
-                    >
-                      <Monitor size={13} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      title={zh ? "手机端 390px 视图" : "Mobile view"}
-                      onClick={() => setDeviceMode("mobile")}
-                    >
-                      <Smartphone size={13} aria-hidden="true" />
-                    </button>
                   </div>
-
-                  {fullscreenPreview && (
-                    <button
-                      type="button"
-                      className={
-                        "sp-chrome-xray-pill" + (xrayEnabled ? " is-on" : "")
-                      }
-                      onClick={toggleXray}
-                    >
-                      <Zap size={12} aria-hidden="true" />
-                      <span>
-                        {zh
-                          ? xrayEnabled
-                            ? "事实透视 (开)"
-                            : "事实透视"
-                          : xrayEnabled
-                            ? "X-Ray ON"
-                            : "X-Ray"}
-                      </span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    className={
-                      "sp-chrome-fs-btn" + (fullscreenPreview ? " is-active" : "")
-                    }
-                    title={
-                      fullscreenPreview
-                        ? zh
-                          ? "退出全屏预览 (Esc)"
-                          : "Exit fullscreen (Esc)"
-                        : zh
-                          ? "全屏 1:1 沉浸体验网站"
-                          : "Fullscreen 1:1 preview"
-                    }
-                    onClick={() =>
-                      fullscreenPreview
-                        ? setFullscreenPreview(false)
-                        : enterFullscreen("desktop")
-                    }
-                  >
-                    {fullscreenPreview ? (
-                      <>
-                        <Minimize2 size={13} aria-hidden="true" />
-                        <span>{zh ? "退出全屏" : "Exit"}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Maximize2 size={13} aria-hidden="true" />
-                        <span>{zh ? "全屏预览" : "Fullscreen"}</span>
-                      </>
-                    )}
-                  </button>
-
-                  {selectedPage && !fullscreenPreview && (
-                    <Link
-                      to={`/sites/${id}/canvas?page=${selectedPage.id}`}
-                      className="sp-chrome-ext-btn"
-                      title={zh ? "打开区块可视化编辑器" : "Open visual block editor"}
-                    >
-                      <ExternalLink size={13} aria-hidden="true" />
-                    </Link>
-                  )}
-                </div>
-              </header>
+                </header>
+              )}
 
               <div
                 ref={desktopBodyRef}
@@ -1359,54 +1397,28 @@ export function AICockpitView({
           {deviceMode !== "desktop" && (
             <div
               className={
-                "sp-device-mobile" + (deviceMode === "mobile" ? " is-solo" : "")
+                deviceMode === "mobile"
+                  ? "sp-mobile-solo-wrap"
+                  : "sp-mobile-twin-host"
               }
             >
-              {/* Physical titanium side hardware buttons */}
-              <span className="sp-phone-hw-btn is-mute" aria-hidden="true" />
-              <span className="sp-phone-hw-btn is-vol-up" aria-hidden="true" />
-              <span className="sp-phone-hw-btn is-vol-dn" aria-hidden="true" />
-              <span className="sp-phone-hw-btn is-power" aria-hidden="true" />
-
-              {deviceMode === "mobile" && (
+              {deviceMode === "mobile" && !fullscreenPreview && (
                 <div className="sp-phone-solo-bar">
                   <button
                     type="button"
                     className="sp-mini-btn"
-                    onClick={() =>
-                      fullscreenPreview
-                        ? setDeviceMode("desktop")
-                        : setDeviceMode("dual")
-                    }
+                    onClick={() => setDeviceMode("dual")}
                   >
-                    {fullscreenPreview ? (
-                      <>
-                        <Monitor size={12} aria-hidden="true" />
-                        <span>{zh ? "切回桌面端" : "Desktop"}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Columns2 size={12} aria-hidden="true" />
-                        <span>{zh ? "切回双端" : "Twin view"}</span>
-                      </>
-                    )}
+                    <Columns2 size={12} aria-hidden="true" />
+                    <span>{zh ? "切回双端" : "Twin view"}</span>
                   </button>
                   <button
                     type="button"
                     className="sp-mini-btn"
-                    onClick={() => setFullscreenPreview((v) => !v)}
+                    onClick={() => enterFullscreen("mobile")}
                   >
-                    {fullscreenPreview ? (
-                      <>
-                        <Minimize2 size={12} aria-hidden="true" />
-                        <span>{zh ? "退出全屏" : "Exit"}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Maximize2 size={12} aria-hidden="true" />
-                        <span>{zh ? "全屏预览" : "Fullscreen"}</span>
-                      </>
-                    )}
+                    <Maximize2 size={12} aria-hidden="true" />
+                    <span>{zh ? "全屏预览" : "Fullscreen"}</span>
                   </button>
                   <button
                     type="button"
@@ -1420,6 +1432,17 @@ export function AICockpitView({
                   </button>
                 </div>
               )}
+
+              <div
+                className={
+                  "sp-device-mobile" + (deviceMode === "mobile" ? " is-solo" : "")
+                }
+              >
+                {/* Physical titanium side hardware buttons */}
+                <span className="sp-phone-hw-btn is-mute" aria-hidden="true" />
+                <span className="sp-phone-hw-btn is-vol-up" aria-hidden="true" />
+                <span className="sp-phone-hw-btn is-vol-dn" aria-hidden="true" />
+                <span className="sp-phone-hw-btn is-power" aria-hidden="true" />
 
               <div className="sp-phone-screen">
                 <div className="sp-phone-status" aria-hidden="true">
@@ -1477,6 +1500,7 @@ export function AICockpitView({
                 </div>
 
                 <span className="sp-phone-home-indicator" aria-hidden="true" />
+              </div>
               </div>
             </div>
           )}
