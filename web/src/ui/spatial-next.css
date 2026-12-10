@@ -4699,29 +4699,27 @@
 .sp-mobile-solo-wrap .sp-device-mobile.is-solo {
   position: relative !important;
   inset: auto !important;
-  width: min(412px, calc(100% - 16px)) !important;
-  height: min(760px, calc(100dvh - 156px)) !important;
-  padding: 10px !important;
-  border-radius: 48px !important;
+  height: min(760px, calc(100dvh - 160px)) !important;
+  aspect-ratio: 412 / 856 !important;
+  width: auto !important;
+  max-width: min(412px, calc(100% - 24px)) !important;
+  padding: 9px !important;
+  border-radius: 44px !important;
   margin: 0 auto !important;
   transform: none !important;
 }
 
 .sp-mobile-solo-wrap .sp-device-mobile.is-solo .sp-phone-screen {
-  border-radius: 38px !important;
-}
-
-.sp-mobile-solo-wrap .sp-device-mobile.is-solo .sp-preview-iframe-mobile {
-  width: 100% !important;
-  height: 100% !important;
-  transform: none !important;
+  border-radius: 35px !important;
 }
 
 .sp-cockpit-layout.is-fullscreen .sp-device-mobile.is-solo {
   position: relative !important;
   inset: auto !important;
-  width: min(412px, calc(100% - 24px)) !important;
-  height: min(820px, calc(100dvh - 82px)) !important;
+  height: min(856px, calc(100dvh - 82px)) !important;
+  aspect-ratio: 412 / 856 !important;
+  width: auto !important;
+  max-width: min(412px, calc(100% - 24px)) !important;
   padding: 10px !important;
   border-radius: 48px !important;
   margin: auto !important;
@@ -4731,6 +4729,31 @@
 .sp-cockpit-layout.is-fullscreen .sp-device-mobile.is-solo .sp-phone-screen {
   border-radius: 38px !important;
 }
+
+/* Proportion-locked solo iPhone 16 Pro viewport scaling (always ~390px CSS viewport, zero inline style) */
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="56"] .sp-preview-iframe-mobile { width: 178.571% !important; height: 178.571% !important; transform: scale(0.56) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="58"] .sp-preview-iframe-mobile { width: 172.414% !important; height: 172.414% !important; transform: scale(0.58) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="60"] .sp-preview-iframe-mobile { width: 166.667% !important; height: 166.667% !important; transform: scale(0.60) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="62"] .sp-preview-iframe-mobile { width: 161.290% !important; height: 161.290% !important; transform: scale(0.62) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="64"] .sp-preview-iframe-mobile { width: 156.250% !important; height: 156.250% !important; transform: scale(0.64) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="66"] .sp-preview-iframe-mobile { width: 151.515% !important; height: 151.515% !important; transform: scale(0.66) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="68"] .sp-preview-iframe-mobile { width: 147.059% !important; height: 147.059% !important; transform: scale(0.68) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="70"] .sp-preview-iframe-mobile { width: 142.857% !important; height: 142.857% !important; transform: scale(0.70) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="72"] .sp-preview-iframe-mobile { width: 138.889% !important; height: 138.889% !important; transform: scale(0.72) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="74"] .sp-preview-iframe-mobile { width: 135.135% !important; height: 135.135% !important; transform: scale(0.74) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="76"] .sp-preview-iframe-mobile { width: 131.579% !important; height: 131.579% !important; transform: scale(0.76) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="78"] .sp-preview-iframe-mobile { width: 128.205% !important; height: 128.205% !important; transform: scale(0.78) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="80"] .sp-preview-iframe-mobile { width: 125.000% !important; height: 125.000% !important; transform: scale(0.80) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="82"] .sp-preview-iframe-mobile { width: 121.951% !important; height: 121.951% !important; transform: scale(0.82) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="84"] .sp-preview-iframe-mobile { width: 119.048% !important; height: 119.048% !important; transform: scale(0.84) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="86"] .sp-preview-iframe-mobile { width: 116.279% !important; height: 116.279% !important; transform: scale(0.86) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="88"] .sp-preview-iframe-mobile { width: 113.636% !important; height: 113.636% !important; transform: scale(0.88) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="90"] .sp-preview-iframe-mobile { width: 111.111% !important; height: 111.111% !important; transform: scale(0.90) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="92"] .sp-preview-iframe-mobile { width: 108.696% !important; height: 108.696% !important; transform: scale(0.92) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="94"] .sp-preview-iframe-mobile { width: 106.383% !important; height: 106.383% !important; transform: scale(0.94) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="96"] .sp-preview-iframe-mobile { width: 104.167% !important; height: 104.167% !important; transform: scale(0.96) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="98"] .sp-preview-iframe-mobile { width: 102.041% !important; height: 102.041% !important; transform: scale(0.98) !important; transform-origin: 0 0 !important; }
+.sp-device-mobile.is-solo .sp-phone-screen-body[data-mobile-scale="100"] .sp-preview-iframe-mobile { width: 100% !important; height: 100% !important; transform: none !important; }
 
 /* Interactive Docked X-Ray Fact Provenance Inspector (replaces frozen floating pins) */
 .sp-xray-inspector {
