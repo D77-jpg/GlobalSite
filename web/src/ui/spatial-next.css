@@ -4652,11 +4652,50 @@
   border-color: rgba(15, 23, 42, 0.1) !important;
 }
 
+.sp-cockpit-layout:not(.is-fullscreen) .sp-cockpit-stage {
+  height: min(760px, 100%) !important;
+  justify-content: center;
+}
+
+/* Twin mode: keep authentic 16:10 MacBook desktop proportions & anchor phone cleanly off right edge */
+.sp-cockpit-layout:not(.is-fullscreen) .sp-cockpit-stage[data-device-mode="dual"] .sp-stage-viewport {
+  flex: 0 1 auto !important;
+  width: fit-content !important;
+  max-width: 100% !important;
+  margin: 0 auto !important;
+  padding: 4px 128px 24px 0 !important;
+  justify-content: center;
+}
+
+.sp-cockpit-layout:not(.is-fullscreen) .sp-cockpit-stage[data-device-mode="desktop"] .sp-stage-viewport {
+  flex: 0 1 auto !important;
+  width: fit-content !important;
+  max-width: 100% !important;
+  margin: 0 auto !important;
+  padding: 4px 4px 16px 4px !important;
+  justify-content: center;
+}
+
+.sp-cockpit-layout:not(.is-fullscreen) .sp-device-desktop {
+  flex: 0 1 auto !important;
+  height: 100% !important;
+  aspect-ratio: 16 / 10 !important;
+  width: auto !important;
+  max-width: 100% !important;
+}
+
+@media (max-width: 1440px) {
+  .sp-cockpit-layout:not(.is-fullscreen) .sp-cockpit-stage[data-device-mode="dual"] .sp-stage-viewport {
+    padding: 4px 110px 22px 0 !important;
+  }
+}
+
 .sp-cockpit-layout.is-fullscreen .sp-device-desktop {
   flex: 1 1 auto !important;
   min-height: 0 !important;
   width: 100% !important;
   height: 100% !important;
+  aspect-ratio: auto !important;
   max-width: none !important;
   border-radius: 12px !important;
 }

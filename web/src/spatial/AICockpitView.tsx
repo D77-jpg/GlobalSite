@@ -83,8 +83,9 @@ const SCALE_BUCKETS = [
 ] as const;
 
 function snapDesktopScale(containerWidth: number): number {
-  if (!containerWidth || containerWidth <= 0) return 64;
-  const rawPct = Math.round((containerWidth / 1560) * 100);
+  if (!containerWidth || containerWidth <= 0) return 68;
+  const rawPct = Math.round((containerWidth / 1440) * 100);
+  if (rawPct >= 99) return 100;
   let best: number = SCALE_BUCKETS[0];
   let bestDiff = Math.abs(rawPct - best);
   for (const b of SCALE_BUCKETS) {
