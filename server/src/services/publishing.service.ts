@@ -1253,6 +1253,21 @@ export async function exportVersion(id: string) {
   );
   return body;
 }
+export function rewritePreviewAssetUrls(html: string, id: string): string {
+  const base = "/api/v1/site-versions/" + id + "/preview/";
+  return html
+    .replace(/(href|src)="\/([^"]*)"/g, `$1="${base}$2"`)
+    .replace(
+      /(image)?srcset="([^"]*)"/g,
+      (_m, prefix: string | undefined, list: string) => {
+        const rewritten = list
+          .split(",")
+          .map((entry) => entry.replace(/^(\s*)\/(?!\/)/, `$1${base}`))
+          .join(",");
+        return `${prefix ?? ""}srcset="${rewritten}"`;
+      },
+    );
+}
 export async function previewFile(id: string, raw: string) {
   const file = raw || "index.html";
   ensure(!/[\\\0]|\.\./.test(file) && file.length <= 240, 400, "INVALID_PATH");
@@ -1271,15 +1286,13 @@ export async function previewFile(id: string, raw: string) {
           previewGrant(version) +
           '"',
       );
-    html = html
-      .replace(
+    html = rewritePreviewAssetUrls(
+      html.replace(
         "<head>",
         '<head><meta name="robots" content="noindex,nofollow">',
-      )
-      .replace(
-        /(href|src)="\/([^"]*)"/g,
-        '$1="/api/v1/site-versions/' + id + '/preview/$2"',
-      );
+      ),
+      id,
+    );
     body = Buffer.from(html);
   }
   return { body, mime: cf.mime(key) };

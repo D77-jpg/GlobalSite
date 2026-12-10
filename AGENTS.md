@@ -54,6 +54,7 @@
 | S44 导航 | `docs/design/S44-单侧栏导航与门禁清单.md` | **S45 起 12 项站内导航降级为「完整管理」折叠区**（`SITE_NAV_FOLDER`），默认收起；折叠态以图标轨保留全部深链；工作台为唯一主入口。禁止在站点工具栏恢复第二套分区控件或动作按钮组；`?tab=` 深链与 `/pages/:id` 高亮保持。 |
 | S45 一站式建站 | `docs/design/S45-SOHO一站式建站任务计划-待评审.md` | T0→T4 顺序推进；先契约后实现；`SitePipeline` 独立集合 + Outbox + Reconciler；`consentScope` 与重同意边界；两拍样稿/试点锁；T3 修 `design` 阶段 pack 注入与 `defaultLogoDesign` 的 `flagship` 分支；T4 双终点（Cloudflare `build→deploy` / 仅预览+ZIP）与 RBAC 矩阵、防重扣费 E2E、375/390/768/1440 视觉走查。 |
 | S47 暗黑空间 UI | `docs/design/S47-暗黑空间双形态UI重构与验收记录.md` | 前端三层空间架构（顶层悬浮三段 HUD 切换我的网站/全景画布/精修驾驶舱/客户询盘 + 70% 右侧知识库/任务毛玻璃抽屉 + 居中发布/系统设置模态窗）；默认暗黑空间 `#0B0D12`、一键切暖白石膏 `#F4F3EF`，CSS Variables 驱动、零内联样式、双主题 WCAG AA ≥4.5:1；零破坏后端 API、RBAC、显式 AI 同意与发布门禁；品牌标识「出海之帆 2.0」(`GlobalSiteLogo.tsx`) 统一接入。 |
+| S48 真实模型联调 | `docs/design/S48-真实模型整站闭环联调与修复记录.md` | 真实推理模型 + 生图全站闭环验收（`research` 走长任务 SSE、SSE 线缆 16 MiB 上限、推理 `maxTokens` 扩容、`completeFactRefs` 版本对齐与多段技术规格匹配、连字符产品名修饰词豁免、工业标准引用/多行规格表/指标卡片 `supportsText`、2 页试点 `pilotSample` 门禁界定、私有构建预览 `srcset` 改写）。 |
 
 ## 4. 品牌、设计与渲染
 

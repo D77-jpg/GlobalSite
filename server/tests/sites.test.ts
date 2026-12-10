@@ -809,7 +809,7 @@ test("provider uses configured model and meters output; no provider is a paused/
     ),
   );
   assert.equal(design.tokens, 45);
-  expectedBudget = 16384;
+  expectedBudget = 24576;
   await tenant(() =>
     callSiteAgent(
       "Review page JSON",
@@ -1778,7 +1778,7 @@ test("image input is opt-in and reports actual provider transmission", async () 
       ),
     );
     assert.equal(result.visualInput, supportsVision);
-    assert.equal(received.max_tokens, 16384);
+    assert.equal(received.max_tokens, 24576);
     assert.equal(Array.isArray(received.messages[1].content), supportsVision);
     if (!supportsVision)
       assert(!JSON.stringify(received).includes("data:image"));
