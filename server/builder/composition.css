@@ -1570,6 +1570,16 @@
   gap: 36px 26px;
   align-items: stretch;
 }
+.composed-site.b2b-site .frame-gallery .product-grid:has(> article:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 901px) {
+  .composed-site.b2b-site
+    .frame-gallery
+    .product-grid:has(> article:nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .composed-site .frame-gallery .product-card {
   display: flex;
   flex-direction: column;
