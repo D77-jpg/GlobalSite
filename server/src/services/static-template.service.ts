@@ -440,6 +440,212 @@ function fact(s: Snapshot, type: string) {
   return val != null ? String(val) : undefined;
 }
 
+function humanizeFactKey(rawKey: string): string {
+  const leaf = rawKey.split(".").pop() || rawKey;
+  const spaced = leaf
+    .replace(/[_-]+/g, " ")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .trim();
+  if (!spaced) return rawKey;
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+function compactFactValue(raw: unknown, maxLen = 84): string {
+  const text = String(raw ?? "").replace(/\s+/g, " ").trim();
+  if (!text || text.length <= maxLen) return text;
+  const sentence = text.match(/^[^.;!?]{18,82}[.;]?/)?.[0];
+  if (sentence && sentence.length <= maxLen) return sentence.replace(/[.;]$/, "").trim();
+  return text.slice(0, maxLen - 1).replace(/\s+\S*$/, "").trim() + "…";
+}
+
+// S49-1: Zero-hallucination flagship verified proof strip rendered directly under homepage hero
+// strictly from confirmed organization facts (never fabricates digits or standards).
+function flagshipTrustBar(s: Snapshot) {
+  const orgFacts = (s.facts ?? []).filter(
+    (f) =>
+      f.subjectType === "organization" &&
+      f.status !== "candidate" &&
+      f.status !== "rejected" &&
+      f.value != null &&
+      String(f.value).trim().length > 0 &&
+      !/(?:email|phone|whatsapp|wechat|address|street|zip|postal|website|url|domain|note|private|internal)/i.test(
+        f.type,
+      ),
+  );
+  if (orgFacts.length < 2) return "";
+  const isZh = (s.site.language ?? "en").startsWith("zh");
+  const buckets: Array<{
+    re: RegExp;
+    labelEn: string;
+    labelZh: string;
+  }> = [
+    { re: /(?:certif|standard|compliance|iso\b)/i, labelEn: "Verified Standards", labelZh: "认证与标准" },
+    { re: /(?:capacity|output|production|machin|facility|factory)/i, labelEn: "Production Capacity", labelZh: "制造产能" },
+    { re: /(?:lead.?time|delivery|sample|dispatch|turnaround)/i, labelEn: "Lead Time", labelZh: "标准交期" },
+    { re: /(?:moq|minimum)/i, labelEn: "Minimum Order", labelZh: "起订量" },
+    { re: /(?:quality|test|inspect|traceab|warranty)/i, labelEn: "Quality Assurance", labelZh: "质检与溯源" },
+    { re: /(?:founded|established|experience|year)/i, labelEn: "Manufacturing Heritage", labelZh: "制造资历" },
+  ];
+  const picked: Array<{ label: string; value: string }> = [];
+  const usedIds = new Set<string>();
+  for (const b of buckets) {
+    if (picked.length >= 4) break;
+    const hit = orgFacts.find((f) => {
+      const fid = String(f.id ?? f._id ?? f.type);
+      return !usedIds.has(fid) && b.re.test(f.type);
+    });
+    if (hit) {
+      usedIds.add(String(hit.id ?? hit._id ?? hit.type));
+      const val = compactFactValue(
+        hit.unit ? `${String(hit.value).trim()} ${String(hit.unit).trim()}` : hit.value,
+      );
+      if (val) picked.push({ label: isZh ? b.labelZh : b.labelEn, value: val });
+    }
+  }
+  if (picked.length < 2) return "";
+  return (
+    '<section class="b2b-section flagship-trust-bar" aria-label="' +
+    e(isZh ? "已核实工厂实力与标准" : "Verified manufacturing credentials") +
+    '"><dl class="flagship-trust-grid">' +
+    picked
+      .map(
+        (item) =>
+          '<div class="flagship-trust-item"><dt>' +
+          e(item.label) +
+          "</dt><dd>" +
+          e(item.value) +
+          "</dd></div>",
+      )
+      .join("") +
+    "</dl></section>"
+  );
+}
+
+// S49-1: Zero-hallucination flagship series comparison matrix built strictly from confirmed product facts.
+function flagshipComparisonMatrix(
+  s: Snapshot,
+  p: SnapshotPage,
+  copy: ReturnType<typeof getStorefrontCopy>,
+) {
+  if ((s.products?.length ?? 0) < 2) return "";
+  if (p.blocks.some((b) => b.type === "comparison" && b.table?.rows?.length)) {
+    return "";
+  }
+  const prodPages = new Map<string, SnapshotPage>();
+  for (const pg of s.pages) {
+    if (pg.type === "product" && pg.productId) {
+      prodPages.set(String(pg.productId), pg);
+    }
+  }
+  const rows: Array<{
+    productId: string;
+    name: string;
+    category: string;
+    href: string | null;
+    specs: Map<string, string>;
+  }> = [];
+  const colCounts = new Map<string, number>();
+
+  for (const prod of s.products ?? []) {
+    const pFacts = (s.facts ?? []).filter(
+      (f) =>
+        f.subjectType === "product" &&
+        String(f.subjectId ?? "") === String(prod.id) &&
+        f.status !== "candidate" &&
+        f.status !== "rejected" &&
+        f.value != null &&
+        String(f.value).trim().length > 0 &&
+        !/(?:note|private|internal|sku|name|title|summary|description)/i.test(f.type),
+    );
+    if (!pFacts.length) continue;
+    const specs = new Map<string, string>();
+    for (const f of pFacts) {
+      const colKey = humanizeFactKey(f.type);
+      if (specs.has(colKey)) continue;
+      const val = compactFactValue(
+        f.unit ? `${String(f.value).trim()} ${String(f.unit).trim()}` : f.value,
+        72,
+      );
+      if (!val) continue;
+      specs.set(colKey, val);
+      colCounts.set(colKey, (colCounts.get(colKey) ?? 0) + 1);
+    }
+    if (!specs.size) continue;
+    const pg = prodPages.get(String(prod.id));
+    rows.push({
+      productId: String(prod.id),
+      name: prod.name,
+      category: prod.category ?? "",
+      href: pg?.path ?? null,
+      specs,
+    });
+  }
+  if (rows.length < 2) return "";
+
+  const cols = [...colCounts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 4)
+    .map(([k]) => k);
+  if (!cols.length) return "";
+
+  const isZh = (s.site.language ?? "en").startsWith("zh");
+  const kicker = isZh ? "系列参数对照" : "Series specification matrix";
+  const heading = isZh ? "全系核心参数一览" : "Compare models side by side";
+  const lead = isZh
+    ? "基于已核实的工程与产品参数整理，点击型号查看完整技术资料或直接加入询盘。"
+    : "Verified parameters across the product range. Open any model for full specifications or add directly to your inquiry.";
+  const modelCol = isZh ? "产品型号" : "Model";
+  const actionCol = isZh ? "操作" : "Action";
+
+  return (
+    '<section class="b2b-section flagship-compare-matrix" id="series-comparison">' +
+    '<div class="flagship-compare-head"><div><p class="section-kicker">' +
+    e(kicker) +
+    "</p><h2>" +
+    e(heading) +
+    '</h2></div><p class="section-lead">' +
+    e(lead) +
+    "</p></div>" +
+    '<div class="table-scroll"><table class="flagship-compare-table"><caption>' +
+    e(heading) +
+    '</caption><thead><tr><th scope="col">' +
+    e(modelCol) +
+    "</th>" +
+    cols.map((c) => '<th scope="col">' + e(c) + "</th>").join("") +
+    '<th scope="col">' +
+    e(actionCol) +
+    "</th></tr></thead><tbody>" +
+    rows
+      .map(
+        (r) =>
+          '<tr><th scope="row"><div class="flagship-compare-model">' +
+          (r.href
+            ? '<a href="' + e(r.href) + '">' + e(r.name) + "</a>"
+            : "<span>" + e(r.name) + "</span>") +
+          (r.category ? "<small>" + e(r.category) + "</small>" : "") +
+          "</div></th>" +
+          cols
+            .map((c) => "<td>" + e(r.specs.get(c) ?? "—") + "</td>")
+            .join("") +
+          '<td><div class="flagship-compare-actions">' +
+          (r.href
+            ? '<a class="text-link" href="' +
+              e(r.href) +
+              '">' +
+              e(copy.viewDetails) +
+              "</a>"
+            : "") +
+          '<button type="button" class="quote-add" data-quote-add="' +
+          e(r.productId) +
+          '">' +
+          e(copy.addToInquiry) +
+          "</button></div></td></tr>",
+      )
+      .join("") +
+    "</tbody></table></div></section>"
+  );
+}
+
 export function renderStaticPage(
   s: Snapshot,
   p: SnapshotPage,
@@ -1310,9 +1516,11 @@ export function renderStaticPage(
         "</span></nav>"
       : "") +
     hero +
+    (flagship && p.type === "home" ? flagshipTrustBar(s) : "") +
     (s.site.buyerProfile && p.type === "product" ? productGuide(s, p) : "") +
     grid +
     blocksHtml +
+    (flagship && p.type === "home" ? flagshipComparisonMatrix(s, p, copy) : "") +
     detailRequest +
     inquiryHtml +
     quoteBar(s, p) +
