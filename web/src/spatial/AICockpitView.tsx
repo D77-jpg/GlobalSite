@@ -13,7 +13,6 @@ import {
 } from "react-router-dom";
 import {
   AlertTriangle,
-  ArrowLeft,
   ArrowRight,
   Bot,
   Check,
@@ -76,29 +75,48 @@ type AgentRunItem = {
   pageKey?: string | null;
 };
 
+const SCALE_BUCKETS = [
+  46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 84, 88, 92, 96, 100,
+] as const;
+
+function snapDesktopScale(containerWidth: number): number {
+  if (!containerWidth || containerWidth <= 0) return 64;
+  const rawPct = Math.round((containerWidth / 1560) * 100);
+  let best: number = SCALE_BUCKETS[0];
+  let bestDiff = Math.abs(rawPct - best);
+  for (const b of SCALE_BUCKETS) {
+    const d = Math.abs(rawPct - b);
+    if (d < bestDiff) {
+      best = b;
+      bestDiff = d;
+    }
+  }
+  return best;
+}
+
 const SLOT_LEADER_GEOMETRY: Record<
   XraySlot,
   { path: string; targetX: number; targetY: number }
 > = {
   "top-brand": {
-    path: "M 538 64 L 220 64 L 182 54",
-    targetX: 182,
-    targetY: 54,
+    path: "M 326 98 L 200 98 L 170 60",
+    targetX: 170,
+    targetY: 60,
   },
   "mid-specs": {
-    path: "M 250 538 L 352 538 L 386 558",
-    targetX: 386,
+    path: "M 272 528 L 368 528 L 402 558",
+    targetX: 402,
     targetY: 558,
   },
   "bottom-lead": {
-    path: "M 648 538 L 698 538 L 722 520",
-    targetX: 722,
-    targetY: 520,
+    path: "M 684 494 L 728 494 L 752 468",
+    targetX: 752,
+    targetY: 468,
   },
   "bottom-ready": {
-    path: "M 648 584 L 698 584 L 722 566",
-    targetX: 722,
-    targetY: 566,
+    path: "M 684 552 L 728 552 L 752 526",
+    targetX: 752,
+    targetY: 526,
   },
 };
 
@@ -170,7 +188,19 @@ export function AICockpitView({
   } | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
   const [pageMenuOpen, setPageMenuOpen] = useState(false);
+  const [desktopScale, setDesktopScale] = useState(68);
   const pageMenuRef = useRef<HTMLDivElement>(null);
+  const desktopBodyRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = desktopBodyRef.current;
+    if (!el) return;
+    const measure = () => setDesktopScale(snapDesktopScale(el.clientWidth));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [deviceMode]);
 
   useEffect(() => {
     if (!pageMenuOpen) return;
@@ -526,88 +556,65 @@ export function AICockpitView({
       aria-label={zh ? "精修驾驶舱" : "AI Command Cockpit"}
     >
       {/* Left Floating Glass AI Command Cockpit Rail */}
-      <aside className="sp-glass sp-cockpit-rail">
+      <aside className="sp-glass sp-cockpit-rail is-refined">
         <header className="sp-cockpit-rail-head">
           <span className="sp-cockpit-bot-icon" aria-hidden="true">
             <Bot size={17} />
           </span>
           <div className="sp-cockpit-rail-title">
-            <h1>{zh ? "精修驾驶舱" : "AI Cockpit"}</h1>
+            <h1>{zh ? "AI Command Cockpit" : "AI Command Cockpit"}</h1>
             <p>
               {activeRun
                 ? zh
                   ? `执行中 · ${stepLabel(activeRun.step, true)}`
                   : `Running · ${stepLabel(activeRun.step, false)}`
                 : zh
-                  ? `${pages.length} 页 · ${confirmedFacts}/${facts.length} 事实已核对`
-                  : `${pages.length} pages · ${confirmedFacts}/${facts.length} verified`}
+                  ? `Agent 就绪 · ${pages.length} 页 · ${confirmedFacts}/${facts.length} 事实已核对`
+                  : `Ready · ${pages.length} pages · ${confirmedFacts}/${facts.length} verified`}
             </p>
           </div>
         </header>
 
-        {/* Page Selector Strip + Compact All-Pages Dropdown (e.g. 1/14 ▾) */}
-        {pages.length > 0 && (
-          <div className="sp-cockpit-pages-bar">
-            <div
-              className="sp-cockpit-pages"
-              role="tablist"
-              aria-label={zh ? "切换精修页面" : "Switch page"}
-            >
-              {pages.map((p) => {
-                const active = p.id === selectedPage?.id;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    className={
-                      "sp-cockpit-page-pill" +
-                      (active ? " is-active" : "") +
-                      (p.status === "approved" ? " is-approved" : "")
-                    }
-                    onClick={() => selectPage(p.id)}
-                  >
-                    <span
-                      className={
-                        "sp-mini-dot " +
-                        (p.status === "approved" ? "is-ok" : "is-warn")
-                      }
-                      aria-hidden="true"
-                    />
-                    <span>{p.presentation?.navigationLabel || p.title}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="sp-page-picker-wrap" ref={pageMenuRef}>
+        {/* Clean Single-Row Active Page Dropdown + Compact Approve/Blocks Actions (Zero Scrollbar!) */}
+        {pages.length > 0 && selectedPage && (
+          <div className="sn-cockpit-page-row">
+            <div className="sp-page-picker-wrap is-grow" ref={pageMenuRef}>
               <button
                 type="button"
-                className="sp-page-picker-btn"
+                className="sn-cockpit-page-trigger"
                 aria-expanded={pageMenuOpen}
                 aria-haspopup="listbox"
-                title={zh ? "快速切换站点全部页面" : "Jump to any page"}
+                title={zh ? "切换站点页面" : "Switch page"}
                 onClick={() => setPageMenuOpen((v) => !v)}
               >
-                <span>
+                <span
+                  className={
+                    "sp-mini-dot " +
+                    (selectedPage.status === "approved" ? "is-ok" : "is-warn")
+                  }
+                  aria-hidden="true"
+                />
+                <span className="sn-cockpit-page-name">
+                  {selectedPage.presentation?.navigationLabel || selectedPage.title}
+                </span>
+                <span className="sn-cockpit-page-idx">
                   {Math.max(
                     1,
-                    pages.findIndex((p) => p.id === selectedPage?.id) + 1,
+                    pages.findIndex((p) => p.id === selectedPage.id) + 1,
                   )}
                   /{pages.length}
                 </span>
-                <ChevronDown size={12} aria-hidden="true" />
+                <ChevronDown size={13} aria-hidden="true" />
               </button>
 
               {pageMenuOpen && (
                 <div
-                  className="sp-glass sp-popover sp-page-picker-menu"
+                  className="sp-glass sp-popover sp-page-picker-menu is-full"
                   role="listbox"
                   aria-label={zh ? "全部页面" : "All pages"}
                 >
                   {pages.map((p, idx) => {
-                    const active = p.id === selectedPage?.id;
+                    const active = p.id === selectedPage.id;
                     return (
                       <button
                         key={p.id}
@@ -642,6 +649,33 @@ export function AICockpitView({
                 </div>
               )}
             </div>
+
+            <button
+              type="button"
+              className="sn-cockpit-icon-action is-approve"
+              disabled={!canApproveCurrent || approvingPage}
+              title={
+                selectedPage.status === "approved"
+                  ? zh
+                    ? "当前页已批准"
+                    : "Approved"
+                  : zh
+                    ? "批准当前页"
+                    : "Approve page"
+              }
+              aria-label={zh ? "批准当前页" : "Approve page"}
+              onClick={() => void handleApproveCurrentPage()}
+            >
+              <CheckCircle2 size={14} aria-hidden="true" />
+            </button>
+            <Link
+              to={`/pages/${selectedPage.id}`}
+              className="sn-cockpit-icon-action"
+              title={zh ? "打开块级精细编辑" : "Open block editor"}
+              aria-label={zh ? "块级精编" : "Block editor"}
+            >
+              <FileEdit size={14} aria-hidden="true" />
+            </Link>
           </div>
         )}
 
@@ -822,47 +856,6 @@ export function AICockpitView({
           </div>
         </div>
 
-        {/* Single-Page Quick Actions */}
-        <div className="sp-cockpit-quickbar">
-          {selectedPage && (
-            <button
-              type="button"
-              className="sp-mini-btn is-primary"
-              disabled={!canApproveCurrent || approvingPage}
-              onClick={() => void handleApproveCurrentPage()}
-            >
-              <CheckCircle2 size={13} aria-hidden="true" />
-              <span>
-                {selectedPage.status === "approved"
-                  ? zh
-                    ? "当前页已批准"
-                    : "Approved"
-                  : approvingPage
-                    ? zh
-                      ? "批准中…"
-                      : "Approving…"
-                    : zh
-                      ? "批准当前页"
-                      : "Approve Page"}
-              </span>
-            </button>
-          )}
-          {selectedPage && (
-            <Link
-              to={`/pages/${selectedPage.id}`}
-              className="sp-mini-btn"
-              title={zh ? "打开逐块表单精细编辑" : "Open block editor"}
-            >
-              <FileEdit size={13} aria-hidden="true" />
-              <span>{zh ? "块级精编" : "Blocks"}</span>
-            </Link>
-          )}
-          <Link to={`/sites/${id}/spatial`} className="sp-mini-btn">
-            <ArrowLeft size={13} aria-hidden="true" />
-            <span>{zh ? "画布" : "Canvas"}</span>
-          </Link>
-        </div>
-
         {feedback && (
           <div
             className={
@@ -875,58 +868,58 @@ export function AICockpitView({
           </div>
         )}
 
-        {/* Bottom AI Instruction Composer */}
+        {/* Bottom Spacious AI Instruction Composer (matching 02) */}
         <form
-          className="sp-cockpit-composer"
+          className="sp-cockpit-composer is-spacious"
           onSubmit={(e) => void handleSubmitInstruction(e)}
         >
-          <div className="sp-composer-mode-row">
-            <button
-              type="button"
-              className={
-                "sp-composer-mode" + (agentStep === "refine" ? " is-active" : "")
+          <div className="sn-composer-input-wrap">
+            <Sparkles size={14} className="sn-composer-sparkle" aria-hidden="true" />
+            <textarea
+              className="sp-composer-input"
+              rows={3}
+              value={instruction}
+              onChange={(e) => setInstruction(e.target.value)}
+              disabled={role === "viewer" || submitting || !selectedPage}
+              placeholder={
+                zh
+                  ? "发送指令微调当前页，如：“精简首屏副标题并突出交付周期”"
+                  : "Send instructions to refine this page…"
               }
-              onClick={() => setAgentStep("refine")}
-            >
-              <Sparkles size={12} aria-hidden="true" />
-              <span>{zh ? "单页精修" : "Refine"}</span>
-            </button>
-            <button
-              type="button"
-              className={
-                "sp-composer-mode" + (agentStep === "review" ? " is-active" : "")
-              }
-              onClick={() => setAgentStep("review")}
-            >
-              <ShieldCheck size={12} aria-hidden="true" />
-              <span>{zh ? "视觉与质量审查" : "Review"}</span>
-            </button>
+              aria-label={zh ? "向 AI 发送精修指令" : "AI refinement instructions"}
+            />
           </div>
 
-          <textarea
-            className="sp-composer-input"
-            rows={2}
-            value={instruction}
-            onChange={(e) => setInstruction(e.target.value)}
-            disabled={role === "viewer" || submitting || !selectedPage}
-            placeholder={
-              zh
-                ? "微调当前页，如：精简首屏标题"
-                : "Refine this page, e.g. tighten hero copy"
-            }
-            aria-label={zh ? "向 AI 发送精修指令" : "AI refinement instructions"}
-          />
-
           <div className="sp-composer-foot">
-            <label className="sp-consent-inline">
-              <input
-                type="checkbox"
-                checked={consent}
-                disabled={role === "viewer" || submitting || !selectedPage}
-                onChange={(e) => setConsent(e.target.checked)}
-              />
-              <span>{zh ? "确认提交 AI 处理" : "Confirm AI run"}</span>
-            </label>
+            <div className="sn-composer-left-tools">
+              <button
+                type="button"
+                className={
+                  "sn-composer-chip" + (agentStep === "refine" ? " is-active" : "")
+                }
+                onClick={() => setAgentStep("refine")}
+              >
+                {zh ? "精修" : "Refine"}
+              </button>
+              <button
+                type="button"
+                className={
+                  "sn-composer-chip" + (agentStep === "review" ? " is-active" : "")
+                }
+                onClick={() => setAgentStep("review")}
+              >
+                {zh ? "审查" : "Review"}
+              </button>
+              <label className="sp-consent-inline">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  disabled={role === "viewer" || submitting || !selectedPage}
+                  onChange={(e) => setConsent(e.target.checked)}
+                />
+                <span>{zh ? "同意执行" : "Confirm"}</span>
+              </label>
+            </div>
             <button
               type="submit"
               className="sp-composer-send"
@@ -1010,18 +1003,6 @@ export function AICockpitView({
                     </button>
                   </div>
 
-                  <button
-                    type="button"
-                    className={
-                      "sp-chrome-xray-pill" + (xrayEnabled ? " is-on" : "")
-                    }
-                    aria-pressed={xrayEnabled}
-                    onClick={toggleXray}
-                  >
-                    <Zap size={12} aria-hidden="true" />
-                    <span>{xrayEnabled ? "X-Ray ON" : "X-Ray OFF"}</span>
-                  </button>
-
                   {selectedPage && (
                     <Link
                       to={`/sites/${id}/canvas?page=${selectedPage.id}`}
@@ -1034,7 +1015,11 @@ export function AICockpitView({
                 </div>
               </header>
 
-              <div className="sp-browser-body">
+              <div
+                ref={desktopBodyRef}
+                className="sp-browser-body"
+                data-desktop-scale={desktopScale}
+              >
                 {selectedPage && previewHtml ? (
                   <iframe
                     key={`${selectedPage.id}-${previewNonce}`}
@@ -1046,6 +1031,13 @@ export function AICockpitView({
                         : `Desktop preview: ${selectedPage.title}`
                     }
                     srcDoc={previewHtml}
+                    onLoad={(e) => {
+                      try {
+                        e.currentTarget.contentWindow?.scrollTo(0, 0);
+                      } catch {
+                        // ignore cross-origin restrictions
+                      }
+                    }}
                   />
                 ) : (
                   <div className="sp-preview-empty">
@@ -1126,6 +1118,13 @@ export function AICockpitView({
                         : `Mobile preview: ${selectedPage.title}`
                     }
                     srcDoc={previewHtml}
+                    onLoad={(e) => {
+                      try {
+                        e.currentTarget.contentWindow?.scrollTo(0, 0);
+                      } catch {
+                        // ignore cross-origin restrictions
+                      }
+                    }}
                   />
                 ) : (
                   <div className="sp-phone-empty">
@@ -1247,6 +1246,16 @@ export function AICockpitView({
                         <span className="sp-xray-badge">{c.badge}</span>
                       )}
                     </div>
+
+                    {c.slot === "mid-specs" && c.chips && c.chips.length > 0 && (
+                      <div className="sp-xray-chips">
+                        {c.chips.map((ch) => (
+                          <span key={ch} className="sp-xray-chip">
+                            {ch}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 );
               })}

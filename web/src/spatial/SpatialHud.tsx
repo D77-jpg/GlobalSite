@@ -290,7 +290,7 @@ export function SpatialHud({
       {/* Right Ultra-Minimal Action Capsule (1440px-clean) */}
       <div className="sp-hud-right">
         <div className="sp-glass sp-action-pill">
-          {onCockpitView ? (
+          {onCockpitView && (
             <button
               type="button"
               className={"sp-xray-toggle" + (xrayEnabled ? " is-on" : "")}
@@ -298,9 +298,18 @@ export function SpatialHud({
               onClick={toggleXray}
             >
               <Zap size={13} aria-hidden="true" />
-              <span>{zh ? "X-Ray 透视" : "X-Ray"}</span>
+              <span>
+                {zh
+                  ? xrayEnabled
+                    ? "X-Ray 透视 (开)"
+                    : "X-Ray 透视 (关)"
+                  : xrayEnabled
+                    ? "X-Ray (On)"
+                    : "X-Ray (Off)"}
+              </span>
             </button>
-          ) : currentSiteId && pageStats && pageStats.total > 0 ? (
+          )}
+          {currentSiteId && pageStats && pageStats.total > 0 ? (
             <Link
               to={`/sites/${currentSiteId}?tab=pages`}
               className="sp-status-chip"
@@ -314,12 +323,16 @@ export function SpatialHud({
                 aria-hidden="true"
               />
               <span>
-                {zh
-                  ? `${pageStats.total} 页 · ${pageStats.approved}/${pageStats.total} 已审`
-                  : `${pageStats.approved}/${pageStats.total} approved`}
+                {onCockpitView
+                  ? zh
+                    ? `${pageStats.approved}/${pageStats.total} 待审核`
+                    : `${pageStats.approved}/${pageStats.total}`
+                  : zh
+                    ? `${pageStats.total} 页 · ${pageStats.approved}/${pageStats.total} 已审`
+                    : `${pageStats.approved}/${pageStats.total} approved`}
               </span>
             </Link>
-          ) : (
+          ) : !onCockpitView ? (
             <button
               type="button"
               className="sp-status-chip"
@@ -330,7 +343,7 @@ export function SpatialHud({
               <span>{zh ? "知识库" : "Library"}</span>
               <kbd className="sp-kbd">⌘K</kbd>
             </button>
-          )}
+          ) : null}
 
           <span className="sp-pill-sep" aria-hidden="true" />
 
