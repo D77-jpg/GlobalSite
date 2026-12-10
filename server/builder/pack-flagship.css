@@ -181,6 +181,24 @@ html:is([lang^="zh"], [lang^="ja"], [lang^="ar"])
   color: #ffffff;
 }
 
+.composed-site.pack-flagship .desktop-nav .buyer-menu {
+  background: #ffffff;
+  border: 1px solid var(--fl-line-strong);
+  box-shadow: 0 18px 40px -16px rgba(15, 23, 42, 0.24);
+  padding: 6px;
+}
+
+.composed-site.pack-flagship .desktop-nav .buyer-menu a,
+.composed-site.pack-flagship .mobile-navigation nav :is(a, summary) {
+  color: var(--fl-ink);
+}
+
+.composed-site.pack-flagship .desktop-nav .buyer-menu a:hover,
+.composed-site.pack-flagship .mobile-navigation nav :is(a, summary):hover {
+  background: var(--fl-paper);
+  color: var(--fl-ink);
+}
+
 .composed-site.b2b-site.pack-flagship:not(.page-home) .desktop-nav :is(a, summary) {
   color: var(--fl-ink-2);
 }

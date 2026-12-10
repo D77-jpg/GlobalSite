@@ -326,8 +326,12 @@ export function SpatialHud({
               <span>
                 {onCockpitView
                   ? zh
-                    ? `${pageStats.approved}/${pageStats.total} 待审核`
-                    : `${pageStats.approved}/${pageStats.total}`
+                    ? pageStats.pending === 0
+                      ? `${pageStats.approved}/${pageStats.total} 已批准`
+                      : `${pageStats.approved}/${pageStats.total} 已审 · ${pageStats.pending} 待审`
+                    : pageStats.pending === 0
+                      ? `${pageStats.approved}/${pageStats.total} approved`
+                      : `${pageStats.approved}/${pageStats.total} · ${pageStats.pending} pending`
                   : zh
                     ? `${pageStats.total} 页 · ${pageStats.approved}/${pageStats.total} 已审`
                     : `${pageStats.approved}/${pageStats.total} approved`}

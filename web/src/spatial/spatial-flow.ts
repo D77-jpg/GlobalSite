@@ -125,15 +125,65 @@ export function extractPageFactIds(page?: SpatialPageItem | null): string[] {
   return Array.from(ids);
 }
 
+export type PageFactBinding = {
+  factId: string;
+  blockKey: string | null;
+  blockHeading: string;
+};
+
+export function extractPageFactBindings(
+  page?: SpatialPageItem | null,
+): Map<string, PageFactBinding> {
+  const map = new Map<string, PageFactBinding>();
+  if (!page) return map;
+  for (const r of page.refs ?? []) {
+    if (r?.factId && !map.has(String(r.factId))) {
+      map.set(String(r.factId), {
+        factId: String(r.factId),
+        blockKey: null,
+        blockHeading: "",
+      });
+    }
+  }
+  for (const b of page.blocks ?? []) {
+    const key = b.key ? String(b.key) : null;
+    const heading = String((b as { heading?: string }).heading ?? "").trim();
+    const record = (id?: string) => {
+      if (!id) return;
+      const fid = String(id);
+      const prev = map.get(fid);
+      if (!prev || !prev.blockKey) {
+        map.set(fid, { factId: fid, blockKey: key, blockHeading: heading });
+      }
+    };
+    for (const r of b.refs ?? []) record(r?.factId);
+    for (const item of b.items ?? []) {
+      for (const r of item.refs ?? []) record(r?.factId);
+    }
+  }
+  return map;
+}
+
 const FACT_KEY_LABELS: Record<string, [string, string]> = {
   "company.name": ["品牌与公司名称", "Company Name"],
   "company.founded": ["成立年份", "Year Founded"],
+  "company.established": ["成立年份", "Established"],
+  "company.location": ["工厂位置", "Facility Location"],
   "company.address": ["工厂与办公地址", "Facility Address"],
   "company.capacity": ["产能与工厂规模", "Capacity & Scale"],
+  "company.certification": ["体系与合规认证", "Certification"],
   "company.certifications": ["体系与合规认证", "Certifications"],
+  "company.quality_testing": ["质检与测试标准", "Quality & Testing"],
+  "company.customization": ["OEM / 定制能力", "OEM & Customization"],
+  "company.lead_time": ["交付周期", "Lead Time"],
+  "company.moq": ["起订量 MOQ", "MOQ"],
   "company.exportcountries": ["主要出口市场", "Export Markets"],
   "company.oem": ["OEM / 定制能力", "OEM / Customization"],
   "product.material": ["材质与工艺参数", "Material & Spec"],
+  "product.pressure_rating": ["压力等级与口径", "Pressure & Size"],
+  "product.temperature_range": ["耐温范围与测试", "Temperature Range"],
+  "product.surface_finish": ["表面光洁度与合规", "Surface Finish"],
+  "product.cycle_life": ["额定寿命与控制", "Cycle Life & Control"],
   "product.leadtime": ["交付周期", "Lead Time"],
   "product.moq": ["起订量 MOQ", "MOQ"],
   "product.application": ["产品用途", "Application"],

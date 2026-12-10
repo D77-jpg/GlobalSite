@@ -89,7 +89,7 @@ const SpatialShellContext = createContext<SpatialShellContextValue>({
   overlayTick: 0,
   commandOpen: false,
   setCommandOpen: () => {},
-  xrayEnabled: true,
+  xrayEnabled: false,
   setXrayEnabled: () => {},
   toggleXray: () => {},
   activeCockpitPageId: "",
@@ -112,7 +112,7 @@ export function SpatialShellProvider({ children }: { children: ReactNode }) {
   const [settingsTab, setSettingsTab] = useState<SpatialSettingsTab>("site");
   const [overlayTick, setOverlayTick] = useState(0);
   const [commandOpen, setCommandOpen] = useState(false);
-  const [xrayEnabled, setXrayEnabled] = useState(true);
+  const [xrayEnabled, setXrayEnabled] = useState(false);
   const [activeCockpitPageId, setActiveCockpitPageId] = useState("");
 
   const routeSite = /^\/sites\/([a-f0-9]{24})(?:\/|$)/.exec(
