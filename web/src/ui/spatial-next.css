@@ -4043,4 +4043,32 @@
   }
 }
 
+/* GlobalSite Bespoke Brand Logo Container (HUD / Auth / Public Home) */
+.sp-brand-mark.is-logo,
+.brand-icon.is-logo,
+.ph-brand-mark.is-logo {
+  display: inline-grid !important;
+  place-items: center !important;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  box-shadow: none !important;
+  line-height: 0;
+}
+
+.gs-brand-svg {
+  display: block;
+  border-radius: 8px;
+  box-shadow: 0 6px 16px -6px rgba(79, 70, 229, 0.65);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.sp-brand-logo:hover .gs-brand-svg {
+  transform: scale(1.04);
+  box-shadow: 0 8px 20px -6px rgba(99, 102, 241, 0.8);
+}
+
+
 

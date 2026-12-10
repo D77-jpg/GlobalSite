@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { GlobalSiteLogo } from "./ui/GlobalSiteLogo";
 import {
   Check,
   Globe2,
@@ -231,7 +232,9 @@ export function ProductHome({
       <div className="ph-dark-top">
         <header className="ph-header ph-container">
           <Link className="ph-brand" to="/" aria-label="GlobalSite">
-            <span className="ph-brand-mark" aria-hidden="true" />
+            <span className="ph-brand-mark is-logo" aria-hidden="true">
+              <GlobalSiteLogo size={28} />
+            </span>
             GlobalSite<span className="ph-brand-ai">AI</span>
           </Link>
           <nav
@@ -520,7 +523,9 @@ export function ProductHome({
       <footer className="ph-footer">
         <div className="ph-container">
           <Link className="ph-brand" to="/">
-            <span className="ph-brand-mark" aria-hidden="true" />
+            <span className="ph-brand-mark is-logo" aria-hidden="true">
+              <GlobalSiteLogo size={26} />
+            </span>
             GlobalSite<span className="ph-brand-ai">AI</span>
           </Link>
           <p>{c.footer}</p>

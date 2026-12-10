@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="gs-bg" x1="3" y1="2" x2="29" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366F1" />
+      <stop offset="55%" stop-color="#4F46E5" />
+      <stop offset="100%" stop-color="#312E81" />
+    </linearGradient>
+    <linearGradient id="gs-sheen" x1="16" y1="0" x2="16" y2="18" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+    <radialGradient id="gs-teal-glow" cx="22.8" cy="9.4" r="4.6" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="8.5" fill="url(#gs-bg)" />
+  <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="8.5" fill="url(#gs-sheen)" />
+  <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="8.5" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1" />
+  <!-- Subtle global meridian arc -->
+  <path d="M16 7.7C12.3 10.6 12.3 21.4 16 24.3" stroke="#FFFFFF" stroke-opacity="0.48" stroke-width="1.65" stroke-linecap="round" />
+  <path d="M8.3 16H14.2" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="1.45" stroke-linecap="round" />
+  <!-- Architectural G-Globe ring & crossbar -->
+  <path d="M19.8 8.6A8.3 8.3 0 1 0 24.3 16H17.2" stroke="#FFFFFF" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Spatial Teal AI node accent -->
+  <circle cx="22.8" cy="9.4" r="4.4" fill="url(#gs-teal-glow)" />
+  <circle cx="22.8" cy="9.4" r="2.25" fill="#2DD4BF" />
+</svg>

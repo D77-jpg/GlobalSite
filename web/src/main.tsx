@@ -1,6 +1,7 @@
 import { WorkspaceFrame } from "./workspace-frame";
 import { KnowledgeShell } from "./knowledge-hub";
 import { SettingsShell } from "./settings-hub";
+import { GlobalSiteLogo } from "./ui/GlobalSiteLogo";
 import "./catalog.css";
 import { safeReturnTo } from "./navigation";
 import React, {
@@ -386,8 +387,8 @@ function AuthFrame({ children }: { children: React.ReactNode }) {
     <div className="auth-page">
       <section className="auth-story">
         <Link to="/login" className="brand">
-          <span className="brand-icon" aria-hidden="true">
-            GS
+          <span className="brand-icon is-logo" aria-hidden="true">
+            <GlobalSiteLogo size={30} />
           </span>
           GlobalSite
           <span className="brand-dot" aria-hidden="true">
@@ -415,8 +416,8 @@ function AuthFrame({ children }: { children: React.ReactNode }) {
           <LocaleButton />
         </div>
         <Link to="/login" className="brand auth-mark">
-          <span className="brand-icon" aria-hidden="true">
-            GS
+          <span className="brand-icon is-logo" aria-hidden="true">
+            <GlobalSiteLogo size={28} />
           </span>
           GlobalSite
         </Link>

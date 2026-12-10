@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { messages, type Key, type Locale } from "../i18n";
 import { readPage } from "../current-site";
+import { GlobalSiteLogo } from "../ui/GlobalSiteLogo";
 import { useSpatialShell } from "./SpatialShellContext";
 
 type Props = {
@@ -162,8 +163,8 @@ export function SpatialHud({
             aria-label={t("app")}
             title={t("app")}
           >
-            <span className="sp-brand-mark" aria-hidden="true">
-              GS
+            <span className="sp-brand-mark is-logo" aria-hidden="true">
+              <GlobalSiteLogo size={30} />
             </span>
           </Link>
           <button
