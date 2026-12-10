@@ -97,6 +97,26 @@ function snapDesktopScale(containerWidth: number): number {
   return best;
 }
 
+const MOBILE_SCALE_BUCKETS = [
+  56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90, 92, 94, 96, 98, 100,
+] as const;
+
+function snapMobileScale(containerWidth: number): number {
+  if (!containerWidth || containerWidth <= 0) return 80;
+  const rawPct = Math.round((containerWidth / 390) * 100);
+  if (rawPct >= 99) return 100;
+  let best: number = MOBILE_SCALE_BUCKETS[0];
+  let bestDiff = Math.abs(rawPct - best);
+  for (const b of MOBILE_SCALE_BUCKETS) {
+    const d = Math.abs(rawPct - b);
+    if (d < bestDiff) {
+      best = b;
+      bestDiff = d;
+    }
+  }
+  return best;
+}
+
 function runStatusLabel(status: string, zh: boolean): string {
   const map: Record<string, [string, string]> = {
     queued: ["排队中", "Queued"],
@@ -170,9 +190,11 @@ export function AICockpitView({
   const [pageMenuOpen, setPageMenuOpen] = useState(false);
   const [uploadMenuOpen, setUploadMenuOpen] = useState(false);
   const [desktopScale, setDesktopScale] = useState(68);
+  const [mobileScale, setMobileScale] = useState(80);
   const pageMenuRef = useRef<HTMLDivElement>(null);
   const uploadMenuRef = useRef<HTMLDivElement>(null);
   const desktopBodyRef = useRef<HTMLDivElement>(null);
+  const mobileScreenBodyRef = useRef<HTMLDivElement>(null);
   const desktopIframeRef = useRef<HTMLIFrameElement>(null);
   const mobileIframeRef = useRef<HTMLIFrameElement>(null);
   const pagesRef = useRef<SpatialPageItem[]>([]);
@@ -198,6 +220,9 @@ export function AICockpitView({
         if (!rawHref) return;
         if (rawHref.startsWith("#")) {
           ev.preventDefault();
+          for (const d of doc.querySelectorAll("details.mobile-navigation[open]")) {
+            d.removeAttribute("open");
+          }
           const hashId = rawHref.slice(1);
           const el = hashId ? doc.getElementById(hashId) : null;
           if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -210,7 +235,11 @@ export function AICockpitView({
         }
         // Internal site link inside srcDoc preview: route seamlessly via Cockpit page state
         ev.preventDefault();
-        const [pathPart, hashPart] = rawHref.split("#");
+        for (const d of doc.querySelectorAll("details.mobile-navigation[open]")) {
+          d.removeAttribute("open");
+        }
+        const [rawPathPart, hashPart] = rawHref.split("#");
+        const pathPart = (rawPathPart ?? "").split("?")[0];
         const norm = (p: string) => {
           const clean = (p || "/").replace(/\/+$/, "");
           return clean || "/";
@@ -287,7 +316,18 @@ export function AICockpitView({
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [deviceMode]);
+  }, [deviceMode, fullscreenPreview]);
+
+  useEffect(() => {
+    if (deviceMode !== "mobile") return;
+    const el = mobileScreenBodyRef.current;
+    if (!el) return;
+    const measure = () => setMobileScale(snapMobileScale(el.clientWidth));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [deviceMode, fullscreenPreview]);
 
   useEffect(() => {
     if (!pageMenuOpen && !uploadMenuOpen) return;
@@ -1470,7 +1510,11 @@ export function AICockpitView({
                   </span>
                 </div>
 
-                <div className="sp-phone-screen-body">
+                <div
+                  ref={mobileScreenBodyRef}
+                  className="sp-phone-screen-body"
+                  data-mobile-scale={deviceMode === "mobile" ? mobileScale : undefined}
+                >
                   {selectedPage && previewHtml ? (
                     <iframe
                       ref={mobileIframeRef}
@@ -1483,13 +1527,7 @@ export function AICockpitView({
                           : `Mobile preview: ${selectedPage.title}`
                       }
                       srcDoc={previewHtml}
-                      onLoad={(e) => {
-                        try {
-                          e.currentTarget.contentWindow?.scrollTo(0, 0);
-                        } catch {
-                          // ignore cross-origin restrictions
-                        }
-                      }}
+                      onLoad={(e) => bindPreviewIframe(e.currentTarget)}
                     />
                   ) : (
                     <div className="sp-phone-empty">
