@@ -7317,3 +7317,51 @@
   gap: 6px;
   align-items: center;
 }
+
+/* S53 Step 4 — PDF Datasheet & Multilingual / GEO Growth Toolbox */
+.sn-datasheet-card {
+  margin-top: 4px;
+}
+
+.sn-geo-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--sn-border);
+}
+
+.sn-geo-clone-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.sn-geo-expand-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.sn-llms-pre {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--sn-border);
+  background: rgba(0, 0, 0, 0.28);
+  color: var(--sn-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  max-height: 170px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+:root[data-theme="light"] .sn-llms-pre {
+  background: rgba(15, 23, 42, 0.05);
+  color: #0f172a;
+}

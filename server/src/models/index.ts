@@ -501,6 +501,7 @@ export const Site = entity<any>(
     templateId: String,
     targetMarkets: [String],
     language: { type: String, default: "en" },
+    localeGroupId: String,
     brandColor: String,
     logoId: Schema.Types.ObjectId,
     productIds: [Schema.Types.ObjectId],
@@ -516,7 +517,10 @@ export const Site = entity<any>(
     currentDeploymentId: Schema.Types.ObjectId,
   },
   {},
-  [[{ organizationId: 1, createdAt: -1, _id: -1 }]],
+  [
+    [{ organizationId: 1, createdAt: -1, _id: -1 }],
+    [{ organizationId: 1, localeGroupId: 1 }],
+  ],
 );
 export const SitePage = entity<any>(
   "SitePage",

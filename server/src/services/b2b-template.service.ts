@@ -1101,10 +1101,28 @@ export function renderB2BBlock(
   );
 }
 
-export function brandDock(s: Snapshot) {
+export function brandDock(s: Snapshot, p?: SnapshotPage) {
   const ch = s.site.brandChannels;
   if (!ch) return "";
   const copy = getStorefrontCopy(s.site.language);
+  const matchedProduct =
+    p?.type === "product" && p.productId
+      ? (s.products ?? []).find((pr) => String(pr.id) === String(p.productId))
+      : undefined;
+  const pageTitle = p ? String(p.title).split(/[|—–]/)[0].trim() : "";
+  const canonicalHref =
+    p && s.settings.canonicalBaseUrl && !/\.invalid(?:\/|$)/i.test(s.settings.canonicalBaseUrl)
+      ? new URL(p.path.endsWith("/") ? p.path : p.path + "/", s.settings.canonicalBaseUrl).href
+      : "";
+  const contextSubject = matchedProduct
+    ? `${matchedProduct.name}${matchedProduct.sku ? ` (SKU: ${matchedProduct.sku})` : ""}`
+    : pageTitle || s.site.name;
+  const waText = matchedProduct
+    ? `Hi ${s.site.name}, I am interested in ${contextSubject}${canonicalHref ? ` (${canonicalHref})` : ""}. Could you share specifications, MOQ, and lead time?`
+    : p && p.path !== "/"
+      ? `Hi ${s.site.name}, I am inquiring about ${contextSubject}${canonicalHref ? ` (${canonicalHref})` : ""}. Please share your catalog and quotation.`
+      : `Hi ${s.site.name}, I would like to request a B2B catalog and quotation.`;
+
   const actions: string[] = [];
   if (ch.whatsapp) {
     const digits = String(ch.whatsapp).replace(/[^\d]/g, "");
@@ -1112,6 +1130,8 @@ export function brandDock(s: Snapshot) {
       actions.push(
         '<a class="dock-btn dock-whatsapp" href="https://wa.me/' +
           e(digits) +
+          "?text=" +
+          encodeURIComponent(waText) +
           '" target="_blank" rel="noopener noreferrer">' +
           e(copy.chatWhatsapp) +
           "</a>",
@@ -1142,6 +1162,8 @@ export function brandDock(s: Snapshot) {
     actions.push(
       '<a class="dock-btn" href="mailto:' +
         e(ch.email) +
+        "?subject=" +
+        encodeURIComponent(`Inquiry: ${contextSubject}`) +
         '">' +
         e(copy.emailUs) +
         "</a>",

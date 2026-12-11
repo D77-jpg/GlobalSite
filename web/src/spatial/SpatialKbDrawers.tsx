@@ -173,6 +173,48 @@ function ProductsDrawer({
   const active =
     filtered.find((p) => p.id === selectedId) ?? filtered[0] ?? null;
 
+  const [datasheetBusy, setDatasheetBusy] = useState(false);
+  const [brokenThumbs, setBrokenThumbs] = useState<Record<string, boolean>>({});
+  const [datasheetResult, setDatasheetResult] = useState<{
+    productId: string;
+    fileName: string;
+    bytes: number;
+    downloadUrl: string;
+  } | null>(null);
+
+  async function handleGenerateDatasheet() {
+    if (!active || role === "viewer" || datasheetBusy) return;
+    setDatasheetBusy(true);
+    setNotice("");
+    try {
+      const res = await api<{
+        assetId: string;
+        productId: string;
+        fileName: string;
+        bytes: number;
+        downloadUrl: string;
+      }>(`/products/${active.id}/datasheet`, "POST", {});
+      setDatasheetResult({
+        productId: res.productId,
+        fileName: res.fileName,
+        bytes: res.bytes,
+        downloadUrl: res.downloadUrl,
+      });
+      setNotice(
+        zh
+          ? `已生成 PDF 规格书 (${res.fileName}) 并自动绑定至该产品`
+          : `PDF Datasheet (${res.fileName}) generated and attached`,
+      );
+      load();
+    } catch {
+      setNotice(
+        zh ? "生成 PDF 规格书失败，请重试。" : "Failed to generate PDF datasheet.",
+      );
+    } finally {
+      setDatasheetBusy(false);
+    }
+  }
+
   async function handleQuickCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!newName.trim() || busy || role === "viewer") return;
@@ -328,7 +370,8 @@ function ProductsDrawer({
             </div>
           ) : (
             filtered.map((p) => {
-              const imgId = p.assetIds?.[0] || p.primaryImageId;
+              const imgId = p.primaryImageId || p.assetIds?.[0];
+              const showImg = Boolean(imgId && !brokenThumbs[String(imgId)]);
               const isSelected = active?.id === p.id;
               return (
                 <button
@@ -339,11 +382,17 @@ function ProductsDrawer({
                 >
                   <div className="sn-list-card-lead">
                     <span className="sn-thumb-sq">
-                      {imgId ? (
+                      {showImg ? (
                         <img
                           src={`/api/v1/assets/${imgId}?variant=thumb`}
                           alt=""
                           loading="lazy"
+                          onError={() =>
+                            setBrokenThumbs((old) => ({
+                              ...old,
+                              [String(imgId)]: true,
+                            }))
+                          }
                         />
                       ) : (
                         <Box size={18} />
@@ -466,6 +515,53 @@ function ProductsDrawer({
                       </div>
                     ))}
                   </dl>
+                </div>
+              )}
+
+              {role !== "viewer" && (
+                <div className="sn-deploy-box sn-datasheet-card">
+                  <div className="sn-field-head">
+                    <strong>
+                      {zh ? "PDF 产品规格书 (留资下载)" : "PDF Product Datasheet"}
+                    </strong>
+                    <button
+                      type="button"
+                      className="sn-btn is-sm is-primary"
+                      disabled={datasheetBusy}
+                      onClick={() => void handleGenerateDatasheet()}
+                    >
+                      {datasheetBusy ? (
+                        <Loader2 size={12} className="sp-spin" aria-hidden="true" />
+                      ) : (
+                        <FileText size={12} aria-hidden="true" />
+                      )}
+                      <span>
+                        {datasheetBusy
+                          ? zh
+                            ? "生成中…"
+                            : "Generating…"
+                          : zh
+                            ? "一键生成 PDF"
+                            : "Generate PDF"}
+                      </span>
+                    </button>
+                  </div>
+                  <span className="sn-field-meta">
+                    {zh
+                      ? "自动整合产品参数与已确认认证事实，生成标准 B2B 规格书并自动展示在产品详情页。"
+                      : "Compiles verified specs and certifications into a downloadable B2B datasheet on product pages."}
+                  </span>
+                  {datasheetResult && datasheetResult.productId === active.id && (
+                    <a
+                      className="sn-btn is-sm"
+                      href={datasheetResult.downloadUrl}
+                    >
+                      <Download size={12} aria-hidden="true" />
+                      <span>
+                        {datasheetResult.fileName} ({fmtSize(datasheetResult.bytes)})
+                      </span>
+                    </a>
+                  )}
                 </div>
               )}
             </>

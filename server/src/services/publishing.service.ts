@@ -42,6 +42,7 @@ import { fenceTask } from "./product-import.service";
 import { authorizeActor } from "./catalog-authority";
 import { buildStatic, unpack } from "./static-builder.service";
 import type { Snapshot } from "./static-template.service";
+import { resolveAlternateSites } from "./geo-growth.service";
 import * as cf from "./cloudflare-pages.service";
 import { fetchWebsite, publicUrl } from "./website/public-web";
 import { enqueuePipelineAdvance } from "./site-pipeline-outbox";
@@ -549,7 +550,9 @@ async function snapshot(
       ).map((p) => ({
         id: String(p._id),
         name: p.name,
+        ...(p.sku ? { sku: String(p.sku) } : {}),
         category: p.category ?? null,
+        ...(p.description ? { summary: String(p.description).slice(0, 300) } : {}),
         assetIds: (p.assetIds ?? []).map(String),
       })),
       facts: [
@@ -569,6 +572,10 @@ async function snapshot(
         canonicalBaseUrl: r.cfg.canonicalBaseUrl,
         revision: r.cfg.revision,
         seoAnalytics: cleanSeoAnalytics(r.cfg.seoAnalytics),
+        ...(await (async () => {
+          const alts = await resolveAlternateSites(r.site, session);
+          return alts.length > 1 ? { alternateSites: alts } : {};
+        })()),
       },
       assets: {},
       createdAt: new Date().toISOString(),

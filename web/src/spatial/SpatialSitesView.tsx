@@ -4,12 +4,18 @@ import {
   Activity,
   ArrowUpRight,
   Box,
+  Check,
+  ChevronDown,
   ChevronRight,
   Clock,
   Compass,
+  Copy,
+  FileText,
   Globe2,
+  Languages,
   LayoutGrid,
   List,
+  Loader2,
   Map as MapIcon,
   Monitor,
   Plus,
@@ -17,6 +23,7 @@ import {
   Search,
   Settings,
   SlidersHorizontal,
+  Sparkles,
   Wrench,
 } from "lucide-react";
 import { api } from "../api";
@@ -39,6 +46,7 @@ type SiteItem = {
   productIds?: string[];
   planConfirmed?: boolean;
   demoOnly?: boolean;
+  localeGroupId?: string | null;
   updatedAt?: string;
   plan?: { nodes?: unknown[] };
 };
@@ -106,6 +114,20 @@ export function SpatialSitesView({
   const [pageStatsBySite, setPageStatsBySite] = useState<
     Record<string, SitePageSummary>
   >({});
+  const [reloadNonce, setReloadNonce] = useState(0);
+  // S53 Multilingual Clone + GEO Growth Toolbox state
+  const [cloneLang, setCloneLang] = useState("de");
+  const [cloning, setCloning] = useState(false);
+  const [geoTitle, setGeoTitle] = useState("");
+  const [geoKeyword, setGeoKeyword] = useState("");
+  const [geoExpanding, setGeoExpanding] = useState(false);
+  const [llmsText, setLlmsText] = useState<string | null>(null);
+  const [llmsLoading, setLlmsLoading] = useState(false);
+  const [copiedLlms, setCopiedLlms] = useState(false);
+  const [growthNotice, setGrowthNotice] = useState<{
+    kind: "ok" | "err";
+    text: string;
+  } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -129,7 +151,7 @@ export function SpatialSitesView({
     return () => {
       alive = false;
     };
-  }, [overlayTick]);
+  }, [overlayTick, reloadNonce]);
 
   // Fetch real page counts for visible sites so approval bars & ring gauge reflect real data
   useEffect(() => {
@@ -727,6 +749,238 @@ export function SpatialSitesView({
                   </div>
                 </dl>
               </div>
+
+              {/* S53: Multilingual Clone (hreflang) & GEO Growth Engine */}
+              {!activeSite.demoOnly && (
+                <div className="sn-geo-box">
+                  <p className="sn-section-label">
+                    {zh ? "多语言分站与 GEO 获客" : "Multilingual & GEO Growth"}
+                  </p>
+                  {growthNotice && (
+                    <div
+                      className={
+                        "sn-notice " +
+                        (growthNotice.kind === "ok" ? "is-ok" : "is-err")
+                      }
+                      role="status"
+                    >
+                      {growthNotice.text}
+                    </div>
+                  )}
+
+                  {role !== "viewer" && (
+                    <div className="sn-geo-clone-row">
+                      <select
+                        className="sn-select"
+                        aria-label={zh ? "目标语种" : "Target language"}
+                        disabled={cloning}
+                        value={cloneLang}
+                        onChange={(e) => setCloneLang(e.target.value)}
+                      >
+                        {(
+                          [
+                            ["de", "DE · Deutsch"],
+                            ["es", "ES · Español"],
+                            ["fr", "FR · Français"],
+                            ["ja", "JA · 日本語"],
+                            ["ar", "AR · العربية"],
+                            ["pt", "PT · Português"],
+                            ["zh", "ZH · 中文"],
+                            ["en", "EN · English"],
+                          ] as const
+                        )
+                          .filter(([code]) => code !== (activeSite.language || "en"))
+                          .map(([code, label]) => (
+                            <option key={code} value={code}>
+                              {label}
+                            </option>
+                          ))}
+                      </select>
+                      <button
+                        type="button"
+                        className="sn-btn is-sm is-primary"
+                        disabled={cloning}
+                        onClick={() => {
+                          setCloning(true);
+                          setGrowthNotice(null);
+                          void api<{
+                            site: SiteItem;
+                            clonedPages: number;
+                          }>(`/sites/${activeSite.id}/clone-locale`, "POST", {
+                            targetLanguage: cloneLang,
+                          })
+                            .then((res) => {
+                              setGrowthNotice({
+                                kind: "ok",
+                                text: zh
+                                  ? `已克隆 ${cloneLang.toUpperCase()} 分站（${res.clonedPages} 页）并绑定 hreflang`
+                                  : `Cloned ${cloneLang.toUpperCase()} edition (${res.clonedPages} pages) with hreflang`,
+                              });
+                              setReloadNonce((n) => n + 1);
+                            })
+                            .catch(() => {
+                              setGrowthNotice({
+                                kind: "err",
+                                text: zh
+                                  ? "该语种分站可能已存在或暂不可克隆"
+                                  : "Target locale already exists or cannot be cloned",
+                              });
+                            })
+                            .finally(() => setCloning(false));
+                        }}
+                      >
+                        {cloning ? (
+                          <Loader2 size={12} className="sp-spin" aria-hidden="true" />
+                        ) : (
+                          <Languages size={12} aria-hidden="true" />
+                        )}
+                        <span>{zh ? "一键克隆分站" : "Clone Locale"}</span>
+                      </button>
+                    </div>
+                  )}
+
+                  <details className="sn-fold">
+                    <summary>
+                      <span>
+                        <Sparkles size={12} aria-hidden="true" />{" "}
+                        {zh
+                          ? "GEO 获客工具箱 (llms.txt + 长尾页)"
+                          : "GEO Toolbox (llms.txt + Landing Pages)"}
+                      </span>
+                      <ChevronDown size={13} aria-hidden="true" />
+                    </summary>
+                    <div className="sn-fold-body">
+                      <div className="sn-page-head-actions">
+                        <button
+                          type="button"
+                          className="sn-btn is-sm"
+                          disabled={llmsLoading}
+                          onClick={() => {
+                            setLlmsLoading(true);
+                            void api<{ llmsTxt: string }>(
+                              `/sites/${activeSite.id}/llms-preview`,
+                            )
+                              .then((res) => setLlmsText(res.llmsTxt))
+                              .catch(() => setLlmsText(null))
+                              .finally(() => setLlmsLoading(false));
+                          }}
+                        >
+                          {llmsLoading ? (
+                            <Loader2 size={12} className="sp-spin" aria-hidden="true" />
+                          ) : (
+                            <FileText size={12} aria-hidden="true" />
+                          )}
+                          <span>{zh ? "预览 llms.txt" : "Preview llms.txt"}</span>
+                        </button>
+                        {llmsText && (
+                          <button
+                            type="button"
+                            className="sn-btn is-sm"
+                            onClick={() => {
+                              void navigator.clipboard?.writeText(llmsText).then(() => {
+                                setCopiedLlms(true);
+                                window.setTimeout(() => setCopiedLlms(false), 1800);
+                              });
+                            }}
+                          >
+                            {copiedLlms ? (
+                              <Check size={12} aria-hidden="true" />
+                            ) : (
+                              <Copy size={12} aria-hidden="true" />
+                            )}
+                            <span>{copiedLlms ? (zh ? "已复制" : "Copied") : zh ? "复制" : "Copy"}</span>
+                          </button>
+                        )}
+                      </div>
+                      {llmsText && (
+                        <pre className="sn-llms-pre">{llmsText}</pre>
+                      )}
+
+                      {role !== "viewer" && (
+                        <div className="sn-geo-expand-form">
+                          <input
+                            className="sn-input"
+                            disabled={geoExpanding}
+                            value={geoTitle}
+                            onChange={(e) => setGeoTitle(e.target.value)}
+                            placeholder={
+                              zh
+                                ? "长尾着陆页标题，如 ISO 13485 OEM 诊断仪器代工"
+                                : "Landing page title, e.g. ISO 13485 OEM Analyzers"
+                            }
+                          />
+                          <input
+                            className="sn-input"
+                            disabled={geoExpanding}
+                            value={geoKeyword}
+                            onChange={(e) => setGeoKeyword(e.target.value)}
+                            placeholder={
+                              zh
+                                ? "目标采购长尾词，如 OEM benchtop IVD analyzer"
+                                : "Target buyer keyword"
+                            }
+                          />
+                          <button
+                            type="button"
+                            className="sn-btn is-sm is-primary is-full"
+                            disabled={
+                              geoExpanding ||
+                              geoTitle.trim().length < 3 ||
+                              geoKeyword.trim().length < 2
+                            }
+                            onClick={() => {
+                              setGeoExpanding(true);
+                              setGrowthNotice(null);
+                              void api<{
+                                createdPages: Array<{ path: string; title: string }>;
+                              }>(
+                                `/sites/${activeSite.id}/geo-landing-pages`,
+                                "POST",
+                                {
+                                  topics: [
+                                    {
+                                      title: geoTitle.trim(),
+                                      keyword: geoKeyword.trim(),
+                                    },
+                                  ],
+                                },
+                              )
+                                .then((res) => {
+                                  const created = res.createdPages[0];
+                                  setGeoTitle("");
+                                  setGeoKeyword("");
+                                  setGrowthNotice({
+                                    kind: "ok",
+                                    text: zh
+                                      ? `已生成长尾页 ${created?.path ?? ""}，可前往驾驶舱精修`
+                                      : `Created landing page ${created?.path ?? ""}`,
+                                  });
+                                  setReloadNonce((n) => n + 1);
+                                })
+                                .catch(() => {
+                                  setGrowthNotice({
+                                    kind: "err",
+                                    text: zh
+                                      ? "生成长尾着陆页失败，请重试"
+                                      : "Could not expand GEO landing page",
+                                  });
+                                })
+                                .finally(() => setGeoExpanding(false));
+                            }}
+                          >
+                            {geoExpanding ? (
+                              <Loader2 size={12} className="sp-spin" aria-hidden="true" />
+                            ) : (
+                              <Plus size={12} aria-hidden="true" />
+                            )}
+                            <span>{zh ? "生成 GEO 长尾着陆页" : "Create GEO Landing Page"}</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </details>
+                </div>
+              )}
             </>
           ) : (
             <div className="sn-empty-state">

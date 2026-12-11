@@ -56,6 +56,7 @@ export function siteDto(s: any) {
     ...(s.skillId ? { skillId: s.skillId } : {}),
     ...(s.storefrontRecipe ? { storefrontRecipe: s.storefrontRecipe } : {}),
     ...(s.autoImages ? { autoImages: true } : {}),
+    ...(s.localeGroupId ? { localeGroupId: String(s.localeGroupId) } : {}),
     name: s.name,
     templateId: s.templateId,
     targetMarkets: s.targetMarkets,

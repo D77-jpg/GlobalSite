@@ -12,6 +12,7 @@ import {
   imageStatus,
   studioRestageImage,
 } from "../services/image-studio.service";
+import { generateProductDatasheet } from "../services/pdf-datasheet.service";
 import { z } from "zod";
 import multer from "multer";
 import {
@@ -201,6 +202,17 @@ router.patch(
     const d = v.productPatch.parse(req.body);
     ok(res, await saveProduct(d.data, req.auth!.userId, id(req), d.revision));
   }),
+);
+router.post(
+  "/products/:id/datasheet",
+  edit,
+  wrap(async (req, res) =>
+    ok(
+      res,
+      await generateProductDatasheet(id(req), req.body, req.auth!.userId),
+      201,
+    ),
+  ),
 );
 router.get(
   "/assets",
