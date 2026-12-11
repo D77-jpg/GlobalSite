@@ -409,18 +409,25 @@ export function SpatialSitesView({
                     </div>
 
                     <div className="sn-site-preview-wrap">
+                      <div className="sn-site-preview-chrome">
+                        <span className="sn-site-preview-dots" aria-hidden="true">
+                          <i />
+                          <i />
+                          <i />
+                        </span>
+                        <span className="sn-site-preview-tag">
+                          <Monitor size={11} aria-hidden="true" />
+                          <span>
+                            {zh ? "桌面端 | 移动端 预览" : "Desktop | Mobile"}
+                          </span>
+                        </span>
+                      </div>
                       <SiteCardPreview
                         siteId={s.id}
                         name={s.name}
                         plannedPages={stats.total}
                         locale={locale}
                       />
-                      <span className="sn-site-preview-tag">
-                        <Monitor size={11} aria-hidden="true" />
-                        <span>
-                          {zh ? "桌面端 | 移动端 预览" : "Desktop | Mobile"}
-                        </span>
-                      </span>
                     </div>
 
                     <div className="sn-site-progress">

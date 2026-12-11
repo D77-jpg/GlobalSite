@@ -21,6 +21,7 @@ export function SiteCardPreview({
   const host = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   const [html, setHtml] = useState("");
+  const [creativeCssUrl, setCreativeCssUrl] = useState<string | null>(null);
   const [pages, setPages] = useState<PageSummary[]>();
   const [state, setState] = useState<"loading" | "ready" | "empty" | "failed">("loading");
   const zh = locale === "zh";
@@ -53,9 +54,16 @@ export function SiteCardPreview({
           setState("empty");
           return;
         }
-        const preview = await api<{ html: string }>(`/pages/${home.id}/preview`);
+        const preview = await api<{ html: string; creativeHash?: string | null }>(
+          `/pages/${home.id}/preview`,
+        );
         if (alive) {
           setHtml(preview.html);
+          setCreativeCssUrl(
+            preview.creativeHash
+              ? `/api/v1/pages/${home.id}/creative.css?v=${preview.creativeHash}`
+              : null,
+          );
           setState("ready");
         }
       } catch {
@@ -82,7 +90,10 @@ export function SiteCardPreview({
             sandbox="allow-same-origin"
             tabIndex={-1}
             loading="lazy"
-            srcDoc={trustedPreview(html)}
+            srcDoc={trustedPreview(html, {
+              hideScrollbar: true,
+              creativeCssUrl,
+            })}
           />
         ) : (
           <div className="mac-site-preview-empty" role="status">
