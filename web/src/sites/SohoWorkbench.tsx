@@ -37,6 +37,26 @@ import {
   type SitePipelineListDto,
 } from "./workbench-state";
 
+const S4_SCALE_BUCKETS = [
+  46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 84, 88, 92, 96, 100,
+] as const;
+
+function snapS4Scale(containerWidth: number): number {
+  if (!containerWidth || containerWidth <= 0) return 68;
+  const rawPct = Math.round((containerWidth / 1440) * 100);
+  if (rawPct >= 99) return 100;
+  let best: number = S4_SCALE_BUCKETS[0];
+  let bestDiff = Math.abs(rawPct - best);
+  for (const b of S4_SCALE_BUCKETS) {
+    const d = Math.abs(rawPct - b);
+    if (d < bestDiff) {
+      best = b;
+      bestDiff = d;
+    }
+  }
+  return best;
+}
+
 function makeIdempotencyKey(prefix: string): string {
   const rand =
     typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
@@ -145,6 +165,8 @@ export function SohoWorkbench({
   const [selectedPageId, setSelectedPageId] = useState<string>("");
   const [draftHtml, setDraftHtml] = useState<string>("");
   const [draftLoading, setDraftLoading] = useState(false);
+  const [s4Scale, setS4Scale] = useState(68);
+  const s4BrowserBodyRef = useRef<HTMLDivElement>(null);
 
   const postingRef = useRef(false);
   const buyerReadiness = useLoad(
@@ -231,6 +253,26 @@ export function SohoWorkbench({
     sitePages.find((p) => p.id === selectedPageId) ??
     sitePages.find((p) => p.type === "home") ??
     sitePages[0];
+  const isStage4Layout = Boolean(
+    displayPipe &&
+      [
+        "generating_content",
+        "reviewing_site",
+        "ready_to_launch",
+        "building",
+        "deploying",
+        "completed",
+      ].includes(displayPipe.status),
+  );
+  useEffect(() => {
+    const el = s4BrowserBodyRef.current;
+    if (!el || !isStage4Layout || device !== "desktop") return;
+    const measure = () => setS4Scale(snapS4Scale(el.clientWidth));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isStage4Layout, device, previewTargetPage?.id]);
   useEffect(() => {
     if (
       !previewTargetPage?.id ||
@@ -1740,35 +1782,140 @@ export function SohoWorkbench({
     );
   };
 
-  return (
-    <div className="site-guide s45-workbench">
-      <ol className="s45-ribbon" aria-label={zh ? "建站四步进度" : "Four-step build journey"}>
-        {steps.map((step, index) => (
-          <li
-            key={step.key}
-            className={"s45-ribbon-step is-" + step.state}
-            aria-current={step.state === "active" ? "step" : undefined}
-          >
-            <span className="s45-ribbon-index">
-              {step.state === "done" ? <Check size={12} aria-hidden="true" /> : index + 1}
-            </span>
-            <span>{step.label}</span>
-          </li>
-        ))}
-      </ol>
+  const renderStage4Workbench = () => {
+    const readinessIssues = allReadinessIssues;
+    const activeUnits: Row[] =
+      displayPipe?.status === "generating_content"
+        ? (contentRun?.steps ?? [])
+        : displayPipe?.status === "reviewing_site"
+          ? (fullReviewRun?.steps ?? [])
+          : [];
+    const baseLabel = (pg: Row) =>
+      pg.type === "product"
+        ? String(pg.title || "").split(/[|—–]/)[0].trim()
+        : String(pg.presentation?.navigationLabel || pg.title || "").trim();
 
-      <Notice t={t} error={actionError} saved={actionSaved} />
-
-      <div className="s45-layout">
-        <div className="s45-main">{renderMainStage()}</div>
-        <aside className="guide-next s45-inspector" aria-label={zh ? "当前操作" : "Current action"}>
+    return (
+      <div className="s45-s4-shell">
+        {/* Left Fixed Control Rail: Launch Card + Vertical Page Checklist + Blockers + History */}
+        <aside className="s45-s4-rail" aria-label={zh ? "上线核对与页面清单" : "Launch checklist & pages"}>
           {renderPrimaryAction()}
+
+          {sitePages.length > 0 && (
+            <div className="s45-s4-pages-card">
+              <div className="s45-s4-pages-head">
+                <strong>{zh ? "网站页面" : "Site Pages"}</strong>
+                <span className="s45-s4-pages-count">
+                  {approvedCount}/{sitePages.length}{" "}
+                  {zh ? "已批准" : "approved"}
+                </span>
+              </div>
+              <div className="s45-s4-page-list" role="tablist" aria-label={zh ? "切换预览页面" : "Select page preview"}>
+                {sitePages.map((pg) => {
+                  const isActive = previewTargetPage?.id === pg.id;
+                  const approved = pg.status === "approved";
+                  return (
+                    <button
+                      key={pg.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      title={`${pg.title} (${pg.path})`}
+                      className={"s45-s4-page-row" + (isActive ? " is-active" : "")}
+                      onClick={() => setSelectedPageId(pg.id)}
+                    >
+                      <span
+                        className={"s45-s4-dot " + (approved ? "is-ok" : "is-warn")}
+                        aria-hidden="true"
+                      />
+                      <span className="s45-s4-page-copy">
+                        <strong>{baseLabel(pg)}</strong>
+                        <small>{pg.path}</small>
+                      </span>
+                      {approved && (
+                        <Check size={12} className="s45-s4-check" aria-hidden="true" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {readinessIssues.length > 0 && (
+            <details className="s45-history-fold s45-s4-issues-fold">
+              <summary>
+                <span className="s45-s4-issue-sum">
+                  <AlertTriangle size={13} aria-hidden="true" />
+                  <span>
+                    {zh
+                      ? `待处理上线项（${readinessIssues.length}）`
+                      : `Pre-launch issues (${readinessIssues.length})`}
+                  </span>
+                </span>
+              </summary>
+              <ul className="s45-s4-issue-list">
+                {readinessIssues.slice(0, 12).map((iss, idx) => {
+                  const desc = describeWorkbenchBlocker(iss.code, locale);
+                  return (
+                    <li key={idx} className="s45-s4-issue-item">
+                      <div>
+                        <strong>{desc.title}</strong>
+                        <small>
+                          {iss.path ? `${iss.path} · ` : ""}
+                          {desc.action}
+                        </small>
+                      </div>
+                      {iss.pageId ? (
+                        <button
+                          type="button"
+                          className="gs-btn gs-btn-sm"
+                          onClick={() => setSelectedPageId(String(iss.pageId))}
+                        >
+                          {zh ? "查看" : "View"}
+                        </button>
+                      ) : desc.tab ? (
+                        <button
+                          type="button"
+                          className="gs-btn gs-btn-sm"
+                          onClick={() => setTab(desc.tab!)}
+                        >
+                          {zh ? "处理" : "Fix"}
+                        </button>
+                      ) : desc.route === "publishing" ? (
+                        <button
+                          type="button"
+                          className="gs-btn gs-btn-sm"
+                          onClick={() => setTab("publish")}
+                        >
+                          {zh ? "去设置" : "Settings"}
+                        </button>
+                      ) : null}
+                    </li>
+                  );
+                })}
+                {readinessIssues.length > 12 && (
+                  <li className="s45-s4-issue-more">
+                    <button
+                      type="button"
+                      className="gs-btn gs-btn-sm"
+                      onClick={() => setTab("quality")}
+                    >
+                      {zh
+                        ? `查看全部 ${readinessIssues.length} 项检查详情 ↗`
+                        : `View all ${readinessIssues.length} items ↗`}
+                    </button>
+                  </li>
+                )}
+              </ul>
+            </details>
+          )}
 
           <details className="s45-history-fold">
             <summary>
               {zh
-                ? `执行进度与历史记录（${(pipelineList?.items?.length ?? 0)} 次建站 · ${siteRuns.length} 条子任务）`
-                : `Progress & history (${pipelineList?.items?.length ?? 0} builds · ${siteRuns.length} runs)`}
+                ? `执行历史（${pipelineList?.items?.length ?? 0} 次建站 · ${siteRuns.length} 任务）`
+                : `History (${pipelineList?.items?.length ?? 0} builds · ${siteRuns.length} runs)`}
             </summary>
             <div className="s45-history-body">
               {(pipelineList?.items ?? []).length === 0 ? (
@@ -1799,7 +1946,208 @@ export function SohoWorkbench({
             </div>
           </details>
         </aside>
+
+        {/* Right Full-Height Immersive Preview Stage */}
+        <section className="s45-s4-stage" aria-label={zh ? "整站实时预览" : "Live storefront preview"}>
+          {activeUnits.length > 0 && (
+            <div className="s45-unit-progress">
+              <h3>
+                {displayPipe?.status === "generating_content"
+                  ? zh
+                    ? "余页生成进度"
+                    : "Page generation progress"
+                  : zh
+                    ? "整站检查进度"
+                    : "Full-site review progress"}
+              </h3>
+              <ul className="s45-unit-list">
+                {activeUnits.map((u) => (
+                  <li key={u.key} className={"s45-unit-pill is-" + u.status}>
+                    <span>{u.inputSummary?.pageTitle ?? u.key}</span>
+                    <em>{t(u.status)}</em>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="s45-s4-browser">
+            <header className="s45-s4-browser-bar">
+              <div className="s45-s4-browser-left">
+                <span className="sp-traffic-lights" aria-hidden="true">
+                  <span className="tl-red" />
+                  <span className="tl-amber" />
+                  <span className="tl-green" />
+                </span>
+                <div className="s45-s4-url-pill" title={previewTargetPage?.title ?? ""}>
+                  <strong>{previewTargetPage ? baseLabel(previewTargetPage) : site.name}</strong>
+                  <span>{previewTargetPage?.path ?? "/"}</span>
+                </div>
+                {previewTargetPage && (
+                  <span
+                    className={
+                      "sn-badge " +
+                      (previewTargetPage.status === "approved"
+                        ? "is-teal"
+                        : "is-amber")
+                    }
+                  >
+                    {previewTargetPage.status === "approved"
+                      ? zh
+                        ? "已批准"
+                        : "Approved"
+                      : zh
+                        ? "待审核"
+                        : "Draft"}
+                  </span>
+                )}
+              </div>
+
+              <div className="s45-s4-browser-right">
+                <div className="s45-segmented">
+                  <button
+                    type="button"
+                    className={"s45-seg-btn" + (device === "desktop" ? " is-active" : "")}
+                    aria-label={zh ? "电脑预览" : "Desktop preview"}
+                    title={zh ? "桌面端 1440px" : "Desktop 1440px"}
+                    onClick={() => setDevice("desktop")}
+                  >
+                    <Monitor size={14} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className={"s45-seg-btn" + (device === "mobile" ? " is-active" : "")}
+                    aria-label={zh ? "手机预览" : "Mobile preview"}
+                    title={zh ? "移动端 390px" : "Mobile 390px"}
+                    onClick={() => setDevice("mobile")}
+                  >
+                    <Smartphone size={14} aria-hidden="true" />
+                  </button>
+                </div>
+                <Link
+                  to={`/sites/${site.id}/cockpit${previewTargetPage?.id ? `?page=${previewTargetPage.id}` : ""}`}
+                  className="gs-btn gs-btn-sm"
+                >
+                  {zh ? "精修此页 ↗" : "Refine ↗"}
+                </Link>
+              </div>
+            </header>
+
+            {device === "desktop" ? (
+              <div
+                ref={s4BrowserBodyRef}
+                className="sp-browser-body s45-s4-desktop-body"
+                data-desktop-scale={s4Scale}
+              >
+                {draftLoading && !draftHtml ? (
+                  <p className="mac-empty-inline" role="status">
+                    {zh ? "正在加载页面预览…" : "Loading page preview…"}
+                  </p>
+                ) : draftHtml ? (
+                  <iframe
+                    key={previewTargetPage?.id ?? "preview"}
+                    className="sp-preview-iframe"
+                    title={previewTargetPage?.title ?? "Site preview"}
+                    sandbox="allow-same-origin"
+                    srcDoc={trustedPreview(draftHtml)}
+                  />
+                ) : (
+                  <p className="mac-empty-inline">
+                    {zh ? "选择左侧页面查看实时预览。" : "Select a page on the left to preview."}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="s45-s4-mobile-stage">
+                <div className="s45-s4-phone-shell">
+                  {draftLoading && !draftHtml ? (
+                    <p className="mac-empty-inline" role="status">
+                      {zh ? "正在加载移动端预览…" : "Loading mobile preview…"}
+                    </p>
+                  ) : draftHtml ? (
+                    <iframe
+                      key={(previewTargetPage?.id ?? "preview") + "-m"}
+                      title={(previewTargetPage?.title ?? "Site preview") + " mobile"}
+                      sandbox="allow-same-origin"
+                      srcDoc={trustedPreview(draftHtml)}
+                    />
+                  ) : null}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
       </div>
+    );
+  };
+
+  return (
+    <div className="site-guide s45-workbench">
+      <ol
+        className={"s45-ribbon" + (isStage4Layout ? " is-compact" : "")}
+        aria-label={zh ? "建站四步进度" : "Four-step build journey"}
+      >
+        {steps.map((step, index) => (
+          <li
+            key={step.key}
+            className={"s45-ribbon-step is-" + step.state}
+            aria-current={step.state === "active" ? "step" : undefined}
+          >
+            <span className="s45-ribbon-index">
+              {step.state === "done" ? <Check size={12} aria-hidden="true" /> : index + 1}
+            </span>
+            <span>{step.label}</span>
+          </li>
+        ))}
+      </ol>
+
+      <Notice t={t} error={actionError} saved={actionSaved} />
+
+      {isStage4Layout ? (
+        renderStage4Workbench()
+      ) : (
+        <div className="s45-layout">
+          <div className="s45-main">{renderMainStage()}</div>
+          <aside className="guide-next s45-inspector" aria-label={zh ? "当前操作" : "Current action"}>
+            {renderPrimaryAction()}
+
+            <details className="s45-history-fold">
+              <summary>
+                {zh
+                  ? `执行进度与历史记录（${(pipelineList?.items?.length ?? 0)} 次建站 · ${siteRuns.length} 条子任务）`
+                  : `Progress & history (${pipelineList?.items?.length ?? 0} builds · ${siteRuns.length} runs)`}
+              </summary>
+              <div className="s45-history-body">
+                {(pipelineList?.items ?? []).length === 0 ? (
+                  <p className="muted">
+                    {zh ? "尚无一站式建站记录。" : "No one-stop build records yet."}
+                  </p>
+                ) : (
+                  <ul className="s45-history-list">
+                    {(pipelineList?.items ?? []).slice(0, 6).map((item) => (
+                      <li key={item.id}>
+                        <strong>{statusLabels[item.status]?.[zh ? 0 : 1] ?? item.status}</strong>
+                        <span>
+                          {new Date(item.updatedAt).toLocaleString(
+                            zh ? "zh-CN" : "en-US",
+                          )}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <button
+                  type="button"
+                  className="gs-btn gs-btn-sm"
+                  onClick={() => setTab("runs")}
+                >
+                  {zh ? "打开完整子任务日志" : "Open full run log"}
+                </button>
+              </div>
+            </details>
+          </aside>
+        </div>
+      )}
 
       {/* Mobile sticky primary action bar so continue button stays visible while previewing */}
       {active && !running && active.status !== "completed" && (
