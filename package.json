@@ -19,7 +19,8 @@
     "ops:usage": "npm run ops:usage -w server --",
     "format": "prettier --write server/src server/tests web/src web/tests docs/api",
     "test:e2e": "playwright test",
-    "test:quality": "npm run build -w server && node scripts/s5-quality.mjs"
+    "test:quality": "npm run build -w server && node scripts/s5-quality.mjs",
+    "verify:skills": "npx tsx scripts/verify-skills.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",

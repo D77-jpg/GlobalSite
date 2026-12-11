@@ -7620,6 +7620,9 @@ paths:
                         type: string
                         minLength: 1
                         maxLength: 200
+                      creativeHash:
+                        type: string
+                        pattern: '^[a-f0-9]{16}$'
                     required:
                       - html
                       - issues
@@ -7675,6 +7678,29 @@ paths:
         - admin
         - editor
         - viewer
+  /pages/{id}/creative.css:
+    get:
+      operationId: s49getpagesidcreativecss
+      summary: S49-C1 serve the compiled, AST-sanitized bespoke creative stylesheet for a page under strict CSP
+      security:
+        - cookieAuth: []
+      x-roles: [admin, editor, viewer]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+      responses:
+        "200":
+          description: Scoped CSS stylesheet compiled from presentation.creative
+          content:
+            text/css:
+              schema: { type: string }
+        "400": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /pages/{id}/canvas-preview:
     get:
       operationId: s38getpagesidcanvaspreview
@@ -7724,6 +7750,7 @@ paths:
                     properties:
                       html: { type: string }
                       hash: { type: string, pattern: '^[a-f0-9]{64}$' }
+                      creativeHash: { type: string, pattern: '^[a-f0-9]{16}$' }
                       issues:
                         type: array
                         items: { $ref: "#/components/schemas/SiteIssue" }
@@ -11873,6 +11900,9 @@ paths:
                         type: string
                         minLength: 1
                         maxLength: 200
+                      creativeHash:
+                        type: string
+                        pattern: '^[a-f0-9]{16}$'
                     required:
                       - html
                       - issues
@@ -16069,6 +16099,10 @@ components:
             - metrics
             - certifications
             - showcase
+            - bento-grid
+            - compliance-strip
+            - application-scenarios
+            - material-swatches
         heading:
           type: string
           maxLength: 160
@@ -16231,6 +16265,8 @@ components:
             - panorama
         composition:
           $ref: "#/components/schemas/SiteComposition"
+        creative:
+          $ref: "#/components/schemas/SiteCreativeDesign"
         designNotes:
           type: string
           maxLength: 500
@@ -16251,6 +16287,50 @@ components:
         - visualStyle
         - heroLayout
         - designNotes
+    SiteCreativeDesign:
+      type: object
+      description: S49-C1 Sandboxed bespoke creative design tokens and AST-compiled scoped CSS specification.
+      additionalProperties: false
+      required: [version, conceptName, moodSummary, tokens]
+      properties:
+        version: { const: "creative-v1" }
+        conceptName: { type: string, minLength: 2, maxLength: 80 }
+        moodSummary: { type: string, minLength: 8, maxLength: 260 }
+        tokens:
+          type: object
+          additionalProperties: false
+          required:
+            - bgCanvas
+            - bgSurface
+            - bgContrast
+            - inkPrimary
+            - inkSecondary
+            - inkOnContrast
+            - accent
+            - accentInk
+            - hairline
+            - displayFont
+            - bodyFont
+          properties:
+            bgCanvas: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+            bgSurface: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+            bgContrast: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+            inkPrimary: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+            inkSecondary: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+            inkOnContrast: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+            accent: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+            accentInk: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+            hairline: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+            displayFont:
+              enum: [inter, plus-jakarta, space-grotesk, barlow, barlow-condensed, cormorant, source-serif, jetbrains-mono]
+            bodyFont:
+              enum: [inter, plus-jakarta, space-grotesk, barlow, barlow-condensed, cormorant, source-serif, jetbrains-mono]
+            monoFont:
+              enum: [jetbrains-mono, inter]
+            radiusPx: { type: integer, minimum: 0, maximum: 28 }
+            sectionGapPx: { type: integer, minimum: 48, maximum: 144 }
+        bespokeCss: { type: string, maxLength: 8000 }
+        imageMood: { type: string, maxLength: 280 }
     CanvasSuggestionTarget:
       type: string
       pattern: '^(headline|summary|primaryActionLabel|block:[a-z][a-z0-9-]{0,59}:(heading|body)|product:[a-f0-9]{24}:pitch)$'

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { objectId, revision } from "./catalog.validator";
+import { creativeDesignSchema } from "../services/creative-compiler.service";
 export const templates = [
   { id: "adaptive", name: "Agent-composed website", industry: "adaptive" },
   { id: "machinery", name: "Machinery & equipment", industry: "machinery" },
@@ -373,6 +374,10 @@ export const block = z
       "metrics",
       "certifications",
       "showcase",
+      "bento-grid",
+      "compliance-strip",
+      "application-scenarios",
+      "material-swatches",
     ]),
     design: sectionDesign.optional(),
     items: z.array(blockItem).max(12).optional(),
@@ -423,6 +428,7 @@ export const presentation = z
     visualStyle: z.enum(["organic", "industrial", "minimal"]),
     heroLayout: z.enum(["split", "stacked", "editorial", "panorama"]),
     composition: composition.optional(),
+    creative: creativeDesignSchema.optional(),
     designNotes: z.string().max(500),
     density: z.enum(["comfortable", "compact"]).optional(),
     primaryActionTarget: z

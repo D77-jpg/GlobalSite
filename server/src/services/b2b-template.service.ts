@@ -793,6 +793,102 @@ export function renderB2BBlock(
         )
         .join("") +
       "</div>";
+  } else if (b.type === "bento-grid") {
+    content =
+      '<div class="bento-grid">' +
+      items
+        .map(
+          (i, idx) =>
+            '<article class="bento-card' +
+            (idx === 0 ? " is-lead" : "") +
+            '">' +
+            (i.assetId && s.assets[i.assetId]
+              ? '<figure class="bento-media">' +
+                picture(i.assetId, i.alt || i.title) +
+                "</figure>"
+              : "") +
+            '<div class="bento-copy"><span class="bento-index">' +
+            String(idx + 1).padStart(2, "0") +
+            "</span><h3>" +
+            e(i.title) +
+            "</h3><p>" +
+            e(i.body) +
+            "</p>" +
+            (i.href
+              ? '<a class="text-link" href="' +
+                e(i.href) +
+                '">' +
+                e(copy.exploreDetails) +
+                "</a>"
+              : "") +
+            "</div></article>",
+        )
+        .join("") +
+      "</div>";
+  } else if (b.type === "compliance-strip") {
+    content =
+      '<ul class="compliance-strip">' +
+      items
+        .map(
+          (i) =>
+            '<li class="compliance-item"><span class="compliance-badge" aria-hidden="true">✓</span><div class="compliance-copy"><h3>' +
+            e(i.title) +
+            "</h3><p>" +
+            e(i.body) +
+            "</p></div></li>",
+        )
+        .join("") +
+      "</ul>";
+  } else if (b.type === "application-scenarios") {
+    content =
+      '<div class="scenario-grid">' +
+      items
+        .map(
+          (i, idx) =>
+            '<article class="scenario-card">' +
+            (i.assetId && s.assets[i.assetId]
+              ? '<figure class="scenario-media">' +
+                picture(i.assetId, i.alt || i.title) +
+                "</figure>"
+              : "") +
+            '<div class="scenario-copy"><span class="scenario-tag">' +
+            String(idx + 1).padStart(2, "0") +
+            "</span><h3>" +
+            e(i.title) +
+            "</h3><p>" +
+            e(i.body) +
+            "</p>" +
+            (i.href
+              ? '<a class="text-link" href="' +
+                e(i.href) +
+                '">' +
+                e(copy.exploreDetails) +
+                "</a>"
+              : "") +
+            "</div></article>",
+        )
+        .join("") +
+      "</div>";
+  } else if (b.type === "material-swatches") {
+    content =
+      '<div class="swatch-grid">' +
+      items
+        .map(
+          (i) =>
+            '<article class="swatch-card">' +
+            (i.assetId && s.assets[i.assetId]
+              ? '<figure class="swatch-media">' +
+                picture(i.assetId, i.alt || i.title) +
+                "</figure>"
+              : '<div class="swatch-chip" aria-hidden="true"></div>') +
+            '<div class="swatch-copy"><h3>' +
+            e(i.title) +
+            "</h3><p>" +
+            e(i.body) +
+            "</p></div></article>",
+        )
+        .join("") +
+      "</div>";
   } else if (b.type === "split")
     content =
       (a && b.assetId ? "<figure>" + picture(b.assetId, b.alt ?? "") + "</figure>" : "") +
@@ -912,6 +1008,7 @@ export function renderB2BBlock(
       "customization",
       "metrics",
       "certifications",
+      "compliance-strip",
     ].includes(b.type) &&
       !items.some((i) => i.refs?.length || b.refs?.length))
   )

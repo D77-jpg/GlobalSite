@@ -541,6 +541,19 @@ r.get(
   }),
 );
 r.get(
+  "/pages/:id/creative.css",
+  wrap(async (req, res) => {
+    const css = await sites.pageCreativeCss(id(req));
+    res.set({
+      "Content-Type": "text/css; charset=utf-8",
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+      "X-Robots-Tag": "noindex, nofollow",
+    });
+    return res.status(200).send(css);
+  }),
+);
+r.get(
   "/pages/:id/canvas-checkup",
   wrap(async (req, res) => {
     res.setHeader("Cache-Control", "private, no-store");

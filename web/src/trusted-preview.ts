@@ -13,11 +13,18 @@ import previewMobile from "./ui/preview-mobile.css?url";
 // loading them for every preview leaves pages without composition.pack unchanged.
 export function trustedPreview(
   html: string,
-  options?: { hideScrollbar?: boolean },
+  options?: { hideScrollbar?: boolean; creativeCssUrl?: string | null },
 ) {
   const clean = html
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
     .replace(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi, "");
+  const safeCreativeUrl =
+    options?.creativeCssUrl &&
+    /^\/api\/v1\/(?:pages|sites)\/[a-f0-9]{24}\/creative\.css(?:\?v=[a-f0-9]+)?$/.test(
+      options.creativeCssUrl,
+    )
+      ? options.creativeCssUrl
+      : null;
   return clean.replace(
     "</head>",
     '<link rel="stylesheet" href="' +
@@ -36,6 +43,9 @@ export function trustedPreview(
       notes +
       '"><link rel="stylesheet" href="' +
       storefrontPresets +
+      (safeCreativeUrl
+        ? '"><link rel="stylesheet" href="' + safeCreativeUrl
+        : "") +
       (options?.hideScrollbar
         ? '"><link rel="stylesheet" href="' + previewMobile
         : "") +

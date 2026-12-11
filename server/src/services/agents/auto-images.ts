@@ -333,6 +333,13 @@ export async function fillUnitImages(
     | "violet"
     | "brand"
     | undefined;
+  const activeSkillId =
+    site.skillId ??
+    site.designDirection?.composition?.pack ??
+    page.presentation?.composition?.pack;
+  const artDirectionNote =
+    page.presentation?.creative?.imageMood ??
+    site.designDirection?.creative?.imageMood;
   const assets: Record<string, string> = { ...(unit.generatedImages ?? {}) };
   const events: string[] = [...(unit.imageEvents ?? [])];
   let stop = false;
@@ -370,6 +377,8 @@ export async function fillUnitImages(
           node: unit.node.key,
           slot: slot.key,
           palette: palette ?? null,
+          skillId: activeSkillId ?? null,
+          artDirectionNote: artDirectionNote ?? null,
           subject: slot.subject,
         }),
       ).slice(0, 48);
@@ -406,6 +415,8 @@ export async function fillUnitImages(
               subject: slot.subject,
               composition: slot.composition,
               ...(palette ? { palette } : {}),
+              ...(activeSkillId ? { skillId: activeSkillId } : {}),
+              ...(artDirectionNote ? { artDirectionNote } : {}),
             },
             "auto:" + String(run._id) + ":" + originKey.slice(11, 43),
             { originKey },

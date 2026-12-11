@@ -132,6 +132,9 @@ export async function selectDesign(
       ...(presentation.composition
         ? { composition: presentation.composition }
         : {}),
+      ...(presentation.creative
+        ? { creative: presentation.creative }
+        : {}),
     };
     site.revision += 1;
     site.lockVersion += 1;

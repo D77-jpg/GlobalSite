@@ -253,6 +253,10 @@ const en: StorefrontCopy = {
     metrics: "CONFIRMED FIGURES",
     certifications: "CERTIFICATIONS & COMPLIANCE",
     showcase: "SPOTLIGHT & STORIES",
+    "bento-grid": "CORE ADVANTAGES",
+    "compliance-strip": "VERIFIED COMPLIANCE",
+    "application-scenarios": "APPLICATION SCENARIOS",
+    "material-swatches": "MATERIALS & FINISHES",
   },
 };
 
@@ -1233,6 +1237,10 @@ const zh: StorefrontCopy = {
     metrics: "核心数据",
     certifications: "资质与认证",
     showcase: "专题与案例",
+    "bento-grid": "核心优势亮点",
+    "compliance-strip": "权威认证与合规",
+    "application-scenarios": "应用场景方案",
+    "material-swatches": "材质与表面工艺",
   },
 };
 

@@ -113,6 +113,41 @@ export function packSkillGuidance(packOrSkillId?: string | null): string {
   }
 }
 
+/**
+ * S49-C1: Distills a Skill bundle's structured blueprint.json + art_direction.json
+ * into a concise runtime Creative Director brief so the Agent consumes all 5 parts
+ * of the Skill bundle (not just copyRules .md) while retaining full creative freedom.
+ */
+export function skillBlueprintDirective(packOrSkillId?: string | null): string {
+  if (!packOrSkillId) return "";
+  const bundle =
+    getShippedSkill(packOrSkillId) ?? getShippedSkillByPack(packOrSkillId);
+  if (!bundle) return "";
+  const { manifest, blueprint, artDirection } = bundle;
+  const pageSummary = Object.entries(blueprint.pageBlueprints)
+    .slice(0, 6)
+    .map(([kind, cfg]) => {
+      const hero =
+        typeof (cfg as any).hero === "string"
+          ? `hero=${(cfg as any).hero}`
+          : typeof (cfg as any).surface === "string"
+            ? `surface=${(cfg as any).surface}`
+            : "";
+      return hero ? `${kind}(${hero})` : kind;
+    })
+    .join(", ");
+  const lenses = Object.keys(artDirection.lenses).join("/");
+  return [
+    `Active Skill Blueprint [${manifest.id}@${manifest.version}]:`,
+    `maxHomeBlocks=${blueprint.maxHomeBlocks}, targetHomeWords=${blueprint.targetHomeWords[0]}-${blueprint.targetHomeWords[1]}, toneCadence=[${blueprint.toneCadence.join(" -> ")}].`,
+    pageSummary ? `Page role differentiation: ${pageSummary}.` : "",
+    `3-lens photography baseline (${lenses}); default palette reference=${artDirection.defaultPalette}.`,
+    `Treat this Skill as industry taste & conversion mastery, NEVER as a rigid clone template—invent an original brand-specific visual identity in presentation.creative.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 // Reviewed, pinned guidance shipped with the application. No dynamic remote skills,
 // file paths from users, third-party scripts or unbounded code execution.
 export function siteSkillProfile(

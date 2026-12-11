@@ -691,6 +691,7 @@ export function validatePage(
           "customization",
           "metrics",
           "certifications",
+          "compliance-strip",
         ].includes(b.type) &&
         !refs.length
       )
@@ -705,6 +706,7 @@ export function validatePage(
           "customization",
           "metrics",
           "certifications",
+          "compliance-strip",
         ].includes(b.type) &&
         refs.length &&
         !refs.some((r) => {

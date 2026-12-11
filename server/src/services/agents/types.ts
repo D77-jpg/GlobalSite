@@ -137,7 +137,9 @@ export type AgentSnapshotSite = {
     density?: string;
     detailNodeKey?: string;
     composition?: NonNullable<PageInput["presentation"]>["composition"];
+    creative?: NonNullable<PageInput["presentation"]>["creative"];
   } | null;
+  skillId?: string | null;
   plan?: Plan | null;
   revision: number;
   planRevision: number;

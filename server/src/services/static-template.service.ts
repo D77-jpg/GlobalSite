@@ -1,5 +1,9 @@
 import { sectionClasses } from "./section-design.service";
 import { composition as compositionSchema } from "../validators/sites.validator";
+import {
+  creativeDesignSchema,
+  type CreativeDesign,
+} from "./creative-compiler.service";
 import { getStorefrontCopy } from "./storefront-i18n.service";
 import {
   renderB2BBlock,
@@ -88,6 +92,7 @@ export type SnapshotPage = {
     heroLayout?: string;
     density?: string;
     composition?: Record<string, unknown>;
+    creative?: CreativeDesign;
   };
   blocks: SnapshotBlock[];
 };
@@ -129,6 +134,7 @@ export type SnapshotSite = {
     visualStyle?: string;
     density?: string;
     composition?: Record<string, unknown>;
+    creative?: CreativeDesign;
   } | null;
   plan?: {
     nodes?: Array<{ key: string; path: string; parentKey?: string | null; type?: string; title?: string }>;
@@ -194,6 +200,20 @@ export function pageComposition(s: Snapshot, p?: SnapshotPage | null) {
       home?.presentation?.composition ??
       p?.presentation?.composition,
   );
+  return parsed.success ? parsed.data : null;
+}
+
+export function pageCreative(
+  s: Snapshot,
+  p?: SnapshotPage | null,
+): CreativeDesign | null {
+  const home = s.pages.find((v) => v.path === "/");
+  const candidate =
+    p?.presentation?.creative ??
+    s.site.designDirection?.creative ??
+    home?.presentation?.creative;
+  if (!candidate) return null;
+  const parsed = creativeDesignSchema.safeParse(candidate);
   return parsed.success ? parsed.data : null;
 }
 const json = (o: unknown) => JSON.stringify(o).replace(/</g, "\\u003c");
@@ -1412,18 +1432,20 @@ export function renderStaticPage(
   ]
     .filter(Boolean)
     .join(" · ");
-  const compositionClasses = composition
-    ? " composed-site type-" +
-      composition.typography +
-      " palette-" +
-      composition.palette +
-      " products-" +
-      composition.productLayout +
-      (composition.surface ? " surface-" + composition.surface : "") +
-      (composition.headerStyle ? " header-" + composition.headerStyle : "") +
-      (composition.radius ? " radius-" + composition.radius : "") +
-      (composition.pack ? " pack-" + composition.pack : "")
-    : "";
+  const creative = pageCreative(s, p);
+  const compositionClasses =
+    (composition
+      ? " composed-site type-" +
+        composition.typography +
+        " palette-" +
+        composition.palette +
+        " products-" +
+        composition.productLayout +
+        (composition.surface ? " surface-" + composition.surface : "") +
+        (composition.headerStyle ? " header-" + composition.headerStyle : "") +
+        (composition.radius ? " radius-" + composition.radius : "") +
+        (composition.pack ? " pack-" + composition.pack : "")
+      : "") + (creative ? " creative-site" : "");
   const fontPreload = composition
     ? composition.pack === "precision"
       ? '<link rel="preload" href="/assets/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>'
