@@ -18,6 +18,15 @@ import { ensure, AppError } from "../errors";
 import { publicUrl } from "./website/public-web";
 export const POLICY_VERSION = "j1-s7-v1";
 const id = z.string().regex(/^[a-f0-9]{24}$/);
+export const WEBHOOK_CHANNELS = [
+  "feishu",
+  "dingtalk",
+  "wecom",
+  "slack",
+  "generic",
+] as const;
+export type AlertWebhookChannel = (typeof WEBHOOK_CHANNELS)[number];
+
 export const inquirySettingsInput = z
   .object({
     revision: z.number().int().min(0),
@@ -33,6 +42,9 @@ export const inquirySettingsInput = z
     autoReplyEnabled: z.boolean().optional(),
     autoReplySubject: z.string().trim().max(140).nullable().optional(),
     autoReplyBody: z.string().trim().max(2000).nullable().optional(),
+    alertWebhookEnabled: z.boolean().optional(),
+    alertWebhookChannel: z.enum(WEBHOOK_CHANNELS).optional(),
+    alertWebhookUrl: z.string().trim().max(1024).nullable().optional(),
   })
   .strict();
 export async function gatewayRoute(
@@ -55,7 +67,7 @@ export async function settingsRow(
   session?: mongoose.ClientSession,
 ) {
   return InquirySettings.findOne({ siteId })
-    .select("+secret")
+    .select("+secret +alertWebhookSecret")
     .session(session ?? null);
 }
 function dto(row: any, route: any) {
@@ -72,6 +84,54 @@ function dto(row: any, route: any) {
     autoReplyEnabled: row?.autoReplyEnabled ?? false,
     autoReplySubject: row?.autoReplySubject ?? null,
     autoReplyBody: row?.autoReplyBody ?? null,
+    alertWebhookEnabled: row?.alertWebhookEnabled ?? false,
+    alertWebhookChannel: (row?.alertWebhookChannel ?? "generic") as AlertWebhookChannel,
+    alertWebhookHost: row?.alertWebhookHost ?? null,
+    alertWebhookConfigured: !!row?.alertWebhookSecret,
+  };
+}
+
+export function alertWebhookPurpose(siteId: string) {
+  return (
+    "inquiry-alert-webhook:" + tenantContext()!.organizationId + ":" + siteId
+  );
+}
+
+export function formatInquiryWebhookPayload(
+  channel: AlertWebhookChannel,
+  info: {
+    siteName: string;
+    title: string;
+    summary: string;
+    workspaceUrl: string;
+    inquiryId?: string;
+    test?: boolean;
+  },
+) {
+  const text = `${info.title}\n${info.summary}\n${info.workspaceUrl}`;
+  if (channel === "feishu") {
+    return {
+      msg_type: "text",
+      content: { text },
+    };
+  }
+  if (channel === "wecom" || channel === "dingtalk") {
+    return {
+      msgtype: "text",
+      text: { content: text },
+    };
+  }
+  if (channel === "slack") {
+    return { text };
+  }
+  return {
+    event: info.test ? "inquiry.webhook.test" : "inquiry.received",
+    siteName: info.siteName,
+    title: info.title,
+    summary: info.summary,
+    workspaceUrl: info.workspaceUrl,
+    ...(info.inquiryId ? { inquiryId: info.inquiryId } : {}),
+    sentAt: new Date().toISOString(),
   };
 }
 export async function inquirySettings(siteId: string) {
@@ -111,6 +171,9 @@ export async function saveInquirySettings(
         autoReplyEnabled,
         autoReplySubject,
         autoReplyBody,
+        alertWebhookEnabled,
+        alertWebhookChannel,
+        alertWebhookUrl,
         ...values
       } = data,
       secret =
@@ -125,6 +188,26 @@ export async function saveInquirySettings(
           : turnstileSecret === null
             ? null
             : old?.secret;
+    let nextAlertSecret = old?.alertWebhookSecret ?? null;
+    let nextAlertHost = old?.alertWebhookHost ?? null;
+    if (alertWebhookUrl === null || alertWebhookUrl === "") {
+      nextAlertSecret = null;
+      nextAlertHost = null;
+    } else if (typeof alertWebhookUrl === "string") {
+      const parsedUrl = await publicUrl(alertWebhookUrl);
+      ensure(parsedUrl.protocol === "https:", 400, "WEBHOOK_URL_HTTPS_REQUIRED");
+      nextAlertSecret = encrypt(parsedUrl.href, alertWebhookPurpose(siteId));
+      nextAlertHost = parsedUrl.hostname;
+    }
+    const nextAlertEnabled =
+      alertWebhookEnabled !== undefined
+        ? alertWebhookEnabled
+        : (old?.alertWebhookEnabled ?? false);
+    ensure(
+      !nextAlertEnabled || !!nextAlertSecret,
+      400,
+      "WEBHOOK_URL_REQUIRED",
+    );
     ensure(
       !!secret === !!values.turnstileSiteKey,
       400,
@@ -147,6 +230,11 @@ export async function saveInquirySettings(
             autoReplyBody !== undefined
               ? autoReplyBody || null
               : (old?.autoReplyBody ?? null),
+          alertWebhookEnabled: nextAlertEnabled,
+          alertWebhookChannel:
+            alertWebhookChannel ?? old?.alertWebhookChannel ?? "generic",
+          alertWebhookHost: nextAlertHost,
+          alertWebhookSecret: nextAlertSecret,
           revision: revision + 1,
           secret,
         },
@@ -165,6 +253,60 @@ export async function saveInquirySettings(
     );
   });
   return inquirySettings(siteId);
+}
+
+export async function testInquiryWebhook(
+  siteId: string,
+  actor: string,
+  fetcher: typeof fetch = fetch,
+) {
+  const site = await ownSite(siteId);
+  const row = await settingsRow(siteId);
+  ensure(row?.alertWebhookSecret, 409, "WEBHOOK_NOT_CONFIGURED");
+  const rawUrl = decrypt(row.alertWebhookSecret, alertWebhookPurpose(siteId));
+  const verified =
+    fetcher === fetch
+      ? await publicUrl(rawUrl)
+      : new URL(rawUrl);
+  ensure(verified.protocol === "https:", 400, "WEBHOOK_URL_HTTPS_REQUIRED");
+  const channel = (row.alertWebhookChannel ?? "generic") as AlertWebhookChannel;
+  const payload = formatInquiryWebhookPayload(channel, {
+    siteName: site.name,
+    title: `[GlobalSite] ${site.name} — Test Inquiry Alert`,
+    summary:
+      "Your multi-channel inquiry alert webhook is connected and ready for real-time B2B leads.",
+    workspaceUrl: new URL(`/sites/${siteId}/inquiries`, config.origin).href,
+    test: true,
+  });
+  let res: Response;
+  try {
+    res = await fetcher(verified.href, {
+      method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+      headers: {
+        "Content-Type": "application/json",
+        "User-Agent": "GlobalSite-InquiryAlert/1.0",
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new AppError(502, "WEBHOOK_DELIVERY_FAILED");
+  }
+  await res.body?.cancel().catch(() => undefined);
+  ensure(res.ok, 502, "WEBHOOK_DELIVERY_FAILED");
+  const testedAt = new Date().toISOString();
+  await AuditLog.create({
+    action: "inquiry.webhook.tested",
+    actorId: actor,
+    targetId: siteId,
+  });
+  return {
+    delivered: true,
+    statusCode: res.status,
+    channel,
+    testedAt,
+  };
 }
 export async function inquiryBuildConfig(
   site: any,

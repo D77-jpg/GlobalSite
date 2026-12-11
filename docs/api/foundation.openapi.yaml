@@ -7343,6 +7343,260 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/SitePagePatch"
+  /pages/{id}/revisions:
+    get:
+      operationId: s52getpagesidrevisions
+      summary: S52 GET /pages/{id}/revisions; list immutable page revision snapshots
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  success:
+                    const: true
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/PageRevisionItem"
+                    required:
+                      - items
+                required:
+                  - success
+                  - data
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /pages/{id}/revisions/{revision}/rollback:
+    post:
+      operationId: s52postpagesidrevisionsrollback
+      summary: S52 POST /pages/{id}/revisions/{revision}/rollback; restore a previous page revision
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+        - name: revision
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                revision:
+                  type: integer
+                  minimum: 1
+              required:
+                - revision
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  success:
+                    const: true
+                  data:
+                    $ref: "#/components/schemas/SitePage"
+                required:
+                  - success
+                  - data
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Revision conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /pages/{id}/blocks/{blockKey}/rewrite:
+    post:
+      operationId: s52postpagesidblocksrewrite
+      summary: S52 POST /pages/{id}/blocks/{blockKey}/rewrite; targeted single-block AI rewrite
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+        - name: blockKey
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 80
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                revision:
+                  type: integer
+                  minimum: 1
+                instruction:
+                  type: string
+                  minLength: 3
+                  maxLength: 500
+                consent:
+                  const: true
+              required:
+                - revision
+                - instruction
+                - consent
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  success:
+                    const: true
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      page:
+                        $ref: "#/components/schemas/SitePage"
+                      blockKey:
+                        type: string
+                      changedFields:
+                        type: array
+                        items:
+                          type: string
+                    required:
+                      - page
+                      - blockKey
+                      - changedFields
+                required:
+                  - success
+                  - data
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflict or AI unconfigured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: Upstream AI failure
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /pages/{id}/approve:
     post:
       operationId: s4postpagesidapprove
@@ -9836,6 +10090,157 @@ paths:
                 $ref: '#/components/schemas/Error'
         '503':
           description: 错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /sites/{id}/deliverability-check:
+    post:
+      tags:
+        - S6 Inquiries
+      summary: POST /sites/{id}/deliverability-check; real MX/SPF/DMARC/DKIM DNS checkup
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                domain:
+                  type: string
+                  maxLength: 253
+                dkimSelector:
+                  type: string
+                  maxLength: 63
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  success:
+                    const: true
+                  data:
+                    $ref: '#/components/schemas/DeliverabilityReport'
+                required:
+                  - success
+                  - data
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /sites/{id}/inquiry-settings/test-webhook:
+    post:
+      tags:
+        - S6 Inquiries
+      summary: POST /sites/{id}/inquiry-settings/test-webhook; send safe test ping to configured alert webhook
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  success:
+                    const: true
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      delivered:
+                        type: boolean
+                      statusCode:
+                        type: integer
+                      channel:
+                        type: string
+                      testedAt:
+                        type: string
+                    required:
+                      - delivered
+                      - statusCode
+                      - channel
+                      - testedAt
+                required:
+                  - success
+                  - data
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Webhook not configured
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Webhook delivery failed
           content:
             application/json:
               schema:
@@ -13147,6 +13552,21 @@ components:
           type:
             - string
             - 'null'
+        alertWebhookEnabled:
+          type: boolean
+        alertWebhookChannel:
+          enum:
+            - feishu
+            - dingtalk
+            - wecom
+            - slack
+            - generic
+        alertWebhookHost:
+          type:
+            - string
+            - 'null'
+        alertWebhookConfigured:
+          type: boolean
       required:
         - revision
         - publicId
@@ -13198,6 +13618,19 @@ components:
             - string
             - 'null'
         autoReplyBody:
+          type:
+            - string
+            - 'null'
+        alertWebhookEnabled:
+          type: boolean
+        alertWebhookChannel:
+          enum:
+            - feishu
+            - dingtalk
+            - wecom
+            - slack
+            - generic
+        alertWebhookUrl:
           type:
             - string
             - 'null'
@@ -13999,10 +14432,123 @@ components:
             - type
             - name
             - target
+        resolvedRecords:
+          type: array
+          items:
+            type: string
+        dnsGuide:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              type:
+                type: string
+              host:
+                type: string
+              value:
+                type: string
+              note:
+                type: string
+            required:
+              - type
+              - host
+              - value
+              - note
       required:
         - status
         - domain
         - checkedAt
+    PageRevisionItem:
+      type: object
+      additionalProperties: false
+      properties:
+        revision:
+          type: integer
+        title:
+          type: string
+        blockCount:
+          type: integer
+        summary:
+          type: string
+        createdAt:
+          type: string
+        snapshot:
+          type: object
+      required:
+        - revision
+        - title
+        - blockCount
+        - summary
+        - createdAt
+        - snapshot
+    DeliverabilityCheckItem:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          enum:
+            - mx
+            - spf
+            - dmarc
+            - dkim
+        ok:
+          type: boolean
+        status:
+          enum:
+            - pass
+            - warn
+            - fail
+            - skipped
+        detailCode:
+          type: string
+        found:
+          type: array
+          items:
+            type: string
+        recommendedRecord:
+          type:
+            - object
+            - 'null'
+          additionalProperties: false
+          properties:
+            type:
+              type: string
+            host:
+              type: string
+            value:
+              type: string
+          required:
+            - type
+            - host
+            - value
+      required:
+        - kind
+        - ok
+        - status
+        - detailCode
+        - found
+    DeliverabilityReport:
+      type: object
+      additionalProperties: false
+      properties:
+        domain:
+          type: string
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+        checkedAt:
+          type: string
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliverabilityCheckItem'
+      required:
+        - domain
+        - score
+        - checkedAt
+        - checks
     Error:
       type: object
       properties:

@@ -1375,33 +1375,82 @@ export async function domainCheck(id: string, actor: string) {
     ok: boolean;
     detailCode: string;
   }> = [];
+  const effectiveDomain =
+    cfg?.domain ||
+    (() => {
+      try {
+        return cfg?.canonicalBaseUrl
+          ? new URL(cfg.canonicalBaseUrl).hostname
+          : null;
+      } catch {
+        return null;
+      }
+    })();
   const recommendedRecord =
-    cfg?.domain && cfg?.projectName
+    effectiveDomain && cfg?.projectName
       ? {
           type: "CNAME",
-          name: cfg.domain,
+          name: effectiveDomain,
           target: cfg.projectName + ".pages.dev",
         }
       : null;
-  if (cfg?.domain) {
+  const resolvedRecords: string[] = [];
+  const dnsGuide: Array<{
+    type: string;
+    host: string;
+    value: string;
+    note: string;
+  }> = [];
+  if (effectiveDomain) {
+    const parts = effectiveDomain.split(".");
+    const isApex = parts.length <= 2;
+    const hostLabel = isApex ? "@" : parts.slice(0, -2).join(".");
+    const cnameTarget = cfg?.projectName
+      ? `${cfg.projectName}.pages.dev`
+      : "<your-hosting-target>.pages.dev";
+    dnsGuide.push({
+      type: "CNAME",
+      host: hostLabel,
+      value: cnameTarget,
+      note: isApex
+        ? "Use Cloudflare CNAME Flattening (or ANAME/ALIAS) at apex, or point www to CNAME and redirect apex to https://www."
+        : "Point this subdomain CNAME to your static hosting edge target; SSL certificate issues automatically once DNS propagates.",
+    });
+    if (!isApex && hostLabel === "www") {
+      dnsGuide.push({
+        type: "Redirect / ALIAS",
+        host: "@",
+        value: `https://${effectiveDomain}`,
+        note: "Optional: redirect root domain to https://www so both apex and www links work seamlessly.",
+      });
+    }
+  }
+  let dnsResolvedOk = false;
+  if (effectiveDomain) {
     try {
       const cnames = await dns
-        .resolveCname(cfg.domain)
+        .resolveCname(effectiveDomain)
         .catch(() => [] as string[]);
       const aRecords = cnames.length
         ? []
-        : await dns.resolve4(cfg.domain).catch(() => [] as string[]);
-      const target = cfg.projectName ? cfg.projectName + ".pages.dev" : "";
+        : await dns.resolve4(effectiveDomain).catch(() => [] as string[]);
+      resolvedRecords.push(
+        ...cnames.map((c) => `CNAME ${c.replace(/\.$/, "")}`),
+        ...aRecords.map((ip) => `A ${ip}`),
+      );
+      const target = cfg?.projectName ? cfg.projectName + ".pages.dev" : "";
       if (
         target &&
         cnames.some((c) => c.toLowerCase().replace(/\.$/, "") === target)
       ) {
+        dnsResolvedOk = true;
         diagnostics.push({
           step: "dns",
           ok: true,
           detailCode: "DNS_CNAME_MATCH",
         });
       } else if (cnames.length || aRecords.length) {
+        dnsResolvedOk = true;
         diagnostics.push({ step: "dns", ok: true, detailCode: "DNS_RESOLVED" });
       } else {
         diagnostics.push({
@@ -1450,6 +1499,35 @@ export async function domainCheck(id: string, actor: string) {
         detailCode: "CF_CHECK_FAILED",
       });
     }
+  } else if (effectiveDomain) {
+    // Non-Cloudflare or ZIP-hosted custom domain: verify DNS & direct HTTPS directly
+    if (dnsResolvedOk) {
+      try {
+        const r = await fetchWebsite(
+          "https://" + effectiveDomain + "/",
+          "html",
+        );
+        const httpsOk =
+          r.status >= 200 &&
+          r.status < 400 &&
+          new URL(r.url).protocol === "https:";
+        status = httpsOk ? "valid" : "pending";
+        diagnostics.push({
+          step: "https",
+          ok: httpsOk,
+          detailCode: httpsOk ? "HTTPS_OK" : "HTTPS_FAILED",
+        });
+      } catch {
+        status = "pending";
+        diagnostics.push({
+          step: "https",
+          ok: false,
+          detailCode: "HTTPS_FAILED",
+        });
+      }
+    } else {
+      status = "pending";
+    }
   }
   if (cfg) {
     await PublishingSettings.updateOne(
@@ -1464,10 +1542,12 @@ export async function domainCheck(id: string, actor: string) {
   }
   return {
     status,
-    domain: cfg?.domain ?? null,
+    domain: effectiveDomain,
     checkedAt: checkedAt.toISOString(),
     diagnostics,
     recommendedRecord,
+    resolvedRecords,
+    dnsGuide,
   };
 }
 

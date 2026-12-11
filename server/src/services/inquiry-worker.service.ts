@@ -21,6 +21,12 @@ import { callSiteAgent, type AgentResult } from "./site-agent-provider.service";
 import { absorbUnknownUsage, settle } from "./usage.service";
 import { usageUnknownReasonOf } from "./ai-usage-unknown";
 import { decryptInquiry, ownInquiry, inquiryDetail } from "./inquiry.service";
+import {
+  alertWebhookPurpose,
+  formatInquiryWebhookPayload,
+  type AlertWebhookChannel,
+} from "./inquiry-settings.service";
+import { publicUrl } from "./website/public-web";
 import { config } from "../config";
 import { ensure, AppError } from "../errors";
 const aiPurpose = (id: string) =>
@@ -249,6 +255,16 @@ async function processInquiry(task: any) {
         : current.status;
     const shouldAutoReply =
       !!settings?.autoReplyEnabled && !current.duplicateOf && status !== "spam";
+    const fullSettings = await InquirySettings.findOne({
+      siteId: row.siteId,
+    })
+      .select("+alertWebhookSecret")
+      .session(session);
+    const shouldWebhook =
+      !!fullSettings?.alertWebhookEnabled &&
+      !!fullSettings?.alertWebhookSecret &&
+      !current.duplicateOf &&
+      status !== "spam";
     await SiteInquiry.updateOne(
       { _id: row._id },
       {
@@ -262,12 +278,27 @@ async function processInquiry(task: any) {
               ? "pending"
               : "no_recipient",
           ...(shouldAutoReply ? { autoReplyStatus: "pending" } : {}),
+          ...(shouldWebhook ? { webhookStatus: "pending" } : {}),
         },
         $inc: { revision: 1 },
       },
       { session },
     );
     await enqueueCrmInquiry(String(row._id), session);
+    if (shouldWebhook) {
+      await Task.updateOne(
+        { operationId: "inquiry.webhook:" + row._id },
+        {
+          $setOnInsert: {
+            kind: "inquiry.webhook",
+            payload: { runId: String(row._id) },
+            status: "pending",
+            nextAttemptAt: new Date(),
+          },
+        },
+        { upsert: true, session },
+      );
+    }
     if (shouldAutoReply) {
       await Task.updateOne(
         { operationId: "inquiry.autoreply:" + row._id },
@@ -610,9 +641,106 @@ async function processAutoReply(task: any) {
     };
   }
 }
+export const inquiryWebhookClient = {
+  send: async (url: string, body: unknown) => {
+    const verified = await publicUrl(url);
+    ensure(verified.protocol === "https:", 400, "WEBHOOK_URL_HTTPS_REQUIRED");
+    const res = await fetch(verified.href, {
+      method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+      headers: {
+        "Content-Type": "application/json",
+        "User-Agent": "GlobalSite-InquiryAlert/1.0",
+      },
+      body: JSON.stringify(body),
+    });
+    await res.body?.cancel().catch(() => undefined);
+    return res.status;
+  },
+};
+
+async function processInquiryWebhook(task: any) {
+  const row = await SiteInquiry.findById(task.payload.runId);
+  if (!row) return { status: "dead" as const, error: "NOT_FOUND" };
+  if (row.webhookStatus === "sent" || row.status === "spam" || row.duplicateOf)
+    return { status: "done" as const };
+  await fence(task);
+  if (row.webhookAttemptedAt) {
+    await mongoose.connection.transaction(async (session) => {
+      await fenceTask(task, session);
+      await SiteInquiry.updateOne(
+        { _id: row._id },
+        { $set: { webhookStatus: "unknown" } },
+        { session },
+      );
+    });
+    return { status: "dead" as const, error: "WEBHOOK_RESULT_UNKNOWN" };
+  }
+  const settings = await InquirySettings.findOne({ siteId: row.siteId }).select(
+    "+alertWebhookSecret",
+  );
+  if (!settings?.alertWebhookEnabled || !settings?.alertWebhookSecret)
+    return { status: "done" as const };
+  const site = await Site.findById(row.siteId).lean();
+  const targetUrl = decrypt(
+    settings.alertWebhookSecret,
+    alertWebhookPurpose(String(row.siteId)),
+  );
+  const channel = (settings.alertWebhookChannel ??
+    "generic") as AlertWebhookChannel;
+  await mongoose.connection.transaction(async (session) => {
+    await fenceTask(task, session);
+    await SiteInquiry.updateOne(
+      { _id: row._id },
+      { $set: { webhookStatus: "sending", webhookAttemptedAt: new Date() } },
+      { session },
+    );
+  });
+  const payload = formatInquiryWebhookPayload(channel, {
+    siteName: String((site as any)?.name ?? "GlobalSite"),
+    title: `[GlobalSite] New B2B Inquiry — ${String((site as any)?.name ?? "Storefront")}`,
+    summary: `Inquiry #${String(row._id).slice(-6)} received and securely archived. Open workspace to inspect buyer details and reply.`,
+    workspaceUrl: new URL("/inquiries/" + row._id, config.origin).href,
+    inquiryId: String(row._id),
+  });
+  try {
+    const code = await inquiryWebhookClient.send(targetUrl, payload);
+    const okStatus = code >= 200 && code < 300;
+    await mongoose.connection.transaction(async (session) => {
+      await fenceTask(task, session);
+      await SiteInquiry.updateOne(
+        { _id: row._id },
+        { $set: { webhookStatus: okStatus ? "sent" : "failed" } },
+        { session },
+      );
+    });
+    return okStatus
+      ? { status: "done" as const }
+      : {
+          status:
+            code >= 500 && task.attempts < 4
+              ? ("pending" as const)
+              : ("dead" as const),
+          error: "WEBHOOK_DELIVERY_FAILED",
+        };
+  } catch {
+    await mongoose.connection.transaction(async (session) => {
+      await fenceTask(task, session);
+      await SiteInquiry.updateOne(
+        { _id: row._id },
+        { $set: { webhookStatus: "unknown" } },
+        { session },
+      );
+    });
+    return { status: "dead" as const, error: "WEBHOOK_RESULT_UNKNOWN" };
+  }
+}
+
 export async function processInquiryTask(task: any) {
   if (task.kind === "inquiry.process") return processInquiry(task);
   if (task.kind === "inquiry.autoreply") return processAutoReply(task);
+  if (task.kind === "inquiry.webhook") return processInquiryWebhook(task);
   return processNotification(task);
 }
 export async function retryNotifications(id: string, actor: string) {

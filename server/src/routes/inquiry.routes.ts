@@ -9,6 +9,7 @@ import { objectId } from "../validators/catalog.validator";
 import { ensure } from "../errors";
 import * as inquiries from "../services/inquiry.service";
 import * as settings from "../services/inquiry-settings.service";
+import { checkEmailDeliverability } from "../services/deliverability.service";
 import { retryNotifications } from "../services/inquiry-worker.service";
 const r = Router(),
   edit = requireRole("admin", "editor"),
@@ -35,6 +36,24 @@ r.put(
   admin,
   wrap(async (req, res) =>
     ok(res, await settings.saveInquirySettings(id(req), req.body, actor(req))),
+  ),
+);
+r.post(
+  "/sites/:id/inquiry-settings/test-webhook",
+  admin,
+  wrap(async (req, res) => {
+    ensure(
+      !req.body ||
+        (typeof req.body === "object" && !Object.keys(req.body).length),
+    );
+    ok(res, await settings.testInquiryWebhook(id(req), actor(req)));
+  }),
+);
+r.post(
+  "/sites/:id/deliverability-check",
+  edit,
+  wrap(async (req, res) =>
+    ok(res, await checkEmailDeliverability(id(req), req.body, actor(req))),
   ),
 );
 r.get(

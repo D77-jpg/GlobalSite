@@ -23,6 +23,8 @@ import {
   ExternalLink,
   FileEdit,
   Globe2,
+  History,
+  Layers,
   Loader2,
   Maximize2,
   Minimize2,
@@ -40,6 +42,7 @@ import type { Locale } from "../i18n";
 import { siteMessages } from "../sites-i18n";
 import { trustedPreview } from "../trusted-preview";
 import { useSpatialShell } from "./SpatialShellContext";
+import { BlockStudioPanel } from "./BlockStudioPanel";
 import {
   extractPageFactBindings,
   labelFactKey,
@@ -171,6 +174,7 @@ export function AICockpitView({
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewNonce, setPreviewNonce] = useState(0);
   const [deviceMode, setDeviceMode] = useState<DeviceMode>("dual");
+  const [cockpitMode, setCockpitMode] = useState<"flow" | "blocks" | "history">("flow");
   const [fullscreenPreview, setFullscreenPreview] = useState(false);
   const [activeXrayFactId, setActiveXrayFactId] = useState<string | null>(null);
 
@@ -849,6 +853,55 @@ export function AICockpitView({
           </div>
         )}
 
+        {/* S52 3-Mode Cockpit Switcher: AI Flow / Block Studio / Revision History */}
+        {selectedPage && (
+          <div
+            className="sn-cockpit-mode-tabs"
+            role="tablist"
+            aria-label={zh ? "驾驶舱编辑模式" : "Cockpit editor mode"}
+          >
+            {(
+              [
+                ["flow", zh ? "AI 指挥" : "AI Flow", Bot],
+                ["blocks", zh ? "区块编辑" : "Blocks", Layers],
+                ["history", zh ? "历史回滚" : "History", History],
+              ] as const
+            ).map(([mKey, label, Icon]) => (
+              <button
+                key={mKey}
+                type="button"
+                role="tab"
+                aria-selected={cockpitMode === mKey}
+                className={
+                  "sn-cockpit-mode-tab" +
+                  (cockpitMode === mKey ? " is-active" : "")
+                }
+                onClick={() => setCockpitMode(mKey)}
+              >
+                <Icon size={12} aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {cockpitMode !== "flow" && selectedPage ? (
+          <BlockStudioPanel
+            pageId={selectedPage.id}
+            mode={cockpitMode}
+            locale={locale}
+            role={role}
+            onPreviewHtml={(html) => {
+              setPreviewHtml(html);
+              setPreviewNonce((n) => n + 1);
+            }}
+            onPageSaved={() => {
+              setReloadTick((n) => n + 1);
+              setPreviewNonce((n) => n + 1);
+            }}
+          />
+        ) : (
+        <>
         {/* Real Execution & Verification Timeline */}
         <div className="sp-timeline">
           {/* Step 1: Products */}
@@ -1207,6 +1260,8 @@ export function AICockpitView({
             </button>
           </div>
         </form>
+        </>
+        )}
       </aside>
 
       {/* Right Stage: Twin Desktop + Mobile Live Preview + Optional X-Ray Layer */}

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  AlertTriangle,
   ArrowUpRight,
+  Bell,
   Check,
   ChevronDown,
   Copy,
@@ -14,6 +16,7 @@ import {
   Monitor,
   Plus,
   Search,
+  Send,
   ShieldCheck,
   Sparkles,
   Zap,
@@ -782,6 +785,20 @@ function InquirySettingsPanel({
   const [autoReply, setAutoReply] = useState(false);
   const [arSubject, setArSubject] = useState("");
   const [arBody, setArBody] = useState("");
+  // S52 Multi-Channel Inquiry Alert Webhook
+  const [webhookEnabled, setWebhookEnabled] = useState(false);
+  const [webhookChannel, setWebhookChannel] = useState<
+    "feishu" | "dingtalk" | "wecom" | "slack" | "generic"
+  >("feishu");
+  const [webhookUrl, setWebhookUrl] = useState("");
+  const [clearWebhook, setClearWebhook] = useState(false);
+  const [testingWebhook, setTestingWebhook] = useState(false);
+  // S52 Email Deliverability Check (MX / SPF / DMARC / DKIM)
+  const [checkDomain, setCheckDomain] = useState("");
+  const [dkimSelector, setDkimSelector] = useState("");
+  const [checkingDeliv, setCheckingDeliv] = useState(false);
+  const [delivReport, setDelivReport] = useState<Row | null>(null);
+  const [copiedRec, setCopiedRec] = useState<string | null>(null);
 
   useEffect(() => {
     if (!siteId) {
@@ -806,6 +823,15 @@ function InquirySettingsPanel({
         setAutoReply(Boolean(d.autoReplyEnabled));
         setArSubject(d.autoReplySubject ?? "");
         setArBody(d.autoReplyBody ?? "");
+        setWebhookEnabled(Boolean(d.alertWebhookEnabled));
+        setWebhookChannel(
+          (d.alertWebhookChannel as
+            | "feishu"
+            | "dingtalk"
+            | "wecom"
+            | "slack"
+            | "generic") || "feishu",
+        );
       })
       .catch(() => undefined)
       .finally(() => {
@@ -837,16 +863,77 @@ function InquirySettingsPanel({
         autoReplyEnabled: autoReply,
         autoReplySubject: arSubject.trim() || null,
         autoReplyBody: arBody.trim() || null,
+        alertWebhookEnabled: webhookEnabled,
+        alertWebhookChannel: webhookChannel,
+        ...(clearWebhook
+          ? { alertWebhookUrl: null }
+          : webhookUrl.trim()
+            ? { alertWebhookUrl: webhookUrl.trim() }
+            : {}),
       });
       setData(next);
       setTsSecret("");
       setDisableTs(false);
+      setWebhookUrl("");
+      setClearWebhook(false);
       setNotice({ kind: "ok", text: zh ? "询盘设置已保存" : "Inquiry settings saved" });
     } catch (err) {
       setNotice({ kind: "err", text: errMsg(err, locale) });
     } finally {
       setBusy(false);
     }
+  }
+
+  async function handleTestWebhook() {
+    if (!admin || testingWebhook) return;
+    setTestingWebhook(true);
+    setNotice(null);
+    try {
+      const res = await api<Row>(
+        `/sites/${siteId}/inquiry-settings/test-webhook`,
+        "POST",
+        {},
+      );
+      setNotice({
+        kind: "ok",
+        text: zh
+          ? `测试提醒已送达 (${res.channel} · HTTP ${res.statusCode})`
+          : `Test alert delivered (${res.channel} · HTTP ${res.statusCode})`,
+      });
+    } catch (err) {
+      setNotice({ kind: "err", text: errMsg(err, locale) });
+    } finally {
+      setTestingWebhook(false);
+    }
+  }
+
+  async function handleCheckDeliverability() {
+    if (checkingDeliv) return;
+    setCheckingDeliv(true);
+    setNotice(null);
+    try {
+      const res = await api<Row>(
+        `/sites/${siteId}/deliverability-check`,
+        "POST",
+        {
+          ...(checkDomain.trim() ? { domain: checkDomain.trim() } : {}),
+          ...(dkimSelector.trim() ? { dkimSelector: dkimSelector.trim() } : {}),
+        },
+      );
+      setDelivReport(res);
+      if (res?.domain && !checkDomain.trim()) setCheckDomain(String(res.domain));
+    } catch (err) {
+      setNotice({ kind: "err", text: errMsg(err, locale) });
+    } finally {
+      setCheckingDeliv(false);
+    }
+  }
+
+  function copyTxt(val: string) {
+    void navigator.clipboard?.writeText(val).then(() => {
+      setCopiedRec(val);
+      window.setTimeout(() => setCopiedRec((c) => (c === val ? null : c)), 1800);
+    });
   }
 
   if (loading) {
@@ -1086,6 +1173,256 @@ function InquirySettingsPanel({
               placeholder={zh ? "Dear Customer, we have received your message…" : "Dear Customer…"}
             />
           </label>
+        </div>
+
+        {/* S52 Card 1: Multi-Channel Real-Time Inquiry Alerts */}
+        <div className="sn-settings-group">
+          <div className="sn-field-head">
+            <h4 className="sn-settings-group-title">
+              <Bell size={13} aria-hidden="true" />{" "}
+              {zh ? "多渠道实时询盘提醒" : "Multi-Channel Real-Time Alerts"}
+            </h4>
+            {data?.alertWebhookConfigured && (
+              <span className="sn-badge is-teal">
+                {zh
+                  ? `已绑定 · ${data.alertWebhookHost || "HTTPS"}`
+                  : `Connected · ${data.alertWebhookHost || "HTTPS"}`}
+              </span>
+            )}
+          </div>
+          <div className="sn-deploy-box">
+            <label className="sn-switch-row is-between">
+              <span className="sn-switch-copy">
+                <strong>
+                  {zh
+                    ? "收到新询盘立即推送到群聊 / Webhook"
+                    : "Push instant alert to team chat / webhook"}
+                </strong>
+                <small>
+                  {zh
+                    ? "地址全程加密存储，仅推送脱敏摘要与后台跟进链接"
+                    : "URL stored encrypted; sends sanitized lead alert with workspace link"}
+                </small>
+              </span>
+              <span className="sn-switch">
+                <input
+                  type="checkbox"
+                  checked={webhookEnabled}
+                  disabled={!admin || busy}
+                  onChange={(e) => setWebhookEnabled(e.target.checked)}
+                />
+                <span className="sn-switch-track" />
+              </span>
+            </label>
+
+            <div className="sn-restage-presets" role="group" aria-label={zh ? "推送渠道" : "Alert channel"}>
+              {(
+                [
+                  ["feishu", zh ? "飞书机器人" : "Feishu"],
+                  ["dingtalk", zh ? "钉钉机器人" : "DingTalk"],
+                  ["wecom", zh ? "企业微信" : "WeCom"],
+                  ["slack", "Slack"],
+                  ["generic", zh ? "自定义 Webhook" : "Custom Webhook"],
+                ] as const
+              ).map(([chKey, chLabel]) => (
+                <button
+                  key={chKey}
+                  type="button"
+                  disabled={!admin || busy}
+                  className={
+                    "sn-restage-pill" +
+                    (webhookChannel === chKey ? " is-active" : "")
+                  }
+                  onClick={() => setWebhookChannel(chKey)}
+                >
+                  {chLabel}
+                </button>
+              ))}
+            </div>
+
+            <div className="sn-webhook-row">
+              <input
+                type="url"
+                className="sn-input"
+                disabled={!admin || busy}
+                value={webhookUrl}
+                onChange={(e) => {
+                  setWebhookUrl(e.target.value);
+                  setClearWebhook(false);
+                }}
+                placeholder={
+                  data?.alertWebhookConfigured
+                    ? zh
+                      ? "已加密保存，留空不变；粘贴新 HTTPS 地址可覆盖"
+                      : "Saved encrypted (leave blank to keep)"
+                    : "https://open.feishu.cn/open-apis/bot/v2/hook/..."
+                }
+              />
+              {admin && data?.alertWebhookConfigured && (
+                <button
+                  type="button"
+                  className="sn-btn is-sm"
+                  disabled={testingWebhook || busy}
+                  onClick={() => void handleTestWebhook()}
+                >
+                  {testingWebhook ? (
+                    <Loader2 size={12} className="sp-spin" aria-hidden="true" />
+                  ) : (
+                    <Send size={12} aria-hidden="true" />
+                  )}
+                  <span>{zh ? "测试推送" : "Test Ping"}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* S52 Card 2: Email Deliverability Checkup (MX / SPF / DMARC / DKIM) */}
+        <div className="sn-settings-group">
+          <div className="sn-field-head">
+            <h4 className="sn-settings-group-title">
+              <ShieldCheck size={13} aria-hidden="true" />{" "}
+              {zh
+                ? "询盘邮件送达率体检 (MX / SPF / DMARC / DKIM)"
+                : "Email Deliverability Checkup (MX / SPF / DMARC / DKIM)"}
+            </h4>
+            {delivReport && (
+              <span
+                className={
+                  "sn-badge " +
+                  (delivReport.score >= 80
+                    ? "is-teal"
+                    : delivReport.score >= 50
+                      ? "is-amber"
+                      : "is-danger")
+                }
+              >
+                {delivReport.score} / 100
+              </span>
+            )}
+          </div>
+          <div className="sn-deploy-box">
+            <div className="sn-deliv-bar">
+              <input
+                className="sn-input"
+                disabled={checkingDeliv}
+                value={checkDomain}
+                onChange={(e) => setCheckDomain(e.target.value)}
+                placeholder={
+                  zh
+                    ? "输入企业邮箱域名，如 yourcompany.com（留空自动读取站点域名）"
+                    : "Enter sender domain, e.g. yourcompany.com"
+                }
+              />
+              <input
+                className="sn-input sn-deliv-sel"
+                disabled={checkingDeliv}
+                value={dkimSelector}
+                onChange={(e) => setDkimSelector(e.target.value)}
+                placeholder={zh ? "DKIM 选择器（选填）" : "DKIM selector (opt.)"}
+              />
+              <button
+                type="button"
+                className="sn-btn is-sm is-primary"
+                disabled={checkingDeliv || role === "viewer"}
+                onClick={() => void handleCheckDeliverability()}
+              >
+                {checkingDeliv ? (
+                  <Loader2 size={12} className="sp-spin" aria-hidden="true" />
+                ) : (
+                  <ShieldCheck size={12} aria-hidden="true" />
+                )}
+                <span>{zh ? "一键体检" : "Run Check"}</span>
+              </button>
+            </div>
+
+            {delivReport && Array.isArray(delivReport.checks) && (
+              <div className="sn-deliv-grid">
+                {delivReport.checks.map((c: Row) => (
+                  <div key={c.kind} className="sn-deliv-item">
+                    <div className="sn-deliv-item-head">
+                      <span
+                        className={
+                          "sn-check-icon " +
+                          (c.status === "pass" ? "is-ok" : "is-warn")
+                        }
+                      >
+                        {c.status === "pass" ? (
+                          <Check size={11} />
+                        ) : (
+                          <AlertTriangle size={11} />
+                        )}
+                      </span>
+                      <strong>{String(c.kind).toUpperCase()}</strong>
+                      <span
+                        className={
+                          "sn-badge " +
+                          (c.status === "pass"
+                            ? "is-teal"
+                            : c.status === "warn"
+                              ? "is-amber"
+                              : "is-danger")
+                        }
+                      >
+                        {c.status === "pass"
+                          ? zh
+                            ? "正常"
+                            : "Pass"
+                          : c.status === "warn"
+                            ? zh
+                              ? "建议加固"
+                              : "Warn"
+                            : zh
+                              ? "缺失"
+                              : "Missing"}
+                      </span>
+                    </div>
+                    {Array.isArray(c.found) && c.found.length > 0 && (
+                      <code className="sn-dns-code" title={c.found[0]}>
+                        {c.found[0]}
+                      </code>
+                    )}
+                    {c.recommendedRecord && (
+                      <div className="sn-deliv-fix">
+                        <small>
+                          {zh ? "建议添加" : "Recommended"}{" "}
+                          {c.recommendedRecord.type} ({c.recommendedRecord.host}):
+                        </small>
+                        <div className="sn-deliv-fix-row">
+                          <code
+                            className="sn-dns-code is-val"
+                            title={c.recommendedRecord.value}
+                          >
+                            {c.recommendedRecord.value}
+                          </code>
+                          <button
+                            type="button"
+                            className="sn-btn is-sm"
+                            onClick={() => copyTxt(c.recommendedRecord.value)}
+                          >
+                            {copiedRec === c.recommendedRecord.value ? (
+                              <Check size={11} aria-hidden="true" />
+                            ) : (
+                              <Copy size={11} aria-hidden="true" />
+                            )}
+                            <span>
+                              {copiedRec === c.recommendedRecord.value
+                                ? zh
+                                  ? "已复制"
+                                  : "Copied"
+                                : zh
+                                  ? "复制"
+                                  : "Copy"}
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
