@@ -83,6 +83,7 @@ const NULLABLE_PRESENTATION_FIELDS = [
   "density",
   "primaryActionTarget",
   "composition",
+  "creative",
 ] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -112,6 +113,12 @@ export function normalizeNullableAxes(input: unknown, depth = 0): unknown {
       const c: Record<string, unknown> = { ...p.composition };
       for (const k of NULLABLE_COMPOSITION_AXES) if (c[k] === null) delete c[k];
       p.composition = c;
+    }
+    if (isRecord(p.creative)) {
+      const cr: Record<string, unknown> = { ...p.creative };
+      if (cr.imageMood === null) delete cr.imageMood;
+      if (cr.bespokeCss === null) cr.bespokeCss = "";
+      p.creative = cr;
     }
     out.presentation = p;
   }
@@ -165,13 +172,68 @@ type PageContext = Parameters<typeof validatePage>[2];
  * samples section, unsupported-claim removal, cut-out fragment removal. Every
  * step only cites, rebalances or deletes; none writes new claims.
  */
+function collectAllowedImageAssets(run: AgentRunDoc): Set<string> {
+  const allowed = new Set<string>();
+  for (const p of run.inputSnapshot.products ?? []) {
+    for (const id of p.assetIds ?? []) if (id) allowed.add(String(id));
+  }
+  for (const ca of run.inputSnapshot.coffeeAssets ?? []) {
+    if (ca?.id) allowed.add(String(ca.id));
+  }
+  for (const step of run.steps ?? []) {
+    for (const id of Object.values(step.generatedImages ?? {})) {
+      if (id) allowed.add(String(id));
+    }
+    for (const b of step.draft?.blocks ?? []) {
+      if (b.assetId) allowed.add(String(b.assetId));
+      for (const it of b.items ?? []) {
+        if (it.assetId) allowed.add(String(it.assetId));
+      }
+    }
+  }
+  return allowed;
+}
+
+function stripUnknownAssetIds(run: AgentRunDoc, page: v.PageInput): v.PageInput {
+  const allowed = collectAllowedImageAssets(run);
+  let changed = false;
+  const blocks = page.blocks.map((b) => {
+    let blockChanged = false;
+    let assetId = b.assetId;
+    if (assetId && !allowed.has(String(assetId))) {
+      assetId = null;
+      blockChanged = true;
+    }
+    let items = b.items;
+    if (items?.length) {
+      let itemsChanged = false;
+      const nextItems = items.map((it) => {
+        if (it.assetId && !allowed.has(String(it.assetId))) {
+          itemsChanged = true;
+          return { ...it, assetId: null };
+        }
+        return it;
+      });
+      if (itemsChanged) {
+        items = nextItems;
+        blockChanged = true;
+      }
+    }
+    if (!blockChanged) return b;
+    changed = true;
+    return { ...b, assetId, ...(items ? { items } : {}) };
+  });
+  return changed ? { ...page, blocks } : page;
+}
+
 export function repairGeneratedPage(
   run: AgentRunDoc,
   page: v.PageInput,
   context: PageContext,
 ): v.PageInput {
   const facts = run.inputSnapshot.facts;
-  let out = stripAppendedFactValues(page, facts, context);
+  let out = stripUnknownAssetIds(run, page);
+  out = stripAppendedFactValues(out, facts, context);
   out = normalizeRequiredProductSections(out, facts, context);
   out = completeFactRefs(out, facts, context, run.inputSnapshot.products);
   out = repairFaq(out, facts, context, run.inputSnapshot.products);
@@ -576,6 +638,41 @@ export function validateGeneratedComposition(
     );
 }
 
+export function countDirectionDifferences(
+  a: v.PageInput,
+  b: v.PageInput,
+): number {
+  const compA = a.presentation?.composition as
+    | Record<string, unknown>
+    | undefined;
+  const compB = b.presentation?.composition as
+    | Record<string, unknown>
+    | undefined;
+  const axes = [
+    "typography",
+    "navigation",
+    "productLayout",
+    "palette",
+    "pack",
+  ] as const;
+  let diff =
+    axes.filter((k) => compA?.[k] !== compB?.[k]).length +
+    (a.presentation?.heroLayout !== b.presentation?.heroLayout ? 1 : 0);
+  const crA = a.presentation?.creative;
+  const crB = b.presentation?.creative;
+  if (crA || crB) {
+    if (crA?.conceptName !== crB?.conceptName) diff += 1;
+    if (
+      crA?.tokens?.bgCanvas !== crB?.tokens?.bgCanvas ||
+      crA?.tokens?.accent !== crB?.tokens?.accent ||
+      crA?.tokens?.displayFont !== crB?.tokens?.displayFont
+    ) {
+      diff += 1;
+    }
+  }
+  return diff;
+}
+
 export function prepareDesignPage(
   run: AgentRunDoc,
   unit: AgentStepUnit,
@@ -611,13 +708,38 @@ export function prepareDesignPage(
   };
   // Strict slot validation must not be weakened by automatic ref-completion
   // or claim rewrites. Detail and pre-S38 runs still use the legacy repair.
+  if (unit.pageKind === "detail" && d.page.presentation) {
+    const home = run.steps.find(
+      (u) =>
+        u.directionKey === unit.directionKey &&
+        u.pageKind === "home" &&
+        u.status === "succeeded",
+    );
+    const homeComp = (home?.output as { page?: v.PageInput } | null)?.page
+      ?.presentation?.composition;
+    if (homeComp) {
+      d.page = {
+        ...d.page,
+        presentation: {
+          ...d.page.presentation,
+          composition: homeComp,
+        },
+      };
+    }
+  }
   if (!coffee) d.page = repairGeneratedPage(run, d.page, pageContext);
   validateGeneratedComposition(run, d.page, node.type);
-  ensure(
-    d.page.blocks.every((b) => !!b.design),
-    502,
-    "AI_OUTPUT_INVALID",
-  );
+  const missingDesign = d.page.blocks.filter((b) => !b.design);
+  if (missingDesign.length) {
+    throw new z.ZodError(
+      missingDesign.map((b) => ({
+        code: "custom" as const,
+        path: ["page", "blocks", b.key, "design"],
+        message: "Block design metadata required",
+        params: { qualityCode: "CONTENT_SECTION_DESIGN_REQUIRED" },
+      })),
+    );
+  }
   const issues = validatePage(d.page, run.inputSnapshot.facts, pageContext);
   if (issues.length)
     throw new z.ZodError(
@@ -651,20 +773,51 @@ export function prepareDesignPage(
     const a = (primaryStep?.output as { page?: v.PageInput } | null | undefined)
       ?.page;
     ensure(a, 502, "AI_OUTPUT_INVALID");
-    const compA = a.presentation?.composition as
-      | Record<string, unknown>
-      | undefined;
-    const compB = d.page.presentation?.composition as
-      | Record<string, unknown>
-      | undefined;
-    const axes = ["typography", "navigation", "productLayout"] as const;
-    const differences =
-      axes.filter((k) => compA?.[k] !== compB?.[k]).length +
-      (a.presentation?.heroLayout !== d.page.presentation?.heroLayout ? 1 : 0);
     const rhythm = (p: v.PageInput) =>
       JSON.stringify(
         p.blocks.map((b) => [b.type, b.design?.frame, b.design?.ratio]),
       );
+    // If the model echoed primary's pack/hero despite contrasting section rhythm
+    // (common when operator instructions specify a strong brand palette),
+    // deterministically apply the contrasting pack & hero axis so the user
+    // always gets two visibly distinct design directions.
+    if (
+      rhythm(a) !== rhythm(d.page) &&
+      d.page.presentation &&
+      countDirectionDifferences(a, d.page) < 2
+    ) {
+      const aComp = a.presentation?.composition;
+      const bComp = d.page.presentation.composition;
+      const nextPack =
+        bComp && aComp?.pack && bComp.pack === aComp.pack
+          ? aComp.pack === "precision"
+            ? ("flagship" as const)
+            : ("precision" as const)
+          : bComp?.pack;
+      const nextHero =
+        a.presentation?.heroLayout &&
+        d.page.presentation.heroLayout === a.presentation.heroLayout
+          ? a.presentation.heroLayout === "split"
+            ? ("editorial" as const)
+            : ("split" as const)
+          : d.page.presentation.heroLayout;
+      d.page = {
+        ...d.page,
+        presentation: {
+          ...d.page.presentation,
+          heroLayout: nextHero,
+          ...(bComp
+            ? {
+                composition: {
+                  ...bComp,
+                  ...(nextPack ? { pack: nextPack } : {}),
+                },
+              }
+            : {}),
+        },
+      };
+    }
+    const differences = countDirectionDifferences(a, d.page);
     const previousGrid = a.blocks.find((b) => b.key === coffeeBlocks.products);
     const nextGrid = d.page.blocks.find((b) => b.key === coffeeBlocks.products);
     if (

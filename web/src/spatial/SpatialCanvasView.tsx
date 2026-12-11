@@ -214,12 +214,19 @@ export function SpatialCanvasView({
     if (!missing.length) return;
     void Promise.all(
       missing.map((pid) =>
-        api<{ html?: string }>(`/pages/${pid}/preview`)
+        api<{ html?: string; creativeHash?: string | null }>(`/pages/${pid}/preview`)
           .then(
             (res) =>
               [
                 pid,
-                res.html ? trustedPreview(res.html, { hideScrollbar: true }) : "",
+                res.html
+                  ? trustedPreview(res.html, {
+                      hideScrollbar: true,
+                      creativeCssUrl: res.creativeHash
+                        ? `/api/v1/pages/${pid}/creative.css?v=${res.creativeHash}`
+                        : null,
+                    })
+                  : "",
               ] as const,
           )
           .catch(() => [pid, ""] as const),

@@ -17,6 +17,7 @@ import type { AgentResult } from "../../site-agent-provider.service";
 import { assertSnapshot, fenceRun, ownRun } from "../runtime";
 import {
   allowedInterview,
+  countDirectionDifferences,
   isCoffeeUnit,
   normalizeNullableAxes,
   prepareCoffeePage,
@@ -108,13 +109,6 @@ export async function applyUnit(
       );
       const { scores: _modelScores, ...reportBody } = report;
       void _modelScores;
-      // S35 acceptance fix: images the isolated browser loaded are available,
-      // whether they are product photos or labelled AI illustrations.
-      reportBody.findings = [
-        ...reconcileImageFindings(reportBody.findings, capture.metrics),
-        ...measuredFindings(capture.metrics),
-        ...baselineFindings(baseline),
-      ].slice(0, 11);
       const validation = validatePage(unit.draft!, r.inputSnapshot.facts, {
         productId: unit.node?.productId,
         productIds: site.productIds.map(String),
@@ -128,6 +122,16 @@ export async function applyUnit(
         identifiers: snapshotIdentifiers(r),
         coffeeProducts: snapshotCoffeeProducts(r),
       });
+      const pilotSample = r.steps.length < (site.plan?.nodes?.length ?? 0);
+      // S35 acceptance fix + S49-C3 deterministic pilotSample / verified-procurement reconciliation.
+      reportBody.findings = [
+        ...reconcileImageFindings(reportBody.findings, capture.metrics, {
+          pilotSample,
+          hasValidationErrors: validation.length > 0,
+        }),
+        ...measuredFindings(capture.metrics),
+        ...baselineFindings(baseline),
+      ].slice(0, 11);
       if (validation.length) {
         const details = validation
           .slice(0, 6)
@@ -229,16 +233,7 @@ export async function applyUnit(
           pairedDirections.length === 2
         ) {
           const [a, b] = pairedDirections.map((d) => d.page);
-          const compA = a.presentation?.composition as
-            | Record<string, unknown>
-            | undefined;
-          const compB = b.presentation?.composition as
-            | Record<string, unknown>
-            | undefined;
-          const axes = ["typography", "navigation", "productLayout"] as const;
-          const differences =
-            axes.filter((k) => compA?.[k] !== compB?.[k]).length +
-            (a.presentation?.heroLayout !== b.presentation?.heroLayout ? 1 : 0);
+          const differences = countDirectionDifferences(a, b);
           if (differences < 2)
             throw new z.ZodError([
               {
