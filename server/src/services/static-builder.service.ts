@@ -20,6 +20,7 @@ import {
   type Snapshot,
 } from "./static-template.service";
 import { compileCreativeDesign } from "./creative-compiler.service";
+import { buildLlmsTxt } from "./geo-growth.service";
 export type Files = Record<string, Uint8Array>;
 const builder = path.resolve(__dirname, "../../builder");
 const bytes = (s: string) => Buffer.from(s);
@@ -360,22 +361,7 @@ export async function buildStatic(
     );
     await fs.writeFile(
       path.join(root, "public/llms.txt"),
-      reviewOnly
-        ? "Private review only.\n"
-        : "# " +
-            snapshot.site.name +
-            "\n\n" +
-            snapshot.pages
-              .map(
-                (p, i) =>
-                  "- [" +
-                  p.title.replace(/[\r\n[\]]/g, " ") +
-                  "](" +
-                  urls[i] +
-                  "): " +
-                  (p.metaDescription ?? "").replace(/[\r\n]/g, " "),
-              )
-              .join("\n"),
+      reviewOnly ? "Private review only.\n" : buildLlmsTxt(snapshot),
     );
     await fs.writeFile(
       path.join(root, "public/catalogue.html"),

@@ -113,6 +113,7 @@ export type SnapshotSite = {
   id?: string;
   revision?: number;
   name: string;
+  businessBrief?: string;
   templateId?: string;
   language?: string;
   storefrontTheme?: string | null;
@@ -147,6 +148,11 @@ export type SnapshotSite = {
 
 export type SnapshotSettings = {
   canonicalBaseUrl: string;
+  alternateSites?: Array<{
+    language: string;
+    canonicalBaseUrl: string;
+    name?: string;
+  }>;
   seoAnalytics?: {
     ogImageAssetId?: string | null;
     googleSiteVerification?: string | null;
@@ -173,7 +179,10 @@ export type Snapshot = {
   products?: Array<{
     id: string;
     name: string;
+    sku?: string;
     category: string | null;
+    summary?: string;
+    description?: string;
     assetIds: string[];
   }>;
   facts: SnapshotFact[];
@@ -704,18 +713,44 @@ export function renderStaticPage(
   const org: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Organization",
+    name: fact(s, "name") || s.site.name,
     url: s.settings.canonicalBaseUrl,
   };
-  const name = fact(s, "name");
-  if (name) org.name = name;
-  const email = fact(s, "email");
+  const email = fact(s, "email") || s.site.brandChannels?.email;
   if (email) org.email = email;
+  const phone = fact(s, "phone") || s.site.brandChannels?.phone;
+  if (phone) {
+    org.contactPoint = [
+      {
+        "@type": "ContactPoint",
+        contactType: "sales",
+        telephone: phone,
+        ...(email ? { email } : {}),
+      },
+    ];
+  }
+  const sameAs = [
+    s.site.brandChannels?.linkedin,
+    s.site.brandChannels?.youtube,
+  ].filter(Boolean);
+  if (sameAs.length) org.sameAs = sameAs;
   const founded = fact(s, "foundedYear");
   if (founded && /^\d{4}$/.test(founded)) org.foundingDate = founded;
   const address = fact(s, "address");
   if (address) org.address = address;
   const schema: Array<Record<string, unknown>> = [
     org,
+    ...(p.path === "/"
+      ? [
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: s.site.name,
+            url: s.settings.canonicalBaseUrl,
+            inLanguage: copy.lang,
+          },
+        ]
+      : []),
     {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
@@ -755,13 +790,30 @@ export function renderStaticPage(
         },
       })),
     });
-  if (p.type === "product")
+  if (p.type === "product") {
+    const matchedProd = p.productId
+      ? (s.products ?? []).find((pr) => String(pr.id) === String(p.productId))
+      : undefined;
+    const specProps = p.blocks
+      .filter((b) => (b.type === "specs" || b.type === "spec-matrix") && b.table?.rows?.length)
+      .flatMap((b) =>
+        (b.table?.rows ?? []).slice(0, 10).map((row) => ({
+          "@type": "PropertyValue",
+          name: String(row[0] ?? ""),
+          value: String(row[1] ?? ""),
+        })),
+      )
+      .filter((pv) => pv.name && pv.value);
     schema.push({
       "@context": "https://schema.org",
       "@type": "Product",
-      name: p.title,
+      name: matchedProd?.name || p.title,
+      ...(matchedProd?.sku ? { sku: matchedProd.sku } : {}),
+      ...(matchedProd?.category ? { category: matchedProd.category } : {}),
+      brand: { "@type": "Brand", name: s.site.name },
       description: p.metaDescription,
       url: canonical,
+      ...(specProps.length ? { additionalProperty: specProps } : {}),
       image: p.blocks
         .filter((b) => b.type === "image" && b.assetId && s.assets[b.assetId])
         .map(
@@ -769,6 +821,7 @@ export function renderStaticPage(
             new URL(s.assets[b.assetId!].path, s.settings.canonicalBaseUrl).href,
         ),
     });
+  }
   const firstImage = p.blocks.find(
       (b) => b.type === "image" && b.assetId && s.assets[b.assetId],
     ),
@@ -1560,6 +1613,75 @@ export function renderStaticPage(
               ? '<link rel="preload" href="/assets/fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>'
               : '<link rel="preload" href="/assets/fonts/plus-jakarta-sans-700.woff2" as="font" type="font/woff2" crossorigin>'
     : '<link rel="preload" href="/assets/fonts/varela-round.ttf" as="font" type="font/ttf" crossorigin>';
+  const alternateLinksHtml = (() => {
+    const alts = s.settings.alternateSites ?? [];
+    if (alts.length <= 1 || privateDemo) return "";
+    const pageSuffix = p.path.endsWith("/") ? p.path : p.path + "/";
+    const links = alts.map((alt) => {
+      const href = new URL(pageSuffix, alt.canonicalBaseUrl).href;
+      return (
+        '<link rel="alternate" hreflang="' +
+        e(alt.language) +
+        '" href="' +
+        e(href) +
+        '">'
+      );
+    });
+    const def = alts.find((a) => a.language === "en") ?? alts[0];
+    if (def) {
+      links.push(
+        '<link rel="alternate" hreflang="x-default" href="' +
+          e(new URL(pageSuffix, def.canonicalBaseUrl).href) +
+          '">',
+      );
+    }
+    return links.join("");
+  })();
+  const localeSwitcherHtml = (() => {
+    const alts = s.settings.alternateSites ?? [];
+    if (alts.length <= 1) return "";
+    const pageSuffix = p.path.endsWith("/") ? p.path : p.path + "/";
+    return (
+      '<nav class="locale-switcher" aria-label="Languages">' +
+      alts
+        .map((alt) => {
+          const href = new URL(pageSuffix, alt.canonicalBaseUrl).href;
+          const active = alt.language === (s.site.language || "en");
+          return (
+            '<a href="' +
+            e(href) +
+            '" hreflang="' +
+            e(alt.language) +
+            '"' +
+            (active ? ' aria-current="page"' : "") +
+            ">" +
+            e(alt.language.toUpperCase()) +
+            "</a>"
+          );
+        })
+        .join(" · ") +
+      "</nav>"
+    );
+  })();
+  const productDatasheetHtml = (() => {
+    if (p.type !== "product" || !p.productId) return "";
+    const prod = (s.products ?? []).find(
+      (pr) => String(pr.id) === String(p.productId),
+    );
+    const pdfAssetId = (prod?.assetIds ?? []).find((aid) => {
+      const a = s.assets[aid];
+      return a && (a.mime === "application/pdf" || /\.pdf$/i.test(a.path));
+    });
+    if (!pdfAssetId) return "";
+    const pdfAsset = s.assets[pdfAssetId];
+    return (
+      '<section class="datasheet-lead-band"><div class="datasheet-lead-inner"><div><strong>' +
+      e(prod?.name || p.title) +
+      ' — PDF Technical Datasheet</strong><p>Download verified specifications, compliance notes, and ordering details for internal engineering review.</p></div><a class="datasheet-download-btn" href="' +
+      e(pdfAsset.path) +
+      '" download>Download PDF Datasheet ↓</a></div></section>'
+    );
+  })();
   return (
     '<!DOCTYPE html><html lang="' +
     e(copy.lang) +
@@ -1572,7 +1694,9 @@ export function renderStaticPage(
     e(p.metaDescription) +
     '"><link rel="canonical" href="' +
     e(canonical) +
-    '"><meta property="og:type" content="website"><meta property="og:title" content="' +
+    '">' +
+    alternateLinksHtml +
+    '<meta property="og:type" content="website"><meta property="og:title" content="' +
     e(p.title) +
     '"><meta property="og:description" content="' +
     e(p.metaDescription) +
@@ -1682,10 +1806,11 @@ export function renderStaticPage(
     grid +
     blocksHtml +
     (flagship && p.type === "home" ? flagshipComparisonMatrix(s, p, copy) : "") +
+    productDatasheetHtml +
     detailRequest +
     inquiryHtml +
     quoteBar(s, p) +
-    brandDock(s) +
+    brandDock(s, p) +
     lightbox +
     "</main>" +
     (flagship
@@ -1762,7 +1887,9 @@ export function renderStaticPage(
             e(s.site.name) +
             "</span><span>" +
             e(publicHost || flagshipContact || copy.requestQuote) +
-            "</span></div></footer>"
+            "</span>" +
+            localeSwitcherHtml +
+            "</div></footer>"
           );
         })()
       : '<footer><div class="footer-brand"><span class="footer-logo">' +
@@ -1777,6 +1904,7 @@ export function renderStaticPage(
         e(footerContact) +
         "</p>" +
         (socialLinks ? '<div class="footer-social">' + socialLinks + "</div>" : "") +
+        localeSwitcherHtml +
         '</div><nav aria-label="' +
         e(copy.footerNav) +
         '">' +

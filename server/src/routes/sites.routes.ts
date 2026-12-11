@@ -27,6 +27,11 @@ import { standaloneWordmarkSvg } from "../services/brand-mark.service";
 import { canvasCheckup } from "../services/canvas-checkup.service";
 import { rewritePageBlock } from "../services/block-rewrite.service";
 import {
+  cloneSiteLocale,
+  expandGeoLandingPages,
+  llmsPreview,
+} from "../services/geo-growth.service";
+import {
   pipelineDto,
   type SitePipelineRecord,
 } from "../services/site-pipeline.service";
@@ -619,6 +624,28 @@ r.post(
   admin,
   wrap(async (req, res) =>
     ok(res, await sites.requirePublishableSite(id(req))),
+  ),
+);
+r.get(
+  "/sites/:id/llms-preview",
+  wrap(async (req, res) => ok(res, await llmsPreview(id(req)))),
+);
+r.post(
+  "/sites/:id/geo-landing-pages",
+  edit,
+  wrap(async (req, res) =>
+    ok(
+      res,
+      await expandGeoLandingPages(id(req), req.body, actor(req)),
+      201,
+    ),
+  ),
+);
+r.post(
+  "/sites/:id/clone-locale",
+  edit,
+  wrap(async (req, res) =>
+    ok(res, await cloneSiteLocale(id(req), req.body, actor(req)), 201),
   ),
 );
 export default r;

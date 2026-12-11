@@ -3238,6 +3238,91 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/CatalogProductInput"
+  /products/{id}/datasheet:
+    post:
+      operationId: s53postproductsiddatasheet
+      summary: S53 POST /products/{id}/datasheet; generate deterministic B2B PDF technical datasheet and attach to product
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                siteId:
+                  type: string
+                  pattern: ^[a-f0-9]{24}$
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  success:
+                    const: true
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      assetId:
+                        type: string
+                        pattern: ^[a-f0-9]{24}$
+                      productId:
+                        type: string
+                        pattern: ^[a-f0-9]{24}$
+                      fileName:
+                        type: string
+                      bytes:
+                        type: integer
+                      downloadUrl:
+                        type: string
+                    required:
+                      - assetId
+                      - productId
+                      - fileName
+                      - bytes
+                      - downloadUrl
+                required:
+                  - success
+                  - data
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /products/{id}:
     get:
       operationId: cataloggetproductsid
@@ -10094,6 +10179,278 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /sites/{id}/llms-preview:
+    get:
+      operationId: s53getsitesidllmspreview
+      summary: S53 GET /sites/{id}/llms-preview; generate verified GEO llms.txt preview for AI crawlers
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  success:
+                    const: true
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      llmsTxt:
+                        type: string
+                      pageCount:
+                        type: integer
+                      productCount:
+                        type: integer
+                      factCount:
+                        type: integer
+                    required:
+                      - llmsTxt
+                      - pageCount
+                      - productCount
+                      - factCount
+                required:
+                  - success
+                  - data
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /sites/{id}/geo-landing-pages:
+    post:
+      operationId: s53postsitesidgeolandingpages
+      summary: S53 POST /sites/{id}/geo-landing-pages; expand long-tail B2B GEO landing pages grounded in confirmed facts
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                topics:
+                  type: array
+                  minItems: 1
+                  maxItems: 6
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      title:
+                        type: string
+                        minLength: 3
+                        maxLength: 100
+                      keyword:
+                        type: string
+                        minLength: 2
+                        maxLength: 80
+                      targetMarket:
+                        type: string
+                        maxLength: 60
+                      productId:
+                        type: string
+                        pattern: ^[a-f0-9]{24}$
+                    required:
+                      - title
+                      - keyword
+              required:
+                - topics
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  success:
+                    const: true
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      addedNodes:
+                        type: array
+                        items:
+                          type: string
+                      createdPages:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: false
+                          properties:
+                            id:
+                              type: string
+                            nodeKey:
+                              type: string
+                            path:
+                              type: string
+                            title:
+                              type: string
+                          required:
+                            - id
+                            - nodeKey
+                            - path
+                            - title
+                      planRevision:
+                        type: integer
+                    required:
+                      - addedNodes
+                      - createdPages
+                      - planRevision
+                required:
+                  - success
+                  - data
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /sites/{id}/clone-locale:
+    post:
+      operationId: s53postsitesidclonelocale
+      summary: S53 POST /sites/{id}/clone-locale; 1-click clone site into a linked multilingual edition with automatic hreflang
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                targetLanguage:
+                  type: string
+                  minLength: 2
+                  maxLength: 10
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+              required:
+                - targetLanguage
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  success:
+                    const: true
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      site:
+                        $ref: "#/components/schemas/Site"
+                      clonedPages:
+                        type: integer
+                      localeGroupId:
+                        type: string
+                    required:
+                      - site
+                      - clonedPages
+                      - localeGroupId
+                required:
+                  - success
+                  - data
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /sites/{id}/deliverability-check:
     post:
       tags:
@@ -17248,6 +17605,10 @@ components:
           type: string
         updatedAt:
           type: string
+        localeGroupId:
+          type:
+            - string
+            - "null"
         buyerProfile:
           $ref: "#/components/schemas/SiteBuyerProfile"
         brandChannels:

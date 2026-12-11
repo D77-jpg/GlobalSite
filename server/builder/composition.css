@@ -3023,3 +3023,72 @@ body.composed-site:has(.gs-cookie:not([hidden])) .gs-cookie {
   line-height: 1.55;
   opacity: 0.82;
 }
+
+/* S53 Lead-Magnet Product PDF Datasheet CTA & Locale Switcher */
+.datasheet-lead-band {
+  margin: 28px auto;
+  max-width: min(1160px, 100%);
+  padding: 0 clamp(16px, 3vw, 32px);
+}
+
+.datasheet-lead-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px 24px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: rgba(15, 23, 42, 0.03);
+}
+
+.datasheet-lead-inner strong {
+  display: block;
+  font-size: 1rem;
+  margin-bottom: 4px;
+}
+
+.datasheet-lead-inner p {
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.78;
+}
+
+.datasheet-download-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  background: var(--brand, #14242b);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.datasheet-download-btn:hover {
+  opacity: 0.92;
+}
+
+.locale-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+}
+
+.locale-switcher a {
+  color: inherit;
+  text-decoration: none;
+  opacity: 0.75;
+}
+
+.locale-switcher a[aria-current="page"] {
+  opacity: 1;
+  font-weight: 700;
+  text-decoration: underline;
+}
