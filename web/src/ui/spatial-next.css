@@ -581,6 +581,9 @@
 .sn-seg {
   display: inline-flex;
   align-items: center;
+  flex: 0 0 auto;
+  align-self: flex-start;
+  min-height: 34px;
   gap: 3px;
   padding: 3px;
   border-radius: 999px;
@@ -1923,6 +1926,10 @@
   background: var(--sn-input-bg);
   display: grid;
   place-items: center;
+}
+
+.sn-drawer-col > * {
+  flex-shrink: 0;
 }
 
 .sn-drawer-col.is-right > * {

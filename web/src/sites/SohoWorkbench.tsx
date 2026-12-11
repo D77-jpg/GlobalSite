@@ -243,7 +243,8 @@ export function SohoWorkbench({
     }
     let live = true;
     setDraftLoading(true);
-    void api<{ html: string }>(`/pages/${previewTargetPage.id}/preview`, "POST", {})
+    void api<{ html: string }>(`/pages/${previewTargetPage.id}/canvas-preview`)
+      .catch(() => api<{ html: string }>(`/pages/${previewTargetPage.id}/preview`))
       .then((res) => {
         if (live) setDraftHtml(res.html);
       })
@@ -1341,6 +1342,26 @@ export function SohoWorkbench({
 
       return (
         <section className="s45-stage-card" aria-label={zh ? "整站预览与检查" : "Full-site preview & checks"}>
+          <div className="s45-stage-head">
+            <div>
+              <h2>
+                {zh
+                  ? "整站成品核对与上线前预览"
+                  : "Final Storefront Preview & Pre-Launch Check"}
+              </h2>
+              <p className="muted">
+                {zh
+                  ? "在这里逐页抽查最终成片效果，确认无误后在右侧完成检查并上线；如需微调文案或区块，可前往精修驾驶舱。"
+                  : "Inspect finished pages below before launching on the right, or open the AI Cockpit to refine individual blocks."}
+              </p>
+            </div>
+            <Link
+              to={`/sites/${site.id}/cockpit${previewTargetPage?.id ? `?page=${previewTargetPage.id}` : ""}`}
+              className="gs-btn"
+            >
+              {zh ? "去精修驾驶舱微调 ↗" : "Refine in Cockpit ↗"}
+            </Link>
+          </div>
           {activeUnits.length > 0 && (
             <div className="s45-unit-progress">
               <h3>
@@ -1367,22 +1388,46 @@ export function SohoWorkbench({
             <>
               <div className="s45-preview-toolbar">
                 <div className="s45-page-tabs" role="tablist">
-                  {sitePages.map((pg) => (
-                    <button
-                      key={pg.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={previewTargetPage?.id === pg.id}
-                      className={
-                        "s45-seg-btn" +
-                        (previewTargetPage?.id === pg.id ? " is-active" : "")
-                      }
-                      onClick={() => setSelectedPageId(pg.id)}
-                    >
-                      {pg.presentation?.navigationLabel || pg.title}
-                      {pg.status === "approved" ? " ✓" : ""}
-                    </button>
-                  ))}
+                  {(() => {
+                    const baseLabel = (pg: Row) =>
+                      pg.type === "product"
+                        ? String(pg.title || "").split(/[|—–]/)[0].trim()
+                        : String(
+                            pg.presentation?.navigationLabel || pg.title || "",
+                          ).trim();
+                    const counts = new Map<string, number>();
+                    for (const pg of sitePages) {
+                      const lbl = baseLabel(pg);
+                      counts.set(lbl, (counts.get(lbl) ?? 0) + 1);
+                    }
+                    return sitePages.map((pg) => {
+                      const rawLbl = baseLabel(pg);
+                      const isDup = (counts.get(rawLbl) ?? 0) > 1;
+                      const seg = String(pg.path || "")
+                        .split("/")
+                        .filter(Boolean)
+                        .pop();
+                      const displayLbl =
+                        isDup && seg ? `${rawLbl} (${seg})` : rawLbl;
+                      return (
+                        <button
+                          key={pg.id}
+                          type="button"
+                          role="tab"
+                          title={`${pg.title} (${pg.path})`}
+                          aria-selected={previewTargetPage?.id === pg.id}
+                          className={
+                            "s45-seg-btn" +
+                            (previewTargetPage?.id === pg.id ? " is-active" : "")
+                          }
+                          onClick={() => setSelectedPageId(pg.id)}
+                        >
+                          {displayLbl}
+                          {pg.status === "approved" ? " ✓" : ""}
+                        </button>
+                      );
+                    });
+                  })()}
                 </div>
                 <div className="s45-segmented">
                   <button

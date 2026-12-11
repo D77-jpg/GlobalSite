@@ -7277,10 +7277,11 @@ dialog.ws-palette::backdrop {
 .product-shell.mac-shell .s45-device-frame {
   border: 1px solid var(--ui-border);
   border-radius: 10px;
-  background: #ffffff;
+  background: var(--ui-surface-2, #121722);
   overflow: hidden;
   min-height: 520px;
   display: flex;
+  align-items: center;
   justify-content: center;
 }
 .product-shell.mac-shell .s45-device-frame iframe {
