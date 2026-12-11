@@ -192,6 +192,7 @@ function Editor({
 
 export function CanvasFrame({
   html,
+  creativeCssUrl,
   draft,
   baseDraft,
   pages,
@@ -209,6 +210,7 @@ export function CanvasFrame({
   onFind,
 }: {
   html: string;
+  creativeCssUrl?: string | null;
   draft: Draft;
   baseDraft: Draft;
   pages: readonly PageRow[];
@@ -246,7 +248,7 @@ export function CanvasFrame({
     paintTheme(document, theme, baseTheme.current.matches);
   }, [document, theme]);
   const [srcDoc] = useState(() =>
-    trustedPreview(html).replace(
+    trustedPreview(html, { creativeCssUrl }).replace(
       "</head>",
       `<link rel="stylesheet" href="${canvasStyle}"></head>`,
     ),

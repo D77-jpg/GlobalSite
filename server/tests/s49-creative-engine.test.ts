@@ -21,6 +21,7 @@ import {
 } from "../src/services/creative-critique.service";
 import { renderStaticPage, type Snapshot } from "../src/services/static-template.service";
 import { skillBlueprintDirective } from "../src/services/site-skill-profile";
+import { reconcileImageFindings } from "../src/services/agents/quality-baseline";
 import { assertResponse } from "./contract";
 
 const origin = "http://127.0.0.1:5188";
@@ -571,4 +572,249 @@ test("S49-C2 logo design craft: integrates MIT monochrome-first, 16px favicon le
   assert.match(imgPrompt, /16px favicon/i);
   assert.match(imgPrompt, /12%/);
   assert.match(imgPrompt, /globes|lightbulbs|handshakes/i);
+});
+
+test("S49-C3 real-model hardening: composition gate accepts S49-C1 primitives and repair strips hallucinated assetIds", async () => {
+  const { compositionIssues } = await import(
+    "../src/services/site-composition.service"
+  );
+  const { normalizeNullableAxes, repairGeneratedPage } = await import(
+    "../src/services/agents/validation"
+  );
+  const normalized = normalizeNullableAxes({
+    presentation: {
+      headline: "Clinical Diagnostics",
+      creative: null,
+    },
+  }) as any;
+  assert.equal("creative" in normalized.presentation, false);
+
+  const compIssues = compositionIssues(
+    {
+      title: "Vespera Diagnostics",
+      metaDescription: "Clinical IVD instrumentation built in ISO Class 7 cleanrooms.",
+      presentation: {
+        navigationLabel: "Home",
+        headline: "Optical hematology precision.",
+        summary: "Benchtop clinical analyzers engineered for hospital central laboratories worldwide.",
+        primaryActionLabel: "Request Dossier",
+        visualStyle: "industrial",
+        heroLayout: "split",
+      },
+      refs: [],
+      blocks: [
+        {
+          key: "hero",
+          type: "image",
+          heading: "Vespera optical analyzer platform for European hospital central laboratories and diagnostic networks",
+          body: "Benchtop optical hematology and immunoassay platforms engineered inside ISO Class 7 cleanrooms with full regulatory traceability and rapid distributor commissioning across European and North American hospital central laboratories.",
+          assetId: null,
+          alt: "Vespera optical analyzer",
+          refs: [],
+          items: [],
+          table: null,
+          faq: [],
+        },
+        {
+          key: "reg",
+          type: "compliance-strip",
+          heading: "Medical regulatory readiness",
+          body: "Certified to ISO 13485:2016 and EU MDR 2017/745 Class IIa requirements for global hospital procurement teams.",
+          assetId: null,
+          alt: "",
+          refs: [],
+          items: [
+            {
+              title: "ISO 13485:2016",
+              body: "Audited quality management system with full lot traceability and design history file documentation for every serialized diagnostic instrument.",
+              assetId: null,
+              alt: "",
+              href: null,
+              refs: [],
+            },
+          ],
+          table: null,
+          faq: [],
+        },
+        {
+          key: "discover",
+          type: "bento-grid",
+          heading: "Diagnostic platforms",
+          body: "Explore our three core benchtop and point-of-care diagnostic systems engineered for high-throughput laboratories.",
+          assetId: null,
+          alt: "",
+          refs: [],
+          items: [
+            {
+              title: "VX-420 Optical Analyzer",
+              body: "Multi-spectral benchtop hematology analyzer delivering consistent optical repeatability and bidirectional hospital LIS integration for busy central labs.",
+              assetId: null,
+              alt: "",
+              href: "/products/vx-420",
+              refs: [],
+            },
+          ],
+          table: null,
+          faq: [],
+        },
+        {
+          key: "scenarios",
+          type: "application-scenarios",
+          heading: "Clinical environments",
+          body: "Deployed across hospital central diagnostics, ICU triage rooms, and high-volume reference laboratory networks.",
+          assetId: null,
+          alt: "",
+          refs: [],
+          items: [
+            {
+              title: "Hospital Central Labs",
+              body: "Continuous-duty hematology and microfluidic sample preparation engineered for demanding round-the-clock clinical diagnostic workflows.",
+              assetId: null,
+              alt: "",
+              href: null,
+              refs: [],
+            },
+          ],
+          table: null,
+          faq: [],
+        },
+        {
+          key: "cta",
+          type: "cta",
+          heading: "Request technical file",
+          body: "Contact our clinical engineering team for evaluation units, regulatory documentation, and regional distribution terms.",
+          assetId: null,
+          alt: "",
+          refs: [],
+          items: [],
+          table: null,
+          faq: [],
+        },
+      ],
+    } as any,
+    "home",
+  );
+  assert.equal(compIssues.length, 0, `Unexpected composition issues: ${JSON.stringify(compIssues)}`);
+
+  const fakeRun = {
+    inputSnapshot: {
+      products: [{ id: "6b1111111111111111111111", name: "VX-420", assetIds: ["6b2222222222222222222222"] }],
+      facts: [],
+    },
+    steps: [],
+  } as any;
+  const repaired = repairGeneratedPage(
+    fakeRun,
+    {
+      title: "VX-420",
+      metaDescription: "VX-420",
+      refs: [],
+      blocks: [
+        {
+          key: "hero",
+          type: "image",
+          heading: "Hero",
+          body: "",
+          assetId: "6b1111111111111111111111", // hallucinated product ID!
+          alt: "Hero",
+          refs: [],
+          items: [
+            { title: "Valid", body: "Valid", assetId: "6b2222222222222222222222", alt: "", href: null, refs: [] },
+            { title: "Bogus", body: "Bogus", assetId: "6b9999999999999999999999", alt: "", href: null, refs: [] },
+          ],
+          table: null,
+          faq: [],
+        },
+      ],
+    } as any,
+    { type: "home", productIds: ["6b1111111111111111111111"], paths: ["/"] },
+  );
+  assert.equal(repaired.blocks[0].assetId, null);
+  assert.equal(repaired.blocks[0].items?.[0].assetId, "6b2222222222222222222222");
+  assert.equal(repaired.blocks[0].items?.[1].assetId, null);
+});
+
+test("S49-C3 creative compiler preserves minified @media, :root vars, bridges pack tokens, and guarantees 375px stacking", () => {
+  const compiled = compileCreativeDesign({
+    version: "creative-v1",
+    conceptName: "Cleanroom Optical Qualification",
+    moodSummary: "Ice-white surgical canvas with cerulean accents and navy contrast hero.",
+    tokens: {
+      bgCanvas: "#F7FAFC",
+      bgSurface: "#FFFFFF",
+      bgContrast: "#071A2B",
+      inkPrimary: "#0A2233",
+      inkSecondary: "#506575",
+      inkOnContrast: "#F4F9FC",
+      accent: "#0069A7",
+      accentInk: "#FFFFFF",
+      hairline: "#D8E4EC",
+      displayFont: "plus-jakarta",
+      bodyFont: "inter",
+      monoFont: "jetbrains-mono",
+      radiusPx: 3,
+      sectionGapPx: 88,
+    },
+    bespokeCss:
+      ":root{--s49c-navy:#071A2B}.compliance-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:560px){.compliance-strip{grid-template-columns:1fr}}",
+  });
+  assert.ok(compiled);
+  assert.match(compiled.css, /@media\(max-width:560px\)/);
+  assert.match(compiled.css, /\.creative-site\s*\{\s*--s49c-navy:\s*#071A2B;/);
+  assert.match(compiled.css, /--pp-copper:\s*#0069A7;/);
+  assert.match(compiled.css, /--pp-ink:\s*#071A2B;/);
+  assert.match(compiled.css, /--fl-signal:\s*#0069A7;/);
+  assert.match(compiled.css, /\.site-header\s*\{\s*background:\s*var\(--cr-surface\);/);
+  assert.match(compiled.css, /@media\s*\(max-width:\s*767px\)/);
+  assert.match(compiled.css, /overflow-x:\s*clip;/);
+});
+
+test("S49-C3 reconcileImageFindings downgrades illustrative-only imagery errors to warnings when autoImages rendered cleanly", () => {
+  const metrics = [
+    {
+      width: 1440,
+      images: 3,
+      brokenImages: 0,
+      conceptImages: 1,
+      sections: [{ id: "block-hero", images: 1, broken: 0, concepts: 1 }],
+    },
+  ];
+  const findings = [
+    {
+      blockKey: "hero-image",
+      code: "imagery",
+      severity: "error",
+      recommendation:
+        "The hero is an illustrative/concept image, and the page has no real VX-420 gallery. Add approved product photography.",
+    },
+    {
+      blockKey: null,
+      code: "layout",
+      severity: "error",
+      recommendation: "At 375px the page reports horizontal overflow.",
+    },
+  ];
+  const reconciled = reconcileImageFindings(findings, metrics);
+  assert.equal(reconciled.length, 2);
+  assert.equal(reconciled[0].severity, "warning");
+  assert.equal(reconciled[1].severity, "error");
+
+  const brokenReconciled = reconcileImageFindings(findings, [
+    { width: 1440, images: 3, brokenImages: 1, conceptImages: 1 },
+  ]);
+  assert.equal(brokenReconciled[0].severity, "error");
+
+  // Pilot sample navigation & verified-procurement phrasing advice downgrade to warning
+  const pilotReconciled = reconcileImageFindings(
+    [
+      { blockKey: null, code: "navigation", severity: "error", recommendation: "Sibling routes missing in pilot." },
+      { blockKey: "moq", code: "procurement", severity: "error", recommendation: "Scope MOQ by model." },
+      { blockKey: "material", code: "content_thin", severity: "error", recommendation: "Placeholder text remains." },
+    ],
+    metrics,
+    { pilotSample: true, hasValidationErrors: false },
+  );
+  assert.equal(pilotReconciled[0].severity, "warning");
+  assert.equal(pilotReconciled[1].severity, "warning");
+  assert.equal(pilotReconciled[2].severity, "error");
 });

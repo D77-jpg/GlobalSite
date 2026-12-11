@@ -195,7 +195,7 @@ export function compositionIssues(page: PageInput, type: string) {
       !blocks.some(
         (b) =>
           ["product-grid", "category-grid"].includes(b.type) ||
-          (["features", "split"].includes(b.type) &&
+          (["features", "split", "bento-grid"].includes(b.type) &&
             (b.items ?? []).some(
               (i) => i.href?.startsWith("/") && i.body.trim(),
             )),
@@ -204,11 +204,23 @@ export function compositionIssues(page: PageInput, type: string) {
       add("CONTENT_DISCOVERY_REQUIRED");
     if (
       !blocks.some((b) =>
-        ["features", "comparison", "split", "specs"].includes(b.type),
+        [
+          "features",
+          "comparison",
+          "split",
+          "specs",
+          "bento-grid",
+          "application-scenarios",
+          "material-swatches",
+        ].includes(b.type),
       )
     )
       add("CONTENT_DECISION_REQUIRED");
-    if (!blocks.some((b) => ["process", "faq"].includes(b.type)))
+    if (
+      !blocks.some((b) =>
+        ["process", "faq", "compliance-strip", "customization"].includes(b.type),
+      )
+    )
       add("CONTENT_BUYING_REQUIRED");
     if (
       blocks.filter((b) => b.type === "product-grid").length > 1 ||

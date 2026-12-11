@@ -120,21 +120,30 @@ export async function processSiteAgent(
             error instanceof z.ZodError ||
             (error instanceof AppError && error.code === "AI_OUTPUT_INVALID")
           ) {
-            const failedKeys =
-              error instanceof z.ZodError
-                ? extractFailedBlockKeys(
-                    error.issues.map((i) => ({
-                      field: i.path.slice(1).join("."),
-                    })),
-                  )
-                : [];
-            unit = {
-              ...unit,
-              draftCandidate: candidate,
-              ...(failedKeys.length > 0 && failedKeys.length <= 2
-                ? { failedBlockKeys: failedKeys }
-                : {}),
-            };
+            const isDirectionClone =
+              error instanceof z.ZodError &&
+              error.issues.some(
+                (i) =>
+                  (i as { params?: { qualityCode?: string } }).params
+                    ?.qualityCode === "CONTENT_DIRECTIONS_REQUIRED",
+              );
+            if (!isDirectionClone) {
+              const failedKeys =
+                error instanceof z.ZodError
+                  ? extractFailedBlockKeys(
+                      error.issues.map((i) => ({
+                        field: i.path.slice(1).join("."),
+                      })),
+                    )
+                  : [];
+              unit = {
+                ...unit,
+                draftCandidate: candidate,
+                ...(failedKeys.length > 0 && failedKeys.length <= 2
+                  ? { failedBlockKeys: failedKeys }
+                  : {}),
+              };
+            }
           } else throw error;
         }
       }

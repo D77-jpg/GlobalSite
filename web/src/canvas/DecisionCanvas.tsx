@@ -790,6 +790,11 @@ function CanvasWorkspace({
           key={page.key}
           baseDraft={page.initialDraft}
           html={page.html}
+          creativeCssUrl={
+            page.html.includes("creative-site")
+              ? `/api/v1/pages/${page.page.id}/creative.css?v=${page.page.revision}`
+              : null
+          }
           draft={draft}
           pages={pages ?? []}
           assets={assets}

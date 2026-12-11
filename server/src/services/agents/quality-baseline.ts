@@ -118,17 +118,33 @@ export function imageAvailability(
 const UNAVAILABLE_IMAGE =
   /\b(?:unavailable|not available|broken|fail(?:s|ed)? to load|(?:does|did) not load|not loading|unknown (?:asset|image)s?|not (?:in|part of|found in|listed in|included in|among) (?:the |an? )?(?:selected |supplied |approved )?(?:product )?(?:asset|image|media|photo)s?(?: list| inventory| library)?|missing from (?:the |an? )?(?:selected |supplied )?(?:product )?(?:asset|image|media)s?(?: list| inventory| library)?|not (?:a |an )?(?:selected|supplied|approved) (?:product )?(?:asset|image|photo)s?)/i;
 
+const ILLUSTRATIVE_ONLY_COMPLAINT =
+  /\b(?:illustrative|concept image|no real\b|real (?:product )?(?:photo|photograph|gallery|image)|product\.images)\b/i;
+
 /**
  * S37 §4.7-4: Drops model "imagery" findings claiming images failed to load or
  * are missing from asset lists using structural browser section measurements
  * (matched by blockKey when present, or page-wide only when every rendered
  * image loaded). Critique about cropping, lighting or relevance is always kept.
+ *
+ * S49-C3: When autoImages intentionally rendered valid labelled concept images
+ * (rendered > 0, broken === 0, illustrative > 0), keep findings asking for
+ * real product photography visible to admins, but downgrade severity from
+ * hard-blocking "error" to "warning" so autoImages pilots do not deadlock.
  */
 export function reconcileImageFindings<
-  T extends { blockKey?: string | null; code: string; recommendation: string },
->(findings: T[], metrics: ReadonlyArray<BaselineMetric>): T[] {
+  T extends {
+    blockKey?: string | null;
+    code: string;
+    severity?: string;
+    recommendation: string;
+  },
+>(
+  findings: T[],
+  metrics: ReadonlyArray<BaselineMetric>,
+  opts?: { pilotSample?: boolean; hasValidationErrors?: boolean },
+): T[] {
   const images = imageAvailability(metrics);
-  if (!images || images.rendered === 0) return findings;
   const desktop =
     metrics.find((m) => m.width === 1440 && Array.isArray(m.sections)) ??
     metrics.find((m) => Array.isArray(m.sections));
@@ -141,19 +157,51 @@ export function reconcileImageFindings<
     const key = sec.id.replace(/^block-/, "");
     sectionByKey.set(key, sec);
   }
-  return findings.filter((f) => {
-    if (f.code !== "imagery" || !UNAVAILABLE_IMAGE.test(f.recommendation))
-      return true;
-    if (f.blockKey) {
-      const sec = sectionByKey.get(f.blockKey);
-      if (sec) {
-        // Keep the finding if this specific section actually has broken or zero images.
-        if ((sec.broken ?? 0) > 0 || (sec.images ?? 0) === 0) return true;
-        return false;
+  return findings
+    .filter((f) => {
+      if (!images || images.rendered === 0) return true;
+      if (f.code !== "imagery" || !UNAVAILABLE_IMAGE.test(f.recommendation))
+        return true;
+      if (f.blockKey) {
+        const sec = sectionByKey.get(f.blockKey);
+        if (sec) {
+          // Keep the finding if this specific section actually has broken or zero images.
+          if ((sec.broken ?? 0) > 0 || (sec.images ?? 0) === 0) return true;
+          return false;
+        }
       }
-    }
-    return images.broken > 0;
-  });
+      return images.broken > 0;
+    })
+    .map((f) => {
+      if (
+        images &&
+        images.rendered > 0 &&
+        f.code === "imagery" &&
+        f.severity === "error" &&
+        images.broken === 0 &&
+        images.illustrative > 0 &&
+        ILLUSTRATIVE_ONLY_COMPLAINT.test(f.recommendation)
+      ) {
+        return { ...f, severity: "warning" };
+      }
+      // S49-C3: In 2-page pilotSample reviews, sibling routes are not generated yet;
+      // enforce the prompt's pilotSample rule deterministically so missing future
+      // routes remain visible warnings instead of deadlocking full-site generation.
+      if (opts?.pilotSample && f.code === "navigation" && f.severity === "error") {
+        return { ...f, severity: "warning" };
+      }
+      // S49-C3: When deterministic fact validation already passed (0 errors),
+      // soft procurement phrasing advice is a warning, not a hard release blocker.
+      if (
+        opts &&
+        opts.hasValidationErrors === false &&
+        f.code === "procurement" &&
+        f.severity === "error"
+      ) {
+        return { ...f, severity: "warning" };
+      }
+      return f;
+    });
 }
 
 export function structuralBaseline(

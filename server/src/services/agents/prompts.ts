@@ -33,6 +33,35 @@ type ExamplePageShape = {
   blocks: Array<Record<string, unknown>>;
 };
 
+function stripCreativeFromPresentation(
+  pres: v.PageInput["presentation"] | null | undefined,
+) {
+  if (!pres) return pres;
+  const { creative, ...rest } = pres;
+  return {
+    ...rest,
+    ...(creative?.conceptName
+      ? { creativeConcept: creative.conceptName }
+      : {}),
+  };
+}
+
+function omitCreativeFromSchema(schema: unknown): unknown {
+  if (!schema || typeof schema !== "object") return schema;
+  if (Array.isArray(schema)) return schema.map(omitCreativeFromSchema);
+  const obj = schema as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const [k, val] of Object.entries(obj)) {
+    if (k === "creative" && val && typeof val === "object") continue;
+    if (k === "required" && Array.isArray(val)) {
+      out[k] = val.filter((item) => item !== "creative");
+      continue;
+    }
+    out[k] = omitCreativeFromSchema(val);
+  }
+  return out;
+}
+
 export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
   if (isCoffeeUnit(run, unit)) return coffeeHomePrompt(run, unit);
   const s = run.inputSnapshot;
@@ -276,7 +305,9 @@ export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
             ? {
                 label: homeOut.label,
                 rationale: homeOut.rationale,
-                presentation: homeOut.page.presentation,
+                presentation: stripCreativeFromPresentation(
+                  homeOut.page.presentation,
+                ),
               }
             : null;
         })()
@@ -303,7 +334,7 @@ export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
             };
             const p = (out.proposal?.page ?? out.page)!;
             return {
-              presentation: p.presentation,
+              presentation: stripCreativeFromPresentation(p.presentation),
               sections: p.blocks.map((b) => ({
                 type: b.type,
                 frame: b.design?.frame,
@@ -519,7 +550,19 @@ export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
         }
       : {}),
     requestedEdit: unit.instructions ?? "",
-    selectedDesignDirection: site.designDirection ?? null,
+    selectedDesignDirection: site.designDirection
+      ? {
+          ...site.designDirection,
+          ...(site.designDirection.creative
+            ? {
+                creative: {
+                  conceptName: site.designDirection.creative.conceptName,
+                  moodSummary: site.designDirection.creative.moodSummary,
+                },
+              }
+            : {}),
+        }
+      : null,
     businessBrief: site.businessBrief ?? "",
     node: unit.node ?? null,
     ...(run.step === "rewrite"
@@ -530,15 +573,19 @@ export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
         }
       : {}),
     schema: shape,
-    outputSchema: unit.pageKind
-      ? z.toJSONSchema(v.designPageOutput, { unrepresentable: "any" })
-      : unit.directionKey
-        ? z.toJSONSchema(v.directionOutput, { unrepresentable: "any" })
-        : outputSchemas[
-            (run.step === "refine"
-              ? "content"
-              : run.step) as keyof typeof outputSchemas
-          ],
+    outputSchema: (() => {
+      const rawSchema = unit.pageKind
+        ? z.toJSONSchema(v.designPageOutput, { unrepresentable: "any" })
+        : unit.directionKey
+          ? z.toJSONSchema(v.directionOutput, { unrepresentable: "any" })
+          : outputSchemas[
+              (run.step === "refine"
+                ? "content"
+                : run.step) as keyof typeof outputSchemas
+            ];
+      const keepCreative = run.step === "design" && unit.pageKind !== "detail";
+      return keepCreative ? rawSchema : omitCreativeFromSchema(rawSchema);
+    })(),
     ...(unit.validationFeedback
       ? { validationFeedback: unit.validationFeedback }
       : {}),
@@ -563,21 +610,53 @@ export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
         if (run.step === "design") {
           const rec = recommendedDesignPacks(site);
           if (unit.directionKey === "primary" || unit.directionKey === "alternate") {
-            const targetPack = rec[unit.directionKey];
+            const otherUsedPack = (
+              otherDirection?.presentation as
+                | { composition?: { pack?: string } }
+                | undefined
+            )?.composition?.pack;
+            let targetPack = rec[unit.directionKey];
+            if (
+              unit.directionKey === "alternate" &&
+              otherUsedPack &&
+              targetPack === otherUsedPack
+            ) {
+              targetPack =
+                otherUsedPack === "precision" ? "flagship" : "precision";
+            }
             const otherPack =
               unit.directionKey === "primary" ? rec.alternate : rec.primary;
+            const contrastHint =
+              unit.directionKey === "alternate" && otherDirection?.presentation
+                ? (() => {
+                    const op = otherDirection.presentation as {
+                      heroLayout?: string;
+                      composition?: {
+                        pack?: string;
+                        typography?: string;
+                        productLayout?: string;
+                        navigation?: string;
+                      };
+                    };
+                    return `\nMANDATORY CONTRAST against primary: primary used heroLayout="${op.heroLayout ?? ""}", pack="${op.composition?.pack ?? "none"}", typography="${op.composition?.typography ?? ""}", productLayout="${op.composition?.productLayout ?? ""}", navigation="${op.composition?.navigation ?? ""}". You MUST choose a DIFFERENT heroLayout (e.g. "${op.heroLayout === "split" ? "editorial" : "split"}"), composition.pack="${targetPack ?? "flagship"}", a DIFFERENT productLayout (e.g. "${op.composition?.productLayout === "cards" ? "rows" : "cards"}"), a DIFFERENT section order/frame rhythm, and a genuinely distinct presentation.creative conceptName & palette/font pairing!`;
+                  })()
+                : "";
             if (targetPack) {
               const extra = packSkillGuidance(targetPack);
               const bp = skillBlueprintDirective(site.skillId ?? targetPack);
               const needsBody = extra && !frozenGuidance.includes(extra.slice(0, 60));
               return (
                 `\nTarget rendering pack for this ${unit.directionKey} proposal: composition.pack="${targetPack}". Follow the ${targetPack} pack rules and keep composition.pack="${targetPack}" identical across both home and representative detail.` +
+                contrastHint +
                 (bp ? "\n" + bp : "") +
                 (needsBody ? "\nActive rendering pack rules:\n" + extra : "")
               );
             }
             if (otherPack) {
-              return `\nTarget visual contrast for this ${unit.directionKey} proposal: omit composition.pack and use clean light cobalt base composition (typography="technical", palette="cobalt", surface="light", heroLayout="split", navigation="capabilities") to contrast sharply with the alternate "${otherPack}" pack direction.`;
+              return (
+                `\nTarget visual contrast for this ${unit.directionKey} proposal: omit composition.pack and use clean light cobalt base composition (typography="technical", palette="cobalt", surface="light", heroLayout="split", navigation="capabilities") to contrast sharply with the alternate "${otherPack}" pack direction.` +
+                contrastHint
+              );
             }
           }
           const missingExtras = rec.packs
@@ -602,11 +681,13 @@ export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
         }
         return parts.length ? "\n" + parts.join("\n") : "";
       })() +
-      (run.step === "design"
-        ? "\nBespoke Creative Originality (S49-C1): You are an original international Creative Director, NOT a template clone filler. You MAY author `presentation.creative` ({version:'creative-v1', conceptName, moodSummary, tokens:{bgCanvas,bgSurface,bgContrast,inkPrimary,inkSecondary,inkOnContrast,accent,accentInk,hairline,displayFont,bodyFont,monoFont,radiusPx,sectionGapPx}, bespokeCss, imageMood}) to give THIS brand an unmistakable, non-enumerable visual identity. Two companies in the same industry MUST look distinctly authored. In `bespokeCss` you may craft custom CSS Grid/Flex proportions, editorial typography scale, subtle linear/radial gradients, custom card framing, hover micro-transitions, and @media responsive breakpoints targeting `.creative-site` or `#block-<key>`. Never use url(), @import, <script>, or position:fixed. You may also compose with `bento-grid`, `compliance-strip` (requires confirmed fact refs), `application-scenarios`, and `material-swatches` alongside standard B2B blocks."
-        : site.designDirection?.creative
-          ? `\nPreserve the approved bespoke brand creative system (${site.designDirection.creative.conceptName}) across pages without contradicting its visual mood.`
-          : "") +
+      (run.step === "design" && unit.pageKind !== "detail"
+        ? "\nBespoke Creative Originality (S49-C1): You are an original international Creative Director, NOT a template clone filler. On design homepage proposals, ALWAYS author `presentation.creative` ({version:'creative-v1', conceptName, moodSummary, tokens:{bgCanvas,bgSurface,bgContrast,inkPrimary,inkSecondary,inkOnContrast,accent,accentInk,hairline,displayFont,bodyFont,monoFont,radiusPx,sectionGapPx}, bespokeCss, imageMood}) with 6-digit hex colors, font keys from [inter,plus-jakarta,space-grotesk,barlow,barlow-condensed,cormorant,source-serif,jetbrains-mono], and compact scoped `bespokeCss` (<= 1200 chars, no comments, single quotes only) targeting real rendered DOM selectors (.site-header, .b2b-hero, .b2b-hero h1, .b2b-section, .product-card, .bento-grid, .bento-card, .compliance-strip, .compliance-item, .scenario-card, .swatch-card, .cta, #block-<key>)—do NOT invent unused class names. Two companies in the same industry MUST look distinctly authored. Never use url(), @import, <script>, or position:fixed. Compose with `bento-grid`, `compliance-strip` (requires confirmed fact refs), `application-scenarios`, and `material-swatches` alongside standard B2B blocks where they fit the buyer's decision flow."
+        : run.step === "design" && unit.pageKind === "detail"
+          ? "\nDetail pages automatically inherit the homepage's bespoke creative stylesheet; omit `presentation.creative` on detail pages and keep JSON concise."
+          : site.designDirection?.creative
+            ? `\nPreserve the approved bespoke brand creative system (${site.designDirection.creative.conceptName}) across pages without contradicting its visual mood; omit presentation.creative so pages inherit the site stylesheet cleanly.`
+            : "") +
       "\n" +
       instruction +
       (site.buyerProfile
