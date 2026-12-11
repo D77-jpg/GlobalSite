@@ -385,7 +385,7 @@ html:is([lang^="zh"], [lang^="ja"], [lang^="ar"])
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  min-height: clamp(540px, calc(100vh - 188px), 650px);
+  min-height: clamp(540px, calc(100vh - 178px), 722px);
   margin: 0;
   padding: 0;
   border: 0;
@@ -1945,6 +1945,10 @@ html:is([lang^="zh"], [lang^="ja"], [lang^="ar"])
   border-top: 1px solid var(--fl-line-inv);
   border-bottom: 1px solid var(--fl-line-inv);
   padding: 2px var(--fl-pad);
+  min-height: 102px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .composed-site.pack-flagship .flagship-trust-grid {
