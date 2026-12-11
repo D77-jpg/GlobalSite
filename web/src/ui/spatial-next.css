@@ -7374,11 +7374,27 @@
 }
 
 /* ==========================================================================
-   S53 Guide Step 4 — 2-Column Full-Height Launch Workbench (Left Rail + Giant Preview)
+   S53 Guide Step 4 — 2-Column 16:10 Full-Screen Launch Workbench
    ========================================================================== */
+.product-shell.mac-shell.sp-shell .mac-site-split[data-tab="guide"] .mac-toolbar {
+  display: none !important;
+}
+
+.product-shell.mac-shell.sp-shell .mac-site-split[data-tab="guide"] .mac-sheet-body {
+  padding: 2px 12px 10px !important;
+  gap: 8px !important;
+}
+
+.product-shell.mac-shell.sp-shell .s45-workbench.is-stage4 {
+  max-width: 1464px;
+  width: 100%;
+  margin: 0 auto;
+  gap: 8px !important;
+}
+
 .sp-shell .s45-ribbon.is-compact {
   margin: 0 0 10px !important;
-  padding: 5px 8px !important;
+  padding: 4px 8px !important;
   gap: 6px !important;
 }
 
@@ -7389,9 +7405,9 @@
 
 .s45-s4-shell {
   display: grid;
-  grid-template-columns: 312px minmax(0, 1fr);
-  gap: 14px;
-  align-items: stretch;
+  grid-template-columns: 316px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
 }
 
 @media (max-width: 1080px) {
@@ -7403,9 +7419,10 @@
 .s45-s4-rail {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  height: calc(100vh - 224px);
-  min-height: 590px;
+  gap: 8px;
+  height: calc(100vh - 208px);
+  min-height: 520px;
+  max-height: 760px;
   overflow-y: auto;
 }
 
@@ -7415,12 +7432,27 @@
 }
 
 .s45-s4-rail > .s45-action-card {
-  padding: 14px !important;
+  padding: 12px 14px !important;
+  gap: 7px !important;
+}
+
+.s45-s4-rail > .s45-action-card .s45-action-head {
+  margin-bottom: 0 !important;
+}
+
+.s45-s4-rail > .s45-action-card .s45-action-title {
+  margin: 2px 0 4px !important;
+  font-size: 14px !important;
+}
+
+.s45-s4-rail > .s45-history-fold > summary {
+  padding: 8px 12px !important;
+  font-size: 12px !important;
 }
 
 .s45-s4-pages-card {
   flex: 1 1 0;
-  min-height: 180px;
+  min-height: 170px;
   border-radius: 12px;
   border: 1px solid var(--sn-border);
   background: var(--sn-glass-sub);
@@ -7598,10 +7630,11 @@
   padding-top: 4px;
 }
 
-/* Right Full-Height Immersive Preview Browser */
+/* Right Full-Height 16:10 Immersive Preview Browser */
 .s45-s4-stage {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 10px;
   min-width: 0;
 }
@@ -7609,8 +7642,12 @@
 .s45-s4-browser {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 224px);
-  min-height: 590px;
+  width: min(100%, calc((100vh - 252px) * 1.6));
+  max-width: 1132px;
+  height: calc(100vh - 208px);
+  min-height: 520px;
+  max-height: 760px;
+  margin: 0 auto;
   border-radius: 14px;
   border: 1px solid var(--sn-border);
   background: var(--sn-glass);

@@ -41,9 +41,11 @@ const S4_SCALE_BUCKETS = [
   46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 84, 88, 92, 96, 100,
 ] as const;
 
-function snapS4Scale(containerWidth: number): number {
+function snapS4Scale(containerWidth: number, containerHeight = 0): number {
   if (!containerWidth || containerWidth <= 0) return 68;
-  const rawPct = Math.round((containerWidth / 1440) * 100);
+  const wRatio = containerWidth / 1440;
+  const hRatio = containerHeight > 0 ? containerHeight / 900 : wRatio;
+  const rawPct = Math.round(Math.min(wRatio, hRatio) * 100);
   if (rawPct >= 99) return 100;
   let best: number = S4_SCALE_BUCKETS[0];
   let bestDiff = Math.abs(rawPct - best);
@@ -164,6 +166,7 @@ export function SohoWorkbench({
   // Full-site draft preview
   const [selectedPageId, setSelectedPageId] = useState<string>("");
   const [draftHtml, setDraftHtml] = useState<string>("");
+  const [draftCreativeCssUrl, setDraftCreativeCssUrl] = useState<string | null>(null);
   const [draftLoading, setDraftLoading] = useState(false);
   const [s4Scale, setS4Scale] = useState(68);
   const s4BrowserBodyRef = useRef<HTMLDivElement>(null);
@@ -267,7 +270,7 @@ export function SohoWorkbench({
   useEffect(() => {
     const el = s4BrowserBodyRef.current;
     if (!el || !isStage4Layout || device !== "desktop") return;
-    const measure = () => setS4Scale(snapS4Scale(el.clientWidth));
+    const measure = () => setS4Scale(snapS4Scale(el.clientWidth, el.clientHeight));
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -285,10 +288,17 @@ export function SohoWorkbench({
     }
     let live = true;
     setDraftLoading(true);
-    void api<{ html: string }>(`/pages/${previewTargetPage.id}/canvas-preview`)
-      .catch(() => api<{ html: string }>(`/pages/${previewTargetPage.id}/preview`))
+    void api<{ html?: string; creativeHash?: string }>(`/pages/${previewTargetPage.id}/preview`)
+      .catch(() => api<{ html?: string; creativeHash?: string }>(`/pages/${previewTargetPage.id}/canvas-preview`))
       .then((res) => {
-        if (live) setDraftHtml(res.html);
+        if (live) {
+          setDraftHtml(res.html ?? "");
+          setDraftCreativeCssUrl(
+            res.creativeHash
+              ? `/api/v1/pages/${previewTargetPage.id}/creative.css?v=${res.creativeHash}`
+              : null,
+          );
+        }
       })
       .catch(() => {
         /* ignore transient preview error */
@@ -2030,6 +2040,14 @@ export function SohoWorkbench({
                 >
                   {zh ? "精修此页 ↗" : "Refine ↗"}
                 </Link>
+                <Link
+                  to={`/sites/${site.id}/preview`}
+                  className="gs-btn gs-btn-sm gs-btn-ghost"
+                  title={zh ? "全屏预览网站" : "Open full site preview"}
+                  aria-label={zh ? "全屏预览网站" : "Open full site preview"}
+                >
+                  <ExternalLink size={13} aria-hidden="true" />
+                </Link>
               </div>
             </header>
 
@@ -2049,7 +2067,10 @@ export function SohoWorkbench({
                     className="sp-preview-iframe"
                     title={previewTargetPage?.title ?? "Site preview"}
                     sandbox="allow-same-origin"
-                    srcDoc={trustedPreview(draftHtml)}
+                    srcDoc={trustedPreview(draftHtml, {
+                      hideScrollbar: true,
+                      creativeCssUrl: draftCreativeCssUrl,
+                    })}
                   />
                 ) : (
                   <p className="mac-empty-inline">
@@ -2069,7 +2090,10 @@ export function SohoWorkbench({
                       key={(previewTargetPage?.id ?? "preview") + "-m"}
                       title={(previewTargetPage?.title ?? "Site preview") + " mobile"}
                       sandbox="allow-same-origin"
-                      srcDoc={trustedPreview(draftHtml)}
+                      srcDoc={trustedPreview(draftHtml, {
+                        hideScrollbar: true,
+                        creativeCssUrl: draftCreativeCssUrl,
+                      })}
                     />
                   ) : null}
                 </div>
@@ -2082,7 +2106,7 @@ export function SohoWorkbench({
   };
 
   return (
-    <div className="site-guide s45-workbench">
+    <div className={"site-guide s45-workbench" + (isStage4Layout ? " is-stage4" : "")}>
       <ol
         className={"s45-ribbon" + (isStage4Layout ? " is-compact" : "")}
         aria-label={zh ? "建站四步进度" : "Four-step build journey"}
