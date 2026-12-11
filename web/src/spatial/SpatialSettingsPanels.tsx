@@ -253,6 +253,11 @@ function SiteSettingsPanel({
   const [wechat, setWechat] = useState("");
   const [linkedin, setLinkedin] = useState("");
   const [youtube, setYoutube] = useState("");
+  const [businessModel, setBusinessModel] = useState("manufacturer");
+  const [primaryAction, setPrimaryAction] = useState("quote");
+  const [audiencesText, setAudiencesText] = useState("");
+  const [buyerNeedsText, setBuyerNeedsText] = useState("");
+  const [referenceUrlsText, setReferenceUrlsText] = useState("");
 
   useEffect(() => {
     if (!siteId) {
@@ -288,6 +293,23 @@ function SiteSettingsPanel({
         setWechat(s.brandChannels?.wechat ?? "");
         setLinkedin(s.brandChannels?.linkedin ?? "");
         setYoutube(s.brandChannels?.youtube ?? "");
+        setBusinessModel(s.buyerProfile?.businessModel ?? "manufacturer");
+        setPrimaryAction(s.buyerProfile?.primaryAction ?? "quote");
+        setAudiencesText(
+          Array.isArray(s.buyerProfile?.audiences)
+            ? s.buyerProfile.audiences.join("\n")
+            : "",
+        );
+        setBuyerNeedsText(
+          Array.isArray(s.buyerProfile?.buyerNeeds)
+            ? s.buyerProfile.buyerNeeds.join("\n")
+            : "",
+        );
+        setReferenceUrlsText(
+          Array.isArray(s.buyerProfile?.referenceUrls)
+            ? s.buyerProfile.referenceUrls.join("\n")
+            : "",
+        );
       })
       .catch(() => undefined)
       .finally(() => {
@@ -314,6 +336,31 @@ function SiteSettingsPanel({
           youtube: youtube.trim(),
         }).filter(([, v]) => v.length > 0),
       );
+      const audiences = audiencesText
+        .split(/\r?\n/)
+        .map((x) => x.trim())
+        .filter(Boolean)
+        .slice(0, 5);
+      const buyerNeeds = buyerNeedsText
+        .split(/\r?\n/)
+        .map((x) => x.trim())
+        .filter(Boolean)
+        .slice(0, 8);
+      const referenceUrls = referenceUrlsText
+        .split(/\r?\n/)
+        .map((x) => x.trim())
+        .filter(Boolean)
+        .slice(0, 3);
+      const buyerProfilePayload =
+        audiences.length > 0
+          ? {
+              businessModel,
+              primaryAction,
+              audiences,
+              buyerNeeds,
+              referenceUrls,
+            }
+          : site.buyerProfile;
       const updated = await api<Row>(`/sites/${site.id}`, "PATCH", {
         revision: site.revision,
         data: {
@@ -326,7 +373,7 @@ function SiteSettingsPanel({
             .filter(Boolean),
           language,
           brandColor: site.brandColor ?? "#126a54",
-          ...(site.buyerProfile ? { buyerProfile: site.buyerProfile } : {}),
+          ...(buyerProfilePayload ? { buyerProfile: buyerProfilePayload } : {}),
           ...(Object.keys(channels).length ? { brandChannels: channels } : {}),
           logoId: logoId || null,
           productIds: pickedIds,
@@ -508,6 +555,88 @@ function SiteSettingsPanel({
                   ? "主营产品、目标客户与交付优势（仅用于规划与生成）"
                   : "Products, target buyers, and delivery edge"
               }
+            />
+          </label>
+        </div>
+
+        <div className="sn-settings-group">
+          <h4 className="sn-settings-group-title">
+            {zh ? "客户与合作定位" : "Buyer Positioning"}
+          </h4>
+          <div className="sn-grid-2">
+            <label className="sn-field">
+              <span className="sn-label">{zh ? "供货模式" : "Business Model"}</span>
+              <select
+                className="sn-select"
+                disabled={!canEdit || busy}
+                value={businessModel}
+                onChange={(e) => setBusinessModel(e.target.value)}
+              >
+                <option value="manufacturer">{zh ? "生产制造 / 源头工厂" : "Manufacturer"}</option>
+                <option value="private_label">{zh ? "OEM / ODM 贴牌定制" : "OEM / Private Label"}</option>
+                <option value="wholesale">{zh ? "批发供货" : "Wholesale"}</option>
+                <option value="distributor">{zh ? "经销与渠道供应" : "Distributor"}</option>
+              </select>
+            </label>
+            <label className="sn-field">
+              <span className="sn-label">{zh ? "网站主转化动作" : "Primary Goal"}</span>
+              <select
+                className="sn-select"
+                disabled={!canEdit || busy}
+                value={primaryAction}
+                onChange={(e) => setPrimaryAction(e.target.value)}
+              >
+                <option value="quote">{zh ? "询价 / 索取报价" : "Request a Quote"}</option>
+                <option value="sample">{zh ? "申请样品 / 样机评估" : "Request Sample"}</option>
+                <option value="catalogue">{zh ? "下载型录与规格书" : "Download Catalogue"}</option>
+              </select>
+            </label>
+          </div>
+          <div className="sn-grid-2">
+            <label className="sn-field">
+              <span className="sn-label">
+                {zh ? "目标采购商（每行一项，最多 5 项）" : "Target Buyers (1 per line, max 5)"}
+              </span>
+              <textarea
+                className="sn-textarea"
+                rows={3}
+                disabled={!canEdit || busy}
+                value={audiencesText}
+                onChange={(e) => setAudiencesText(e.target.value)}
+                placeholder={zh ? "医院检验科代理商\n区域医疗器械进口商" : "Regional distributors\nPrivate-label OEMs"}
+              />
+            </label>
+            <label className="sn-field">
+              <span className="sn-label">
+                {zh ? "采购商核心顾虑（每行一项）" : "Buyer Key Concerns (1 per line)"}
+              </span>
+              <textarea
+                className="sn-textarea"
+                rows={3}
+                disabled={!canEdit || busy}
+                value={buyerNeedsText}
+                onChange={(e) => setBuyerNeedsText(e.target.value)}
+                placeholder={zh ? "ISO 13485 与欧盟 MDR 认证\n起订量与交期保障" : "ISO compliance & audit docs\nLow MOQ & fast lead time"}
+              />
+            </label>
+          </div>
+          <label className="sn-field">
+            <span className="sn-label">
+              {zh ? "参考标杆网址（每行一个 HTTPS，最多 3 个，仅研究结构）" : "Benchmark URLs (HTTPS, max 3)"}
+            </span>
+            <input
+              className="sn-input"
+              disabled={!canEdit || busy}
+              value={referenceUrlsText.replace(/\r?\n+/g, ", ")}
+              onChange={(e) =>
+                setReferenceUrlsText(
+                  e.target.value
+                    .split(/[,，\s]+/)
+                    .filter(Boolean)
+                    .join("\n"),
+                )
+              }
+              placeholder="https://example-benchmark.com"
             />
           </label>
         </div>

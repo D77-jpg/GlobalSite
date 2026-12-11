@@ -659,14 +659,18 @@ export function SpatialSitesView({
                     <span>{zh ? "建站向导与进度" : "Site Guide"}</span>
                     <ChevronRight size={13} aria-hidden="true" />
                   </Link>
-                  <Link
-                    to={`/sites/${activeSite.id}?tab=planning`}
+                  <button
+                    type="button"
                     className="sn-quick-row"
+                    onClick={() => {
+                      selectSite(activeSite.id);
+                      openDrawer("sitemap");
+                    }}
                   >
                     <MapIcon size={14} aria-hidden="true" />
-                    <span>{zh ? "页面结构与内容" : "Structure & Pages"}</span>
+                    <span>{zh ? "栏目与导航结构" : "Sitemap & Navigation"}</span>
                     <ChevronRight size={13} aria-hidden="true" />
-                  </Link>
+                  </button>
                   <button
                     type="button"
                     className="sn-quick-row"

@@ -1154,6 +1154,14 @@ export function SpatialCanvasView({
             <button
               type="button"
               className="sp-dock-btn"
+              onClick={() => openDrawer("sitemap")}
+            >
+              <Layers3 size={13} aria-hidden="true" />
+              <span>{zh ? "栏目结构" : "Sitemap"}</span>
+            </button>
+            <button
+              type="button"
+              className="sp-dock-btn"
               disabled={approving}
               onClick={() => void handleBatchApprove()}
             >

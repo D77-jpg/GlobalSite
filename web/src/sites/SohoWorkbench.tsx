@@ -1807,17 +1807,19 @@ export function SohoWorkbench({
 
     return (
       <div className="s45-s4-shell">
-        {/* Left Fixed Control Rail: Launch Card + Vertical Page Checklist + Blockers + History */}
-        <aside className="s45-s4-rail" aria-label={zh ? "上线核对与页面清单" : "Launch checklist & pages"}>
-          {renderPrimaryAction()}
+        {/* Left Fixed Control Rail: Unified Restrained Inspector */}
+        <aside className="s45-s4-rail is-unified" aria-label={zh ? "上线核对与页面清单" : "Launch checklist & pages"}>
+          <div className="s45-s4-rail-action">
+            {renderPrimaryAction()}
+          </div>
 
           {sitePages.length > 0 && (
             <div className="s45-s4-pages-card">
               <div className="s45-s4-pages-head">
-                <strong>{zh ? "网站页面" : "Site Pages"}</strong>
+                <strong>{zh ? "网站页面" : "Pages"}</strong>
                 <span className="s45-s4-pages-count">
                   {approvedCount}/{sitePages.length}{" "}
-                  {zh ? "已批准" : "approved"}
+                  {zh ? "已审" : "approved"}
                 </span>
               </div>
               <div className="s45-s4-page-list" role="tablist" aria-label={zh ? "切换预览页面" : "Select page preview"}>
@@ -1853,19 +1855,19 @@ export function SohoWorkbench({
           )}
 
           {readinessIssues.length > 0 && (
-            <details className="s45-history-fold s45-s4-issues-fold">
+            <details className="s45-s4-rail-fold">
               <summary>
                 <span className="s45-s4-issue-sum">
-                  <AlertTriangle size={13} aria-hidden="true" />
+                  <span className="s45-s4-dot is-warn" aria-hidden="true" />
                   <span>
                     {zh
-                      ? `待处理上线项（${readinessIssues.length}）`
-                      : `Pre-launch issues (${readinessIssues.length})`}
+                      ? `待处理项 (${readinessIssues.length})`
+                      : `Pending (${readinessIssues.length})`}
                   </span>
                 </span>
               </summary>
               <ul className="s45-s4-issue-list">
-                {readinessIssues.slice(0, 12).map((iss, idx) => {
+                {readinessIssues.slice(0, 10).map((iss, idx) => {
                   const desc = describeWorkbenchBlocker(iss.code, locale);
                   return (
                     <li key={idx} className="s45-s4-issue-item">
@@ -1904,7 +1906,7 @@ export function SohoWorkbench({
                     </li>
                   );
                 })}
-                {readinessIssues.length > 12 && (
+                {readinessIssues.length > 10 && (
                   <li className="s45-s4-issue-more">
                     <button
                       type="button"
@@ -1912,8 +1914,8 @@ export function SohoWorkbench({
                       onClick={() => setTab("quality")}
                     >
                       {zh
-                        ? `查看全部 ${readinessIssues.length} 项检查详情 ↗`
-                        : `View all ${readinessIssues.length} items ↗`}
+                        ? `查看全部 ${readinessIssues.length} 项 ↗`
+                        : `View all ${readinessIssues.length} ↗`}
                     </button>
                   </li>
                 )}
@@ -1921,40 +1923,20 @@ export function SohoWorkbench({
             </details>
           )}
 
-          <details className="s45-history-fold">
-            <summary>
-              {zh
-                ? `执行历史（${pipelineList?.items?.length ?? 0} 次建站 · ${siteRuns.length} 任务）`
-                : `History (${pipelineList?.items?.length ?? 0} builds · ${siteRuns.length} runs)`}
-            </summary>
-            <div className="s45-history-body">
-              {(pipelineList?.items ?? []).length === 0 ? (
-                <p className="muted">
-                  {zh ? "尚无一站式建站记录。" : "No one-stop build records yet."}
-                </p>
-              ) : (
-                <ul className="s45-history-list">
-                  {(pipelineList?.items ?? []).slice(0, 6).map((item) => (
-                    <li key={item.id}>
-                      <strong>{statusLabels[item.status]?.[zh ? 0 : 1] ?? item.status}</strong>
-                      <span>
-                        {new Date(item.updatedAt).toLocaleString(
-                          zh ? "zh-CN" : "en-US",
-                        )}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <button
-                type="button"
-                className="gs-btn gs-btn-sm"
-                onClick={() => setTab("runs")}
-              >
-                {zh ? "打开完整子任务日志" : "Open full run log"}
-              </button>
-            </div>
-          </details>
+          <div className="s45-s4-rail-foot">
+            <button
+              type="button"
+              className="s45-s4-foot-link"
+              onClick={() => setTab("runs")}
+            >
+              <span>
+                {zh
+                  ? `生成与运行记录 (${siteRuns.length})`
+                  : `Build & Run Log (${siteRuns.length})`}
+              </span>
+              <ExternalLink size={12} aria-hidden="true" />
+            </button>
+          </div>
         </aside>
 
         {/* Right Full-Height Immersive Preview Stage */}
@@ -2080,22 +2062,58 @@ export function SohoWorkbench({
               </div>
             ) : (
               <div className="s45-s4-mobile-stage">
-                <div className="s45-s4-phone-shell">
-                  {draftLoading && !draftHtml ? (
-                    <p className="mac-empty-inline" role="status">
-                      {zh ? "正在加载移动端预览…" : "Loading mobile preview…"}
-                    </p>
-                  ) : draftHtml ? (
-                    <iframe
-                      key={(previewTargetPage?.id ?? "preview") + "-m"}
-                      title={(previewTargetPage?.title ?? "Site preview") + " mobile"}
-                      sandbox="allow-same-origin"
-                      srcDoc={trustedPreview(draftHtml, {
-                        hideScrollbar: true,
-                        creativeCssUrl: draftCreativeCssUrl,
-                      })}
-                    />
-                  ) : null}
+                <div className="sp-device-mobile s45-s4-phone-device">
+                  <span className="sp-phone-hw-btn is-mute" aria-hidden="true" />
+                  <span className="sp-phone-hw-btn is-vol-up" aria-hidden="true" />
+                  <span className="sp-phone-hw-btn is-vol-dn" aria-hidden="true" />
+                  <span className="sp-phone-hw-btn is-power" aria-hidden="true" />
+                  <div className="sp-phone-screen">
+                    <div className="sp-phone-status" aria-hidden="true">
+                      <span className="sp-phone-time">9:41</span>
+                      <span className="sp-phone-island">
+                        <span className="sp-phone-lens" />
+                      </span>
+                      <span className="sp-phone-sys-icons">
+                        <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor">
+                          <rect x="0.5" y="6.5" width="2.2" height="3" rx="0.6" />
+                          <rect x="3.8" y="4.8" width="2.2" height="4.7" rx="0.6" />
+                          <rect x="7.1" y="2.8" width="2.2" height="6.7" rx="0.6" />
+                          <rect x="10.4" y="0.8" width="2.2" height="8.7" rx="0.6" />
+                        </svg>
+                        <svg width="13" height="10" viewBox="0 0 14 10" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round">
+                          <path d="M1.4 3.4C4.6 0.6 9.4 0.6 12.6 3.4" />
+                          <path d="M3.4 5.7C5.4 3.9 8.6 3.9 10.6 5.7" />
+                          <circle cx="7" cy="8.4" r="1.05" fill="currentColor" stroke="none" />
+                        </svg>
+                        <svg width="20" height="10" viewBox="0 0 22 11" fill="none">
+                          <rect x="0.75" y="1.25" width="17.5" height="8.5" rx="2.4" stroke="currentColor" strokeWidth="1.2" opacity="0.65" />
+                          <rect x="2.2" y="2.7" width="13.2" height="5.6" rx="1.2" fill="currentColor" />
+                          <path d="M19.6 3.8V7.2C20.4 6.9 20.9 6.3 20.9 5.5C20.9 4.7 20.4 4.1 19.6 3.8Z" fill="currentColor" opacity="0.6" />
+                        </svg>
+                      </span>
+                    </div>
+                    <div className="sp-phone-screen-body">
+                      {draftLoading && !draftHtml ? (
+                        <p className="mac-empty-inline" role="status">
+                          {zh ? "正在加载移动端预览…" : "Loading mobile preview…"}
+                        </p>
+                      ) : draftHtml ? (
+                        <iframe
+                          key={(previewTargetPage?.id ?? "preview") + "-m"}
+                          className="sp-preview-iframe-mobile"
+                          title={(previewTargetPage?.title ?? "Site preview") + " mobile"}
+                          sandbox="allow-same-origin"
+                          srcDoc={trustedPreview(draftHtml, {
+                            hideScrollbar: true,
+                            creativeCssUrl: draftCreativeCssUrl,
+                          })}
+                        />
+                      ) : null}
+                    </div>
+                    <div className="sp-phone-home-indicator" aria-hidden="true">
+                      <span className="sp-phone-home-bar" />
+                    </div>
+                  </div>
                 </div>
               </div>
             )}

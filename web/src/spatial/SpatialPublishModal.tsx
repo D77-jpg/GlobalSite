@@ -55,10 +55,12 @@ export function SpatialPublishModal({
   const canEdit = role !== "viewer";
   const { closeModal, openDrawer } = useSpatialShell();
 
-  const [tab, setTab] = useState<"preflight" | "versions" | "deployments">("preflight");
+  const [tab, setTab] = useState<"preflight" | "quality" | "versions" | "deployments">("preflight");
   const [site, setSite] = useState<Row | null>(null);
   const [pages, setPages] = useState<Row[]>([]);
   const [report, setReport] = useState<Row | null>(null);
+  const [buyerReadiness, setBuyerReadiness] = useState<Row | null>(null);
+  const [reviewRun, setReviewRun] = useState<Row | null>(null);
   const [cfg, setCfg] = useState<Row | null>(null);
   const [versions, setVersions] = useState<Row[]>([]);
   const [deployments, setDeployments] = useState<Row[]>([]);
@@ -100,12 +102,20 @@ export function SpatialPublishModal({
       api<Row[]>(`/sites/${siteId}/versions`).catch(() => []),
       api<Row[]>(`/sites/${siteId}/deployments`).catch(() => []),
       api<{ items?: Row[] }>("/assets?kind=image&limit=100").catch(() => ({ items: [] })),
+      api<Row>(`/sites/${siteId}/buyer-readiness`).catch(() => null),
+      api<{ items?: Row[] }>(`/sites/${siteId}/agent-runs?limit=15`).catch(() => ({ items: [] })),
     ])
-      .then(([s, p, pre, c, v, d, a]) => {
+      .then(([s, p, pre, c, v, d, a, br, runsRes]) => {
         if (!alive) return;
         setSite(s);
         setPages(p.items ?? []);
         setReport(pre);
+        setBuyerReadiness(br);
+        const latestReview =
+          (runsRes?.items ?? []).find(
+            (r) => r.step === "review" && r.status === "succeeded",
+          ) ?? null;
+        setReviewRun(latestReview);
         setCfg(c);
         setVersions(Array.isArray(v) ? v : []);
         setDeployments(Array.isArray(d) ? d : []);
@@ -435,6 +445,12 @@ export function SpatialPublishModal({
           {(
             [
               ["preflight", zh ? "上线前体检" : "Pre-Launch"],
+              [
+                "quality",
+                zh
+                  ? `质量建议${reviewRun?.steps?.length ? ` (${reviewRun.steps.length})` : ""}`
+                  : `Quality${reviewRun?.steps?.length ? ` (${reviewRun.steps.length})` : ""}`,
+              ],
               ["versions", zh ? `已生成版本 (${versions.length})` : `Builds (${versions.length})`],
               ["deployments", zh ? `发布记录 (${deployments.length})` : `Deploys (${deployments.length})`],
             ] as const
@@ -548,6 +564,97 @@ export function SpatialPublishModal({
                   </div>
                 ))}
               </div>
+
+              {buyerReadiness && Array.isArray(buyerReadiness.gaps) && buyerReadiness.gaps.length > 0 && (
+                <div className="sn-gap-card">
+                  <div className="sn-gap-head">
+                    <div>
+                      <strong>
+                        {zh
+                          ? `采购资料完整度 ${buyerReadiness.coverage ?? 0}%`
+                          : `Buyer Readiness ${buyerReadiness.coverage ?? 0}%`}
+                      </strong>
+                      <small>
+                        {zh
+                          ? `还有 ${buyerReadiness.gaps.length} 项建议补充的公开采购信息`
+                          : `${buyerReadiness.gaps.length} recommended buyer details missing`}
+                      </small>
+                    </div>
+                    <div className="sn-gap-actions">
+                      <button
+                        type="button"
+                        className="sn-btn is-sm"
+                        onClick={() => {
+                          closeModal();
+                          openDrawer("facts");
+                        }}
+                      >
+                        {zh ? "补公司资料" : "Facts"}
+                      </button>
+                      <button
+                        type="button"
+                        className="sn-btn is-sm"
+                        onClick={() => {
+                          closeModal();
+                          openDrawer("products");
+                        }}
+                      >
+                        {zh ? "补产品参数" : "Products"}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="sn-gap-chips">
+                    {(() => {
+                      const grouped = new Map<
+                        string,
+                        { type: string; required: boolean; count: number; isProduct: boolean }
+                      >();
+                      for (const g of buyerReadiness.gaps as Row[]) {
+                        const key = String(g.type ?? "");
+                        const prev = grouped.get(key);
+                        if (prev) {
+                          prev.count += 1;
+                          if (g.severity === "required") prev.required = true;
+                        } else {
+                          grouped.set(key, {
+                            type: key,
+                            required: g.severity === "required",
+                            count: 1,
+                            isProduct: Boolean(g.subjectId) || key.startsWith("product."),
+                          });
+                        }
+                      }
+                      return Array.from(grouped.values()).map((item) => {
+                        const label =
+                          siteMap[item.type]?.[zh ? 0 : 1] ?? item.type;
+                        return (
+                          <button
+                            key={item.type}
+                            type="button"
+                            className={"sn-gap-chip" + (item.required ? " is-req" : "")}
+                            onClick={() => {
+                              closeModal();
+                              openDrawer(item.isProduct ? "products" : "facts");
+                            }}
+                          >
+                            <span>
+                              {item.required
+                                ? zh
+                                  ? "必需"
+                                  : "Req"
+                                : zh
+                                  ? "建议"
+                                  : "Tip"}
+                            </span>
+                            <strong>{label}</strong>
+                            {item.count > 1 && <em>×{item.count}</em>}
+                          </button>
+                        );
+                      });
+                    })()}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Right: Deployment Settings Glass Card (matching 10) */}
@@ -1032,6 +1139,126 @@ export function SpatialPublishModal({
                   </div>
                 </div>
               ))
+            )}
+          </div>
+        )}
+
+        {tab === "quality" && (
+          <div className="sn-quality-list">
+            {!reviewRun || !Array.isArray(reviewRun.steps) || reviewRun.steps.length === 0 ? (
+              <div className="sn-empty-state">
+                <p>
+                  {zh
+                    ? "还没有整站质量审查记录。在精修驾驶舱或建站向导运行审查后，各页优化建议会结构化展示在这里。"
+                    : "No site quality review yet. Run a review in AI Cockpit or Site Guide to see structured recommendations here."}
+                </p>
+              </div>
+            ) : (
+              reviewRun.steps.map((step: Row, idx: number) => {
+                const findings: Row[] = Array.isArray(step.output?.findings)
+                  ? step.output.findings
+                  : [];
+                const stepKey = String(step.key ?? step.pageKey ?? "");
+                const matchedNode = (site?.plan?.nodes ?? []).find(
+                  (n: Row) => n.key && n.key === stepKey,
+                );
+                const matchedPage =
+                  pages.find(
+                    (p) =>
+                      (stepKey && (p.nodeKey === stepKey || p.key === stepKey)) ||
+                      (matchedNode?.path && p.path === matchedNode.path),
+                  ) ?? null;
+                const blockers = findings.filter((f) => f.severity === "blocker");
+                const suggestions = findings.filter((f) => f.severity !== "blocker");
+                return (
+                  <article key={stepKey || idx} className="sn-quality-card">
+                    <header className="sn-quality-card-head">
+                      <div>
+                        <strong>
+                          {matchedPage?.title ??
+                            matchedNode?.title ??
+                            step.inputSummary?.pageTitle ??
+                            (stepKey || (zh ? `页面 #${idx + 1}` : `Page #${idx + 1}`))}
+                        </strong>
+                        {(matchedPage?.path ?? matchedNode?.path) && (
+                          <small>{matchedPage?.path ?? matchedNode?.path}</small>
+                        )}
+                      </div>
+                      <div className="sn-page-head-actions">
+                        <span
+                          className={
+                            "sn-badge " +
+                            (blockers.length > 0
+                              ? "is-amber"
+                              : suggestions.length > 0
+                                ? ""
+                                : "is-teal")
+                          }
+                        >
+                          {blockers.length > 0
+                            ? zh
+                              ? `${blockers.length} 项需处理`
+                              : `${blockers.length} blockers`
+                            : suggestions.length > 0
+                              ? zh
+                                ? `${suggestions.length} 条优化建议`
+                                : `${suggestions.length} tips`
+                              : zh
+                                ? "已通过"
+                                : "Passed"}
+                        </span>
+                        {matchedPage && (
+                          <Link
+                            to={`/sites/${siteId}/cockpit?page=${matchedPage.id}`}
+                            className="sn-btn is-sm"
+                            onClick={closeModal}
+                          >
+                            <span>{zh ? "精修此页" : "Refine"}</span>
+                            <ArrowRight size={12} aria-hidden="true" />
+                          </Link>
+                        )}
+                      </div>
+                    </header>
+                    {findings.length > 0 ? (
+                      <ul className="sn-quality-findings">
+                        {findings.slice(0, 5).map((f: Row, fIdx: number) => {
+                          const structKey = "structuralFinding_" + String(f.code ?? "");
+                          const translated = siteMap[structKey]?.[zh ? 0 : 1];
+                          const text =
+                            step.output?.reviewMode === "structural" && translated
+                              ? translated
+                              : f.recommendation || f.message || f.detail || f.code || "";
+                          return (
+                            <li key={fIdx}>
+                              <span
+                                className={
+                                  "sn-badge " +
+                                  (f.severity === "blocker" ? "is-amber" : "")
+                                }
+                              >
+                                {f.severity === "blocker"
+                                  ? zh
+                                    ? "必改"
+                                    : "Fix"
+                                  : zh
+                                    ? "建议"
+                                    : "Tip"}
+                              </span>
+                              <span>{text}</span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : (
+                      <p className="sn-quality-ok">
+                        {zh
+                          ? "该页结构、图文与事实引用检查通过，可直接审批上线。"
+                          : "Layout, visual hierarchy, and fact citations passed."}
+                      </p>
+                    )}
+                  </article>
+                );
+              })
             )}
           </div>
         )}

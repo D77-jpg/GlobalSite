@@ -33,7 +33,6 @@ import {
 import { api } from "./api";
 import {
   SITE_NAV,
-  isSiteNavActive,
   siteNavHref,
 } from "./sites/site-nav";
 import { readPage } from "./current-site";
@@ -261,8 +260,21 @@ function SpatialCommandModal({
     if (path === "/members") return openModal("settings", "members");
     if (path === "/usage") return openModal("settings", "usage");
     if (path === "/security") return openModal("settings", "security");
-    if (currentSiteId && path === `/sites/${currentSiteId}/publishing`) {
-      return openModal("publish");
+    if (currentSiteId) {
+      if (path === `/sites/${currentSiteId}/publishing`) return openModal("publish");
+      if (path === `/sites/${currentSiteId}?tab=settings` || path === `/sites/${currentSiteId}?tab=interview`) {
+        return openModal("settings", "site");
+      }
+      if (path === `/sites/${currentSiteId}/inquiry-settings`) {
+        return openModal("settings", "inquiry");
+      }
+      if (path === `/sites/${currentSiteId}?tab=quality`) return openModal("publish");
+      if (path === `/sites/${currentSiteId}?tab=runs`) return openDrawer("runs");
+      if (path === `/sites/${currentSiteId}?tab=planning`) return openDrawer("sitemap");
+      if (path === `/sites/${currentSiteId}?tab=pages`) {
+        return navigate(`/sites/${currentSiteId}/cockpit`);
+      }
+      if (path === `/sites/${currentSiteId}?tab=design`) return navigate("/skills");
     }
     navigate(path);
   };
@@ -354,85 +366,43 @@ function SpatialCommandModal({
 function SiteSubStrip({ locale }: { locale: Locale }) {
   const zh = locale === "zh";
   const location = useLocation();
-  const { currentSiteId } = useSpatialShell();
-  const onSiteWorkspace = /^\/sites\/[a-f0-9]{24}\/?$/.test(location.pathname);
   const onLibrary = /^\/(?:products|assets|facts|website-reads)(?:\/|$)/.test(
     location.pathname,
   );
-  const tab = new URLSearchParams(location.search).get("tab") ?? "guide";
 
-  if (onLibrary) {
-    const libraryTabs = [
-      { path: "/products", label: zh ? "产品库" : "Products", Icon: Boxes },
-      { path: "/assets", label: zh ? "素材与图片" : "Media", Icon: FileStack },
-      {
-        path: "/facts",
-        label: zh ? "公司事实库" : "Company Facts",
-        Icon: BookOpenCheck,
-      },
-      {
-        path: "/website-reads",
-        label: zh ? "旧站抓取" : "Legacy Scraper",
-        Icon: Globe2,
-      },
-      { path: "/agent", label: zh ? "生成记录" : "Runs", Icon: Activity },
-    ];
-    return (
-      <nav
-        className="sp-context-strip"
-        aria-label={zh ? "企业知识库切换" : "Knowledge Base navigation"}
-      >
-        <div className="sp-glass sp-context-pills">
-          {libraryTabs.map(({ path, label, Icon }) => {
-            const active = location.pathname.startsWith(path);
-            return (
-              <Link
-                key={path}
-                to={path}
-                className={"sp-context-pill" + (active ? " is-active" : "")}
-              >
-                <Icon size={13} aria-hidden="true" />
-                <span>{label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
-    );
-  }
+  if (!onLibrary) return null;
 
-  if (!onSiteWorkspace || !currentSiteId) return null;
-
-  const quickTabs = SITE_NAV.filter((item) =>
-    [
-      "guide",
-      "planning",
-      "pages",
-      "design",
-      "business",
-      "quality",
-      "settings",
-      "runs",
-    ].includes(item.key),
-  );
-
+  const libraryTabs = [
+    { path: "/products", label: zh ? "产品库" : "Products", Icon: Boxes },
+    { path: "/assets", label: zh ? "素材与图片" : "Media", Icon: FileStack },
+    {
+      path: "/facts",
+      label: zh ? "公司事实库" : "Company Facts",
+      Icon: BookOpenCheck,
+    },
+    {
+      path: "/website-reads",
+      label: zh ? "旧站抓取" : "Legacy Scraper",
+      Icon: Globe2,
+    },
+    { path: "/agent", label: zh ? "生成记录" : "Runs", Icon: Activity },
+  ];
   return (
     <nav
       className="sp-context-strip"
-      aria-label={zh ? "当前站点模块" : "Site modules"}
+      aria-label={zh ? "企业知识库切换" : "Knowledge Base navigation"}
     >
       <div className="sp-glass sp-context-pills">
-        {quickTabs.map((item) => {
-          const Icon = siteNavIcon[item.key] ?? Layers3;
-          const active = isSiteNavActive(item, location.pathname, tab);
+        {libraryTabs.map(({ path, label, Icon }) => {
+          const active = location.pathname.startsWith(path);
           return (
             <Link
-              key={item.key}
-              to={siteNavHref(item, currentSiteId)}
+              key={path}
+              to={path}
               className={"sp-context-pill" + (active ? " is-active" : "")}
             >
               <Icon size={13} aria-hidden="true" />
-              <span>{item.label[zh ? "zh" : "en"]}</span>
+              <span>{label}</span>
             </Link>
           );
         })}
