@@ -3,8 +3,10 @@ import path from "node:path";
 import {
   renderStaticPage,
   pageComposition,
+  pageCreative,
   type Snapshot,
 } from "./static-template.service";
+import { compileCreativeDesign } from "./creative-compiler.service";
 import type { StaticRenderOptions } from "./canvas-render";
 import { assertSiteEditable } from "./publication-lock.service";
 import mongoose from "mongoose";
@@ -979,7 +981,15 @@ export async function preview(
           ),
         }
       : await pageView(page, site);
-  if (!site.buyerProfile && !site.storefrontTheme && !site.storefrontRecipe && !draft && !options?.canvas)
+  if (
+    !site.buyerProfile &&
+    !site.storefrontTheme &&
+    !site.storefrontRecipe &&
+    !data.presentation?.creative &&
+    !site.designDirection?.creative &&
+    !draft &&
+    !options?.canvas
+  )
     return {
       html: await withPreviewNotes(renderPage(data, site), site),
       hash: data.hash,
@@ -1105,6 +1115,11 @@ export async function preview(
           )
         ).replace(/@font-face\s*\{[^}]+\}/g, "")
       : "";
+  const activeCreative = pageCreative(snapshot, current);
+  const creativeCompiled = activeCreative
+    ? compileCreativeDesign(activeCreative)
+    : null;
+  const creativeCss = creativeCompiled ? "\n" + creativeCompiled.css : "";
   const html = renderStaticPage(snapshot, current, options)
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
     .replace(/<link\b[^>]*>/gi, "")
@@ -1112,14 +1127,31 @@ export async function preview(
       "</head>",
       '<meta name="robots" content="noindex,nofollow"><style>' +
         css +
-        packCss + storefrontCss +
+        packCss + storefrontCss + creativeCss +
         "</style></head>",
     );
   return {
     html: await withPreviewNotes(html, site),
     hash: data.hash,
     issues: data.issues,
+    ...(creativeCompiled ? { creativeHash: creativeCompiled.hash } : {}),
   };
+}
+
+export async function pageCreativeCss(id: string): Promise<string> {
+  const page = await SitePage.findById(id).lean<any>();
+  ensure(page, 404, "NOT_FOUND");
+  const site = await ownSite(String(page.siteId));
+  const home = await SitePage.findOne({ siteId: site._id, path: "/" })
+    .select("presentation")
+    .lean<any>();
+  const candidate =
+    (page as any).presentation?.creative ??
+    (site as any).designDirection?.creative ??
+    (home as any)?.presentation?.creative;
+  if (!candidate) return "/* no bespoke creative stylesheet */\n";
+  const compiled = compileCreativeDesign(candidate);
+  return compiled ? compiled.css + "\n" : "/* invalid creative spec */\n";
 }
 // S35: private preview only. Demo banner when demo mode is on; the scoped
 // illustration/demo note CSS is inlined only when the page needs it.

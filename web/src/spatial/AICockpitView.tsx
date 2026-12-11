@@ -452,11 +452,21 @@ export function AICockpitView({
     }
     let alive = true;
     setPreviewLoading(true);
-    void api<{ html?: string }>(`/pages/${selectedPage.id}/preview`)
+    void api<{ html?: string; creativeHash?: string }>(
+      `/pages/${selectedPage.id}/preview`,
+    )
       .then((res) => {
         if (alive) {
+          const creativeCssUrl = res.creativeHash
+            ? `/api/v1/pages/${selectedPage.id}/creative.css?v=${res.creativeHash}`
+            : null;
           setPreviewHtml(
-            res.html ? trustedPreview(res.html, { hideScrollbar: true }) : "",
+            res.html
+              ? trustedPreview(res.html, {
+                  hideScrollbar: true,
+                  creativeCssUrl,
+                })
+              : "",
           );
         }
       })

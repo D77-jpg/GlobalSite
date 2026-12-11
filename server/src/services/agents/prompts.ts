@@ -5,6 +5,7 @@ import {
   packSkillGuidance,
   recommendedDesignPacks,
   siteSkillProfile,
+  skillBlueprintDirective,
 } from "../site-skill-profile";
 import { storefrontPresets } from "../storefront-presets";
 import { compositionBrief } from "../site-composition.service";
@@ -567,9 +568,11 @@ export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
               unit.directionKey === "primary" ? rec.alternate : rec.primary;
             if (targetPack) {
               const extra = packSkillGuidance(targetPack);
+              const bp = skillBlueprintDirective(site.skillId ?? targetPack);
               const needsBody = extra && !frozenGuidance.includes(extra.slice(0, 60));
               return (
                 `\nTarget rendering pack for this ${unit.directionKey} proposal: composition.pack="${targetPack}". Follow the ${targetPack} pack rules and keep composition.pack="${targetPack}" identical across both home and representative detail.` +
+                (bp ? "\n" + bp : "") +
                 (needsBody ? "\nActive rendering pack rules:\n" + extra : "")
               );
             }
@@ -590,10 +593,20 @@ export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
         const activePack =
           (preset && "pack" in preset ? preset.pack : undefined) ??
           site.designDirection?.composition?.pack;
-        const extra = packSkillGuidance(activePack);
-        if (!extra || frozenGuidance.includes(extra.slice(0, 60))) return "";
-        return "\nActive rendering pack rules:\n" + extra;
+        const bp = skillBlueprintDirective(site.skillId ?? activePack);
+        const extra = packSkillGuidance(site.skillId ?? activePack);
+        const parts: string[] = [];
+        if (bp) parts.push(bp);
+        if (extra && !frozenGuidance.includes(extra.slice(0, 60))) {
+          parts.push("Active rendering pack rules:\n" + extra);
+        }
+        return parts.length ? "\n" + parts.join("\n") : "";
       })() +
+      (run.step === "design"
+        ? "\nBespoke Creative Originality (S49-C1): You are an original international Creative Director, NOT a template clone filler. You MAY author `presentation.creative` ({version:'creative-v1', conceptName, moodSummary, tokens:{bgCanvas,bgSurface,bgContrast,inkPrimary,inkSecondary,inkOnContrast,accent,accentInk,hairline,displayFont,bodyFont,monoFont,radiusPx,sectionGapPx}, bespokeCss, imageMood}) to give THIS brand an unmistakable, non-enumerable visual identity. Two companies in the same industry MUST look distinctly authored. In `bespokeCss` you may craft custom CSS Grid/Flex proportions, editorial typography scale, subtle linear/radial gradients, custom card framing, hover micro-transitions, and @media responsive breakpoints targeting `.creative-site` or `#block-<key>`. Never use url(), @import, <script>, or position:fixed. You may also compose with `bento-grid`, `compliance-strip` (requires confirmed fact refs), `application-scenarios`, and `material-swatches` alongside standard B2B blocks."
+        : site.designDirection?.creative
+          ? `\nPreserve the approved bespoke brand creative system (${site.designDirection.creative.conceptName}) across pages without contradicting its visual mood.`
+          : "") +
       "\n" +
       instruction +
       (site.buyerProfile

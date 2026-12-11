@@ -9,6 +9,10 @@ import { detectMime, store } from "./storage.service";
 import { aiBase, aiFetch, localAiBase } from "./ai-target";
 import { publicUrl } from "./website/public-web";
 import { resolveImageProvider, settingsManaged } from "./ai-provider-resolve";
+import {
+  getShippedSkill,
+  getShippedSkillByPack,
+} from "./skill-registry.service";
 
 const defaultBase = () => localAiBase() ?? "https://api.openai.com/v1";
 const defaultModel = "gpt-image-1";
@@ -51,17 +55,45 @@ const paletteAtmosphere: Record<string, string> = {
     "Modern avant-garde studio lighting, sculptural matte neutral surfaces with subtle cool rim light.",
 };
 
-// S49-1: 3-lens art direction — keep dark palette mood strictly for `campaign` hero shots so
-// `still-life` product catalog shots stay crisp on light gallery stone and `detail` factory/workshop
-// shots read as authentic natural-daylight documentary rather than monochrome dark-on-dark.
+function skillLensPrompt(
+  skillOrPack: string | undefined,
+  composition: "campaign" | "still-life" | "detail" | "logo",
+): string {
+  if (!skillOrPack || composition === "logo") return "";
+  const bundle =
+    getShippedSkill(skillOrPack) ?? getShippedSkillByPack(skillOrPack);
+  const lens = bundle?.artDirection?.lenses?.[composition];
+  if (!lens || typeof lens !== "object") return "";
+  const parts: string[] = [];
+  for (const key of ["framing", "backdrop", "lighting", "surface", "mood"]) {
+    const val = (lens as Record<string, unknown>)[key];
+    if (typeof val === "string" && val.trim()) parts.push(val.trim());
+  }
+  const avoid = (lens as Record<string, unknown>).avoid;
+  if (Array.isArray(avoid) && avoid.length) {
+    parts.push("Avoid: " + avoid.map(String).join(", ") + ".");
+  }
+  return parts.join(" ");
+}
+
+// S49-1 + S49-C1: 3-lens art direction powered by Skill art_direction.json +
+// bespoke per-brand creative.imageMood while preserving strict lens separation
+// (dark campaign vs clean still-life vs natural-daylight documentary).
 export function buildImagePrompt(input: z.infer<typeof imageBrief>): string {
   const applyPaletteMood =
     input.composition === "campaign" &&
     input.palette &&
     paletteAtmosphere[input.palette];
+  const lensCue = skillLensPrompt(input.skillId, input.composition);
+  const bespokeMood =
+    input.composition === "campaign" && input.artDirectionNote
+      ? input.artDirectionNote.trim()
+      : "";
   return [
     shots[input.composition],
+    lensCue,
     applyPaletteMood ? paletteAtmosphere[input.palette!] : "",
+    bespokeMood,
     input.subject,
     input.composition === "logo"
       ? "Original logo concept. No photorealistic people, no watermark, badges or certification marks; no text other than the exact brand name given."
@@ -88,6 +120,8 @@ export const imageBrief = z
         "brand",
       ])
       .optional(),
+    skillId: z.string().trim().max(64).optional(),
+    artDirectionNote: z.string().trim().max(280).optional(),
   })
   .strict();
 const purpose = () => "image-provider:" + tenantContext()!.organizationId;

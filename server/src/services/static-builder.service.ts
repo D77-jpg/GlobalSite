@@ -15,9 +15,11 @@ import { faviconSvg } from "./brand-mark.service";
 import {
   renderStaticPage,
   pageComposition,
+  pageCreative,
   e,
   type Snapshot,
 } from "./static-template.service";
+import { compileCreativeDesign } from "./creative-compiler.service";
 export type Files = Record<string, Uint8Array>;
 const builder = path.resolve(__dirname, "../../builder");
 const bytes = (s: string) => Buffer.from(s);
@@ -282,7 +284,23 @@ export async function buildStatic(
           compactCss(
             await fs.readFile(path.join(builder, "concept.css"), "utf8"),
           )
-        : "");
+        : "") +
+      (() => {
+        // S49-C1: compile and append sandboxed bespoke creative CSS only when
+        // a site or page defines a creative spec (byte-identical when unset).
+        const seen = new Set<string>();
+        const parts: string[] = [];
+        for (const p of snapshot.pages) {
+          const creative = pageCreative(snapshot, p);
+          if (!creative) continue;
+          const compiled = compileCreativeDesign(creative);
+          if (compiled && !seen.has(compiled.hash)) {
+            seen.add(compiled.hash);
+            parts.push(compactCss(compiled.css));
+          }
+        }
+        return parts.length ? "\n" + parts.join("\n") : "";
+      })();
     await fs.writeFile(path.join(root, "public/assets/site.css"), cssBundle);
     const copy404 = getStorefrontCopy(snapshot.site.language);
     await fs.writeFile(
