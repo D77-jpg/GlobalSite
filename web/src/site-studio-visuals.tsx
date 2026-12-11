@@ -77,13 +77,15 @@ function pickNodeThumb(
     for (const b of page.blocks) {
       if (b.assetId && assetById.has(b.assetId)) {
         const a = assetById.get(b.assetId)!;
-        if (a.mime?.startsWith("image/")) return a.thumbnailUrl ?? a.url;
+        if (a.mime?.startsWith("image/"))
+          return a.url ?? `/api/v1/assets/${b.assetId}`;
       }
       if (Array.isArray(b.items)) {
         for (const it of b.items) {
           if (it.assetId && assetById.has(it.assetId)) {
             const a = assetById.get(it.assetId)!;
-            if (a.mime?.startsWith("image/")) return a.thumbnailUrl ?? a.url;
+            if (a.mime?.startsWith("image/"))
+              return a.url ?? `/api/v1/assets/${it.assetId}`;
           }
         }
       }
