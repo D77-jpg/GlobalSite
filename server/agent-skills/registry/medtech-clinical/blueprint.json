@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "1.0",
+  "maxHomeBlocks": 7,
+  "targetHomeWords": [420, 760],
+  "toneCadence": ["clinical-light", "ice-surface", "deep-navy-accent", "white-clean"],
+  "pageBlueprints": {
+    "home": { "hero": "clinical-split", "requiredBlocks": ["compliance-strip", "application-scenarios", "category-grid"] },
+    "product": { "surface": "cleanroom-white", "requiredBlocks": ["specs", "compliance-strip", "faq"] },
+    "oem": { "surface": "cool-alabaster", "requiredBlocks": ["metrics", "process", "certifications"] }
+  }
+}

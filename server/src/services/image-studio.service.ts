@@ -35,7 +35,7 @@ const shots = {
     "Clean industrial design studio product photograph. Full product silhouette centered with generous margin on a seamless matte warm-alabaster / light architectural stone backdrop, crisp directional studio key light, soft realistic contact shadow, razor-sharp metallic and material finish, zero moody dark shadows.",
   detail:
     "Authentic natural-daylight industrial documentary photograph. Bright workshop, precision metrology lab, cleanroom assembly, or real application site with natural architectural light and crisp tactile detail, zero dark cinematic vignette.",
-  logo: "Flat vector logo design on a plain solid background. Simple geometric symbol and clean wordmark, high contrast, works on both light and dark backgrounds.",
+  logo: "Flat geometric vector logo design on a plain solid background with 12% clearspace margin. Monochrome-first silhouette legible at 16px favicon scale, disciplined optical balance, max 3 geometric primitives, high contrast on light and dark backgrounds; zero gradients, drop shadows, 3D extrusions, generic globes, swooshes, or mockups.",
 };
 const paletteAtmosphere: Record<string, string> = {
   obsidian:

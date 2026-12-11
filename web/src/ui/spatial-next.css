@@ -5487,15 +5487,44 @@
   flex-wrap: wrap;
 }
 
+.skm-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .skm-filter-pills {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   padding: 4px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(17, 22, 33, 0.7);
   backdrop-filter: blur(18px);
+  flex-wrap: wrap;
+}
+
+.skm-filter-pills.is-tier {
+  background: rgba(17, 22, 33, 0.5);
+}
+
+.skm-originality-note {
+  margin: 8px 0 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #cbd5e1;
+  background: rgba(99, 102, 241, 0.1);
+  border: 1px solid rgba(99, 102, 241, 0.24);
+}
+
+:root[data-theme="light"] .skm-originality-note {
+  color: #334155;
+  background: rgba(79, 70, 229, 0.06);
+  border-color: rgba(79, 70, 229, 0.2);
 }
 
 :root[data-theme="light"] .skm-filter-pills {

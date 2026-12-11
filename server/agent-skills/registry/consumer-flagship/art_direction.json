@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0",
+  "defaultPalette": "ivory",
+  "lenses": {
+    "campaign": {
+      "framing": "Minimalist industrial-design hero object on warm concrete or architectural plaster, crisp directional studio key light, calm left negative space.",
+      "lighting": "Editorial natural directional key light with crisp micro-shadows.",
+      "avoid": ["neon RGB", "e-commerce discount badges", "text on devices"]
+    },
+    "still-life": {
+      "framing": "Macro-sharp isolated hardware product on seamless warm stone plinth highlighting milled surfaces.",
+      "lighting": "Soft editorial overhead softbox.",
+      "avoid": ["busy lifestyle clutter"]
+    },
+    "detail": {
+      "framing": "Tactile close-up of anodizing, knurled dials, or prototyping studio in natural light.",
+      "lighting": "Daylight workshop documentary.",
+      "avoid": ["artificial cyan/magenta tint"]
+    }
+  }
+}

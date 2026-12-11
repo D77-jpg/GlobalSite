@@ -28,6 +28,14 @@
       "commit": "e4700a7b171a112e2f81ac89eaa3acfc448d0a8e",
       "path": ".",
       "license": "MIT"
+    },
+    {
+      "id": "logo-design",
+      "repository": "kaankiziltug/logo-design-skill",
+      "commit": "main",
+      "path": "SKILL.md",
+      "license": "MIT",
+      "note": "Methodology principles only (monochrome-first, 16px favicon legibility, geometric construction, optical balance, anti-cliche). Third-party trademarked reference SVGs strictly excluded."
     }
   ],
   "snapshotNote": "Reference Markdown and licenses only; line endings and trailing whitespace normalized. Runtime uses the reviewed brand-site.md adaptation plus optional per-pack profiles in packs/<pack>.md loaded by allowlisted composition.pack."

@@ -314,11 +314,11 @@ test("S49-2 HTTP: GET /skills, GET /skills/:skillId, and PUT /sites/:id/skill en
   const anon = new Client();
   await anon.json("GET", "/skills", 401);
 
-  // Authenticated trial org sees 4 skills: 2 free unlocked, 1 pro locked, 1 addon locked
+  // Authenticated trial org sees 8 skills: 2 free unlocked, 1 pro locked, 5 addons locked
   const listRes = await owner.client.json("GET", "/skills", 200);
   assert.equal(listRes.body.data.plan, "trial");
   assert.equal(listRes.body.data.selfServeUnlockEnabled, true);
-  assert.equal(listRes.body.data.items.length, 4);
+  assert.equal(listRes.body.data.items.length, 8);
 
   const byId = new Map<string, any>(
     listRes.body.data.items.map((item: any) => [item.id, item]),
@@ -330,11 +330,18 @@ test("S49-2 HTTP: GET /skills, GET /skills/:skillId, and PUT /sites/:id/skill en
     byId.get("industrial-flagship").unlockReason,
     "pro_plan_required",
   );
-  assert.equal(byId.get("architectural-monolith").unlocked, false);
-  assert.equal(
-    byId.get("architectural-monolith").unlockReason,
-    "addon_required",
-  );
+  for (const addonId of [
+    "architectural-monolith",
+    "medtech-clinical",
+    "energy-grid",
+    "consumer-flagship",
+    "auto-components",
+  ]) {
+    assert.equal(byId.get(addonId).unlocked, false, `${addonId} locked on trial`);
+    assert.equal(byId.get(addonId).unlockReason, "addon_required");
+    assert.ok(byId.get(addonId).category, `${addonId} has category`);
+    assert.ok(byId.get(addonId).previewHeroPath, `${addonId} has previewHeroPath`);
+  }
 
   // Detail endpoint returns full 5-in-1 metadata; unknown ID returns 404
   const detail = await owner.client.json(
@@ -501,7 +508,15 @@ test("S49-2 HTTP entitlement gate & multi-tenant isolation: production flag bloc
   assert.equal(addon.unlocked, false);
 });
 
-test("S49-2b HTTP Live Demo: GET /skills/:skillId/demo renders real multi-page storefronts across all 4 packs with zero scripts", async () => {
+test("S49-C2 HTTP Live Demo & demo.css: GET /skills/:skillId/demo and /demo.css render real multi-page storefronts across all 8 packs with strict CSP", async () => {
+  const creativePacks = new Set([
+    "home-atelier",
+    "architectural-monolith",
+    "medtech-clinical",
+    "energy-grid",
+    "consumer-flagship",
+    "auto-components",
+  ]);
   for (const skillId of SHIPPED_SKILL_IDS) {
     for (const pageKey of ["home", "product", "oem"] as const) {
       const res = await other.client.json(
@@ -520,7 +535,22 @@ test("S49-2b HTTP Live Demo: GET /skills/:skillId/demo renders real multi-page s
         data.html.includes(`pack-${expectedPack}`),
         `${skillId}/${pageKey} should render scoped pack-${expectedPack}`,
       );
+      if (creativePacks.has(skillId)) {
+        assert.match(data.creativeHash, /^[a-f0-9]{16}$/, `${skillId} has creativeHash`);
+        assert.ok(data.html.includes("creative-site"), `${skillId} renders creative-site class`);
+      }
+    }
+    const cssRes = await other.client.make("GET", `/skills/${skillId}/demo.css`);
+    assert.equal(cssRes.status, 200);
+    assert.match(cssRes.headers["content-type"], /text\/css/);
+    assert.equal(cssRes.headers["x-content-type-options"], "nosniff");
+    assert.ok(!cssRes.text.includes("@import"));
+    assert.ok(!cssRes.text.includes("url("));
+    if (creativePacks.has(skillId)) {
+      assert.ok(cssRes.text.includes(".creative-site"), `${skillId} demo.css contains scoped creative tokens`);
     }
   }
   await other.client.json("GET", "/skills/unknown-pack/demo?page=home", 404);
+  const missingCss = await other.client.make("GET", "/skills/unknown-pack/demo.css");
+  assert.equal(missingCss.status, 404);
 });

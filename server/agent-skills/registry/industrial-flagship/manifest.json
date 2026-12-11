@@ -2,6 +2,7 @@
   "id": "industrial-flagship",
   "version": "1.1.0",
   "pack": "flagship",
+  "category": "industrial",
   "storefrontTheme": "flagship-editorial",
   "tier": "pro",
   "addonPriceUsd": null,

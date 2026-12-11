@@ -26,9 +26,18 @@ export const SHIPPED_SKILL_IDS = [
   "industrial-precision",
   "home-atelier",
   "architectural-monolith",
+  "medtech-clinical",
+  "energy-grid",
+  "consumer-flagship",
+  "auto-components",
 ] as const;
 
 export type ShippedSkillId = (typeof SHIPPED_SKILL_IDS)[number];
+export type SkillCategory =
+  | "industrial"
+  | "medtech_energy"
+  | "consumer_home"
+  | "architecture";
 export type SkillTier = "free" | "pro" | "addon";
 export type SkillUnlockReason =
   | "included_free"
@@ -49,6 +58,12 @@ const skillManifestSchema = z
     id: z.enum(SHIPPED_SKILL_IDS),
     version: z.string().regex(/^\d+\.\d+\.\d+$/),
     pack: z.enum(["precision", "atelier", "monolith", "flagship"]),
+    category: z.enum([
+      "industrial",
+      "medtech_energy",
+      "consumer_home",
+      "architecture",
+    ]),
     storefrontTheme: z
       .enum([
         "precision-industrial",
@@ -243,6 +258,17 @@ export function selfServeSkillUnlockAllowed(): boolean {
   return process.env.NODE_ENV !== "production";
 }
 
+const SKILL_HERO_ASSETS: Record<ShippedSkillId, string> = {
+  "industrial-flagship": "/assets/skills/flagship-hero.webp",
+  "industrial-precision": "/assets/skills/precision-hero.webp",
+  "home-atelier": "/assets/skills/atelier-hero.webp",
+  "architectural-monolith": "/assets/skills/monolith-hero.webp",
+  "medtech-clinical": "/assets/skills/medtech-hero.webp",
+  "energy-grid": "/assets/skills/energy-hero.webp",
+  "consumer-flagship": "/assets/skills/consumer-hero.webp",
+  "auto-components": "/assets/skills/auto-hero.webp",
+};
+
 function summarizeBundle(
   bundle: LoadedSkillBundle,
   access: { unlocked: boolean; unlockReason: SkillUnlockReason },
@@ -252,6 +278,8 @@ function summarizeBundle(
     id: manifest.id,
     version: manifest.version,
     pack: manifest.pack,
+    category: manifest.category,
+    previewHeroPath: SKILL_HERO_ASSETS[manifest.id],
     storefrontTheme: manifest.storefrontTheme,
     tier: manifest.tier,
     addonPriceUsd: manifest.addonPriceUsd,
