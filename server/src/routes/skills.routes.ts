@@ -13,6 +13,10 @@ import {
   selectSiteSkill,
   setOrganizationSkillEntitlement,
 } from "../services/skill-registry.service";
+import {
+  renderSkillLiveDemo,
+  type DemoPageKey,
+} from "../services/skill-demo.service";
 import { siteDto } from "../services/sites.service";
 
 const r = Router();
@@ -28,6 +32,7 @@ const ok = (res: Response, data: unknown, status = 200) =>
   res.status(status).json({ success: true, data });
 
 const skillIdParam = z.string().trim().regex(/^[a-z0-9-]+$/).max(64);
+const demoPageParam = z.enum(["home", "product", "oem"]).default("home");
 
 const entitlementBody = z
   .object({
@@ -53,6 +58,18 @@ r.get(
   wrap(async (req, res) => {
     const skillId = skillIdParam.parse(req.params.skillId);
     return ok(res, await getOrganizationSkillDetail(skillId));
+  }),
+);
+
+r.get(
+  "/skills/:skillId/demo",
+  wrap(async (req, res) => {
+    const skillId = skillIdParam.parse(req.params.skillId);
+    const pageKey = demoPageParam.parse(
+      typeof req.query.page === "string" ? req.query.page : undefined,
+    ) as DemoPageKey;
+    res.setHeader("Cache-Control", "private, max-age=60");
+    return ok(res, renderSkillLiveDemo(skillId, pageKey));
   }),
 );
 

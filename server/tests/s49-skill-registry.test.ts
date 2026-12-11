@@ -159,7 +159,6 @@ before(async (t) => {
 
 beforeEach(async () => {
   delete process.env.ALLOW_SELF_SERVE_SKILL_UNLOCK;
-  owner = await account("Tenant A Org");
 });
 
 after(async () => {
@@ -310,6 +309,7 @@ test("S49-2 unit: site-skill-profile seamlessly resolves both skillIds and legac
 // ── Real HTTP Contract + RBAC + Entitlement + Tenant Isolation Tests ─────────
 
 test("S49-2 HTTP: GET /skills, GET /skills/:skillId, and PUT /sites/:id/skill enforce contract, entitlement, and optimistic locking", async () => {
+  owner = await account("Tenant A Org");
   // Unauthenticated rejected
   const anon = new Client();
   await anon.json("GET", "/skills", 401);
@@ -385,6 +385,7 @@ test("S49-2 HTTP: GET /skills, GET /skills/:skillId, and PUT /sites/:id/skill en
 });
 
 test("S49-2 HTTP RBAC: viewer cannot select site skill or grant entitlement; editor can select unlocked skill but cannot grant entitlement", async () => {
+  owner = await account("Tenant A RBAC");
   const created = await owner.client.json("POST", "/sites", 201, baseSiteInput);
   const siteId = created.body.data.id;
 
@@ -429,6 +430,7 @@ test("S49-2 HTTP RBAC: viewer cannot select site skill or grant entitlement; edi
 });
 
 test("S49-2 HTTP entitlement gate & multi-tenant isolation: production flag blocks self-serve unlock; tenant A grant never leaks to tenant B; plan upgrade unlocks Pro", async () => {
+  owner = await account("Tenant A Entitlement");
   const created = await owner.client.json("POST", "/sites", 201, baseSiteInput);
   const siteId = created.body.data.id;
 
@@ -497,4 +499,28 @@ test("S49-2 HTTP entitlement gate & multi-tenant isolation: production flag bloc
   assert.equal(flagship.unlocked, true);
   assert.equal(flagship.unlockReason, "included_plan");
   assert.equal(addon.unlocked, false);
+});
+
+test("S49-2b HTTP Live Demo: GET /skills/:skillId/demo renders real multi-page storefronts across all 4 packs with zero scripts", async () => {
+  for (const skillId of SHIPPED_SKILL_IDS) {
+    for (const pageKey of ["home", "product", "oem"] as const) {
+      const res = await other.client.json(
+        "GET",
+        `/skills/${skillId}/demo?page=${pageKey}`,
+        200,
+      );
+      const data = res.body.data;
+      assert.equal(data.skillId, skillId);
+      assert.equal(data.pageKey, pageKey);
+      assert.equal(data.pages.length, 3);
+      assert.ok(data.html.includes("<!doctype html>") || data.html.includes("<!DOCTYPE html>"));
+      assert.ok(!/<script\b/i.test(data.html), `${skillId}/${pageKey} must strip scripts`);
+      const expectedPack = getShippedSkill(skillId)!.manifest.pack;
+      assert.ok(
+        data.html.includes(`pack-${expectedPack}`),
+        `${skillId}/${pageKey} should render scoped pack-${expectedPack}`,
+      );
+    }
+  }
+  await other.client.json("GET", "/skills/unknown-pack/demo?page=home", 404);
 });

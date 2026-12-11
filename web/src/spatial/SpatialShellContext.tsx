@@ -18,8 +18,9 @@ export type SpatialSiteSummary = {
   status?: string;
   productIds?: string[];
   planConfirmed?: boolean;
+  skillId?: string | null;
   storefrontTheme?: string | null;
-  designDirection?: { key?: string } | null;
+  designDirection?: { key?: string; composition?: { pack?: string } } | null;
 };
 
 export type SpatialDrawerKind =

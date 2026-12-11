@@ -11,6 +11,7 @@ import {
   Globe2,
   Inbox,
   Languages,
+  Layers,
   LayoutGrid,
   LogOut,
   Menu,
@@ -126,6 +127,7 @@ export function SpatialHud({
     (/^\/sites\/[a-f0-9]{24}\/spatial\/?$/.test(location.pathname) ||
       /^\/sites\/[a-f0-9]{24}\/?$/.test(location.pathname)) &&
     !onCockpit;
+  const onSkills = location.pathname.startsWith("/skills");
   const onInquiries =
     location.pathname.startsWith("/inquiries") ||
     /\/inquiry-settings\/?$/.test(location.pathname);
@@ -278,6 +280,13 @@ export function SpatialHud({
         >
           <Wrench size={14} aria-hidden="true" />
           <span>{zh ? "精修驾驶舱" : "AI Cockpit"}</span>
+        </NavLink>
+        <NavLink
+          to="/skills"
+          className={"sp-hud-tab" + (onSkills ? " is-active" : "")}
+        >
+          <Layers size={14} aria-hidden="true" />
+          <span>{zh ? "建站包" : "Skill Packs"}</span>
         </NavLink>
         <NavLink
           to="/inquiries"
@@ -555,6 +564,10 @@ export function SpatialHud({
             <Link to={cockpitHref} className="sp-popover-item">
               <Wrench size={15} aria-hidden="true" />
               <span>{zh ? "精修驾驶舱" : "AI Cockpit"}</span>
+            </Link>
+            <Link to="/skills" className="sp-popover-item">
+              <Layers size={15} aria-hidden="true" />
+              <span>{zh ? "建站包展厅" : "Skill Packs"}</span>
             </Link>
             <Link to="/inquiries" className="sp-popover-item">
               <Inbox size={15} aria-hidden="true" />
