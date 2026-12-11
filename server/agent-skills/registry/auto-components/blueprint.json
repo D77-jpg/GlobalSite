@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "1.0",
+  "maxHomeBlocks": 7,
+  "targetHomeWords": [420, 760],
+  "toneCadence": ["carbon-dark", "titanium-white", "slate-grid", "signal-cta"],
+  "pageBlueprints": {
+    "home": { "hero": "carbon-engineering", "requiredBlocks": ["compliance-strip", "application-scenarios", "specs"] },
+    "product": { "surface": "light-titanium", "requiredBlocks": ["specs", "material-swatches", "compliance-strip"] },
+    "oem": { "surface": "precision-slate", "requiredBlocks": ["metrics", "process", "certifications"] }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0",
+  "defaultPalette": "forest",
+  "lenses": {
+    "campaign": {
+      "framing": "Architectural wide shot of modular BESS energy cabinets on right half against clean twilight slate negative space on left.",
+      "lighting": "Calm architectural twilight dusk light, zero neon gimmicks.",
+      "avoid": ["glowing green CGI circuits", "text overlays"]
+    },
+    "still-life": {
+      "framing": "Isolated pearl-white/charcoal inverter or battery stack on matte architectural concrete plinth.",
+      "lighting": "Clean directional studio softbox.",
+      "avoid": ["screen digits", "cluttered cables"]
+    },
+    "detail": {
+      "framing": "Daytime automated battery pack assembly or commercial rooftop microgrid installation.",
+      "lighting": "Crisp natural daylight.",
+      "avoid": ["dark cinematic vignette"]
+    }
+  }
+}

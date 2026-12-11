@@ -1,4 +1,8 @@
 import { ensure } from "../errors";
+import {
+  compileCreativeDesign,
+  type CreativeDesign,
+} from "./creative-compiler.service";
 import { getShippedSkill, type ShippedSkillId } from "./skill-registry.service";
 import {
   renderStaticPage,
@@ -19,6 +23,7 @@ export type SkillDemoResult = {
   brandName: string;
   pageKey: DemoPageKey;
   path: string;
+  creativeHash?: string;
   pages: DemoPageSummary[];
   html: string;
 };
@@ -27,7 +32,20 @@ type DemoBundle = {
   brandName: string;
   pages: DemoPageSummary[];
   snapshot: Snapshot;
+  creativeCss?: string;
+  creativeHash?: string;
 };
+
+function fref(...ids: string[]) {
+  return ids.map((factId) => ({ factId, revision: 1 }));
+}
+
+function compileDemoCreative(creative?: CreativeDesign) {
+  if (!creative) return { creativeCss: undefined, creativeHash: undefined };
+  const compiled = compileCreativeDesign(creative);
+  if (!compiled) return { creativeCss: undefined, creativeHash: undefined };
+  return { creativeCss: compiled.css, creativeHash: compiled.hash };
+}
 
 const demoCache = new Map<ShippedSkillId, DemoBundle>();
 
@@ -592,6 +610,33 @@ function buildAtelierDemo(): DemoBundle {
     pack: "atelier" as const,
   };
 
+  const creative: CreativeDesign = {
+    version: "creative-v1",
+    conceptName: "Warm Plaster & Smoked Oak Gallery",
+    moodSummary:
+      "Sunlit linen gallery canvas paired with Cormorant editorial titles, warm bronze accents, and tactile material swatch cards.",
+    tokens: {
+      bgCanvas: "#F8F5EF",
+      bgSurface: "#FFFFFF",
+      bgContrast: "#231E19",
+      inkPrimary: "#231E19",
+      inkSecondary: "#5E5449",
+      inkOnContrast: "#F7F3EC",
+      accent: "#8C5A2B",
+      accentInk: "#FFFFFF",
+      hairline: "#E5DDD0",
+      displayFont: "cormorant",
+      bodyFont: "inter",
+      monoFont: "jetbrains-mono",
+      radiusPx: 4,
+      sectionGapPx: 96,
+    },
+    bespokeCss: `
+      .b2b-hero h1 { letter-spacing: -0.025em; font-weight: 500; }
+      .swatch-card { border-radius: 6px; border: 1px solid var(--line); background: var(--surface); }
+    `,
+  };
+
   const homePage: SnapshotPage = {
     id: "demo-atelier-home",
     nodeKey: "home",
@@ -646,13 +691,42 @@ function buildAtelierDemo(): DemoBundle {
         ],
       },
       {
+        key: "material-library",
+        type: "material-swatches",
+        heading: "Signature tactile finishes & architectural materials",
+        body: "Specify kiln-dried white oak stains, honed Roman travertine, and contract-grade Belgian textiles.",
+        items: [
+          {
+            title: "Natural Matte European Oak",
+            body: "FSC 100% quarter-sawn timber sealed with zero-VOC matte plant oil.",
+            assetId: "product",
+            alt: "Natural white oak timber finish",
+          },
+          {
+            title: "Hand-Brushed Solid Brass",
+            body: "Unlacquered architectural brass machined in-house that patinates gracefully.",
+            assetId: "hero",
+            alt: "Brushed solid brass pendant finish",
+          },
+          {
+            title: "Oat Belgian Wool-Linen Bouclé",
+            body: "60,000 Martindale commercial wear rating, EN 1021 fire-code compliant.",
+          },
+          {
+            title: "Honed Roman Travertine",
+            body: "Sealed architectural stone plinths with micro-chamfered edges.",
+          },
+        ],
+      },
+      {
         key: "craft-metrics",
         type: "metrics",
         heading: "Trade & bespoke production standards",
+        refs: fref("a1", "a2"),
         items: [
-          { title: "100% FSC Timber", body: "Kiln-dried to 8–10% moisture content for climate stability across EU & North America" },
-          { title: "5-Day Swatch Kit", body: "12 oak stains, travertine cuts, and bouclé fabrics shipped worldwide" },
-          { title: "MOQ 15 Pieces", body: "Flexible contract batch sizes with custom branding & export crating" },
+          { title: "100% FSC Timber", body: "Kiln-dried to 8–10% moisture content for climate stability across EU & North America", refs: fref("a1") },
+          { title: "5-Day Swatch Kit", body: "12 oak stains, travertine cuts, and bouclé fabrics shipped worldwide", refs: fref("a2") },
+          { title: "MOQ 15 Pieces", body: "Flexible contract batch sizes with custom branding & export crating", refs: fref("a2") },
         ],
       },
     ],
@@ -758,7 +832,7 @@ function buildAtelierDemo(): DemoBundle {
         brandColor: "#5c4d3c",
         productIds: ["p-sora"],
         buyerProfile: { buyingJourney: "visual-selection", targetBuyers: "Boutique hospitality and design trade" },
-        designDirection: { visualStyle: "editorial", density: "airy", composition },
+        designDirection: { visualStyle: "editorial", density: "airy", composition, creative },
         plan: {
           nodes: [
             { key: "home", path: "/", type: "home", title: "Home" },
@@ -793,6 +867,7 @@ function buildAtelierDemo(): DemoBundle {
       },
       createdAt: "2026-12-11T00:00:00Z",
     },
+    ...compileDemoCreative(creative),
   };
 }
 
@@ -821,6 +896,33 @@ function buildMonolithDemo(): DemoBundle {
     headerStyle: "minimal" as const,
     radius: "sharp" as const,
     pack: "monolith" as const,
+  };
+
+  const creative: CreativeDesign = {
+    version: "creative-v1",
+    conceptName: "Volcanic Basalt & Raw Architectural Grid",
+    moodSummary:
+      "Monolithic dark basalt elevations contrasted with architectural concrete paper, razor-sharp hairlines, and muted bronze technical indexes.",
+    tokens: {
+      bgCanvas: "#F1F0EC",
+      bgSurface: "#FFFFFF",
+      bgContrast: "#131416",
+      inkPrimary: "#131416",
+      inkSecondary: "#4D4F54",
+      inkOnContrast: "#F3F2EE",
+      accent: "#9C6B3B",
+      accentInk: "#FFFFFF",
+      hairline: "#D7D4CC",
+      displayFont: "space-grotesk",
+      bodyFont: "inter",
+      monoFont: "jetbrains-mono",
+      radiusPx: 0,
+      sectionGapPx: 92,
+    },
+    bespokeCss: `
+      .b2b-hero h1 { letter-spacing: -0.03em; }
+      .scenario-card { border-top: 2px solid var(--ink); }
+    `,
   };
 
   const homePage: SnapshotPage = {
@@ -876,13 +978,33 @@ function buildMonolithDemo(): DemoBundle {
         ],
       },
       {
+        key: "epc-scenarios",
+        type: "application-scenarios",
+        heading: "Landmark typologies engineered with Krag systems",
+        items: [
+          {
+            title: "Cultural & Museum Pavilions",
+            body: "Long-span honed basalt facades with concealed drainage channels and shadow-gap reveals.",
+            assetId: "hero",
+            alt: "Museum basalt facade",
+          },
+          {
+            title: "Commercial High-Rise Towers",
+            body: "Floor-to-floor unitized curtain wall engineered for ±25 mm inter-story seismic drift.",
+            assetId: "product",
+            alt: "Unitized stone and thermal break profile",
+          },
+        ],
+      },
+      {
         key: "perf-metrics",
         type: "metrics",
         heading: "Certified envelope performance",
+        refs: fref("m1", "m2"),
         items: [
-          { title: "0.92 W/m²K", body: "Whole-curtain thermal transmittance Ucw with triple low-iron glazing" },
-          { title: "±3.2 kPa", body: "Verified structural wind-load resistance & ±25 mm inter-story seismic drift" },
-          { title: "EN 13501 A1", body: "Non-combustible mineral cladding assemblies for high-rise compliance" },
+          { title: "0.92 W/m²K", body: "Whole-curtain thermal transmittance Ucw with triple low-iron glazing", refs: fref("m1") },
+          { title: "±3.2 kPa", body: "Verified structural wind-load resistance & ±25 mm inter-story seismic drift", refs: fref("m1") },
+          { title: "EN 13501 A1", body: "Non-combustible mineral cladding assemblies for high-rise compliance", refs: fref("m1") },
         ],
       },
     ],
@@ -963,9 +1085,10 @@ function buildMonolithDemo(): DemoBundle {
         key: "oem-certs",
         type: "certifications",
         heading: "Compliance & quality assurance",
+        refs: fref("m1"),
         items: [
-          { title: "EN 13830 CE Marked", body: "Full factory production control audited for European curtain-wall standards." },
-          { title: "CWCT & ASTM E1105 Mock-Up", body: "Full-scale air, water, and structural chamber testing before mass fabrication." },
+          { title: "EN 13830 CE Marked", body: "Full factory production control audited for European curtain-wall standards.", refs: fref("m1") },
+          { title: "CWCT & ASTM E1105 Mock-Up", body: "Full-scale air, water, and structural chamber testing before mass fabrication.", refs: fref("m1") },
         ],
       },
     ],
@@ -985,7 +1108,7 @@ function buildMonolithDemo(): DemoBundle {
         brandColor: "#18181b",
         productIds: ["p-km85"],
         buyerProfile: { buyingJourney: "consultation", targetBuyers: "Architects and EPC facade contractors" },
-        designDirection: { visualStyle: "architectural", density: "balanced", composition },
+        designDirection: { visualStyle: "architectural", density: "balanced", composition, creative },
         plan: {
           nodes: [
             { key: "home", path: "/", type: "home", title: "Home" },
@@ -1020,6 +1143,1190 @@ function buildMonolithDemo(): DemoBundle {
       },
       createdAt: "2026-12-11T00:00:00Z",
     },
+    ...compileDemoCreative(creative),
+  };
+}
+
+function buildMedtechDemo(): DemoBundle {
+  const pagesMeta: DemoPageSummary[] = [
+    { key: "home", path: "/", label: { en: "Clinical Home", zh: "医疗首页" } },
+    {
+      key: "product",
+      path: "/products/ax-400-optical-analyzer",
+      label: { en: "Diagnostic System", zh: "诊断设备详情" },
+    },
+    {
+      key: "oem",
+      path: "/oem-manufacturing",
+      label: { en: "ISO 13485 & QA", zh: "洁净车间与法规" },
+    },
+  ];
+
+  const composition = {
+    version: "v1" as const,
+    typography: "sans" as const,
+    palette: "graphite" as const,
+    navigation: "catalogue" as const,
+    productLayout: "cards" as const,
+    surface: "light" as const,
+    headerStyle: "classic" as const,
+    radius: "subtle" as const,
+    pack: "flagship" as const,
+  };
+
+  const creative: CreativeDesign = {
+    version: "creative-v1",
+    conceptName: "Swiss Cleanroom Alabaster & Surgical Cerulean",
+    moodSummary:
+      "Zeiss/Leica-grade cleanroom alabaster canvas with deep surgical navy ink, precision cerulean accents, and structured regulatory evidence strips.",
+    tokens: {
+      bgCanvas: "#F7FAFC",
+      bgSurface: "#FFFFFF",
+      bgContrast: "#0A1E2F",
+      inkPrimary: "#0A1E2F",
+      inkSecondary: "#415A6B",
+      inkOnContrast: "#F4F8FB",
+      accent: "#0069A7",
+      accentInk: "#FFFFFF",
+      hairline: "#D7E3EC",
+      displayFont: "plus-jakarta",
+      bodyFont: "inter",
+      monoFont: "jetbrains-mono",
+      radiusPx: 6,
+      sectionGapPx: 88,
+    },
+    bespokeCss: `
+      .b2b-hero h1 { letter-spacing: -0.025em; }
+      .compliance-item { border-left: 3px solid var(--accent); }
+      .bento-card.is-lead { border-color: var(--line); }
+    `,
+  };
+
+  const homePage: SnapshotPage = {
+    id: "demo-medtech-home",
+    nodeKey: "home",
+    path: "/",
+    type: "home",
+    title: "Aurelia MedTech — Clinical Optical Diagnostics & IVD Automation",
+    metaDescription:
+      "ISO 13485 & EU MDR certified optical diagnostic consoles, automated hematology analyzers, and sterile cleanroom OEM sub-assemblies.",
+    presentation: {
+      navigationLabel: "Home",
+      headline: "Clinical optical precision, built for diagnostic confidence.",
+      summary:
+        "Benchtop IVD imaging consoles, micro-fluidic reagent modules, and IEC 60601 medical sub-assemblies manufactured in ISO Class 7 cleanrooms.",
+      primaryActionLabel: "Request Regulatory Dossier",
+      primaryActionTarget: "inquiry",
+      inquiryHeading: "Request technical file & clinical evaluation unit",
+      inquiryLead:
+        "Share your target market (EU MDR / FDA 510k) and throughput requirements to receive QMS documentation and sample scheduling within 24 hours.",
+      visualStyle: "industrial",
+      heroLayout: "split",
+      density: "balanced",
+      composition,
+      creative,
+    },
+    blocks: [
+      {
+        key: "hero-media",
+        type: "image",
+        heading: "AX-400 Surgical Optical Diagnostic Console",
+        assetId: "hero",
+        alt: "Precision matte-white and brushed-aluminum surgical optical diagnostic console in bright cleanroom studio",
+      },
+      {
+        key: "reg-strip",
+        type: "compliance-strip",
+        heading: "Global medical regulatory readiness",
+        refs: fref("mt1", "mt2"),
+        items: [
+          {
+            title: "ISO 13485:2016 Certified",
+            body: "Full design-history file (DHF) and lot-level component traceability across every shipped unit.",
+            refs: fref("mt1"),
+          },
+          {
+            title: "EU MDR 2017/745 & CE",
+            body: "Technical documentation structured for Class IIa diagnostic instruments and sterile accessories.",
+            refs: fref("mt1"),
+          },
+          {
+            title: "IEC 60601-1 Ed. 3.2",
+            body: "Third-party electrical safety and EMC immunity verified for hospital ICU and lab suites.",
+            refs: fref("mt1"),
+          },
+          {
+            title: "ISO Class 7 Cleanroom",
+            body: "4,200 m² controlled assembly with 100% optical calibration and burn-in logs.",
+            refs: fref("mt2"),
+          },
+        ],
+      },
+      {
+        key: "platform-bento",
+        type: "bento-grid",
+        heading: "Modular clinical diagnostic platforms",
+        body: "Engineered for hospital central laboratories, regional IVD distributors, and private-label medical device partners.",
+        items: [
+          {
+            title: "AX-400 Multi-Spectral Optical Console",
+            body: "Dual-wavelength telecentric optics with 0.8 um resolution and sealed antimicrobial aluminum chassis.",
+            assetId: "product",
+            alt: "AX-400 compact benchtop clinical analyzer",
+            href: "/products/ax-400-optical-analyzer",
+          },
+          {
+            title: "Micro-Fluidic Sample Rotor",
+            body: "120 tests/hour automated centrifugation with optical meniscus sensing and zero-carryover wash cycle.",
+          },
+          {
+            title: "HL7 / LIS Bidirectional Bridge",
+            body: "Encrypted hospital network integration with barcode specimen verification and audit trail export.",
+          },
+          {
+            title: "Sub-Assembly OEM Module",
+            body: "Drop-in optical bench and thermal control engine supplied with IEC 62304 software files.",
+          },
+        ],
+      },
+      {
+        key: "clinical-scenarios",
+        type: "application-scenarios",
+        heading: "Clinical environments served worldwide",
+        items: [
+          {
+            title: "Hospital Central Diagnostics",
+            body: "24/7 continuous-duty benchtop instruments engineered for sub-60-second STAT turnaround.",
+            assetId: "product",
+            alt: "Clinical laboratory analyzer module",
+          },
+          {
+            title: "Surgical & Endoscopy Suites",
+            body: "Fanless IPX2-sealed visualization consoles designed for sterile OR booms and carts.",
+            assetId: "hero",
+            alt: "Surgical optical console",
+          },
+        ],
+      },
+    ],
+  };
+
+  const productPage: SnapshotPage = {
+    id: "demo-medtech-product",
+    nodeKey: "product",
+    path: "/products/ax-400-optical-analyzer",
+    type: "product",
+    productId: "p-ax400",
+    title: "AX-400 Optical Diagnostic Analyzer — Aurelia MedTech",
+    presentation: {
+      navigationLabel: "AX-400 Analyzer",
+      headline: "AX-400 benchtop optical analyzer.",
+      summary:
+        "Telecentric multi-spectral detection paired with ISO Class 7 micro-fluidic precision, validated to CV < 1.2% across 120 samples per hour.",
+      primaryActionLabel: "Download Clinical Datasheet",
+      primaryActionTarget: "inquiry",
+      visualStyle: "industrial",
+      heroLayout: "split",
+      density: "balanced",
+      composition,
+      creative,
+    },
+    blocks: [
+      {
+        key: "pdp-media",
+        type: "image",
+        heading: "AX-400 Clinical Benchtop Unit",
+        assetId: "product",
+        alt: "AX-400 clinical diagnostic analyzer on cleanroom alabaster surface",
+      },
+      {
+        key: "pdp-specs",
+        type: "specs",
+        heading: "Clinical & electrical performance specification",
+        table: {
+          columns: ["Parameter", "AX-400 Standard", "Compliance / Validation"],
+          rows: [
+            ["Throughput", "120 tests / hour (STAT < 45 s)", "CLSI EP05 precision protocol"],
+            ["Optical Resolution", "0.8 um multi-spectral CMOS", "NIST-traceable calibration target"],
+            ["Precision (CV)", "< 1.2% intra-run repeatability", "100% factory optical certificate"],
+            ["Electrical Safety", "100–240 VAC · 2× MOPP isolation", "IEC 60601-1 / IEC 60601-1-2"],
+            ["Enclosure & Hygiene", "Anodized 6061 + antimicrobial coat", "IPX2 wipe-down resistant"],
+          ],
+        },
+      },
+      {
+        key: "pdp-faq",
+        type: "faq",
+        heading: "Regulatory & distribution FAQ",
+        faq: [
+          {
+            question: "Do you provide full EU MDR and FDA 510(k) supporting test reports?",
+            answer:
+              "Yes. Every distributor and OEM partner receives access to our audited ISO 13485 DHF summary, IEC 60601-1 CB scheme test certificates, and biocompatibility reports.",
+          },
+        ],
+      },
+    ],
+  };
+
+  const oemPage: SnapshotPage = {
+    id: "demo-medtech-oem",
+    nodeKey: "oem",
+    path: "/oem-manufacturing",
+    type: "solution",
+    title: "ISO 13485 Cleanroom Manufacturing & OEM — Aurelia MedTech",
+    presentation: {
+      navigationLabel: "ISO 13485 & QA",
+      headline: "Cleanroom engineering with full regulatory traceability.",
+      summary:
+        "From optical bench prototyping to validated ISO Class 7 volume production, every instrument ships with serialized calibration and risk-management records.",
+      primaryActionLabel: "Schedule QMS Audit",
+      primaryActionTarget: "inquiry",
+      visualStyle: "industrial",
+      heroLayout: "split",
+      density: "balanced",
+      composition,
+      creative,
+    },
+    blocks: [
+      {
+        key: "oem-media",
+        type: "image",
+        heading: "ISO Class 7 Optical Assembly",
+        assetId: "hero",
+        alt: "Aurelia MedTech surgical optical console cleanroom assembly",
+      },
+      {
+        key: "oem-metrics",
+        type: "metrics",
+        heading: "Audited cleanroom capacity & lead times",
+        refs: fref("mt1", "mt2"),
+        items: [
+          { title: "ISO Class 7", body: "4,200 m² validated cleanroom assembly and optical testing bays", refs: fref("mt2") },
+          { title: "ISO 13485:2016", body: "Notified-body audited QMS covering design, assembly, and service", refs: fref("mt1") },
+          { title: "21-Day Pilot", body: "Rapid evaluation prototypes with IEC 60601 pre-compliance report", refs: fref("mt2") },
+        ],
+      },
+    ],
+  };
+
+  return {
+    brandName: "Aurelia MedTech",
+    pages: pagesMeta,
+    snapshot: {
+      site: {
+        id: "demo-site-medtech",
+        revision: 1,
+        name: "Aurelia MedTech",
+        templateId: "machinery",
+        language: "en",
+        storefrontTheme: null,
+        brandColor: "#0069a7",
+        productIds: ["p-ax400"],
+        buyerProfile: { buyingJourney: "technical-selection", targetBuyers: "Hospital distributors & IVD OEMs" },
+        designDirection: { visualStyle: "industrial", density: "balanced", composition, creative },
+        plan: {
+          nodes: [
+            { key: "home", path: "/", type: "home", title: "Home" },
+            { key: "product", path: "/products/ax-400-optical-analyzer", type: "product", title: "AX-400 Analyzer" },
+            { key: "oem", path: "/oem-manufacturing", type: "solution", title: "ISO 13485 & QA" },
+          ],
+          strategy: {
+            navigation: [
+              { label: "Diagnostics", nodeKeys: ["product"] },
+              { label: "ISO 13485 & QA", nodeKeys: ["oem"] },
+            ],
+          },
+        },
+      },
+      pages: [homePage, productPage, oemPage],
+      products: [
+        {
+          id: "p-ax400",
+          name: "AX-400 Optical Diagnostic Analyzer",
+          category: "IVD Systems",
+          assetIds: ["product"],
+        },
+      ],
+      facts: [
+        { id: "mt1", subjectType: "organization", type: "company.certification", value: "ISO 13485:2016 · EU MDR · IEC 60601-1", status: "confirmed", revision: 1 },
+        { id: "mt2", subjectType: "organization", type: "company.capacity", value: "4,200 m² ISO Class 7 cleanroom · 21-day pilot", status: "confirmed", revision: 1 },
+      ],
+      settings: { canonicalBaseUrl: "https://demo.globalsite.invalid" },
+      assets: {
+        hero: { path: "/assets/skills/medtech-hero.webp", width: 1600, height: 900 },
+        product: { path: "/assets/skills/medtech-product.webp", width: 1200, height: 900 },
+      },
+      createdAt: "2026-12-11T00:00:00Z",
+    },
+    ...compileDemoCreative(creative),
+  };
+}
+
+function buildEnergyDemo(): DemoBundle {
+  const pagesMeta: DemoPageSummary[] = [
+    { key: "home", path: "/", label: { en: "Utility BESS Home", zh: "储能旗舰首页" } },
+    {
+      key: "product",
+      path: "/products/hg-5000-liquid-bess",
+      label: { en: "BESS Container", zh: "液冷储能系统" },
+    },
+    {
+      key: "oem",
+      path: "/oem-manufacturing",
+      label: { en: "GWh Factory & EPC", zh: "GWh 产线与 EPC" },
+    },
+  ];
+
+  const composition = {
+    version: "v1" as const,
+    typography: "sans" as const,
+    palette: "obsidian" as const,
+    navigation: "solutions" as const,
+    productLayout: "cards" as const,
+    surface: "contrast" as const,
+    headerStyle: "editorial" as const,
+    radius: "sharp" as const,
+    pack: "flagship" as const,
+  };
+
+  const creative: CreativeDesign = {
+    version: "creative-v1",
+    conceptName: "Twilight Grid Slate & Emerald Signal",
+    moodSummary:
+      "Utility-scale architectural twilight obsidian hero balanced with crisp daylight grid sections, emerald grid-sync accents, and high-contrast safety badges.",
+    tokens: {
+      bgCanvas: "#F4F6F5",
+      bgSurface: "#FFFFFF",
+      bgContrast: "#0B1618",
+      inkPrimary: "#0D1A1C",
+      inkSecondary: "#3E5255",
+      inkOnContrast: "#F2F7F5",
+      accent: "#0D7A5F",
+      accentInk: "#FFFFFF",
+      hairline: "#D3DFDB",
+      displayFont: "space-grotesk",
+      bodyFont: "inter",
+      monoFont: "jetbrains-mono",
+      radiusPx: 4,
+      sectionGapPx: 92,
+    },
+    bespokeCss: `
+      .b2b-hero h1 { letter-spacing: -0.03em; }
+      .compliance-badge { background: var(--accent); color: var(--accent-ink); }
+      .bento-card.is-lead { border-top: 3px solid var(--accent); }
+    `,
+  };
+
+  const homePage: SnapshotPage = {
+    id: "demo-energy-home",
+    nodeKey: "home",
+    path: "/",
+    type: "home",
+    title: "Helios Grid Energy — Utility Liquid-Cooled BESS & Commercial Hybrid Storage",
+    metaDescription:
+      "UL 9540A & IEC 62619 certified 5 MWh liquid-cooled battery energy storage containers and 261 kWh C&I hybrid cabinets for global EPCs.",
+    presentation: {
+      navigationLabel: "Home",
+      headline: "Grid-scale storage, engineered for 20-year bankability.",
+      summary:
+        "5.015 MWh liquid-cooled LFP battery containers and C&I hybrid power cabinets engineered to UL 9540A, IEC 62619, and IEEE 1547 for utility EPCs.",
+      primaryActionLabel: "Request EPC Proposal",
+      primaryActionTarget: "inquiry",
+      inquiryHeading: "Send your project MW / MWh profile for bankable sizing",
+      inquiryLead:
+        "Share grid voltage, C-rate, and ambient temperature envelope to receive single-line diagrams, UL 9540A summary, and CIF delivery schedule.",
+      visualStyle: "industrial",
+      heroLayout: "full-bleed",
+      density: "balanced",
+      composition,
+      creative,
+    },
+    blocks: [
+      {
+        key: "hero-media",
+        type: "image",
+        heading: "Helios 5 MWh Modular Utility BESS Array",
+        assetId: "hero",
+        alt: "Sleek white and dark-anodized modular utility BESS battery storage containers at twilight",
+      },
+      {
+        key: "energy-bento",
+        type: "bento-grid",
+        heading: "Storage architectures from C&I rooftop to 500 MWh substations",
+        items: [
+          {
+            title: "HG-5000 Liquid-Cooled 20-ft Container",
+            body: "5.015 MWh LFP block with ≤ 2.5°C cell delta-T, IP55 anti-corrosion enclosure, and C5-M coastal protection.",
+            assetId: "product",
+            alt: "Commercial hybrid solar inverter and stacked battery cabinet",
+            href: "/products/hg-5000-liquid-bess",
+          },
+          {
+            title: "HG-261 C&I All-in-One Cabinet",
+            body: "125 kW PCS + 261 kWh liquid-cooled battery with black-start microgrid transfer in < 10 ms.",
+          },
+          {
+            title: "Three-Tier Thermal Safety",
+            body: "Cell-level pressure relief, pack-level aerosol suppression, and combustible gas venting verified to UL 9540A.",
+          },
+          {
+            title: "Grid-Forming EMS Telemetry",
+            body: "Modbus TCP / IEC 61850 SCADA integration for frequency regulation and peak-tariff arbitrage.",
+          },
+        ],
+      },
+      {
+        key: "grid-compliance",
+        type: "compliance-strip",
+        heading: "Bankable international safety & grid certifications",
+        refs: fref("eg1", "eg2"),
+        items: [
+          { title: "UL 9540A & UL 9540", body: "Zero thermal propagation across unit-level fire tests for North American permitting.", refs: fref("eg1") },
+          { title: "IEC 62619 & UN 38.3", body: "Certified industrial lithium-iron-phosphate packs cleared for ocean & rail transit.", refs: fref("eg1") },
+          { title: "IEEE 1547 / VDE-AR-N 4110", body: "Low-voltage ride-through and reactive power support for EU & US utilities.", refs: fref("eg1") },
+          { title: "6 GWh / Year Automated Line", body: "Automated laser-welded module lines with 100% OCV/IR grading.", refs: fref("eg2") },
+        ],
+      },
+      {
+        key: "grid-scenarios",
+        type: "application-scenarios",
+        heading: "Deployment architectures proven in harsh climates",
+        items: [
+          {
+            title: "Utility Solar + Storage Substations",
+            body: "DC-coupled and AC-coupled blocks operating from -30°C to +55°C without derating.",
+            assetId: "hero",
+            alt: "Utility BESS container field",
+          },
+          {
+            title: "Industrial Parks & EV Charging Hubs",
+            body: "Peak shaving and transformer capacity deferral with pre-commissioned C&I cabinets.",
+            assetId: "product",
+            alt: "Commercial hybrid inverter and battery cabinet",
+          },
+        ],
+      },
+    ],
+  };
+
+  const productPage: SnapshotPage = {
+    id: "demo-energy-product",
+    nodeKey: "product",
+    path: "/products/hg-5000-liquid-bess",
+    type: "product",
+    productId: "p-hg5000",
+    title: "HG-5000 5 MWh Liquid-Cooled BESS Container — Helios Grid Energy",
+    presentation: {
+      navigationLabel: "HG-5000 BESS",
+      headline: "HG-5000 5.015 MWh liquid-cooled BESS.",
+      summary:
+        "High-density 314 Ah LFP architecture in a standard 20-ft HC ISO footprint, engineered for 8,000+ cycles at 0.5P with minimal auxiliary consumption.",
+      primaryActionLabel: "Download SLD & Datasheet",
+      primaryActionTarget: "inquiry",
+      visualStyle: "industrial",
+      heroLayout: "split",
+      density: "balanced",
+      composition,
+      creative,
+    },
+    blocks: [
+      {
+        key: "pdp-media",
+        type: "image",
+        heading: "Helios Hybrid & Liquid-Cooled Storage Cabinet",
+        assetId: "product",
+        alt: "Helios commercial hybrid solar inverter and battery storage system",
+      },
+      {
+        key: "pdp-specs",
+        type: "specs",
+        heading: "Electrical, thermal & mechanical specification",
+        table: {
+          columns: ["Parameter", "HG-5000 Utility Block", "HG-261 C&I Cabinet"],
+          rows: [
+            ["Nominal Energy", "5,015 kWh (314 Ah LFP)", "261 kWh (liquid-cooled)"],
+            ["System Voltage", "1,331.2 VDC (1,164–1,497 V)", "832 VDC / 400 VAC 3-phase"],
+            ["Round-Trip Efficiency", "≥ 93.5% DC-DC", "≥ 89.2% AC-AC integrated"],
+            ["Cycle Life (80% SOH)", "8,000 cycles @ 0.5P, 25°C", "6,500 cycles @ 0.5P"],
+            ["Enclosure Protection", "IP55 · C5-M anti-corrosion", "IP55 · < 65 dB @ 1 m"],
+          ],
+        },
+      },
+    ],
+  };
+
+  const oemPage: SnapshotPage = {
+    id: "demo-energy-oem",
+    nodeKey: "oem",
+    path: "/oem-manufacturing",
+    type: "solution",
+    title: "6 GWh Automated PACK Line & EPC Support — Helios Grid Energy",
+    presentation: {
+      navigationLabel: "GWh Factory",
+      headline: "Automated PACK assembly to FAT-witnessed port dispatch.",
+      summary:
+        "Full cell-to-container integration with robotic busbar welding, dielectric withstand checks, and remote FAT commissioning for global EPC partners.",
+      primaryActionLabel: "Book Factory FAT",
+      primaryActionTarget: "inquiry",
+      visualStyle: "industrial",
+      heroLayout: "split",
+      density: "balanced",
+      composition,
+      creative,
+    },
+    blocks: [
+      {
+        key: "oem-media",
+        type: "image",
+        heading: "Utility-scale container array",
+        assetId: "hero",
+        alt: "Helios Grid modular utility BESS array at dusk",
+      },
+      {
+        key: "oem-metrics",
+        type: "metrics",
+        heading: "Verified manufacturing & bankability metrics",
+        refs: fref("eg1", "eg2"),
+        items: [
+          { title: "6 GWh / Year", body: "Automated module & container integration capacity", refs: fref("eg2") },
+          { title: "UL 9540A Passed", body: "Complete fire-propagation dossier ready for AHJ approval", refs: fref("eg1") },
+          { title: "10-Year Warranty", body: "Backed by performance availability guarantee and global spare hubs", refs: fref("eg2") },
+        ],
+      },
+    ],
+  };
+
+  return {
+    brandName: "Helios Grid Energy",
+    pages: pagesMeta,
+    snapshot: {
+      site: {
+        id: "demo-site-energy",
+        revision: 1,
+        name: "Helios Grid Energy",
+        templateId: "machinery",
+        language: "en",
+        storefrontTheme: null,
+        brandColor: "#0d7a5f",
+        productIds: ["p-hg5000"],
+        buyerProfile: { buyingJourney: "consultation", targetBuyers: "Utility EPCs and C&I energy developers" },
+        designDirection: { visualStyle: "industrial", density: "balanced", composition, creative },
+        plan: {
+          nodes: [
+            { key: "home", path: "/", type: "home", title: "Home" },
+            { key: "product", path: "/products/hg-5000-liquid-bess", type: "product", title: "HG-5000 BESS" },
+            { key: "oem", path: "/oem-manufacturing", type: "solution", title: "GWh Factory" },
+          ],
+          strategy: {
+            navigation: [
+              { label: "BESS Systems", nodeKeys: ["product"] },
+              { label: "GWh Factory", nodeKeys: ["oem"] },
+            ],
+          },
+        },
+      },
+      pages: [homePage, productPage, oemPage],
+      products: [
+        {
+          id: "p-hg5000",
+          name: "HG-5000 Liquid-Cooled BESS Container",
+          category: "Utility Storage",
+          assetIds: ["product"],
+        },
+      ],
+      facts: [
+        { id: "eg1", subjectType: "organization", type: "company.certification", value: "UL 9540A · IEC 62619 · IEEE 1547", status: "confirmed", revision: 1 },
+        { id: "eg2", subjectType: "organization", type: "company.capacity", value: "6 GWh/yr automated line · 10-yr warranty", status: "confirmed", revision: 1 },
+      ],
+      settings: { canonicalBaseUrl: "https://demo.globalsite.invalid" },
+      assets: {
+        hero: { path: "/assets/skills/energy-hero.webp", width: 1600, height: 900 },
+        product: { path: "/assets/skills/energy-product.webp", width: 1200, height: 900 },
+      },
+      createdAt: "2026-12-11T00:00:00Z",
+    },
+    ...compileDemoCreative(creative),
+  };
+}
+
+function buildConsumerDemo(): DemoBundle {
+  const pagesMeta: DemoPageSummary[] = [
+    { key: "home", path: "/", label: { en: "Flagship Launch", zh: "旗舰发布首页" } },
+    {
+      key: "product",
+      path: "/products/fo-64-precision-grinder",
+      label: { en: "Hardware Story", zh: "硬件精工详情" },
+    },
+    {
+      key: "oem",
+      path: "/oem-manufacturing",
+      label: { en: "ID & ODM Lab", zh: "工业设计与 ODM" },
+    },
+  ];
+
+  const composition = {
+    version: "v1" as const,
+    typography: "geometric" as const,
+    palette: "ivory" as const,
+    navigation: "catalogue" as const,
+    productLayout: "gallery" as const,
+    surface: "warm" as const,
+    headerStyle: "editorial" as const,
+    radius: "subtle" as const,
+    pack: "atelier" as const,
+  };
+
+  const creative: CreativeDesign = {
+    version: "creative-v1",
+    conceptName: "Braun Concrete, Anodized Bead-Blast & Signal Burnt Orange",
+    moodSummary:
+      "Tactile Dieter Rams industrial-design canvas pairing warm stone concrete surfaces, razor-sharp Space Grotesk display type, and a disciplined burnt-orange hardware dial accent.",
+    tokens: {
+      bgCanvas: "#F4F3EF",
+      bgSurface: "#FFFFFF",
+      bgContrast: "#151514",
+      inkPrimary: "#151514",
+      inkSecondary: "#54524C",
+      inkOnContrast: "#F6F5F1",
+      accent: "#C2460E",
+      accentInk: "#FFFFFF",
+      hairline: "#E1DED6",
+      displayFont: "space-grotesk",
+      bodyFont: "plus-jakarta",
+      monoFont: "jetbrains-mono",
+      radiusPx: 10,
+      sectionGapPx: 96,
+    },
+    bespokeCss: `
+      .b2b-hero h1 { letter-spacing: -0.035em; font-weight: 600; }
+      .bento-card { border-radius: 12px; }
+      .swatch-card { border-radius: 10px; }
+    `,
+  };
+
+  const homePage: SnapshotPage = {
+    id: "demo-consumer-home",
+    nodeKey: "home",
+    path: "/",
+    type: "home",
+    title: "Forma Objects — Precision Anodized Espresso & Acoustic Desktop Hardware",
+    metaDescription:
+      "CNC-milled 6061 aluminum coffee grinders and tactile desktop audio controllers engineered for global retail buyers and design-led ODM brands.",
+    presentation: {
+      navigationLabel: "Home",
+      headline: "Honest aluminum hardware, milled to feel permanent.",
+      summary:
+        "Single-dose flat-burr coffee grinders and knurled acoustic controllers machined from solid 6061 billet aluminum for specialty retail and private-label ODM.",
+      primaryActionLabel: "Request Retail Lookbook",
+      primaryActionTarget: "inquiry",
+      inquiryHeading: "Order distributor demo kit or start an ODM brief",
+      inquiryLead:
+        "Share your retail channels or bespoke industrial-design concept to receive anodized finish samples, CE/FCC certs, and landed FOB pricing.",
+      visualStyle: "editorial",
+      heroLayout: "full-bleed",
+      density: "airy",
+      composition,
+      creative,
+    },
+    blocks: [
+      {
+        key: "hero-media",
+        type: "image",
+        heading: "FO-64 CNC Grinder & Rotary Desktop Controller",
+        assetId: "hero",
+        alt: "Minimalist brushed anodized aluminum espresso grinder and rotary audio dial on warm architectural concrete",
+      },
+      {
+        key: "craft-bento",
+        type: "bento-grid",
+        heading: "Engineered from the inside out",
+        body: "Zero painted plastic shells — every visible surface is bead-blasted billet aluminum, precision-knurled brass, or medical-grade silicone.",
+        items: [
+          {
+            title: "FO-64 Flat-Burr Espresso Grinder",
+            body: "DLC-coated 64 mm steel burrs aligned to 8 microns with magnetic catch cup and 0.1 g retention.",
+            assetId: "product",
+            alt: "Macro detail of bead-blasted aluminum hardware and anodized dial",
+            href: "/products/fo-64-precision-grinder",
+          },
+          {
+            title: "Whisper 48 dB Brushless Drive",
+            body: "Variable 600–1,400 RPM closed-loop torque control tuned for light-roast clarity.",
+          },
+          {
+            title: "Knurled Detent Dial",
+            body: "Optical encoder knob machined from solid billet with 120 micro-steps per revolution.",
+          },
+          {
+            title: "Drop-Ready Gift Packaging",
+            body: "Molded-pulp plastic-free retail box passing ISTA-3A global courier drop tests.",
+          },
+        ],
+      },
+      {
+        key: "cmf-swatches",
+        type: "material-swatches",
+        heading: "CMF finish library for retail & co-branded editions",
+        items: [
+          {
+            title: "Raw Bead-Blasted 6061-T6",
+            body: "180-grit glass-bead matte texture with clear Type-II protective anodization.",
+            assetId: "product",
+            alt: "Bead-blasted silver aluminum finish",
+          },
+          {
+            title: "Obsidian Matte Anodize",
+            body: "Deep architectural charcoal oxide finish resistant to fingerprints and UV fade.",
+          },
+          {
+            title: "Signal Burnt-Orange Accent",
+            body: "CNC-chamfered indicator ring in signature anodized industrial orange.",
+          },
+          {
+            title: "High-Density Natural Cork",
+            body: "Acoustic-damping anti-slip base pad bonded cleanly into the lower chassis.",
+          },
+        ],
+      },
+      {
+        key: "retail-compliance",
+        type: "compliance-strip",
+        heading: "Retail-ready certifications across US, EU & JP",
+        refs: fref("cf1", "cf2"),
+        items: [
+          { title: "UL / ETL & CE LVD", body: "Dual-voltage 110V and 230V SKUs pre-certified for North America & Europe.", refs: fref("cf1") },
+          { title: "FCC & RoHS / REACH", body: "Low-EMI brushless controllers with food-contact FDA/LFGB grind path.", refs: fref("cf1") },
+          { title: "MOQ 200 Units ODM", body: "Custom Pantone anodizing and laser-etched brand marks in 35 days.", refs: fref("cf2") },
+        ],
+      },
+    ],
+  };
+
+  const productPage: SnapshotPage = {
+    id: "demo-consumer-product",
+    nodeKey: "product",
+    path: "/products/fo-64-precision-grinder",
+    type: "product",
+    productId: "p-fo64",
+    title: "FO-64 Single-Dose Flat-Burr Grinder — Forma Objects",
+    presentation: {
+      navigationLabel: "FO-64 Grinder",
+      headline: "FO-64 flat-burr precision in solid billet.",
+      summary:
+        "CNC-machined unibody 6061 aluminum enclosure housing 64 mm DLC flat burrs, magnetic alignment, and whisper-quiet variable RPM control.",
+      primaryActionLabel: "Request Distributor Quote",
+      primaryActionTarget: "inquiry",
+      visualStyle: "editorial",
+      heroLayout: "split",
+      density: "airy",
+      composition,
+      creative,
+    },
+    blocks: [
+      {
+        key: "pdp-media",
+        type: "image",
+        heading: "FO-64 Anodized Aluminum Detail",
+        assetId: "product",
+        alt: "Close-up of CNC anodized aluminum chassis and precision dial",
+      },
+      {
+        key: "pdp-specs",
+        type: "specs",
+        heading: "Hardware & packaging specification",
+        table: {
+          columns: ["Specification", "FO-64 Standard Retail", "ODM Custom Options"],
+          rows: [
+            ["Chassis", "CNC Unibody 6061-T6 Aluminum", "Custom anodize & laser logo"],
+            ["Burr Geometry", "64 mm DLC-coated flat steel", "SSP cast / high-uniformity burrs"],
+            ["Motor & Noise", "300W Brushless DC · 48 dB", "110V US / 230V EU / 100V JP"],
+            ["Retention", "< 0.1 g single-dose", "Integrated ionizer chute"],
+            ["Compliance", "ETL · CE · FCC · LFGB · RoHS", "PSE & KC regional filings"],
+          ],
+        },
+      },
+    ],
+  };
+
+  const oemPage: SnapshotPage = {
+    id: "demo-consumer-oem",
+    nodeKey: "oem",
+    path: "/oem-manufacturing",
+    type: "solution",
+    title: "Industrial Design, CMF & Boutique ODM — Forma Objects",
+    presentation: {
+      navigationLabel: "ID & ODM Lab",
+      headline: "CNC prototyping to global crowdfunding & retail scale.",
+      summary:
+        "In-house industrial designers, 5-axis CNC anodizing partners, and acoustic testing labs help hardware brands ship flagship-grade products without multi-year delays.",
+      primaryActionLabel: "Start ODM Review",
+      primaryActionTarget: "inquiry",
+      visualStyle: "editorial",
+      heroLayout: "split",
+      density: "airy",
+      composition,
+      creative,
+    },
+    blocks: [
+      {
+        key: "oem-media",
+        type: "image",
+        heading: "Forma Objects hardware studio",
+        assetId: "hero",
+        alt: "Forma Objects precision aluminum coffee and audio devices",
+      },
+      {
+        key: "oem-metrics",
+        type: "metrics",
+        heading: "Boutique hardware manufacturing metrics",
+        refs: fref("cf1", "cf2"),
+        items: [
+          { title: "MOQ 200 Units", body: "Low-volume pilot batches for specialty retail and launch drops", refs: fref("cf2") },
+          { title: "35-Day Tooling", body: "CNC-first enclosures minimize injection mold lead times", refs: fref("cf2") },
+          { title: "ETL / CE / FCC", body: "Pre-certified power modules accelerate multi-region retail entry", refs: fref("cf1") },
+        ],
+      },
+    ],
+  };
+
+  return {
+    brandName: "Forma Objects",
+    pages: pagesMeta,
+    snapshot: {
+      site: {
+        id: "demo-site-consumer",
+        revision: 1,
+        name: "Forma Objects",
+        templateId: "furniture",
+        language: "en",
+        storefrontTheme: null,
+        brandColor: "#c2460e",
+        productIds: ["p-fo64"],
+        buyerProfile: { buyingJourney: "visual-selection", targetBuyers: "Specialty retail buyers & DTC hardware ODM brands" },
+        designDirection: { visualStyle: "editorial", density: "airy", composition, creative },
+        plan: {
+          nodes: [
+            { key: "home", path: "/", type: "home", title: "Home" },
+            { key: "product", path: "/products/fo-64-precision-grinder", type: "product", title: "FO-64 Grinder" },
+            { key: "oem", path: "/oem-manufacturing", type: "solution", title: "ID & ODM Lab" },
+          ],
+          strategy: {
+            navigation: [
+              { label: "Objects", nodeKeys: ["product"] },
+              { label: "ID & ODM", nodeKeys: ["oem"] },
+            ],
+          },
+        },
+      },
+      pages: [homePage, productPage, oemPage],
+      products: [
+        {
+          id: "p-fo64",
+          name: "FO-64 Flat-Burr Espresso Grinder",
+          category: "Desktop Hardware",
+          assetIds: ["product"],
+        },
+      ],
+      facts: [
+        { id: "cf1", subjectType: "organization", type: "company.certification", value: "ETL · CE · FCC · RoHS · LFGB", status: "confirmed", revision: 1 },
+        { id: "cf2", subjectType: "organization", type: "company.moq", value: "MOQ 200 units · 35-day custom CMF", status: "confirmed", revision: 1 },
+      ],
+      settings: { canonicalBaseUrl: "https://demo.globalsite.invalid" },
+      assets: {
+        hero: { path: "/assets/skills/consumer-hero.webp", width: 1600, height: 900 },
+        product: { path: "/assets/skills/consumer-product.webp", width: 1200, height: 900 },
+      },
+      createdAt: "2026-12-11T00:00:00Z",
+    },
+    ...compileDemoCreative(creative),
+  };
+}
+
+function buildAutoDemo(): DemoBundle {
+  const pagesMeta: DemoPageSummary[] = [
+    { key: "home", path: "/", label: { en: "Tier-1 OEM Home", zh: "汽配旗舰首页" } },
+    {
+      key: "product",
+      path: "/products/kr-600-monoblock-caliper",
+      label: { en: "Forged Component", zh: "锻造总成详情" },
+    },
+    {
+      key: "oem",
+      path: "/oem-manufacturing",
+      label: { en: "IATF & PPAP", zh: "IATF 产线与 PPAP" },
+    },
+  ];
+
+  const composition = {
+    version: "v1" as const,
+    typography: "sans" as const,
+    palette: "obsidian" as const,
+    navigation: "catalogue" as const,
+    productLayout: "cards" as const,
+    surface: "contrast" as const,
+    headerStyle: "editorial" as const,
+    radius: "sharp" as const,
+    pack: "precision" as const,
+  };
+
+  const creative: CreativeDesign = {
+    version: "creative-v1",
+    conceptName: "Motorsport Carbon Slate & Caliper Crimson",
+    moodSummary:
+      "High-velocity motorsport engineering identity pairing forged dark carbon hero drama with Barlow Condensed technical headlines and disciplined caliper-red callouts.",
+    tokens: {
+      bgCanvas: "#F3F4F6",
+      bgSurface: "#FFFFFF",
+      bgContrast: "#0D1117",
+      inkPrimary: "#0F141B",
+      inkSecondary: "#45505F",
+      inkOnContrast: "#F3F5F8",
+      accent: "#C42525",
+      accentInk: "#FFFFFF",
+      hairline: "#D5DBE3",
+      displayFont: "barlow-condensed",
+      bodyFont: "barlow",
+      monoFont: "jetbrains-mono",
+      radiusPx: 2,
+      sectionGapPx: 84,
+    },
+    bespokeCss: `
+      .b2b-hero h1 { letter-spacing: -0.015em; text-transform: uppercase; }
+      .compliance-item { border-top: 2px solid var(--accent); }
+      .bento-index { color: var(--accent); }
+    `,
+  };
+
+  const homePage: SnapshotPage = {
+    id: "demo-auto-home",
+    nodeKey: "home",
+    path: "/",
+    type: "home",
+    title: "Kronos Drivetrain — IATF 16949 Forged EV Powertrain & Chassis Assemblies",
+    metaDescription:
+      "IATF 16949 Tier-1 forged aluminum brake calipers, EV helical reduction gears, and CNC liquid-cooled stator housings with full PPAP Level 3.",
+    presentation: {
+      navigationLabel: "Home",
+      headline: "Forged billet precision for 800V EV & motorsport chassis.",
+      summary:
+        "Monoblock 6-piston brake calipers, precision-ground EV helical gears, and 5-axis forged 7075 suspension arms delivered with full IATF 16949 & PPAP Level 3 packages.",
+      primaryActionLabel: "Submit RFQ & 3D STEP",
+      primaryActionTarget: "inquiry",
+      inquiryHeading: "Upload drawings or target annual volume for Tier-1 RFQ",
+      inquiryLead:
+        "Provide 3D CAD, alloy spec, and GD&T callouts to receive DFM feedback, forging tooling schedule, and PPAP sample timeline within 48 hours.",
+      visualStyle: "industrial",
+      heroLayout: "full-bleed",
+      density: "balanced",
+      composition,
+      creative,
+    },
+    blocks: [
+      {
+        key: "hero-media",
+        type: "image",
+        heading: "Forged Billet Caliper & EV Helical Gear Assembly",
+        assetId: "hero",
+        alt: "Precision CNC forged billet aluminum 6-piston brake caliper, carbon-ceramic rotor, and EV helical gear shaft on dark carbon bench",
+      },
+      {
+        key: "iatf-strip",
+        type: "compliance-strip",
+        heading: "Automotive Tier-1 quality & launch readiness",
+        refs: fref("au1", "au2"),
+        items: [
+          { title: "IATF 16949:2016 Certified", body: "Audited automotive QMS from raw billet ultrasonic check to laser-etched VIN-lot packing.", refs: fref("au1") },
+          { title: "Full PPAP Level 3", body: "Control plans, PFMEA, MSA, and CpK ≥ 1.67 capability studies delivered with every launch.", refs: fref("au1") },
+          { title: "100% Zeiss CMM & Gear Scan", body: "DIN Class 5 involute profile inspection and helium leak testing on cooling jackets.", refs: fref("au2") },
+          { title: "15-Day Soft-Tool Prototype", body: "Rapid 5-axis billet samples for dynamometer and winter chassis validation.", refs: fref("au2") },
+        ],
+      },
+      {
+        key: "auto-bento",
+        type: "bento-grid",
+        heading: "Core EV powertrain & performance chassis programs",
+        items: [
+          {
+            title: "KR-600 Forged 6-Piston Monoblock Caliper",
+            body: "6082-T6 forged monoblock body with titanium thermal pistons, 32% lighter than cast iron equivalents.",
+            assetId: "product",
+            alt: "CNC-machined forged aluminum EV stator housing and suspension arm",
+            href: "/products/kr-600-monoblock-caliper",
+          },
+          {
+            title: "EV 20,000 RPM Helical Reduction Gear",
+            body: "20MnCr5 case-hardened HRC 60–62 precision ground to DIN Class 5 low-NVH profile.",
+          },
+          {
+            title: "Liquid-Cooled E-Axle Stator Housing",
+            body: "Thin-wall die-cast + 5-axis finish machined jacket, 100% helium leak checked at 3.5 bar.",
+          },
+          {
+            title: "Forged 7075-T6 Control Arm",
+            body: "Closed-die forged double-wishbone links verified to 1,000,000-cycle fatigue bench tests.",
+          },
+        ],
+      },
+      {
+        key: "auto-scenarios",
+        type: "application-scenarios",
+        heading: "Vehicle programs engineered for serial scale",
+        items: [
+          {
+            title: "800V Electric Drive Axles",
+            body: "Low-NVH gears and thermally efficient aluminum motor housings for high-RPM e-drive platforms.",
+            assetId: "product",
+            alt: "EV motor housing and suspension assembly",
+          },
+          {
+            title: "Performance OEM & Track Aftermarket",
+            body: "Lightweight unsprung-mass braking and forged suspension upgrades built for endurance heat.",
+            assetId: "hero",
+            alt: "Forged billet brake caliper and rotor",
+          },
+        ],
+      },
+    ],
+  };
+
+  const productPage: SnapshotPage = {
+    id: "demo-auto-product",
+    nodeKey: "product",
+    path: "/products/kr-600-monoblock-caliper",
+    type: "product",
+    productId: "p-kr600",
+    title: "KR-600 Forged 6-Piston Monoblock Caliper — Kronos Drivetrain",
+    presentation: {
+      navigationLabel: "KR-600 Caliper",
+      headline: "KR-600 forged monoblock caliper.",
+      summary:
+        "Closed-die forged 6082-T6 aluminum monoblock machined in a single 5-axis setup for ultra-stiff pedal response and 2.85 kg unsprung weight.",
+      primaryActionLabel: "Request PPAP & Quote",
+      primaryActionTarget: "inquiry",
+      visualStyle: "industrial",
+      heroLayout: "split",
+      density: "balanced",
+      composition,
+      creative,
+    },
+    blocks: [
+      {
+        key: "pdp-media",
+        type: "image",
+        heading: "Forged Aluminum EV & Chassis Hardware",
+        assetId: "product",
+        alt: "Forged aluminum EV motor housing and precision suspension assembly",
+      },
+      {
+        key: "pdp-specs",
+        type: "specs",
+        heading: "Metallurgical & dimensional tolerances",
+        table: {
+          columns: ["Specification", "KR-600 Monoblock", "Verification Standard"],
+          rows: [
+            ["Alloy & Temper", "Forged EN AW-6082-T6 / 7075", "100% Ultrasonic + Spectrometer"],
+            ["Bore Concentricity", "±0.005 mm single-setup 5-axis", "Zeiss Contura CMM CpK ≥ 1.67"],
+            ["Pressure Proof Test", "220 bar hydraulic proof", "100% end-of-line automated bench"],
+            ["Surface Treatment", "Hard Anodize Type III (45 um)", "ASTM B117 1,000-hr salt spray"],
+            ["Launch Package", "APQP / PPAP Level 3 + IMDS", "IATF 16949:2016"],
+          ],
+        },
+      },
+    ],
+  };
+
+  const oemPage: SnapshotPage = {
+    id: "demo-auto-oem",
+    nodeKey: "oem",
+    path: "/oem-manufacturing",
+    type: "solution",
+    title: "IATF 16949 Forging, 5-Axis CNC & PPAP Launch — Kronos Drivetrain",
+    presentation: {
+      navigationLabel: "IATF & PPAP",
+      headline: "Vertical forging, 5-axis machining & zero-PPM dispatch.",
+      summary:
+        "3,000-ton hydraulic forging presses, automated palletized 5-axis CNC cells, and dedicated metrology labs supporting 250,000+ automotive assemblies annually.",
+      primaryActionLabel: "Book Tier-1 Audit",
+      primaryActionTarget: "inquiry",
+      visualStyle: "industrial",
+      heroLayout: "split",
+      density: "balanced",
+      composition,
+      creative,
+    },
+    blocks: [
+      {
+        key: "oem-media",
+        type: "image",
+        heading: "Forged drivetrain & brake assemblies",
+        assetId: "hero",
+        alt: "Kronos forged brake caliper and EV helical gear assembly",
+      },
+      {
+        key: "oem-metrics",
+        type: "metrics",
+        heading: "Audited automotive production benchmarks",
+        refs: fref("au1", "au2"),
+        items: [
+          { title: "IATF 16949", body: "Full APQP, PFMEA, Control Plan, and PPAP Level 3 submissions", refs: fref("au1") },
+          { title: "CpK ≥ 1.67", body: "SPC-monitored critical bores and DIN Class 5 gear profiles", refs: fref("au2") },
+          { title: "15-Day Samples", body: "5-axis billet validation samples before hard forging dies", refs: fref("au2") },
+        ],
+      },
+    ],
+  };
+
+  return {
+    brandName: "Kronos Drivetrain",
+    pages: pagesMeta,
+    snapshot: {
+      site: {
+        id: "demo-site-auto",
+        revision: 1,
+        name: "Kronos Drivetrain",
+        templateId: "machinery",
+        language: "en",
+        storefrontTheme: null,
+        brandColor: "#c42525",
+        productIds: ["p-kr600"],
+        buyerProfile: { buyingJourney: "technical-selection", targetBuyers: "EV OEMs, Tier-1 integrators & motorsport brands" },
+        designDirection: { visualStyle: "industrial", density: "balanced", composition, creative },
+        plan: {
+          nodes: [
+            { key: "home", path: "/", type: "home", title: "Home" },
+            { key: "product", path: "/products/kr-600-monoblock-caliper", type: "product", title: "KR-600 Caliper" },
+            { key: "oem", path: "/oem-manufacturing", type: "solution", title: "IATF & PPAP" },
+          ],
+          strategy: {
+            navigation: [
+              { label: "Components", nodeKeys: ["product"] },
+              { label: "IATF & PPAP", nodeKeys: ["oem"] },
+            ],
+          },
+        },
+      },
+      pages: [homePage, productPage, oemPage],
+      products: [
+        {
+          id: "p-kr600",
+          name: "KR-600 Forged 6-Piston Monoblock Caliper",
+          category: "EV & Chassis",
+          assetIds: ["product"],
+        },
+      ],
+      facts: [
+        { id: "au1", subjectType: "organization", type: "company.certification", value: "IATF 16949:2016 · PPAP Level 3", status: "confirmed", revision: 1 },
+        { id: "au2", subjectType: "organization", type: "company.capacity", value: "CpK ≥ 1.67 · 15-day billet samples", status: "confirmed", revision: 1 },
+      ],
+      settings: { canonicalBaseUrl: "https://demo.globalsite.invalid" },
+      assets: {
+        hero: { path: "/assets/skills/auto-hero.webp", width: 1600, height: 900 },
+        product: { path: "/assets/skills/auto-product.webp", width: 1200, height: 900 },
+      },
+      createdAt: "2026-12-11T00:00:00Z",
+    },
+    ...compileDemoCreative(creative),
   };
 }
 
@@ -1040,9 +2347,28 @@ function getDemoBundle(skillId: ShippedSkillId): DemoBundle {
     case "architectural-monolith":
       built = buildMonolithDemo();
       break;
+    case "medtech-clinical":
+      built = buildMedtechDemo();
+      break;
+    case "energy-grid":
+      built = buildEnergyDemo();
+      break;
+    case "consumer-flagship":
+      built = buildConsumerDemo();
+      break;
+    case "auto-components":
+      built = buildAutoDemo();
+      break;
   }
   demoCache.set(skillId, built);
   return built;
+}
+
+export function renderSkillDemoCss(skillId: string): string {
+  const shipped = getShippedSkill(skillId);
+  ensure(shipped, 404, "SKILL_NOT_FOUND");
+  const bundle = getDemoBundle(shipped.manifest.id);
+  return bundle.creativeCss ?? "/* standard skill pack stylesheet */\n";
 }
 
 export function renderSkillLiveDemo(
@@ -1073,6 +2399,7 @@ export function renderSkillLiveDemo(
     brandName: bundle.brandName,
     pageKey: meta.key,
     path: meta.path,
+    ...(bundle.creativeHash ? { creativeHash: bundle.creativeHash } : {}),
     pages: bundle.pages,
     html,
   };

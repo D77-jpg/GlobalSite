@@ -14,6 +14,7 @@ import {
   setOrganizationSkillEntitlement,
 } from "../services/skill-registry.service";
 import {
+  renderSkillDemoCss,
   renderSkillLiveDemo,
   type DemoPageKey,
 } from "../services/skill-demo.service";
@@ -70,6 +71,18 @@ r.get(
     ) as DemoPageKey;
     res.setHeader("Cache-Control", "private, max-age=60");
     return ok(res, renderSkillLiveDemo(skillId, pageKey));
+  }),
+);
+
+r.get(
+  "/skills/:skillId/demo.css",
+  wrap(async (req, res) => {
+    const skillId = skillIdParam.parse(req.params.skillId);
+    const css = renderSkillDemoCss(skillId);
+    res.setHeader("Content-Type", "text/css; charset=utf-8");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "private, max-age=60");
+    return res.status(200).send(css);
   }),
 );
 

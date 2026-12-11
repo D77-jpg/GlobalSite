@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0",
+  "defaultPalette": "graphite",
+  "lenses": {
+    "campaign": {
+      "framing": "Dramatic forged billet brake caliper or EV helical gear shaft on right half of dark brushed titanium bench, clean carbon negative space on left.",
+      "lighting": "Crisp cool engineering rim lighting.",
+      "avoid": ["brand stamps", "racing flames", "neon underglow"]
+    },
+    "still-life": {
+      "framing": "Isolated CNC-machined EV stator housing or suspension arm on matte light-titanium studio surface.",
+      "lighting": "Even technical softbox lighting.",
+      "avoid": ["oil smudges", "dark shadows"]
+    },
+    "detail": {
+      "framing": "5-axis CNC machining cell or CMM probe inspection in bright industrial plant daylight.",
+      "lighting": "Crisp natural factory lighting.",
+      "avoid": ["dark dramatic vignette"]
+    }
+  }
+}

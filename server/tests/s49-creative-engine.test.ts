@@ -540,3 +540,35 @@ test("S49-C1 HTTP strict-CSP stylesheet endpoint: GET /pages/:id/creative.css se
   assert.ok(!cssRes.text.includes("@import"));
   assert.ok(!cssRes.text.includes("url("));
 });
+
+test("S49-C2 logo design craft: integrates MIT monochrome-first, 16px favicon legibility, and anti-cliché rules", async () => {
+  const { defaultLogoDesign, logoSubject } = await import(
+    "../src/services/site-media.service"
+  );
+  const medtechLogo = defaultLogoDesign({
+    name: "Aurelia MedTech",
+    skillId: "medtech-clinical",
+    designDirection: {
+      creative: {
+        tokens: { inkPrimary: "#0A1E2F", accent: "#0069A7" },
+      },
+    },
+  });
+  assert.deepEqual(medtechLogo.colors, ["#0A1E2F", "#0069A7"]);
+  assert.ok(medtechLogo.keywords.includes("clinical precision"));
+  assert.match(medtechLogo.concept ?? "", /16px favicon/i);
+
+  const subj = logoSubject(medtechLogo, 0);
+  assert.match(subj, /monochrome/i);
+  assert.match(subj, /16px favicon/i);
+  assert.match(subj, /cliché|globes|handshakes/i);
+
+  const imgPrompt = buildImagePrompt({
+    subject: subj,
+    composition: "logo",
+    palette: "cobalt",
+  });
+  assert.match(imgPrompt, /16px favicon/i);
+  assert.match(imgPrompt, /12%/);
+  assert.match(imgPrompt, /globes|lightbulbs|handshakes/i);
+});

@@ -52,22 +52,47 @@ const PALETTE_COLORS: Record<string, string[]> = {
 export function defaultLogoDesign(site: {
   name?: string;
   brandColor?: string;
+  skillId?: string | null;
   designDirection?: {
     composition?: { palette?: string; typography?: string; pack?: string };
+    creative?: { tokens?: { inkPrimary?: string; accent?: string } };
   } | null;
 }): LogoDesign {
   const c = site.designDirection?.composition;
+  const cr = site.designDirection?.creative?.tokens;
   const colors =
+    (cr?.inkPrimary && cr?.accent ? [cr.inkPrimary, cr.accent] : null) ||
     (c?.palette && PALETTE_COLORS[c.palette]) ||
     (site.brandColor && /^#[0-9a-f]{6}$/i.test(site.brandColor)
       ? [site.brandColor]
       : ["#1f2a2e"]);
+  const skillConcept: Record<string, { kw: string; concept: string }> = {
+    "medtech-clinical": {
+      kw: "clinical precision",
+      concept: "Crisp Swiss medical wordmark with a clean geometric cross-free precision glyph, legible at 16px favicon",
+    },
+    "energy-grid": {
+      kw: "clean energy engineering",
+      concept: "Architectural geometric monogram evoking structured grid power with strong monochrome silhouette",
+    },
+    "consumer-flagship": {
+      kw: "industrial design object",
+      concept: "Refined Dieter-Rams-inspired minimal wordmark with balanced optical tracking and crisp negative space",
+    },
+    "auto-components": {
+      kw: "precision automotive",
+      concept: "Angular engineered emblem and bold technical wordmark with zero gradients or bevel clichés",
+    },
+  };
+  const skillMatch = site.skillId ? skillConcept[site.skillId] : undefined;
   const keywords = [
-    c?.pack === "precision"
-      ? "precision engineering"
-      : c?.pack === "flagship"
-        ? "swiss editorial"
-        : "",
+    skillMatch
+      ? skillMatch.kw
+      : c?.pack === "precision"
+        ? "precision engineering"
+        : c?.pack === "flagship"
+          ? "swiss editorial"
+          : "",
     c?.pack === "flagship"
       ? "architectural"
       : c?.typography === "technical" || c?.typography === "geometric"
@@ -82,22 +107,23 @@ export function defaultLogoDesign(site: {
     keywords,
     colors: colors.slice(0, 3),
     concept:
-      c?.pack === "precision"
+      skillMatch?.concept ??
+      (c?.pack === "precision"
         ? "Bold condensed wordmark with a simple angular geometric symbol"
         : c?.pack === "flagship"
           ? "Restrained Swiss-editorial wordmark with sharp geometric proportion and high contrast"
-          : "Clean wordmark with a simple geometric symbol",
+          : "Clean wordmark with a simple geometric symbol"),
   };
 }
 
 export function logoSubject(d: LogoDesign, index: number) {
   const variants = [
-    "symbol plus wordmark side by side",
-    "wordmark only, strong letterforms",
-    "compact emblem above the wordmark",
+    "minimal geometric symbol (max 3 clean primitives) plus optically balanced wordmark side by side",
+    "pure bespoke wordmark with disciplined optical kerning and strong letterforms",
+    "compact monochrome-ready geometric monogram above the wordmark, crisp at 16px favicon scale",
   ];
   return (
-    'Logo for the brand "' +
+    'Logo for "' +
     d.name +
     '". Exact spelling: ' +
     d.name.split("").join(" ") +
@@ -109,7 +135,7 @@ export function logoSubject(d: LogoDesign, index: number) {
     d.concept +
     ". Colors " +
     d.colors.join(", ") +
-    " on a plain light background; flat vector, no gradients, no photorealistic people, no mockup."
+    " on plain solid white with 12% margin; flat crisp vector, monochrome-first silhouette, zero gradients, drop shadows, swooshes, globes, gears, or mockups."
   ).slice(0, 600);
 }
 

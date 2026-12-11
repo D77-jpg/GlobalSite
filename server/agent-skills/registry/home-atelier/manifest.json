@@ -2,6 +2,7 @@
   "id": "home-atelier",
   "version": "1.0.0",
   "pack": "atelier",
+  "category": "consumer_home",
   "storefrontTheme": "editorial-brand",
   "tier": "free",
   "addonPriceUsd": null,

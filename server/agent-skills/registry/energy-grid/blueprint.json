@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "1.0",
+  "maxHomeBlocks": 7,
+  "targetHomeWords": [420, 780],
+  "toneCadence": ["twilight-dark", "crisp-white", "slate-surface", "deep-contrast"],
+  "pageBlueprints": {
+    "home": { "hero": "twilight-bess", "requiredBlocks": ["bento-grid", "application-scenarios", "compliance-strip"] },
+    "product": { "surface": "light-concrete", "requiredBlocks": ["specs", "compliance-strip", "faq"] },
+    "oem": { "surface": "clean-slate", "requiredBlocks": ["metrics", "process", "certifications"] }
+  }
+}

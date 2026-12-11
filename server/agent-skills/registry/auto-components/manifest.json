@@ -1,0 +1,41 @@
+{
+  "id": "auto-components",
+  "version": "1.0.0",
+  "pack": "precision",
+  "category": "industrial",
+  "storefrontTheme": null,
+  "tier": "addon",
+  "addonPriceUsd": 59,
+  "benchmarkRef": "docs/benchmarks/v0.2-automotive",
+  "copyRulesFile": "../../packs/auto.md",
+  "rtlReady": true,
+  "supportedLanguages": ["en", "de", "es", "fr", "ja", "ar", "ru", "zh"],
+  "recommendedForJourneys": ["technical-selection", "configured-sourcing"],
+  "name": {
+    "en": "Automotive & EV Components",
+    "zh": "汽配与新能源车规部件"
+  },
+  "tagline": {
+    "en": "Tier-1 carbon-graphite engineering storefront with IATF 16949 / PPAP compliance strips, EV system scenarios, and OE spec matrices.",
+    "zh": "赛级炭黑+精密红工程美学，内置 IATF 16949 / PPAP 车规认证带、EV 动力应用场景与 OE 参数矩阵。"
+  },
+  "industries": [
+    { "en": "EV Powertrain & Thermal Parts", "zh": "新能源电驱与热管理部件" },
+    { "en": "Chassis, Braking & Forgings", "zh": "底盘制动与精密锻件" },
+    { "en": "Tier-1 / Tier-2 Automotive OEM", "zh": "车规级 OEM/ODM 精密汽配" }
+  ],
+  "highlights": [
+    {
+      "en": "IATF 16949 / PPAP Level 3 / VDA 6.3 compliance strip anchored strictly to confirmed plant certifications",
+      "zh": "IATF 16949 / PPAP Level 3 / VDA 6.3 车规认证壁垒带，严格绑定工厂已核实资质"
+    },
+    {
+      "en": "EV drivetrain & braking application scenarios paired with metallurgy swatches and CMM CpK tolerances",
+      "zh": "EV 电驱与底盘应用场景矩阵 + 合金材料色板与 CMM 尺寸公差表"
+    },
+    {
+      "en": "Bespoke creative tokens allow every automotive supplier to stand apart from generic catalog clones",
+      "zh": "自由原创视觉引擎打破汽配目录站同质化，打造专属一级供应商气场"
+    }
+  ]
+}

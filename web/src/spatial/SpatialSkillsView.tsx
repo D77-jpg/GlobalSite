@@ -23,10 +23,18 @@ import { useSpatialShell } from "./SpatialShellContext";
 
 type Bilingual = { en: string; zh: string };
 
+type SkillCategory =
+  | "industrial"
+  | "medtech_energy"
+  | "consumer_home"
+  | "architecture";
+
 type SkillSummary = {
   id: string;
   version: string;
   pack: "flagship" | "precision" | "atelier" | "monolith";
+  category?: SkillCategory;
+  previewHeroPath?: string;
   storefrontTheme: string | null;
   tier: "free" | "pro" | "addon";
   addonPriceUsd?: number | null;
@@ -62,17 +70,23 @@ type SkillDemoPayload = {
   brandName: string;
   pageKey: DemoPageKey;
   path: string;
+  creativeHash?: string;
   pages: Array<{ key: DemoPageKey; path: string; label: Bilingual }>;
   html: string;
 };
 
 type TierFilter = "all" | "free" | "pro" | "addon";
+type CategoryFilter = "all" | SkillCategory;
 
 const DEMO_DOMAINS: Record<string, string> = {
   "industrial-flagship": "keller-flow-systems.demo",
   "industrial-precision": "hermann-motion.demo",
   "home-atelier": "atelier-nord.demo",
   "architectural-monolith": "krag-monolith.demo",
+  "medtech-clinical": "aurelia-medtech.demo",
+  "energy-grid": "helios-grid.demo",
+  "consumer-flagship": "forma-objects.demo",
+  "auto-components": "kronos-drivetrain.demo",
 };
 
 function resolveActiveSkillId(
@@ -111,6 +125,7 @@ export function SpatialSkillsView({
   const [plan, setPlan] = useState<string>("trial");
   const [selfServeUnlock, setSelfServeUnlock] = useState(false);
   const [tierFilter, setTierFilter] = useState<TierFilter>("all");
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
 
   // Live thumbnail HTML cache keyed by skillId (home page)
   const [thumbHtml, setThumbHtml] = useState<Record<string, string>>({});
@@ -187,9 +202,15 @@ export function SpatialSkillsView({
               `/skills/${item.id}/demo?page=home`,
             );
             if (active && demo.html) {
+              const creativeCssUrl = demo.creativeHash
+                ? `/api/v1/skills/${item.id}/demo.css?v=${demo.creativeHash}`
+                : null;
               setThumbHtml((prev) => ({
                 ...prev,
-                [item.id]: trustedPreview(demo.html, { hideScrollbar: true }),
+                [item.id]: trustedPreview(demo.html, {
+                  hideScrollbar: true,
+                  creativeCssUrl,
+                }),
               }));
             }
           } catch {
@@ -249,10 +270,12 @@ export function SpatialSkillsView({
 
   const filteredSkills = useMemo(
     () =>
-      tierFilter === "all"
-        ? skills
-        : skills.filter((s) => s.tier === tierFilter),
-    [skills, tierFilter],
+      skills.filter((s) => {
+        if (tierFilter !== "all" && s.tier !== tierFilter) return false;
+        if (categoryFilter !== "all" && s.category !== categoryFilter) return false;
+        return true;
+      }),
+    [skills, tierFilter, categoryFilter],
   );
 
   const studioSkill = useMemo(
@@ -262,8 +285,12 @@ export function SpatialSkillsView({
 
   const studioSrcDoc = useMemo(() => {
     if (!studioDemo?.html) return "";
+    const creativeCssUrl = studioDemo.creativeHash
+      ? `/api/v1/skills/${studioDemo.skillId}/demo.css?v=${studioDemo.creativeHash}`
+      : null;
     return trustedPreview(studioDemo.html, {
       hideScrollbar: studioDevice === "mobile",
+      creativeCssUrl,
     });
   }, [studioDemo, studioDevice]);
 
@@ -401,6 +428,17 @@ export function SpatialSkillsView({
     [skills],
   );
 
+  const categoryCounts = useMemo(
+    () => ({
+      all: skills.length,
+      industrial: skills.filter((s) => s.category === "industrial").length,
+      medtech_energy: skills.filter((s) => s.category === "medtech_energy").length,
+      consumer_home: skills.filter((s) => s.category === "consumer_home").length,
+      architecture: skills.filter((s) => s.category === "architecture").length,
+    }),
+    [skills],
+  );
+
   return (
     <div className="skm-page">
       <div className="skm-container">
@@ -418,8 +456,8 @@ export function SpatialSkillsView({
             </h1>
             <p>
               {zh
-                ? "每个建站包内置行业页面骨架、三类镜头摄影规范与双端视觉门禁。点击任意卡片即可滑屏体验真实桌面端与手机端效果。"
-                : "Every Skill Pack bundles page architecture, 3-lens art direction, and desktop/mobile guardrails rendered with our real site engine."}
+                ? "展厅呈现 8 大出海行业标杆范式；实际建站由 AI 原创设计引擎结合你的品牌与产品定制独一无二视觉，不套死模板、不撞脸。"
+                : "Live Demos showcase 8 export industry paradigms; our Bespoke Creative Engine crafts a unique visual system tailored to your brand."}
             </p>
           </div>
           <div className="skm-hero-meta">
@@ -442,30 +480,58 @@ export function SpatialSkillsView({
 
         {/* Filter Bar + Feedback Notice */}
         <div className="skm-toolbar">
-          <div
-            className="skm-filter-pills"
-            role="tablist"
-            aria-label={zh ? "筛选建站包类型" : "Filter skill packs"}
-          >
-            {(
-              [
-                ["all", zh ? `全部 (${tierCounts.all})` : `All (${tierCounts.all})`],
-                ["free", zh ? `基础免费 (${tierCounts.free})` : `Included (${tierCounts.free})`],
-                ["pro", zh ? `专业版 Pro (${tierCounts.pro})` : `Pro (${tierCounts.pro})`],
-                ["addon", zh ? `行业增购 (${tierCounts.addon})` : `Add-ons (${tierCounts.addon})`],
-              ] as Array<[TierFilter, string]>
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={tierFilter === key}
-                className={"skm-filter-btn" + (tierFilter === key ? " is-active" : "")}
-                onClick={() => setTierFilter(key)}
-              >
-                {label}
-              </button>
-            ))}
+          <div className="skm-filter-group">
+            <div
+              className="skm-filter-pills"
+              role="tablist"
+              aria-label={zh ? "按行业筛选" : "Filter by industry"}
+            >
+              {(
+                [
+                  ["all", zh ? `全部行业 (${categoryCounts.all})` : `All Industries (${categoryCounts.all})`],
+                  ["industrial", zh ? `工业与汽配 (${categoryCounts.industrial})` : `Industrial & Auto (${categoryCounts.industrial})`],
+                  ["medtech_energy", zh ? `医疗与能源 (${categoryCounts.medtech_energy})` : `MedTech & Energy (${categoryCounts.medtech_energy})`],
+                  ["consumer_home", zh ? `消费与家居 (${categoryCounts.consumer_home})` : `Consumer & Home (${categoryCounts.consumer_home})`],
+                  ["architecture", zh ? `建筑工程 (${categoryCounts.architecture})` : `Architecture (${categoryCounts.architecture})`],
+                ] as Array<[CategoryFilter, string]>
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={categoryFilter === key}
+                  className={"skm-filter-btn" + (categoryFilter === key ? " is-active" : "")}
+                  onClick={() => setCategoryFilter(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div
+              className="skm-filter-pills is-tier"
+              role="tablist"
+              aria-label={zh ? "筛选建站包类型" : "Filter skill packs"}
+            >
+              {(
+                [
+                  ["all", zh ? `全部 (${tierCounts.all})` : `All (${tierCounts.all})`],
+                  ["free", zh ? `免费 (${tierCounts.free})` : `Free (${tierCounts.free})`],
+                  ["pro", zh ? `Pro (${tierCounts.pro})` : `Pro (${tierCounts.pro})`],
+                  ["addon", zh ? `增购 (${tierCounts.addon})` : `Add-on (${tierCounts.addon})`],
+                ] as Array<[TierFilter, string]>
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={tierFilter === key}
+                  className={"skm-filter-btn" + (tierFilter === key ? " is-active" : "")}
+                  onClick={() => setTierFilter(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
           {canEdit && (
             <button
@@ -509,7 +575,8 @@ export function SpatialSkillsView({
               const tier = tierMeta(sk);
               const liveDoc = thumbHtml[sk.id];
               const domain = DEMO_DOMAINS[sk.id] ?? `${sk.id}.demo`;
-              const heroFallback = `/assets/skills/${sk.pack}-hero.webp`;
+              const heroFallback =
+                sk.previewHeroPath ?? `/assets/skills/${sk.pack}-hero.webp`;
 
               return (
                 <article
@@ -840,6 +907,11 @@ export function SpatialSkillsView({
                 <div className="skm-aside-section">
                   <h3>{zh ? "建站包定位" : "Skill Overview"}</h3>
                   <p>{zh ? studioSkill.tagline.zh : studioSkill.tagline.en}</p>
+                  <p className="skm-originality-note">
+                    {zh
+                      ? "注：左侧演示为该行业标杆范式；AI 为你的站点建站时会自动原创专属色彩、排版节奏与工业级 Logo，确保每个独立站风格独特。"
+                      : "Note: Live Demo shows the industry paradigm; AI crafts a bespoke palette, typography rhythm, and monochrome-first brand mark unique to your site."}
+                  </p>
                   <div className="skm-tags">
                     {(studioSkill.industries ?? []).map((ind, idx) => (
                       <span key={idx} className="skm-tag">

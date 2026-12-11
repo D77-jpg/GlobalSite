@@ -12520,6 +12520,7 @@ paths:
                       brandName: { type: string }
                       pageKey: { type: string, enum: [home, product, oem] }
                       path: { type: string }
+                      creativeHash: { type: string }
                       pages:
                         type: array
                         items:
@@ -12539,6 +12540,26 @@ paths:
                 required: [success, data]
                 additionalProperties: false
         "400": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+      x-roles: [admin, editor, viewer]
+  /skills/{skillId}/demo.css:
+    get:
+      operationId: s49getskilldemocss
+      summary: S49-C2 serve compiled AST-sanitized bespoke creative stylesheet for one Skill pack Live Demo under strict CSP
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: skillId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-z0-9-]+$" }
+      responses:
+        "200":
+          description: Scoped bespoke CSS stylesheet
+          content:
+            text/css:
+              schema: { type: string }
         "401": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
       x-roles: [admin, editor, viewer]

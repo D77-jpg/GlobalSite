@@ -9,7 +9,7 @@ async function main() {
   const { SHIPPED_SKILL_IDS, listShippedSkills } = await import(
     "../server/src/services/skill-registry.service.ts"
   );
-  const { renderSkillLiveDemo } = await import(
+  const { renderSkillDemoCss, renderSkillLiveDemo } = await import(
     "../server/src/services/skill-demo.service.ts"
   );
 
@@ -37,6 +37,10 @@ async function main() {
     if (!fs.existsSync(packCssPath)) {
       throw new Error(`${manifest.id} missing pack CSS: ${packCssPath}`);
     }
+    const demoCss = renderSkillDemoCss(manifest.id);
+    if (/@import|url\(/i.test(demoCss)) {
+      throw new Error(`${manifest.id} demo.css contains forbidden @import or url()`);
+    }
     for (const pageKey of ["home", "product", "oem"]) {
       const demo = renderSkillLiveDemo(manifest.id, pageKey);
       if (/<script\b/i.test(demo.html)) {
@@ -50,7 +54,7 @@ async function main() {
       demoCount++;
     }
     console.log(
-      `[OK] ${manifest.id}@${manifest.version} (${manifest.tier}) | pack=${manifest.pack} | copy=${copyBytes}B | hash=${bundleHash.slice(0, 12)} | 3 live demos verified`,
+      `[OK] ${manifest.id}@${manifest.version} (${manifest.tier}/${manifest.category}) | pack=${manifest.pack} | copy=${copyBytes}B | hash=${bundleHash.slice(0, 12)} | 3 live demos verified`,
     );
   }
 

@@ -1,0 +1,41 @@
+{
+  "id": "energy-grid",
+  "version": "1.0.0",
+  "pack": "flagship",
+  "category": "medtech_energy",
+  "storefrontTheme": null,
+  "tier": "addon",
+  "addonPriceUsd": 79,
+  "benchmarkRef": "docs/benchmarks/v0.2-energy",
+  "copyRulesFile": "../../packs/energy.md",
+  "rtlReady": true,
+  "supportedLanguages": ["en", "de", "es", "fr", "ja", "ar", "ru", "zh"],
+  "recommendedForJourneys": ["technical-selection", "consultation"],
+  "name": {
+    "en": "Renewable Energy & Storage",
+    "zh": "新能源光伏与储能系统"
+  },
+  "tagline": {
+    "en": "Bankable clean-energy architecture with twilight BESS hero, C&I/Utility scenarios, and UL/IEC grid-code compliance.",
+    "zh": "高可融资新能源架构：极夜储能大片首屏 + 户用/工商业/电站场景矩阵 + UL/IEC 并网认证背书。"
+  },
+  "industries": [
+    { "en": "Utility & C&I BESS Storage", "zh": "工商业与电站储能系统" },
+    { "en": "Solar Inverters & Microgrids", "zh": "光伏逆变器与微电网" },
+    { "en": "EV Charging & Power Electronics", "zh": "充电桩与电力电子设备" }
+  ],
+  "highlights": [
+    {
+      "en": "Asymmetric Bento advantage grid and deployment scenario cards (Utility / C&I / Residential)",
+      "zh": "非对称 Bento 核心参数网格 + 电站/工商业/户用三大储能部署场景"
+    },
+    {
+      "en": "Bankable grid-code & safety compliance strip (UL 9540A / IEC 62619 / UN38.3) backed by confirmed facts",
+      "zh": "安全与并网标准合规条（UL 9540A / IEC 62619 / UN38.3），严守零幻觉事实校验"
+    },
+    {
+      "en": "Bespoke creative color & typography engine tailors each energy brand without cloned templates",
+      "zh": "内置自由原创视觉引擎，不同能源品牌独立呈现差异化高级美学"
+    }
+  ]
+}

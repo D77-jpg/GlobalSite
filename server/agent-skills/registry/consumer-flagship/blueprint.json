@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "1.0",
+  "maxHomeBlocks": 7,
+  "targetHomeWords": [360, 680],
+  "toneCadence": ["warm-stone", "gallery-white", "tactile-bento", "charcoal-cta"],
+  "pageBlueprints": {
+    "home": { "hero": "editorial-object", "requiredBlocks": ["bento-grid", "material-swatches", "category-grid"] },
+    "product": { "surface": "warm-plinth", "requiredBlocks": ["specs", "material-swatches", "faq"] },
+    "oem": { "surface": "gallery-ivory", "requiredBlocks": ["metrics", "process", "material-swatches"] }
+  }
+}

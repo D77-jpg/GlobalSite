@@ -228,6 +228,10 @@ export function SpatialSitesView({
     "industrial-precision": ["精密工程目录", "Precision Engineering"],
     "home-atelier": ["美学品牌画廊", "Design Atelier"],
     "architectural-monolith": ["建筑建材工程", "Architectural Monolith"],
+    "medtech-clinical": ["医疗器械与诊断", "MedTech & Clinical"],
+    "energy-grid": ["新能源储能与光伏", "Energy & BESS Grid"],
+    "consumer-flagship": ["智能硬件与消费旗舰", "Consumer Hardware"],
+    "auto-components": ["汽车零部件与新能源三电", "Automotive Tier-1"],
   };
   const styleLabel = (s: SiteItem) => {
     const sk = String(s.skillId ?? "");

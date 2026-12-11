@@ -2,6 +2,7 @@
   "id": "industrial-precision",
   "version": "1.0.0",
   "pack": "precision",
+  "category": "industrial",
   "storefrontTheme": "precision-industrial",
   "tier": "free",
   "addonPriceUsd": null,

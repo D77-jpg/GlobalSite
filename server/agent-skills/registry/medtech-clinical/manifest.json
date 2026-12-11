@@ -1,0 +1,41 @@
+{
+  "id": "medtech-clinical",
+  "version": "1.0.0",
+  "pack": "flagship",
+  "category": "medtech_energy",
+  "storefrontTheme": null,
+  "tier": "addon",
+  "addonPriceUsd": 79,
+  "benchmarkRef": "docs/benchmarks/v0.2-medtech",
+  "copyRulesFile": "../../packs/medtech.md",
+  "rtlReady": true,
+  "supportedLanguages": ["en", "de", "fr", "es", "ja", "ar", "ru", "zh"],
+  "recommendedForJourneys": ["technical-selection", "consultation"],
+  "name": {
+    "en": "MedTech & Life Sciences",
+    "zh": "医疗器械与生命科学"
+  },
+  "tagline": {
+    "en": "Clinical ice-white trust architecture with ISO 13485 / MDR compliance strips and department scenario routing.",
+    "zh": "临床洁净冰白与医学深蓝高信任架构，内置 FDA/CE/ISO 13485 合规条与临床科室场景矩阵。"
+  },
+  "industries": [
+    { "en": "Diagnostic & IVD Instruments", "zh": "体外诊断与检测仪器" },
+    { "en": "Surgical & ICU Equipment", "zh": "手术室与监护设备" },
+    { "en": "Medical Consumables & OEM", "zh": "医用耗材与洁净室 OEM" }
+  ],
+  "highlights": [
+    {
+      "en": "High-trust clinical compliance strip (ISO 13485 / CE MDR / FDA 510(k)) bound strictly to verified company facts",
+      "zh": "临床级认证合规横带（ISO 13485 / CE MDR / FDA），严格绑定企业已核实事实"
+    },
+    {
+      "en": "Department application scenarios (ICU / OR / Lab) paired with cleanroom bright-daylight studio photography",
+      "zh": "临床科室应用场景矩阵（ICU / 手术室 / 检验科）+ 洁净室自然光摄影规范"
+    },
+    {
+      "en": "AI Creative Director generates a bespoke clinical color & typography system unique to each medical brand",
+      "zh": "AI 艺术总监为每家医疗品牌独立推导专属洁净视觉系统，拒绝同质化套壳"
+    }
+  ]
+}

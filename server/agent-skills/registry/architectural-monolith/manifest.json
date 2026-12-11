@@ -2,6 +2,7 @@
   "id": "architectural-monolith",
   "version": "1.0.0",
   "pack": "monolith",
+  "category": "architecture",
   "storefrontTheme": null,
   "tier": "addon",
   "addonPriceUsd": 49,

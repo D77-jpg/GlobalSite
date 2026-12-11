@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0",
+  "defaultPalette": "ocean",
+  "lenses": {
+    "campaign": {
+      "framing": "Clinical architectural wide shot with sleek medical console cleanly on the right half and calm ice-white negative space on the left.",
+      "lighting": "Crisp diffused cleanroom daylight with subtle cool highlights.",
+      "avoid": ["neon sci-fi glows", "stock doctors", "screen readouts or text"]
+    },
+    "still-life": {
+      "framing": "Isolated precision medical device centered on seamless cool-alabaster plinth.",
+      "lighting": "Even overhead clinical softbox illumination.",
+      "avoid": ["dark dramatic shadows", "visible labels"]
+    },
+    "detail": {
+      "framing": "Authentic ISO Class 7 cleanroom assembly or metrology lab documentary shot.",
+      "lighting": "Bright natural architectural lab light.",
+      "avoid": ["stock poses", "dark vignette"]
+    }
+  }
+}

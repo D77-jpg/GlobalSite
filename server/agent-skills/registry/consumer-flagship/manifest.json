@@ -1,0 +1,41 @@
+{
+  "id": "consumer-flagship",
+  "version": "1.0.0",
+  "pack": "atelier",
+  "category": "consumer_home",
+  "storefrontTheme": null,
+  "tier": "addon",
+  "addonPriceUsd": 59,
+  "benchmarkRef": "docs/benchmarks/v0.2-consumer",
+  "copyRulesFile": "../../packs/consumer.md",
+  "rtlReady": true,
+  "supportedLanguages": ["en", "de", "fr", "es", "ja", "ar", "ru", "zh"],
+  "recommendedForJourneys": ["visual-selection", "configured-sourcing"],
+  "name": {
+    "en": "Smart Hardware & Consumer Brand",
+    "zh": "智能硬件与出海消费品牌"
+  },
+  "tagline": {
+    "en": "Dieter-Rams-inspired editorial showcase with asymmetric Bento feature grids, CMF material swatches, and global wholesale/ODM funnel.",
+    "zh": "极简工业设计美学：非对称 Bento 特性网格 + 材质工艺色板带 + 全球零售/ODM 合作转化通道。"
+  },
+  "industries": [
+    { "en": "Smart Home & Audio Hardware", "zh": "智能家居与声学硬件" },
+    { "en": "Specialty Coffee & Kitchen Gear", "zh": "精品咖啡与厨房小电" },
+    { "en": "Design-Led DTC & ODM Brands", "zh": "设计驱动型出海消费品牌" }
+  ],
+  "highlights": [
+    {
+      "en": "Apple/Fellow-grade asymmetric Bento feature grid paired with macro anodized-metal craft photography",
+      "zh": "苹果级非对称 Bento 便当盒特性网格 + 阳极氧化金属微距工艺视觉"
+    },
+    {
+      "en": "Interactive CMF material & finish swatch strip for global retail buyers and private-label ODM partners",
+      "zh": "专属 CMF 材质与表面工艺色板带，直击海外渠道商与 ODM 定制决策"
+    },
+    {
+      "en": "Bespoke creative design system gives every consumer hardware brand an un-cloned flagship identity",
+      "zh": "自由原创视觉引擎确保每个出海品牌拥有独一无二的旗舰气质"
+    }
+  ]
+}
