@@ -5,8 +5,10 @@ import {
   ArrowRight,
   Check,
   ChevronDown,
+  Copy,
   Download,
   ExternalLink,
+  Globe,
   Loader2,
   RefreshCw,
   Rocket,
@@ -62,6 +64,10 @@ export function SpatialPublishModal({
   const [deployments, setDeployments] = useState<Row[]>([]);
   const [imageAssets, setImageAssets] = useState<Row[]>([]);
   const [domainResult, setDomainResult] = useState<Row | null>(null);
+  const [dnsProvider, setDnsProvider] = useState<
+    "cloudflare" | "aliyun" | "godaddy" | "namecheap"
+  >("cloudflare");
+  const [copiedText, setCopiedText] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
@@ -187,6 +193,71 @@ export function SpatialPublishModal({
       setClearCfToken(false);
     }, zh ? "发布设置已保存" : "Publishing settings saved");
   }
+
+  function copyRecord(val: string) {
+    if (!val) return;
+    void navigator.clipboard?.writeText(val).then(() => {
+      setCopiedText(val);
+      window.setTimeout(() => setCopiedText((c) => (c === val ? null : c)), 1800);
+    });
+  }
+
+  const effectiveGuideDomain = useMemo(() => {
+    const raw = domain.trim() || baseUrl.trim();
+    if (!raw) return "";
+    try {
+      const u = /^https?:\/\//i.test(raw) ? new URL(raw) : new URL("https://" + raw);
+      return u.hostname;
+    } catch {
+      return raw.replace(/^https?:\/\//i, "").split("/")[0] ?? "";
+    }
+  }, [domain, baseUrl]);
+
+  const dnsGuideRows = useMemo(() => {
+    if (Array.isArray(domainResult?.dnsGuide) && domainResult.dnsGuide.length > 0) {
+      return domainResult.dnsGuide as Array<{
+        type: string;
+        host: string;
+        value: string;
+        note: string;
+      }>;
+    }
+    if (!effectiveGuideDomain) return [];
+    const parts = effectiveGuideDomain.split(".");
+    const isApex = parts.length <= 2;
+    const hostLabel = isApex ? "@" : parts.slice(0, -2).join(".");
+    const target = projectName.trim()
+      ? `${projectName.trim()}.pages.dev`
+      : "<your-project>.pages.dev";
+    return [
+      {
+        type: "CNAME",
+        host: hostLabel,
+        value: target,
+        note: zh
+          ? "添加后等待 1–5 分钟生效，HTTPS 证书将自动签发"
+          : "Propagates in 1–5 min; SSL certificate issues automatically",
+      },
+    ];
+  }, [domainResult, effectiveGuideDomain, projectName, zh]);
+
+  const providerHint = useMemo(() => {
+    const map = {
+      cloudflare: zh
+        ? "在 Cloudflare DNS → Records 中添加 CNAME，代理状态建议开启橙云以启用全球 CDN 与免费 SSL。"
+        : "In Cloudflare DNS → Records, add CNAME with Proxied (orange cloud) for global CDN & SSL.",
+      aliyun: zh
+        ? "在阿里云云解析 DNS → 添加记录：记录类型选 CNAME，主机记录填下方 Host，记录值粘贴右侧目标。"
+        : "In Aliyun DNS Console → Add Record: choose CNAME, fill Host, and paste Target.",
+      godaddy: zh
+        ? "在 GoDaddy DNS Management 中删掉冲突的旧 A/CNAME 记录，新增 CNAME 并设 TTL 为 600 秒。"
+        : "In GoDaddy DNS Management, remove conflicting A/CNAME records and add CNAME (TTL 600s).",
+      namecheap: zh
+        ? "在 Namecheap Advanced DNS 中新增 CNAME Record，若绑定根域名请使用 ALIAS Record。"
+        : "In Namecheap Advanced DNS, add CNAME Record (use ALIAS Record for apex domains).",
+    };
+    return map[dnsProvider];
+  }, [dnsProvider, zh]);
 
   const issues: Row[] = report?.issues ?? [];
   const approvedCount = pages.filter((p) => p.status === "approved").length;
@@ -747,12 +818,145 @@ export function SpatialPublishModal({
                   </button>
                 )}
 
+                {effectiveGuideDomain && (
+                  <div className="sn-dns-guide">
+                    <div className="sn-dns-guide-head">
+                      <span className="sn-dns-guide-title">
+                        <Globe size={13} aria-hidden="true" />
+                        <strong>
+                          {zh
+                            ? `域名 DNS / SSL 绑定向导 (${effectiveGuideDomain})`
+                            : `DNS & SSL Setup Guide (${effectiveGuideDomain})`}
+                        </strong>
+                      </span>
+                      <div className="sn-dns-providers" role="tablist">
+                        {(
+                          [
+                            ["cloudflare", "Cloudflare"],
+                            ["aliyun", zh ? "阿里云" : "Aliyun"],
+                            ["godaddy", "GoDaddy"],
+                            ["namecheap", "Namecheap"],
+                          ] as const
+                        ).map(([pKey, pLabel]) => (
+                          <button
+                            key={pKey}
+                            type="button"
+                            role="tab"
+                            aria-selected={dnsProvider === pKey}
+                            className={
+                              "sn-dns-prov-pill" +
+                              (dnsProvider === pKey ? " is-active" : "")
+                            }
+                            onClick={() => setDnsProvider(pKey)}
+                          >
+                            {pLabel}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <p className="sn-dns-hint">{providerHint}</p>
+                    <div className="sn-dns-table">
+                      {dnsGuideRows.map((row, idx) => (
+                        <div key={idx} className="sn-dns-row">
+                          <span className="sn-micro-pill">{row.type}</span>
+                          <code className="sn-dns-code" title={row.host}>
+                            {row.host}
+                          </code>
+                          <code className="sn-dns-code is-val" title={row.value}>
+                            {row.value}
+                          </code>
+                          <button
+                            type="button"
+                            className="sn-btn is-sm"
+                            onClick={() => copyRecord(row.value)}
+                          >
+                            {copiedText === row.value ? (
+                              <Check size={11} aria-hidden="true" />
+                            ) : (
+                              <Copy size={11} aria-hidden="true" />
+                            )}
+                            <span>
+                              {copiedText === row.value
+                                ? zh
+                                  ? "已复制"
+                                  : "Copied"
+                                : zh
+                                  ? "复制"
+                                  : "Copy"}
+                            </span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {domainResult && (
-                  <div className="sn-notice is-info">
-                    <span>
-                      {pubMap[String(domainResult.status)]?.[zh ? 0 : 1] ??
-                        String(domainResult.status)}
-                    </span>
+                  <div className="sn-dns-diag-box">
+                    <div className="sn-dns-diag-head">
+                      <strong>
+                        {zh ? "实时 DNS 与 SSL 检测结果" : "Live DNS & SSL Check"}
+                      </strong>
+                      <span
+                        className={
+                          "sn-badge " +
+                          (domainResult.status === "valid"
+                            ? "is-teal"
+                            : domainResult.status === "failed"
+                              ? "is-danger"
+                              : "is-amber")
+                        }
+                      >
+                        {pubMap[String(domainResult.status)]?.[zh ? 0 : 1] ??
+                          String(domainResult.status)}
+                      </span>
+                    </div>
+                    {Array.isArray(domainResult.diagnostics) &&
+                      domainResult.diagnostics.length > 0 && (
+                        <div className="sn-dns-steps">
+                          {domainResult.diagnostics.map(
+                            (d: { step: string; ok: boolean; detailCode: string }, i: number) => (
+                              <div key={i} className="sn-dns-step-row">
+                                <span
+                                  className={
+                                    "sn-check-icon " + (d.ok ? "is-ok" : "is-warn")
+                                  }
+                                >
+                                  {d.ok ? (
+                                    <Check size={11} />
+                                  ) : (
+                                    <AlertTriangle size={11} />
+                                  )}
+                                </span>
+                                <span className="sn-dns-step-name">
+                                  {d.step === "dns"
+                                    ? zh
+                                      ? "DNS 解析"
+                                      : "DNS Lookup"
+                                    : d.step === "cloudflare"
+                                      ? zh
+                                        ? "边缘证书与域名绑定"
+                                        : "Edge Binding"
+                                      : zh
+                                        ? "HTTPS / SSL 访问"
+                                        : "HTTPS / SSL"}
+                                </span>
+                                <span className="sn-field-meta">
+                                  {pubMap[d.detailCode]?.[zh ? 0 : 1] ??
+                                    d.detailCode}
+                                </span>
+                              </div>
+                            ),
+                          )}
+                        </div>
+                      )}
+                    {Array.isArray(domainResult.resolvedRecords) &&
+                      domainResult.resolvedRecords.length > 0 && (
+                        <p className="sn-field-meta">
+                          {zh ? "当前解析：" : "Resolved: "}
+                          {domainResult.resolvedRecords.slice(0, 3).join(" · ")}
+                        </p>
+                      )}
                   </div>
                 )}
               </div>

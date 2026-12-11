@@ -13,6 +13,7 @@ import mongoose from "mongoose";
 import {
   Site,
   SitePage,
+  SitePageRevision,
   SiteBlock,
   Product,
   FactSheet,
@@ -649,6 +650,41 @@ export function placeholder(node: any): v.PageInput {
     })),
   };
 }
+function snapshotBlockShape(b: any) {
+  return {
+    key: String(b.key),
+    type: String(b.type),
+    heading: String(b.heading ?? ""),
+    body: String(b.body ?? ""),
+    table: b.table ?? null,
+    faq: Array.isArray(b.faq)
+      ? b.faq.map((q: any) => ({
+          question: String(q.question ?? ""),
+          answer: String(q.answer ?? ""),
+          detail: String(q.detail ?? ""),
+        }))
+      : [],
+    assetId: b.assetId ? String(b.assetId) : null,
+    alt: String(b.alt ?? ""),
+    ...(b.layout ? { layout: b.layout } : {}),
+    ...(b.tone ? { tone: b.tone } : {}),
+    ...(b.design ? { design: b.design } : {}),
+    ...(Array.isArray(b.items) && b.items.length
+      ? {
+          items: b.items.map((it: any) => ({
+            title: String(it.title ?? ""),
+            body: String(it.body ?? ""),
+            assetId: it.assetId ? String(it.assetId) : null,
+            alt: String(it.alt ?? ""),
+            href: it.href ?? null,
+            refs: Array.isArray(it.refs) ? it.refs : [],
+          })),
+        }
+      : {}),
+    refs: Array.isArray(b.refs) ? b.refs : [],
+  };
+}
+
 export async function writePage(
   site: any,
   node: any,
@@ -657,6 +693,7 @@ export async function writePage(
   session: mongoose.ClientSession,
   expected: number,
   runId?: string,
+  revisionSummary?: string,
 ) {
   await assertSiteEditable(String(site._id), session);
   const data = v.pageInput.parse(dataInput);
@@ -712,6 +749,32 @@ export async function writePage(
     nodeKey: node.key,
   }).session(session);
   ensure((page?.revision ?? 0) === expected, 409, "SOURCE_CHANGED");
+  const prevBlocks = page
+    ? await SiteBlock.find({ pageId: page._id })
+        .sort({ order: 1 })
+        .session(session)
+    : [];
+  if (page && expected >= 1) {
+    // Archive pre-edit state if no snapshot exists yet for the previous revision.
+    await SitePageRevision.updateOne(
+      { pageId: page._id, revision: expected },
+      {
+        $setOnInsert: {
+          siteId: site._id,
+          pageId: page._id,
+          revision: expected,
+          title: page.title ?? "",
+          metaDescription: page.metaDescription ?? "",
+          presentation: page.presentation ?? null,
+          refs: Array.isArray(page.refs) ? page.refs : [],
+          blocks: prevBlocks.map(snapshotBlockShape),
+          summary: "snapshot.pre_edit",
+          actorId: actor,
+        },
+      },
+      { upsert: true, session },
+    );
+  }
   if (page) {
     page = await SitePage.findOneAndUpdate(
       { _id: page._id, revision: expected },
@@ -757,7 +820,7 @@ export async function writePage(
       ],
       { session },
     );
-  const old = await SiteBlock.find({ pageId: page._id }).session(session);
+  const old = prevBlocks;
   await SiteBlock.deleteMany({ pageId: page._id }).session(session);
   for (const [b, i] of data.blocks.map((b, i) => [b, i] as const))
     await SiteBlock.create(
@@ -772,6 +835,31 @@ export async function writePage(
       ],
       { session },
     );
+  const summary =
+    revisionSummary ??
+    (runId
+      ? "agent.generated"
+      : expected === 0
+        ? "page.created"
+        : "page.edited");
+  await SitePageRevision.updateOne(
+    { pageId: page._id, revision: page.revision },
+    {
+      $set: {
+        siteId: site._id,
+        pageId: page._id,
+        revision: page.revision,
+        title: data.title,
+        metaDescription: data.metaDescription,
+        presentation: data.presentation ?? null,
+        refs: data.refs,
+        blocks: data.blocks.map(snapshotBlockShape),
+        summary,
+        actorId: actor,
+      },
+    },
+    { upsert: true, session },
+  );
   await AuditLog.create(
     [
       {
@@ -799,6 +887,7 @@ export async function savePage(
   revision: number,
   data: unknown,
   actor: string,
+  summary?: string,
 ) {
   let page: any;
   await mongoose.connection.transaction(async (session) => {
@@ -807,7 +896,96 @@ export async function savePage(
     const site = await ownSite(String(current.siteId), session),
       node = site.plan?.nodes.find((n: any) => n.key === current.nodeKey);
     ensure(node, 409, "PAGE_PLAN_CHANGED");
-    page = await writePage(site, node, data, actor, session, revision);
+    page = await writePage(
+      site,
+      node,
+      data,
+      actor,
+      session,
+      revision,
+      undefined,
+      summary,
+    );
+  });
+  return pageView(page);
+}
+export async function listPageRevisions(id: string) {
+  const page = await ownedPage(id);
+  const rows = await SitePageRevision.find({ pageId: page._id })
+    .sort({ revision: -1 })
+    .limit(30)
+    .lean();
+  return {
+    items: rows.map((r: any) => ({
+      revision: Number(r.revision),
+      title: String(r.title ?? ""),
+      blockCount: Array.isArray(r.blocks) ? r.blocks.length : 0,
+      summary: String(r.summary ?? "page.edited"),
+      createdAt:
+        r.createdAt instanceof Date
+          ? r.createdAt.toISOString()
+          : new Date(r.createdAt ?? Date.now()).toISOString(),
+      snapshot: {
+        title: String(r.title ?? ""),
+        metaDescription: String(r.metaDescription ?? ""),
+        ...(r.presentation ? { presentation: r.presentation } : {}),
+        refs: Array.isArray(r.refs) ? r.refs : [],
+        blocks: Array.isArray(r.blocks) ? r.blocks : [],
+      },
+    })),
+  };
+}
+export async function rollbackPageRevision(
+  id: string,
+  targetRevision: number,
+  currentRevision: number,
+  actor: string,
+) {
+  let page: any;
+  await mongoose.connection.transaction(async (session) => {
+    const current = await ownedPage(id, session);
+    ensure(current.revision === currentRevision, 409, "REVISION_CONFLICT");
+    const snap = await SitePageRevision.findOne({
+      pageId: current._id,
+      revision: targetRevision,
+    })
+      .session(session)
+      .lean();
+    ensure(snap, 404, "NOT_FOUND");
+    const site = await ownSite(String(current.siteId), session),
+      node = site.plan?.nodes.find((n: any) => n.key === current.nodeKey);
+    ensure(node, 409, "PAGE_PLAN_CHANGED");
+    const restored = {
+      title: String((snap as any).title ?? current.title ?? ""),
+      metaDescription: String(
+        (snap as any).metaDescription ?? current.metaDescription ?? "",
+      ),
+      ...((snap as any).presentation
+        ? { presentation: (snap as any).presentation }
+        : {}),
+      refs: Array.isArray((snap as any).refs) ? (snap as any).refs : [],
+      blocks: Array.isArray((snap as any).blocks) ? (snap as any).blocks : [],
+    };
+    page = await writePage(
+      site,
+      node,
+      restored,
+      actor,
+      session,
+      currentRevision,
+      undefined,
+      `rollback:v${targetRevision}`,
+    );
+    await AuditLog.create(
+      [
+        {
+          action: "site.page.rolled_back",
+          actorId: actor,
+          targetId: String(page._id),
+        },
+      ],
+      { session },
+    );
   });
   return pageView(page);
 }

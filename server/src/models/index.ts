@@ -666,6 +666,26 @@ export const InquiryGatewayRoute = entity<any>(
     [{ organizationId: 1, siteId: 1 }, { unique: true }],
   ],
 );
+export const SitePageRevision = entity<any>(
+  "SitePageRevision",
+  {
+    siteId: ref,
+    pageId: ref,
+    revision: { type: Number, required: true },
+    title: String,
+    metaDescription: String,
+    presentation: Schema.Types.Mixed,
+    refs: Schema.Types.Mixed,
+    blocks: Schema.Types.Mixed,
+    summary: String,
+    actorId: Schema.Types.ObjectId,
+  },
+  {},
+  [
+    [{ organizationId: 1, pageId: 1, revision: 1 }, { unique: true }],
+    [{ organizationId: 1, pageId: 1, createdAt: -1 }],
+  ],
+);
 export const InquirySettings = entity<any>(
   "InquirySettings",
   {
@@ -680,6 +700,14 @@ export const InquirySettings = entity<any>(
     autoReplyEnabled: { type: Boolean, default: false },
     autoReplySubject: String,
     autoReplyBody: String,
+    alertWebhookEnabled: { type: Boolean, default: false },
+    alertWebhookChannel: {
+      type: String,
+      enum: ["feishu", "dingtalk", "wecom", "slack", "generic"],
+      default: "generic",
+    },
+    alertWebhookHost: String,
+    alertWebhookSecret: { type: Schema.Types.Mixed, select: false },
   },
   {},
   [[{ organizationId: 1, siteId: 1 }, { unique: true }]],
@@ -711,6 +739,8 @@ export const SiteInquiry = entity<any>(
     notificationStatus: { type: String, default: "pending" },
     autoReplyStatus: String,
     autoReplyAttemptedAt: Date,
+    webhookStatus: String,
+    webhookAttemptedAt: Date,
     crm: Schema.Types.Mixed,
     attachmentIds: [Schema.Types.ObjectId],
   },
@@ -1026,6 +1056,7 @@ export const models = [
   SiteDeployment,
   Site,
   SitePage,
+  SitePageRevision,
   SiteBlock,
   Product,
   FactSheet,

@@ -25,6 +25,7 @@ import {
 } from "../services/site-media.service";
 import { standaloneWordmarkSvg } from "../services/brand-mark.service";
 import { canvasCheckup } from "../services/canvas-checkup.service";
+import { rewritePageBlock } from "../services/block-rewrite.service";
 import {
   pipelineDto,
   type SitePipelineRecord,
@@ -497,6 +498,47 @@ r.patch(
     await sites.ownedPage(id(req));
     const d = v.pagePatch.parse(req.body);
     ok(res, await sites.savePage(id(req), d.revision, d.data, actor(req)));
+  }),
+);
+r.get(
+  "/pages/:id/revisions",
+  wrap(async (req, res) => ok(res, await sites.listPageRevisions(id(req)))),
+);
+r.post(
+  "/pages/:id/revisions/:revision/rollback",
+  edit,
+  wrap(async (req, res) => {
+    const targetRev = z.coerce.number().int().min(1).parse(req.params.revision);
+    const body = z
+      .object({ revision: z.number().int().min(1) })
+      .strict()
+      .parse(req.body);
+    ok(
+      res,
+      await sites.rollbackPageRevision(
+        id(req),
+        targetRev,
+        body.revision,
+        actor(req),
+      ),
+    );
+  }),
+);
+r.post(
+  "/pages/:id/blocks/:blockKey/rewrite",
+  edit,
+  wrap(async (req, res) => {
+    const key = z.string().uuid().parse(req.headers["idempotency-key"]);
+    ok(
+      res,
+      await rewritePageBlock(
+        id(req),
+        String(req.params.blockKey ?? ""),
+        req.body,
+        key,
+        actor(req),
+      ),
+    );
   }),
 );
 r.post(
