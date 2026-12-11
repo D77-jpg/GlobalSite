@@ -676,7 +676,7 @@
   flex-direction: column;
   align-items: stretch;
   justify-content: flex-end;
-  min-height: clamp(560px, 88vh, 860px);
+  min-height: clamp(580px, calc(100vh - 64px), 860px);
   padding: 120px var(--pp-pad) clamp(48px, 6vw, 80px);
   overflow: hidden;
   border: 0;
