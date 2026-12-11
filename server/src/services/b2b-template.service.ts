@@ -433,10 +433,20 @@ export function productCards(
         )
       : products;
   const available = selected.length ? selected : products;
-  const rows = selection?.length
+  const selectedRows = selection?.length
     ? selection
         .map((path) => available.find((v) => v.path === path))
         .filter((v): v is SnapshotPage => !!v)
+    : [];
+  // S50 Step 1: When home/category was authored during the 2-page pilot (only 1
+  // product page existed then), automatically backfill any newly generated
+  // product pages after their explicit selection so all site products appear.
+  const selectedPaths = new Set(selectedRows.map((v) => v.path));
+  const rows = selectedRows.length
+    ? [
+        ...selectedRows,
+        ...available.filter((v) => !selectedPaths.has(v.path)),
+      ]
     : available;
   if (!rows.length) return "";
   const categoryFor = (entry: SnapshotPage) => coffee

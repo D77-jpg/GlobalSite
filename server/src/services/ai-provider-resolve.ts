@@ -106,7 +106,12 @@ export async function resolveTextProvider(
       // The platform operator enables image input by configuring a vision model.
       supportsVision: !!p.visionModel,
       outputMode: p.outputMode,
-      taskModels: {},
+      // S50 Step 1: Optional tiered model routing — keep research/design/review/refine
+      // on flagship PLATFORM_AI_MODEL while routing standard subpages & single-block
+      // rewrites to PLATFORM_AI_FAST_MODEL when configured.
+      taskModels: p.fastModel
+        ? { content: p.fastModel, rewrite: p.fastModel }
+        : {},
       temperatureByTask: {},
       apiKey: () => key,
     };

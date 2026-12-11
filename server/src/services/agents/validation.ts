@@ -3,6 +3,7 @@ import { ensure } from "../../errors";
 import * as v from "../../validators/sites.validator";
 import { resolveAgentPage } from "../section-design.service";
 import { compositionIssues } from "../site-composition.service";
+import { ROLE_DISALLOWED_BLOCKS } from "../b2b-planning.service";
 import {
   assembleCoffeeHome,
   coffeeBlocks,
@@ -242,7 +243,46 @@ export function repairGeneratedPage(
   out = repairBrokenFragments(out, facts, context);
   // Second pass: if claim-repair reset a required product section to the safe
   // placeholder even though citable facts exist for that section, fill verbatim.
-  return normalizeRequiredProductSections(out, facts, context);
+  return normalizeRequiredProductSections(
+    deduplicateRoleBlocks(out, context.type),
+    facts,
+    context,
+  );
+}
+
+/**
+ * S50 Step 1: Deterministic anti-repetition cleanup.
+ * 1) Never keep BOTH `compliance-strip` and `certifications` on the same page
+ *    (keep `certifications` on certifications pages, `compliance-strip` on home).
+ * 2) Strip role-disallowed boilerplate blocks (e.g., compliance-strip/bento-grid/
+ *    application-scenarios/faq pasted blindly onto about/contact/category/oem)
+ *    as long as at least 2 meaningful non-image content blocks remain.
+ */
+export function deduplicateRoleBlocks(
+  page: v.PageInput,
+  pageType: string,
+): v.PageInput {
+  let blocks = [...page.blocks];
+
+  const hasCompliance = blocks.some((b) => b.type === "compliance-strip");
+  const hasCerts = blocks.some((b) => b.type === "certifications");
+  if (hasCompliance && hasCerts) {
+    const dropType =
+      pageType === "certifications" ? "compliance-strip" : "certifications";
+    blocks = blocks.filter((b) => b.type !== dropType);
+  }
+
+  const disallowed = ROLE_DISALLOWED_BLOCKS[pageType];
+  if (disallowed?.length) {
+    const disallowedSet = new Set(disallowed);
+    const filtered = blocks.filter((b) => !disallowedSet.has(b.type));
+    const coreCount = filtered.filter((b) => b.type !== "image").length;
+    if (coreCount >= 2) {
+      blocks = filtered;
+    }
+  }
+
+  return blocks.length === page.blocks.length ? page : { ...page, blocks };
 }
 
 /**

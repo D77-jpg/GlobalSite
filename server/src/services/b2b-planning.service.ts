@@ -1,8 +1,12 @@
 import { demoFactRows, ownSite, sourceRows } from "./sites.service";
 export const sectionRecipes: Record<string, string[]> = {
   home: [
+    "compliance-strip",
     "category-grid",
     "product-grid",
+    "bento-grid",
+    "application-scenarios",
+    "comparison",
     "metrics",
     "gallery",
     "showcase",
@@ -10,38 +14,39 @@ export const sectionRecipes: Record<string, string[]> = {
     "features",
     "customization",
     "process",
-    "certifications",
     "evidence",
     "downloads",
-    "faq",
     "cta",
   ],
   category: [
-    "category-grid",
     "product-grid",
-    "gallery",
     "comparison",
-    "faq",
+    "category-grid",
+    "features",
+    "split",
+    "gallery",
     "cta",
   ],
   product: [
+    "specs",
+    "showcase",
     "split",
     "gallery",
-    "specs",
+    "material-swatches",
     "customization",
     "features",
-    "certifications",
     "evidence",
+    "process",
     "downloads",
     "faq",
     "cta",
   ],
   customization: [
-    "split",
     "customization",
     "process",
+    "material-swatches",
+    "split",
     "evidence",
-    "faq",
     "cta",
   ],
   factory: [
@@ -49,14 +54,20 @@ export const sectionRecipes: Record<string, string[]> = {
     "gallery",
     "metrics",
     "process",
-    "certifications",
     "evidence",
     "downloads",
     "cta",
   ],
-  certifications: ["certifications", "evidence", "downloads", "faq", "cta"],
+  certifications: [
+    "certifications",
+    "evidence",
+    "process",
+    "downloads",
+    "cta",
+  ],
   resources: ["downloads", "comparison", "faq", "cta"],
   solution: [
+    "application-scenarios",
     "split",
     "features",
     "product-grid",
@@ -68,14 +79,48 @@ export const sectionRecipes: Record<string, string[]> = {
     "split",
     "metrics",
     "gallery",
-    "certifications",
     "evidence",
     "process",
     "cta",
   ],
-  faq: ["faq", "cta"],
-  contact: ["process", "cta"],
+  faq: ["faq", "comparison", "cta"],
+  contact: ["process", "text", "cta"],
 };
+
+/**
+ * S50 Step 1: Role-specific block types that cause cross-page cookie-cutter
+ * repetition when copied blindly onto non-matching page roles.
+ */
+export const ROLE_DISALLOWED_BLOCKS: Record<string, readonly string[]> = {
+  category: ["compliance-strip", "bento-grid", "application-scenarios", "faq"],
+  customization: ["compliance-strip", "application-scenarios", "faq"],
+  factory: ["bento-grid", "application-scenarios", "faq"],
+  certifications: ["bento-grid", "application-scenarios", "faq"],
+  resources: ["compliance-strip", "bento-grid", "application-scenarios"],
+  about: ["compliance-strip", "bento-grid", "application-scenarios", "faq"],
+  faq: ["compliance-strip", "bento-grid", "application-scenarios"],
+  contact: ["compliance-strip", "bento-grid", "application-scenarios", "faq"],
+};
+
+const ROLE_BUDGET_NOTES: Record<string, string> = {
+  home: "Home page (5–8 purposeful blocks): brand authority, product discovery (include ALL selected products in product-grid or comparison), at most ONE compliance/certification block (NEVER emit both compliance-strip and certifications on the same page), and one conversion CTA. Do not include a generic FAQ block on home.",
+  category: "Category page (3–5 blocks): focus strictly on product-grid, a side-by-side model comparison matrix when >=2 products belong to the range, selection criteria (features/split), and one CTA. Do NOT repeat compliance-strip, bento-grid, application-scenarios, or FAQ.",
+  product: "Product detail page (5–8 blocks): focus on engineering specs table, model-specific showcase/split, material-swatches or customization scope, and product-relevant evidence/FAQ + CTA. Do NOT stack company-wide compliance-strip + bento-grid + application-scenarios boilerplate.",
+  customization: "OEM / Customization page (3–5 blocks): focus on customization options, tooling/sampling process steps, material-swatches or split visual, and OEM scope CTA. Do NOT repeat compliance-strip, application-scenarios, or generic FAQ.",
+  certifications: "Certifications / Quality page (3–5 blocks): focus on verified certifications list (not duplicated with compliance-strip), QA test/calibration evidence, audit/documentation process, downloads, and document-request CTA. Do NOT repeat bento-grid, application-scenarios, or FAQ.",
+  factory: "Factory / Manufacturing page (3–5 blocks): focus on facility split/gallery, verified capacity metrics, production QC process, evidence, and audit CTA. Do NOT repeat bento-grid, application-scenarios, or FAQ.",
+  about: "About page (3–5 blocks): focus on company positioning split, verified scale metrics, facility/track-record evidence, and partnership CTA. Do NOT repeat compliance-strip, bento-grid, application-scenarios, or FAQ.",
+  resources: "Resources page (2–4 blocks): focus on downloadable technical documents, side-by-side model comparison table, targeted buyer FAQ, and CTA. Do NOT repeat compliance-strip, bento-grid, or application-scenarios.",
+  faq: "FAQ page (2–3 blocks): focus on direct commercial/technical FAQ answers, optional quick comparison table, and quote CTA. Do NOT repeat compliance-strip, bento-grid, or application-scenarios.",
+  contact: "Contact / Quote page (2–3 blocks): focus on concise quote-brief preparation steps/SLA and CTA. Do NOT repeat compliance-strip, bento-grid, application-scenarios, or FAQ.",
+  solution: "Solution page (3–5 blocks): focus on application-scenarios, recommended product-grid/showcase, case-study/split, and CTA.",
+};
+
+export function pageRoleBudgetDirective(pageType: string): string {
+  const note = ROLE_BUDGET_NOTES[pageType];
+  if (!note) return "";
+  return `\nPage-role block budget (S50 anti-repetition — MANDATORY): ${note}`;
+}
 const questions: Record<string, string[]> = {
   home: [
     "What can I source?",

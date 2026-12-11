@@ -45,6 +45,7 @@ import {
   validationFeedback,
 } from "../validation";
 import { fillUnitImages } from "../auto-images";
+import { runBounded } from "../outline";
 import { selectFullReviewKeys } from "../quality-baseline";
 import { unitPrompt } from "../prompts";
 import { applyUnit } from "./apply-unit";
@@ -56,6 +57,19 @@ import type {
   ReviewCapturer,
 } from "../types";
 
+/**
+ * S50 Step 1: Bounded parallel execution for independent `content` subpages
+ * (AGENT_CONTENT_CONCURRENCY, default 3, clamped 1-4). Non-content steps
+ * (`design`, `research`, `review`, `refine`) stay strictly sequential.
+ */
+export function contentStepConcurrency(
+  raw: string | undefined = process.env.AGENT_CONTENT_CONCURRENCY,
+): number {
+  const n = Number(raw);
+  if (raw === undefined || !raw.trim() || !Number.isInteger(n)) return 3;
+  return Math.min(4, Math.max(1, n));
+}
+
 export async function processSiteAgent(
   task: AgentTaskDoc,
   provider: ProviderCallable = callSiteAgent,
@@ -65,6 +79,18 @@ export async function processSiteAgent(
   const runId = task.payload.runId!;
   let run = await ownRun(runId);
   if (terminal.includes(run.status)) return { status: "done" };
+  let failedStepIndex: number | null = null;
+  // Serialize short Mongo transactions touching the shared AgentRun document
+  // while slow LLM calls and image fills execute concurrently across units.
+  let dbChain: Promise<unknown> = Promise.resolve();
+  const withRunLock = <T>(fn: () => Promise<T>): Promise<T> => {
+    const next = dbChain.then(fn, fn);
+    dbChain = next.then(
+      () => undefined,
+      () => undefined,
+    );
+    return next;
+  };
   try {
     await mongoose.connection.transaction(async (session) => {
       await fenceRun(task, session);
@@ -79,14 +105,14 @@ export async function processSiteAgent(
       );
     });
 
-    for (let index = 0; index < run.steps.length; index++) {
-      run = await ownRun(runId);
-      if (run.steps[index].status === "succeeded") continue;
-      ensure(!run.cancelRequested, 409, "AGENT_CANCELLED");
-      await assertSnapshot(run);
-      await authorizeActor(String(run.actorId));
-      let unit = run.steps[index];
-      const coffee = isCoffeeUnit(run, unit);
+    const executeUnit = async (index: number): Promise<void> => {
+      const currentRun = await withRunLock(() => ownRun(runId));
+      if (currentRun.steps[index].status === "succeeded") return;
+      ensure(!currentRun.cancelRequested, 409, "AGENT_CANCELLED");
+      await assertSnapshot(currentRun);
+      await authorizeActor(String(currentRun.actorId));
+      let unit = currentRun.steps[index];
+      const coffee = isCoffeeUnit(currentRun, unit);
       let result = unit.pendingResult as AgentResult | undefined;
       let operationId = unit.operationId;
 
@@ -102,19 +128,22 @@ export async function processSiteAgent(
         const candidate = JSON.parse(
           decrypt(
             cipher,
-            unit.repairCandidatePurpose ?? candidatePurpose(run, unit),
+            unit.repairCandidatePurpose ?? candidatePurpose(currentRun, unit),
           ),
         ) as { label: string; rationale: string; page: v.PageInput };
         try {
-          const prepared = prepareDesignPage(run, unit, candidate);
+          const prepared = prepareDesignPage(currentRun, unit, candidate);
           const filled = await fillUnitImages(
-            run,
+            currentRun,
             index,
             { output: prepared, tokens: 0 },
             task,
           );
-          await applyUnit(run, index, filled, task);
-          continue;
+          await withRunLock(async () => {
+            const latest = await ownRun(runId);
+            await applyUnit(latest, index, filled, task);
+          });
+          return;
         } catch (error) {
           if (
             error instanceof z.ZodError ||
@@ -160,41 +189,43 @@ export async function processSiteAgent(
           if (previous && !["released", "settled"].includes(previous.state))
             throw new AiUsageUnknownError("interrupted");
         }
-        await mongoose.connection.transaction(async (session) => {
-          await fenceRun(task, session);
-          const fresh = await ownRun(runId, session);
-          ensure(!fresh.cancelRequested, 409, "AGENT_CANCELLED");
-          unit = {
-            ...fresh.steps[index],
-            ...(unit.draftCandidate
-              ? { draftCandidate: unit.draftCandidate }
-              : {}),
-            ...(unit.failedBlockKeys?.length
-              ? { failedBlockKeys: unit.failedBlockKeys }
-              : {}),
-            status: "running",
-            attempts: fresh.steps[index].attempts + 1,
-          };
-          operationId =
-            "site:" +
-            fresh._id +
-            ":" +
-            index +
-            ":" +
-            fresh.retryGeneration +
-            ":" +
-            unit.attempts;
-          unit.operationId = operationId;
-          unit.startedAt = new Date();
-          const storedUnit = { ...unit };
-          // The decrypted repair candidate is transient prompt input only.
-          delete storedUnit.draftCandidate;
-          // The unknown-outcome reason describes the previous attempt only.
-          delete storedUnit.usageUnknownReason;
-          fresh.steps[index] = storedUnit;
-          fresh.markModified("steps");
-          await fresh.save({ session });
-        });
+        await withRunLock(() =>
+          mongoose.connection.transaction(async (session) => {
+            await fenceRun(task, session);
+            const fresh = await ownRun(runId, session);
+            ensure(!fresh.cancelRequested, 409, "AGENT_CANCELLED");
+            unit = {
+              ...fresh.steps[index],
+              ...(unit.draftCandidate
+                ? { draftCandidate: unit.draftCandidate }
+                : {}),
+              ...(unit.failedBlockKeys?.length
+                ? { failedBlockKeys: unit.failedBlockKeys }
+                : {}),
+              status: "running",
+              attempts: fresh.steps[index].attempts + 1,
+            };
+            operationId =
+              "site:" +
+              fresh._id +
+              ":" +
+              index +
+              ":" +
+              fresh.retryGeneration +
+              ":" +
+              unit.attempts;
+            unit.operationId = operationId;
+            unit.startedAt = new Date();
+            const storedUnit = { ...unit };
+            // The decrypted repair candidate is transient prompt input only.
+            delete storedUnit.draftCandidate;
+            // The unknown-outcome reason describes the previous attempt only.
+            delete storedUnit.usageUnknownReason;
+            fresh.steps[index] = storedUnit;
+            fresh.markModified("steps");
+            await fresh.save({ session });
+          }),
+        );
         const start = Date.now();
 
         if (run.step === "research" && !unit.referenceResearch) {
@@ -258,7 +289,7 @@ export async function processSiteAgent(
           unit = { ...unit, capture, visualInput: !!config?.supportsVision };
         }
 
-        const prompt = unitPrompt(run, unit);
+        const prompt = unitPrompt(currentRun, unit);
         const config = await resolveTextProvider();
         const images =
           run.step === "review" && unit.visualInput && unit.capture
@@ -347,39 +378,41 @@ export async function processSiteAgent(
           prompt.input,
           operationId!,
           async (pending) => {
-            await mongoose.connection.transaction(async (session) => {
-              await fenceRun(task, session);
-              const fresh = await ownRun(runId, session);
-              const elapsedMs = Date.now() - start;
-              const u = {
-                ...fresh.steps[index],
-                pendingResult: pending,
-                tokens: (fresh.steps[index].tokens ?? 0) + pending.tokens,
-                elapsedMs: (fresh.steps[index].elapsedMs ?? 0) + elapsedMs,
-                history: [
-                  ...fresh.steps[index].history,
-                  {
-                    attempt: fresh.steps[index].attempts,
-                    status: pending.errorCode ? "invalid" : "received",
-                    tokens: pending.tokens,
-                    elapsedMs,
-                    errorCode: pending.errorCode ?? null,
-                    ...(pending.invalidReason
-                      ? { invalidReason: pending.invalidReason }
-                      : {}),
-                    ...(pending.repaired ? { repaired: true } : {}),
-                    ...(pending.modelName
-                      ? { modelName: pending.modelName }
-                      : {}),
-                  },
-                ],
-              };
-              fresh.steps[index] = u;
-              fresh.tokens = (fresh.tokens ?? 0) + pending.tokens;
-              fresh.elapsedMs = (fresh.elapsedMs ?? 0) + elapsedMs;
-              fresh.markModified("steps");
-              await fresh.save({ session });
-            });
+            await withRunLock(() =>
+              mongoose.connection.transaction(async (session) => {
+                await fenceRun(task, session);
+                const fresh = await ownRun(runId, session);
+                const elapsedMs = Date.now() - start;
+                const u = {
+                  ...fresh.steps[index],
+                  pendingResult: pending,
+                  tokens: (fresh.steps[index].tokens ?? 0) + pending.tokens,
+                  elapsedMs: (fresh.steps[index].elapsedMs ?? 0) + elapsedMs,
+                  history: [
+                    ...fresh.steps[index].history,
+                    {
+                      attempt: fresh.steps[index].attempts,
+                      status: pending.errorCode ? "invalid" : "received",
+                      tokens: pending.tokens,
+                      elapsedMs,
+                      errorCode: pending.errorCode ?? null,
+                      ...(pending.invalidReason
+                        ? { invalidReason: pending.invalidReason }
+                        : {}),
+                      ...(pending.repaired ? { repaired: true } : {}),
+                      ...(pending.modelName
+                        ? { modelName: pending.modelName }
+                        : {}),
+                    },
+                  ],
+                };
+                fresh.steps[index] = u;
+                fresh.tokens = (fresh.tokens ?? 0) + pending.tokens;
+                fresh.elapsedMs = (fresh.elapsedMs ?? 0) + elapsedMs;
+                fresh.markModified("steps");
+                await fresh.save({ session });
+              }),
+            );
           },
           images,
         );
@@ -476,7 +509,41 @@ export async function processSiteAgent(
           });
         }
       }
-      await applyUnit(run, index, result, task);
+      await withRunLock(async () => {
+        const latest = await ownRun(runId);
+        await applyUnit(latest, index, result, task);
+      });
+    };
+
+    const pendingIndices = run.steps
+      .map((s, idx) => (s.status === "succeeded" ? -1 : idx))
+      .filter((idx) => idx >= 0);
+    const concurrency =
+      run.step === "content" ? contentStepConcurrency() : 1;
+
+    if (concurrency > 1 && pendingIndices.length > 1) {
+      let firstError: unknown = null;
+      await runBounded(pendingIndices, concurrency, async (idx) => {
+        if (firstError) return;
+        try {
+          await executeUnit(idx);
+        } catch (err) {
+          if (!firstError) {
+            firstError = err;
+            failedStepIndex = idx;
+          }
+        }
+      });
+      if (firstError) throw firstError;
+    } else {
+      for (const idx of pendingIndices) {
+        try {
+          await executeUnit(idx);
+        } catch (err) {
+          failedStepIndex = idx;
+          throw err;
+        }
+      }
     }
     return { status: "done" };
   } catch (error) {
@@ -495,7 +562,13 @@ export async function processSiteAgent(
     await mongoose.connection.transaction(async (session) => {
       await fenceRun(task, session);
       const fresh = await ownRun(runId, session);
-      const index = fresh.steps.findIndex((u) => u.status !== "succeeded");
+      const index =
+        failedStepIndex !== null &&
+        failedStepIndex >= 0 &&
+        failedStepIndex < fresh.steps.length &&
+        fresh.steps[failedStepIndex].status !== "succeeded"
+          ? failedStepIndex
+          : fresh.steps.findIndex((u) => u.status !== "succeeded");
       const unit = index >= 0 ? fresh.steps[index] : null;
       const cancelled = fresh.cancelRequested || code === "AGENT_CANCELLED";
       // S35 acceptance fix: the platform absorbs an unknown outcome. The
