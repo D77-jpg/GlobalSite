@@ -99,6 +99,10 @@ const skillBlueprintSchema = z.object({
   targetHomeWords: z.tuple([z.number().int(), z.number().int()]),
   toneCadence: z.array(z.string()).min(1),
   pageBlueprints: z.record(z.string(), z.record(z.string(), z.unknown())),
+  headerGenomePool: z.array(z.string()).optional(),
+  heroGenomePool: z.array(z.string()).optional(),
+  industryDecisionModules: z.array(z.string()).optional(),
+  benchmarkAnchors: z.array(z.string()).optional(),
 });
 
 const skillArtDirectionSchema = z.object({

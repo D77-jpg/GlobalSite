@@ -212,13 +212,20 @@ export function compositionIssues(page: PageInput, type: string) {
           "bento-grid",
           "application-scenarios",
           "material-swatches",
+          "spec-matrix",
         ].includes(b.type),
       )
     )
       add("CONTENT_DECISION_REQUIRED");
     if (
       !blocks.some((b) =>
-        ["process", "faq", "compliance-strip", "customization"].includes(b.type),
+        [
+          "process",
+          "faq",
+          "compliance-strip",
+          "trust-dossier",
+          "customization",
+        ].includes(b.type),
       )
     )
       add("CONTENT_BUYING_REQUIRED");

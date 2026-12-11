@@ -137,12 +137,29 @@ export function skillBlueprintDirective(packOrSkillId?: string | null): string {
     })
     .join(", ");
   const lenses = Object.keys(artDirection.lenses).join("/");
+  const genomeDirectives = [
+    blueprint.headerGenomePool?.length
+      ? `headerGenomePool=[${blueprint.headerGenomePool.join("|")}]`
+      : "",
+    blueprint.heroGenomePool?.length
+      ? `heroGenomePool=[${blueprint.heroGenomePool.join("|")}]`
+      : "",
+    blueprint.industryDecisionModules?.length
+      ? `industryDecisionModules=[${blueprint.industryDecisionModules.join(", ")}]`
+      : "",
+    blueprint.benchmarkAnchors?.length
+      ? `benchmarkPatternAnchors=[${blueprint.benchmarkAnchors.join(", ")}]`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("; ");
   return [
     `Active Skill Blueprint [${manifest.id}@${manifest.version}]:`,
     `maxHomeBlocks=${blueprint.maxHomeBlocks}, targetHomeWords=${blueprint.targetHomeWords[0]}-${blueprint.targetHomeWords[1]}, toneCadence=[${blueprint.toneCadence.join(" -> ")}].`,
+    genomeDirectives ? `Modular Genome & Decision Modules (S51): ${genomeDirectives}.` : "",
     pageSummary ? `Page role differentiation: ${pageSummary}.` : "",
     `3-lens photography baseline (${lenses}); default palette reference=${artDirection.defaultPalette}.`,
-    `Treat this Skill as industry taste & conversion mastery, NEVER as a rigid clone template—invent an original brand-specific visual identity in presentation.creative.`,
+    `Pick a fresh combination from headerGenomePool x heroGenomePool + original creative tokens so two companies in the same sector never look cloned—treat this Skill as industry taste & conversion mastery, NEVER as a rigid clone template.`,
   ]
     .filter(Boolean)
     .join(" ");

@@ -10,6 +10,7 @@ import {
   generateImage,
   imageBrief,
   imageStatus,
+  studioRestageImage,
 } from "../services/image-studio.service";
 import { z } from "zod";
 import multer from "multer";
@@ -248,6 +249,18 @@ router.post(
   wrap(async (req, res) => {
     const key = z.string().uuid().parse(req.headers["idempotency-key"]);
     ok(res, await generateImage(imageBrief.parse(req.body), key), 201);
+  }),
+);
+router.post(
+  "/assets/:id/studio-restyle",
+  edit,
+  wrap(async (req, res) => {
+    const key = z.string().uuid().parse(req.headers["idempotency-key"]);
+    ok(
+      res,
+      await studioRestageImage(id(req), req.body, key, req.auth!.userId),
+      201,
+    );
   }),
 );
 router.get(

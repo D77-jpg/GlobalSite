@@ -534,6 +534,25 @@ function AssetsDrawer({
   const [extractBusy, setExtractBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  // S51 Step 2: Product-Fidelity Studio Scene Restaging (Image-to-Image)
+  const [products, setProducts] = useState<Array<{ id: string; name: string }>>([]);
+  const [restagePreset, setRestagePreset] = useState<
+    | "cleanroom-lab"
+    | "industrial-showroom"
+    | "minimal-stone"
+    | "architectural-daylight"
+    | "dark-flagship"
+    | "custom"
+  >("minimal-stone");
+  const [restageCustom, setRestageCustom] = useState("");
+  const [restageProductId, setRestageProductId] = useState("");
+  const [restageConsent, setRestageConsent] = useState(false);
+  const [restageBusy, setRestageBusy] = useState(false);
+  const [restageResult, setRestageResult] = useState<{
+    id: string;
+    sourceAssetId: string;
+    scenePreset: string;
+  } | null>(null);
 
   const onCountRef = useRef(onCount);
   onCountRef.current = onCount;
@@ -561,6 +580,80 @@ function AssetsDrawer({
   }, []);
 
   useEffect(() => load(), [load]);
+
+  useEffect(() => {
+    if (role === "viewer") return;
+    let alive = true;
+    void api<{ items?: Array<{ id: string; name: string }> }>("/products?limit=50")
+      .then((res) => {
+        if (alive) setProducts(res.items ?? []);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [role]);
+
+  async function handleStudioRestage() {
+    if (!active || !restageConsent || restageBusy || role === "viewer") return;
+    if (restagePreset === "custom" && restageCustom.trim().length < 5) {
+      setNotice(
+        zh
+          ? "请填写至少 5 个字的棚拍场景描述。"
+          : "Enter at least 5 characters for a custom scene.",
+      );
+      return;
+    }
+    setRestageBusy(true);
+    setNotice("");
+    try {
+      const res = await api<{
+        id: string;
+        sourceAssetId: string;
+        scenePreset: string;
+        attachedProductId: string | null;
+      }>(
+        `/assets/${active.id}/studio-restyle`,
+        "POST",
+        {
+          scenePreset: restagePreset,
+          ...(restagePreset === "custom"
+            ? { customScene: restageCustom.trim() }
+            : {}),
+          ...(restageProductId ? { productId: restageProductId } : {}),
+          consent: true,
+        },
+        { "Idempotency-Key": crypto.randomUUID() },
+      );
+      setRestageResult({
+        id: res.id,
+        sourceAssetId: res.sourceAssetId,
+        scenePreset: res.scenePreset,
+      });
+      setRestageConsent(false);
+      setNotice(
+        zh
+          ? res.attachedProductId
+            ? "实拍棚拍图已生成并自动绑定到所选产品。"
+            : "实拍棚拍图已生成并存入素材库。"
+          : res.attachedProductId
+            ? "Studio photo generated and attached to the selected product."
+            : "Studio photo generated and saved to your media library.",
+      );
+      load();
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code : "";
+      const catalogMap = catalogMessages as Record<string, readonly [string, string]>;
+      setNotice(
+        catalogMap[code]?.[zh ? 0 : 1] ??
+          (zh
+            ? "棚拍换景暂未成功，请稍后重试或检查套餐额度。"
+            : "Studio restaging failed. Please try again."),
+      );
+    } finally {
+      setRestageBusy(false);
+    }
+  }
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -837,6 +930,144 @@ function AssetsDrawer({
                   <dd>{active.kind || "image"}</dd>
                 </div>
               </dl>
+
+              {role !== "viewer" && String(active.mime ?? "").startsWith("image/") && (
+                <div className="sn-deploy-box sn-restage-card">
+                  <div className="sn-restage-head">
+                    <strong>
+                      {zh ? "实拍保真棚拍换景" : "Product-Fidelity Studio Restage"}
+                    </strong>
+                    <span className="sn-field-meta">
+                      {zh
+                        ? "保持产品主体不变形，仅替换商业棚拍背景与光影"
+                        : "Preserves exact product geometry; replaces clutter with studio scenery"}
+                    </span>
+                  </div>
+                  <div
+                    className="sn-restage-presets"
+                    role="group"
+                    aria-label={zh ? "棚拍场景" : "Studio scene"}
+                  >
+                    {(
+                      [
+                        ["minimal-stone", zh ? "暖白石膏" : "Minimal Stone"],
+                        ["cleanroom-lab", zh ? "洁净实验室" : "Cleanroom Lab"],
+                        ["industrial-showroom", zh ? "工业展厅" : "Industrial"],
+                        ["architectural-daylight", zh ? "建筑自然光" : "Daylight"],
+                        ["dark-flagship", zh ? "暗黑旗舰" : "Dark Flagship"],
+                        ["custom", zh ? "自定义" : "Custom"],
+                      ] as const
+                    ).map(([key, labelText]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        className={
+                          "sn-restage-pill" +
+                          (restagePreset === key ? " is-active" : "")
+                        }
+                        onClick={() => setRestagePreset(key)}
+                      >
+                        {labelText}
+                      </button>
+                    ))}
+                  </div>
+                  {restagePreset === "custom" && (
+                    <input
+                      type="text"
+                      className="sn-input"
+                      maxLength={320}
+                      value={restageCustom}
+                      onChange={(e) => setRestageCustom(e.target.value)}
+                      placeholder={
+                        zh
+                          ? "如：拉丝不锈钢工作台、柔和北向自然光与玻璃幕墙景深"
+                          : "e.g., brushed steel bench with soft north daylight and glass depth"
+                      }
+                    />
+                  )}
+                  {products.length > 0 && (
+                    <select
+                      className="sn-input"
+                      aria-label={
+                        zh ? "自动关联到产品（可选）" : "Attach to product (optional)"
+                      }
+                      value={restageProductId}
+                      onChange={(e) => setRestageProductId(e.target.value)}
+                    >
+                      <option value="">
+                        {zh ? "仅保存到素材库（不绑定产品）" : "Save to library only"}
+                      </option>
+                      {products.map((pr) => (
+                        <option key={pr.id} value={pr.id}>
+                          {zh ? `生成后绑定：${pr.name}` : `Attach to: ${pr.name}`}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <label className="sn-switch-row">
+                    <span className="sn-switch">
+                      <input
+                        type="checkbox"
+                        checked={restageConsent}
+                        onChange={(e) => setRestageConsent(e.target.checked)}
+                      />
+                      <span className="sn-switch-track" />
+                    </span>
+                    <span className="sn-switch-copy">
+                      <strong>
+                        {zh
+                          ? "同意基于此实拍图生成棚拍图"
+                          : "Consent to restage this product photo"}
+                      </strong>
+                    </span>
+                  </label>
+                  <button
+                    type="button"
+                    className="sn-btn is-sm is-primary is-full"
+                    disabled={!restageConsent || restageBusy}
+                    onClick={() => void handleStudioRestage()}
+                  >
+                    <Sparkles size={13} aria-hidden="true" />
+                    <span>
+                      {restageBusy
+                        ? zh
+                          ? "棚拍合成中…"
+                          : "Restaging…"
+                        : zh
+                          ? "生成实拍棚拍图"
+                          : "Generate Studio Photo"}
+                    </span>
+                  </button>
+                  {restageResult && restageResult.sourceAssetId === active.id && (
+                    <div className="sn-restage-compare">
+                      <figure>
+                        <img
+                          src={`/api/v1/assets/${restageResult.sourceAssetId}?variant=thumb`}
+                          alt={zh ? "原图" : "Original"}
+                        />
+                        <figcaption>{zh ? "原图" : "Before"}</figcaption>
+                      </figure>
+                      <figure>
+                        <button
+                          type="button"
+                          className="sn-restage-result-btn"
+                          onClick={() =>
+                            setLightboxUrl(`/api/v1/assets/${restageResult.id}`)
+                          }
+                        >
+                          <img
+                            src={`/api/v1/assets/${restageResult.id}?variant=thumb`}
+                            alt={zh ? "棚拍成片" : "Restaged"}
+                          />
+                        </button>
+                        <figcaption>
+                          {zh ? "棚拍成片（点击放大）" : "After (expand)"}
+                        </figcaption>
+                      </figure>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {role !== "viewer" && (
                 <div className="sn-deploy-box">

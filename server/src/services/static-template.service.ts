@@ -1275,6 +1275,75 @@ export function renderStaticPage(
           .join("") +
         "</div>"
       : "";
+  // S51 Step 2: Modular Hero Genome extras — strictly derived from existing
+  // verified page blocks & assets (never invents metrics or images).
+  const genomeKpis =
+    layout === "asymmetric-data" || layout === "spec-rail"
+      ? (() => {
+          const items: Array<{ label: string; value: string }> = [];
+          const specBlk = p.blocks.find(
+            (b) =>
+              (b.type === "specs" || b.type === "spec-matrix") &&
+              b.table &&
+              publicTable(b.table, titles).rows.length > 0,
+          );
+          if (specBlk?.table) {
+            for (const row of publicTable(specBlk.table, titles).rows.slice(0, 4)) {
+              if (row[0] && row[1]) items.push({ label: row[0], value: row[1] });
+            }
+          }
+          if (items.length < 3) {
+            const metricBlk = p.blocks.find(
+              (b) =>
+                (b.type === "metrics" ||
+                  b.type === "compliance-strip" ||
+                  b.type === "trust-dossier") &&
+                (b.items ?? []).length > 0,
+            );
+            for (const it of (metricBlk?.items ?? []).slice(0, 4 - items.length)) {
+              if (it.title) {
+                items.push({
+                  label: it.title,
+                  value: (it.body || "").slice(0, 72),
+                });
+              }
+            }
+          }
+          return items.slice(0, layout === "spec-rail" ? 4 : 3);
+        })()
+      : [];
+  const genomeKpiHtml = genomeKpis.length
+    ? '<dl class="hero-genome-data">' +
+      genomeKpis
+        .map(
+          (row) =>
+            '<div class="hero-genome-datum"><dt>' +
+            e(row.label) +
+            "</dt><dd>" +
+            e(row.value) +
+            "</dd></div>",
+        )
+        .join("") +
+      "</dl>"
+    : "";
+  const collageSecondaryAsset =
+    layout === "dual-collage"
+      ? (() => {
+          const primaryId = firstImage?.assetId ?? fallbackVisual?.assetId ?? null;
+          for (const b of p.blocks) {
+            if (b.assetId && b.assetId !== primaryId && s.assets[b.assetId] && s.assets[b.assetId].mime !== "application/pdf") {
+              return { assetId: b.assetId, alt: b.alt || b.heading || heading };
+            }
+            for (const it of b.items ?? []) {
+              if (it.assetId && it.assetId !== primaryId && s.assets[it.assetId] && s.assets[it.assetId].mime !== "application/pdf") {
+                return { assetId: it.assetId, alt: it.alt || it.title || heading };
+              }
+            }
+          }
+          return null;
+        })()
+      : null;
+
   const showHeroVisual = !(flagship && p.type === "category");
   const hero =
     '<section class="hero ' +
@@ -1361,7 +1430,9 @@ export function renderStaticPage(
               e(copy.ourStory) +
               "</a>"
             : "") +
-    "</div></div>" +
+    "</div>" +
+    (layout === "asymmetric-data" ? genomeKpiHtml : "") +
+    "</div>" +
     (showHeroVisual && firstImage && firstImage.assetId
       ? '<figure class="hero-visual"' +
         canvasBlockId(options, firstImage.key) +
@@ -1369,6 +1440,11 @@ export function renderStaticPage(
         (flagship ? '<div class="hero-stage">' : "") +
         image(s, firstImage.assetId, firstImage.alt ?? "", true, true, canvasField(options, `block:${firstImage.key}:image`)) +
         (flagship ? "</div>" : "") +
+        (collageSecondaryAsset
+          ? '<div class="hero-collage-secondary">' +
+            image(s, collageSecondaryAsset.assetId, collageSecondaryAsset.alt, true) +
+            "</div>"
+          : "") +
         pdpThumbsHtml +
         "</figure>"
       : showHeroVisual && fallbackVisual
@@ -1376,9 +1452,21 @@ export function renderStaticPage(
           (flagship ? '<div class="hero-stage">' : "") +
           image(s, fallbackVisual.assetId, fallbackVisual.alt, true) +
           (flagship ? "</div>" : "") +
+          (collageSecondaryAsset
+            ? '<div class="hero-collage-secondary">' +
+              image(s, collageSecondaryAsset.assetId, collageSecondaryAsset.alt, true) +
+              "</div>"
+            : "") +
           pdpThumbsHtml +
           "</figure>"
         : "") +
+    (layout === "spec-rail" && genomeKpiHtml
+      ? '<aside class="hero-spec-rail" aria-label="' +
+        e(copy.specifications) +
+        '">' +
+        genomeKpiHtml +
+        "</aside>"
+      : "") +
     "</section>";
   const brandColor =
     s.site.brandColor && /^#[0-9a-f]{6}$/i.test(s.site.brandColor)
@@ -1551,7 +1639,18 @@ export function renderStaticPage(
     e(style) +
     '"><a class="skip" href="#main">' +
     e(copy.skipToContent) +
-    '</a><header class="site-header"><div class="header-inner">' +
+    '</a><header class="site-header">' +
+    (composition?.headerStyle === "utility-bar"
+      ? '<div class="header-utility-strip"><span>' +
+        e(s.site.name) +
+        (fact(s, "certifications")
+          ? " · " + e((fact(s, "certifications") ?? "").slice(0, 64))
+          : "") +
+        '</span><a href="#inquiry">' +
+        e(copy.requestQuote) +
+        " ↗</a></div>"
+      : "") +
+    '<div class="header-inner">' +
     brand +
     '<nav class="desktop-nav" aria-label="' +
     e(copy.mainNav) +

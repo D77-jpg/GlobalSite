@@ -899,6 +899,67 @@ export function renderB2BBlock(
         )
         .join("") +
       "</div>";
+  } else if (b.type === "spec-matrix") {
+    const chips = items.length
+      ? '<ul class="spec-matrix-chips">' +
+        items
+          .map(
+            (i) =>
+              '<li class="spec-matrix-chip"><strong>' +
+              e(i.title) +
+              "</strong>" +
+              (i.body ? "<span>" + e(i.body) + "</span>" : "") +
+              "</li>",
+          )
+          .join("") +
+        "</ul>"
+      : "";
+    const matrixTable =
+      b.table && b.table.columns?.length && b.table.rows?.length
+        ? '<div class="table-scroll"><table class="spec-matrix-table"><thead><tr>' +
+          b.table.columns.map((c) => '<th scope="col">' + e(c) + "</th>").join("") +
+          "</tr></thead><tbody>" +
+          b.table.rows
+            .map(
+              (row) =>
+                "<tr>" +
+                row
+                  .map((cell, idx) =>
+                    idx === 0
+                      ? '<th scope="row">' + e(cell) + "</th>"
+                      : "<td>" + e(cell) + "</td>",
+                  )
+                  .join("") +
+                "</tr>",
+            )
+            .join("") +
+          "</tbody></table></div>"
+        : "";
+    content = '<div class="spec-matrix-section">' + chips + matrixTable + "</div>";
+  } else if (b.type === "trust-dossier") {
+    content =
+      '<div class="trust-dossier-grid">' +
+      items
+        .map(
+          (i, idx) =>
+            '<article class="trust-dossier-card"><span class="dossier-index">' +
+            String(idx + 1).padStart(2, "0") +
+            "</span><h3>" +
+            e(i.title) +
+            "</h3><p>" +
+            e(i.body) +
+            "</p>" +
+            (i.href
+              ? '<a class="text-link" href="' +
+                e(i.href) +
+                '">' +
+                e(copy.downloadDocument) +
+                " ↗</a>"
+              : "") +
+            "</article>",
+        )
+        .join("") +
+      "</div>";
   } else if (b.type === "split")
     content =
       (a && b.assetId ? "<figure>" + picture(b.assetId, b.alt ?? "") + "</figure>" : "") +

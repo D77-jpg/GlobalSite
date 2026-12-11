@@ -3,6 +3,10 @@
   "maxHomeBlocks": 7,
   "targetHomeWords": [420, 760],
   "toneCadence": ["clinical-light", "ice-surface", "deep-navy-accent", "white-clean"],
+  "headerGenomePool": ["minimal", "utility-bar", "floating-glass"],
+  "heroGenomePool": ["asymmetric-data", "split", "spec-rail"],
+  "industryDecisionModules": ["compliance-strip:iso-13485-eu-mdr-iec-60601", "spec-matrix:assay-throughput-cv", "application-scenarios:hospital-departments", "trust-dossier:clinical-technical-files"],
+  "benchmarkAnchors": ["Roche Diagnostics", "Siemens Healthineers", "ZEISS Meditec", "Mindray"],
   "pageBlueprints": {
     "home": { "hero": "clinical-split", "requiredBlocks": ["compliance-strip", "application-scenarios", "category-grid"] },
     "product": { "surface": "cleanroom-white", "requiredBlocks": ["specs", "compliance-strip", "faq"] },
