@@ -1163,11 +1163,20 @@ export function renderStaticPage(
             composition?.typography === "luxury"
           ? "atelier"
           : "default";
+  const wideLockup =
+    !!logoAsset &&
+    logoAsset.width > 0 &&
+    logoAsset.height > 0 &&
+    logoAsset.width / logoAsset.height >= 1.6;
   const brand =
-    '<a class="brand" href="/">' +
+    '<a class="brand' +
+    (wideLockup ? " brand-lockup" : "") +
+    '" href="/">' +
     (logoAsset && s.site.logoId
       ? image(s, s.site.logoId, s.site.name + " logo", false, false) +
-        "<span>" +
+        "<span" +
+        (wideLockup ? ' class="sr-only"' : "") +
+        ">" +
         e(s.site.name) +
         "</span>"
       : wordmarkSvg(s.site.name, { style: markStyle })) +
@@ -1661,7 +1670,9 @@ export function renderStaticPage(
         (logoAsset && s.site.logoId
           ? image(s, s.site.logoId, s.site.name + " logo", false, false)
           : wordmarkSvg(s.site.name, { decorative: true, style: markStyle })) +
-        "</span><strong>" +
+        "</span><strong" +
+        (wideLockup ? ' class="sr-only"' : "") +
+        ">" +
         e(s.site.name) +
         "</strong><p>" +
         e(footerContact) +

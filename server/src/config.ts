@@ -48,6 +48,7 @@ export type PlatformTextConfig = {
   baseUrl: string;
   apiKey: string;
   model: string;
+  fastModel: string;
   visionModel: string;
   outputMode: PlatformOutputMode;
 };
@@ -92,6 +93,7 @@ export function platformAiConfig(
   const textBase = read("PLATFORM_AI_BASE_URL", 500),
     textKey = read("PLATFORM_AI_API_KEY", 4096),
     textModel = read("PLATFORM_AI_MODEL", 120),
+    fastModel = read("PLATFORM_AI_FAST_MODEL", 120),
     visionModel = read("PLATFORM_AI_VISION_MODEL", 120),
     outputMode = read("PLATFORM_AI_OUTPUT_MODE", 40);
   if (outputMode && !["json_object", "json_schema"].includes(outputMode))
@@ -113,6 +115,7 @@ export function platformAiConfig(
           baseUrl: textBase.replace(/\/+$/, ""),
           apiKey: textKey,
           model: textModel,
+          fastModel,
           visionModel,
           outputMode: outputMode === "json_schema" ? "json_schema" : "json_object",
         }

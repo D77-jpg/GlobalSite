@@ -22,6 +22,7 @@ import {
   normalizeNullableAxes,
   repairDraftPage,
   snapshotIdentifiers,
+  validateGeneratedComposition,
 } from "./validation";
 import { runBounded } from "./outline";
 import type { AgentRunDoc, AgentStepUnit, AgentTaskDoc } from "./types";
@@ -81,6 +82,11 @@ export function planImageSlots(
     max: number;
     productPaths?: Record<string, { name: string; hasImage: boolean }>;
     /**
+     * S50 Step 1: Page/product-specific subject context so every product and
+     * key subpage receives its own distinct visual instead of a generic scene.
+     */
+    heroSubjectHint?: string;
+    /**
      * S36 review fix: the rendering pack already has a real first-screen image
      * for this page (own block asset, its product or a product in its
      * category), so no AI hero is generated for it.
@@ -104,7 +110,10 @@ export function planImageSlots(
       itemIndex: null,
       kind: "hero",
       composition: "campaign",
-      subject: subjectOf("hero scene for", headline),
+      subject: subjectOf(
+        options.heroSubjectHint || "hero scene for",
+        options.heroSubjectHint ? undefined : headline,
+      ),
       alt: clip(headline, 200),
       insertHero: !empty,
     });
@@ -301,8 +310,20 @@ export async function fillUnitImages(
   const page = repairDraftPage(run, unit, parsed.data, {
     preserveImageLayouts: true,
   });
-  // Only spend on pages whose remaining issues are image-related.
-  if (issueCount(run, unit, page, false) > 0) return result;
+  const baseNonImageIssues = issueCount(run, unit, page, false);
+  // On design proposals (which reject on validatePage issues), skip image spend
+  // until non-image issues clear. On content/refine drafts (which save whenever
+  // composition passes), generate dedicated visuals so subpages never fall back
+  // to cloning the homepage hero.
+  if (run.step === "design") {
+    if (baseNonImageIssues > 0) return result;
+  } else {
+    try {
+      validateGeneratedComposition(run, page, unit.node.type);
+    } catch {
+      return result;
+    }
+  }
   const isHome = unit.node.type === "home";
   const caps = autoImageCaps();
   const productPaths: Record<string, { name: string; hasImage: boolean }> = {};
@@ -311,10 +332,30 @@ export async function fillUnitImages(
     const p = run.inputSnapshot.products.find((x) => x.id === n.productId);
     if (p) productPaths[n.path] = { name: p.name, hasImage: !!p.assetIds?.length };
   }
+  const nodeProduct = unit.node.productId
+    ? run.inputSnapshot.products.find((x) => x.id === unit.node?.productId)
+    : undefined;
+  const heroSubjectHint = nodeProduct
+    ? [
+        "dedicated product photography of",
+        nodeProduct.name,
+        nodeProduct.material ? "built with " + nodeProduct.material : "",
+        nodeProduct.description ? nodeProduct.description.slice(0, 160) : "",
+      ]
+        .filter(Boolean)
+        .join(" — ")
+    : unit.node.type === "certifications"
+      ? "quality inspection laboratory, calibration bench and precision measurement instrumentation"
+      : unit.node.type === "customization"
+        ? "OEM custom engineering workbench, anodized prototypes and precision assembly line"
+        : unit.node.type === "factory" || unit.node.type === "about"
+          ? "architectural modern manufacturing facility and clean assembly environment"
+          : undefined;
   const slots = planImageSlots(page, {
     siteName: site.name,
     max: isHome ? caps.home : caps.detail,
     productPaths,
+    heroSubjectHint,
     skipHero: packHeroAvailable(run, unit, page),
   });
   if (!slots.length) return result;
@@ -344,21 +385,37 @@ export async function fillUnitImages(
   const events: string[] = [...(unit.imageEvents ?? [])];
   let stop = false;
   const persistAssets = async () => {
-    await mongoose.connection.transaction(async (session) => {
-      await fenceRun(task, session);
-      const fresh = await ownRun(String(run._id), session);
-      if (fresh.cancelRequested) throw new AppError(409, "AGENT_CANCELLED");
-      await AgentRun.updateOne(
-        { _id: fresh._id },
-        {
-          $set: {
-            ["steps." + index + ".generatedImages"]: { ...assets },
-            ["steps." + index + ".imageEvents"]: events.slice(-20),
-          },
-        },
-        { session },
-      );
-    });
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        await mongoose.connection.transaction(async (session) => {
+          await fenceRun(task, session);
+          const fresh = await ownRun(String(run._id), session);
+          if (fresh.cancelRequested) throw new AppError(409, "AGENT_CANCELLED");
+          await AgentRun.updateOne(
+            { _id: fresh._id },
+            {
+              $set: {
+                ["steps." + index + ".generatedImages"]: { ...assets },
+                ["steps." + index + ".imageEvents"]: events.slice(-20),
+              },
+            },
+            { session },
+          );
+        });
+        return;
+      } catch (err) {
+        const isTransientConflict =
+          err &&
+          typeof err === "object" &&
+          (((err as { code?: number }).code === 112) ||
+            (Array.isArray((err as { errorLabels?: string[] }).errorLabels) &&
+              (err as { errorLabels: string[] }).errorLabels.includes(
+                "TransientTransactionError",
+              )));
+        if (!isTransientConflict || attempt === 3) throw err;
+        await new Promise((r) => setTimeout(r, 40 * (attempt + 1)));
+      }
+    }
   };
   // 1. Resolve already-persisted or originKey-reusable assets first without calling provider.
   const pendingSlots: Array<{ slot: ImageSlot; originKey: string }> = [];
@@ -439,7 +496,7 @@ export async function fillUnitImages(
   // Never let illustrations make validation worse.
   if (
     issueCount(run, unit, filled, true) > issueCount(run, unit, page, true) ||
-    issueCount(run, unit, filled, false) > 0
+    issueCount(run, unit, filled, false) > baseNonImageIssues
   ) {
     events.push(event("IMAGE_FILL_REVERTED"));
     return result;

@@ -10,7 +10,11 @@ import {
 import { storefrontPresets } from "../storefront-presets";
 import { compositionBrief } from "../site-composition.service";
 import { validatePage } from "../page-validation.service";
-import { procurementCoverage, sectionRecipes } from "../b2b-planning.service";
+import {
+  pageRoleBudgetDirective,
+  procurementCoverage,
+  sectionRecipes,
+} from "../b2b-planning.service";
 import { measuredFindings } from "../site-review.service";
 import { coffeeHomePrompt } from "../coffee-home-prompt";
 import {
@@ -690,6 +694,9 @@ export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
             : "") +
       "\n" +
       instruction +
+      (["design", "content", "refine"].includes(run.step)
+        ? pageRoleBudgetDirective(nodeType)
+        : "") +
       (site.buyerProfile
         ? "\nB2B purchase-first composition: follow buyerProfile audiences and node.brief. Use structured category-grid/product-grid/split/features/process/customization/evidence/case-study/downloads/cta/comparison/gallery/metrics/certifications/showcase alongside legacy blocks. Items are {title,body,assetId:null,alt:empty string,href:null,refs:[]}. All optional fields may be omitted. Use distinct recipes for home/category/product; homepage needs product discovery, meaningful context and a procurement CTA, not three introductions saying the same thing. Never recycle the same tagline, lead phrase, or closing boilerplate across sibling pages—each page type must speak from its own buyer role (home=brand authority & series routing, category=spec filtering, product=engineering datasheet, oem=custom workflow, factory/quality=auditability & test proof, faq/contact=direct commercial terms without hero fluff). Never publish private design notes. Evidence, metrics, certifications, case-study and customization items require matching confirmed refs. Omit optional sections with no evidence; retain required product placeholders internally. A reference website is layout research, not proof about this company. Use an image block with a selected asset for the hero whenever images exist. Aim for 400-800 useful words across 5-8 purposeful home sections when evidence exists; apply compositionBrief for buying decisions and source gaps. New B2B output MUST contain presentation.composition. composition.pack is the one optional axis to omit by default: set pack='flagship' for Swiss-editorial flagship industrial equipment, precision manufacturing, or design-led export hardware brands seeking an architectural gallery presence (typography=sans, palette=obsidian|graphite, surface=light, headerStyle=minimal, radius=sharp); pack='precision' for classic German-industrial machinery or commercial-appliance catalogues (typography=technical, palette=obsidian|graphite, radius=sharp); pack='atelier' for lifestyle, homeware or design-led consumer goods (typography=editorial|sans, palette=ivory|clay, radius=rounded); pack='monolith' for architectural/building materials or industrial surfaces (typography=technical, palette=graphite|cobalt, radius=sharp); keep the same pack on every page of that direction. A design must vary typography, product presentation or navigation as well as its hero. Shared direction controls typography/palette/navigation/productLayout across all pages; hero composition stays page-specific. Sparse facts require useful neutral selection guidance and targeted interview gaps, never invented capabilities or repeated contact-us filler. product pages need meaningful confirmed specifications and buying context rather than an introduction duplicated across sections. Each page should answer its own buyer questions; do not use giant repeated images to fill space. Choose primaryActionTarget inquiry/catalogue/collection, and concise B2B headings. Use exact siteMap paths for internal links; never guess shortened product URLs. Resolve supplied validationIssues using confirmed evidence or neutral wording, never invented facts. New structured fields are public text and subject to the same fact gate."
         : "") +
