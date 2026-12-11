@@ -692,6 +692,7 @@ export function validatePage(
           "metrics",
           "certifications",
           "compliance-strip",
+          "trust-dossier",
         ].includes(b.type) &&
         !refs.length
       )
@@ -707,6 +708,7 @@ export function validatePage(
           "metrics",
           "certifications",
           "compliance-strip",
+          "trust-dossier",
         ].includes(b.type) &&
         refs.length &&
         !refs.some((r) => {

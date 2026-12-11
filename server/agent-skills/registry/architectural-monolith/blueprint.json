@@ -3,6 +3,10 @@
   "maxHomeBlocks": 8,
   "targetHomeWords": [420, 740],
   "toneCadence": ["dark", "light", "dark", "light", "sage"],
+  "headerGenomePool": ["editorial", "minimal", "utility-bar"],
+  "heroGenomePool": ["panorama", "dual-collage", "centered-monolith"],
+  "industryDecisionModules": ["spec-matrix:facade-uvalue-wind-fire", "material-swatches:stone-extrusion", "trust-dossier:en-13501-astm"],
+  "benchmarkAnchors": ["Schuco", "Cosentino", "Reynaers", "Vitrocsa"],
   "pageBlueprints": {
     "home": {
       "heroStyle": "monolith-architectural-hero",

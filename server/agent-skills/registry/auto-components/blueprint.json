@@ -3,6 +3,10 @@
   "maxHomeBlocks": 7,
   "targetHomeWords": [420, 760],
   "toneCadence": ["carbon-dark", "titanium-white", "slate-grid", "signal-cta"],
+  "headerGenomePool": ["utility-bar", "classic", "minimal"],
+  "heroGenomePool": ["spec-rail", "split", "asymmetric-data"],
+  "industryDecisionModules": ["spec-matrix:oe-cross-reference-fitment", "trust-dossier:iatf-16949-ppap-level-3", "material-swatches:alloy-coatings"],
+  "benchmarkAnchors": ["Brembo", "MAHLE", "ZF", "Schaeffler"],
   "pageBlueprints": {
     "home": { "hero": "carbon-engineering", "requiredBlocks": ["compliance-strip", "application-scenarios", "specs"] },
     "product": { "surface": "light-titanium", "requiredBlocks": ["specs", "material-swatches", "compliance-strip"] },

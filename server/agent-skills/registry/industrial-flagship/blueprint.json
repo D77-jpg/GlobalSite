@@ -3,6 +3,10 @@
   "maxHomeBlocks": 8,
   "targetHomeWords": [480, 780],
   "toneCadence": ["dark", "light", "sage", "light", "sage", "dark"],
+  "headerGenomePool": ["minimal", "utility-bar", "classic"],
+  "heroGenomePool": ["split", "spec-rail", "asymmetric-data"],
+  "industryDecisionModules": ["spec-matrix:pressure-temp-material-envelope", "trust-dossier:en-10204-3-1-ped-iso", "comparison:series-matrix"],
+  "benchmarkAnchors": ["Swagelok", "Festo", "TRUMPF", "Keyence"],
   "pageBlueprints": {
     "home": {
       "heroStyle": "full-bleed-dark-asymmetric",

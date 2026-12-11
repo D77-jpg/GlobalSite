@@ -693,6 +693,7 @@ export function countDirectionDifferences(
     "navigation",
     "productLayout",
     "palette",
+    "headerStyle",
     "pack",
   ] as const;
   let diff =

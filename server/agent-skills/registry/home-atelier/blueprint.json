@@ -3,6 +3,10 @@
   "maxHomeBlocks": 7,
   "targetHomeWords": [360, 640],
   "toneCadence": ["light", "sage", "light", "sage", "light"],
+  "headerGenomePool": ["centered-wordmark", "editorial", "minimal"],
+  "heroGenomePool": ["dual-collage", "editorial", "centered-monolith"],
+  "industryDecisionModules": ["material-swatches:timber-stone-textiles", "application-scenarios:hospitality-contract", "customization:sample-box-trade-moq"],
+  "benchmarkAnchors": ["Flos", "Vitra", "Muuto", "Rimadesio"],
   "pageBlueprints": {
     "home": {
       "heroStyle": "warm-editorial-split",

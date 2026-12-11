@@ -3,6 +3,10 @@
   "maxHomeBlocks": 8,
   "targetHomeWords": [420, 720],
   "toneCadence": ["dark", "light", "light", "sage", "light"],
+  "headerGenomePool": ["utility-bar", "classic", "minimal"],
+  "heroGenomePool": ["spec-rail", "asymmetric-data", "split"],
+  "industryDecisionModules": ["spec-matrix:model-code-tolerance-selection", "comparison:sku-matrix", "downloads:cad-step-datasheets"],
+  "benchmarkAnchors": ["THK", "MISUMI", "Renishaw", "HEIDENHAIN"],
   "pageBlueprints": {
     "home": {
       "heroStyle": "technical-dark-split",

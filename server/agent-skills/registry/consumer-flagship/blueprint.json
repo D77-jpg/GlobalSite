@@ -3,6 +3,10 @@
   "maxHomeBlocks": 7,
   "targetHomeWords": [360, 680],
   "toneCadence": ["warm-stone", "gallery-white", "tactile-bento", "charcoal-cta"],
+  "headerGenomePool": ["floating-glass", "centered-wordmark", "minimal"],
+  "heroGenomePool": ["centered-monolith", "dual-collage", "editorial"],
+  "industryDecisionModules": ["bento-grid:industrial-design-highlights", "material-swatches:cmf-anodized-finishes", "spec-matrix:retail-odm-tiers"],
+  "benchmarkAnchors": ["Fellow", "Teenage Engineering", "Bang & Olufsen", "Dyson"],
   "pageBlueprints": {
     "home": { "hero": "editorial-object", "requiredBlocks": ["bento-grid", "material-swatches", "category-grid"] },
     "product": { "surface": "warm-plinth", "requiredBlocks": ["specs", "material-swatches", "faq"] },

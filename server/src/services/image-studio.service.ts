@@ -1,11 +1,12 @@
+import sharp from "sharp";
 import { z } from "zod";
-import { AgentAiProvider, Asset } from "../models";
+import { AgentAiProvider, Asset, Product } from "../models";
 import { tenantContext } from "../models/tenant-context";
 import { encrypt } from "./credential-crypto";
 import { audit } from "./audit.service";
 import { AppError, ensure } from "../errors";
 import { reserve, settle } from "./usage.service";
-import { detectMime, store } from "./storage.service";
+import { detectMime, readAsset, store } from "./storage.service";
 import { aiBase, aiFetch, localAiBase } from "./ai-target";
 import { publicUrl } from "./website/public-web";
 import { resolveImageProvider, settingsManaged } from "./ai-provider-resolve";
@@ -387,4 +388,239 @@ export async function generateImage(
       { $set: { originKey: options.originKey } },
     ).catch(() => undefined);
   return { id: String(a._id) };
+}
+
+// ── S51 Step 2: Product-Fidelity Studio Scene Restaging (Image-to-Image) ────
+
+export const STUDIO_SCENE_PRESETS = [
+  "cleanroom-lab",
+  "industrial-showroom",
+  "minimal-stone",
+  "architectural-daylight",
+  "dark-flagship",
+  "custom",
+] as const;
+
+export const studioRestageInput = z
+  .object({
+    scenePreset: z.enum(STUDIO_SCENE_PRESETS),
+    customScene: z.string().trim().max(320).optional(),
+    lighting: z
+      .enum(["soft-daylight", "clinical-cool", "dramatic-rim", "warm-atelier"])
+      .optional(),
+    aspect: z.enum(["4:3", "16:9", "1:1"]).optional(),
+    productId: z
+      .string()
+      .regex(/^[a-f0-9]{24}$/)
+      .optional(),
+    consent: z.literal(true),
+  })
+  .strict()
+  .refine(
+    (d) =>
+      d.scenePreset !== "custom" ||
+      (typeof d.customScene === "string" && d.customScene.trim().length >= 5),
+    { message: "Custom scene description required when scenePreset is custom" },
+  );
+
+const SCENE_DESCRIPTIONS: Record<
+  Exclude<(typeof STUDIO_SCENE_PRESETS)[number], "custom">,
+  string
+> = {
+  "cleanroom-lab":
+    "a bright ISO Class 7 Swiss medical/precision cleanroom stainless workbench with frosted glass partitions and softly blurred modern optical laboratory depth",
+  "industrial-showroom":
+    "a refined European precision engineering showroom plinth crafted from brushed slate and matte anodized aluminum with architectural depth",
+  "minimal-stone":
+    "a seamless matte warm-alabaster and honed limestone commercial studio surface with clean gallery negative space",
+  "architectural-daylight":
+    "a sunlit contemporary European architectural interior surface with travertine stone, subtle window daylight gradients, and natural shadow falloff",
+  "dark-flagship":
+    "a dark honed basalt and matte charcoal architectural flagship plinth with dramatic sculpted rim reflections and deep editorial negative space",
+};
+
+const LIGHTING_DESCRIPTIONS: Record<
+  NonNullable<z.infer<typeof studioRestageInput>["lighting"]>,
+  string
+> = {
+  "soft-daylight": "diffused north-facing natural studio daylight with gentle realistic contact shadows",
+  "clinical-cool": "crisp 5600K high-CRI clinical laboratory overhead lighting with razor-sharp surface clarity",
+  "dramatic-rim": "controlled dark-studio directional key light plus subtle metallic edge rim highlights",
+  "warm-atelier": "warm golden gallery side-lighting accentuating tactile material grain and finish",
+};
+
+export function buildStudioRestagePrompt(
+  input: z.infer<typeof studioRestageInput>,
+): string {
+  const scene =
+    input.scenePreset === "custom"
+      ? (input.customScene ?? "").trim()
+      : SCENE_DESCRIPTIONS[input.scenePreset];
+  const lighting = input.lighting
+    ? LIGHTING_DESCRIPTIONS[input.lighting]
+    : LIGHTING_DESCRIPTIONS["soft-daylight"];
+  return [
+    "PRODUCT-FIDELITY COMMERCIAL STUDIO RESTAGING (Image-to-Image):",
+    "Preserve the EXACT physical product from the input photograph 100% identically—keep its exact silhouette, geometry, proportions, ports, buttons, fasteners, surface finish, and real materials completely unchanged without morphing, redesigning, or inventing new parts.",
+    `Remove the original background completely and restage the untouched real product naturally onto ${scene}.`,
+    `Lighting: ${lighting}, with physically grounded contact shadow and natural surface reflections.`,
+    "Commercial flagship B2B product photography. No people, no hands, no watermarks, no added text or fictional logos.",
+  ].join(" ");
+}
+
+export async function studioRestageImage(
+  sourceAssetId: string,
+  rawInput: unknown,
+  key: string,
+  userId: string,
+  fetchFn: typeof aiFetch = aiFetch,
+) {
+  const input = studioRestageInput.parse(rawInput);
+  const { asset: sourceAsset, body: rawBytes } = await readAsset(sourceAssetId);
+  ensure(
+    sourceAsset.kind === "image" && sourceAsset.mime.startsWith("image/"),
+    400,
+    "FILE_INVALID",
+  );
+  let targetProduct = null;
+  if (input.productId) {
+    targetProduct = await Product.findOne({ _id: input.productId });
+    ensure(targetProduct, 404, "NOT_FOUND");
+  }
+
+  const p = await resolveImageProvider();
+  ensure(p, 409, "IMAGE_PROVIDER_MISSING");
+  const baseUrl = (await aiBase(p.baseUrl || defaultBase())).href.replace(
+    /\/+$/,
+    "",
+  );
+  const operation = "restage:" + key;
+  ensure(await reserve("images", 1, operation), 409, "IMAGE_ALREADY_SUBMITTED");
+
+  const sourcePng = await sharp(rawBytes)
+    .rotate()
+    .resize({ width: 1536, height: 1536, fit: "inside", withoutEnlargement: true })
+    .png()
+    .toBuffer();
+
+  const prompt = buildStudioRestagePrompt(input);
+  const model = imageModel.parse(p.modelName || defaultModel);
+  const size = input.aspect === "1:1" ? "1024x1024" : "1536x1024";
+  const preferChat =
+    p.mode === "chat" || (p.mode === "auto" && /gemini/i.test(model));
+
+  const callChatMultimodal = async () => {
+    try {
+      return await fetchFn(baseUrl + "/chat/completions", {
+        method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(180000),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + p.apiKey(),
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            {
+              role: "user",
+              content: [
+                { type: "text", text: prompt },
+                {
+                  type: "image_url",
+                  image_url: {
+                    url:
+                      "data:image/png;base64," + sourcePng.toString("base64"),
+                  },
+                },
+              ],
+            },
+          ],
+        }),
+      });
+    } catch {
+      throw new AppError(502, "IMAGE_REQUEST_FAILED");
+    }
+  };
+
+  const callImagesEdit = async () => {
+    const form = new FormData();
+    form.append("model", model);
+    form.append("prompt", prompt);
+    form.append("size", size);
+    form.append(
+      "image",
+      new Blob([new Uint8Array(sourcePng)], { type: "image/png" }),
+      "product-source.png",
+    );
+    try {
+      return await fetchFn(baseUrl + "/images/edits", {
+        method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(180000),
+        headers: {
+          Authorization: "Bearer " + p.apiKey(),
+        },
+        body: form,
+      });
+    } catch {
+      throw new AppError(502, "IMAGE_REQUEST_FAILED");
+    }
+  };
+
+  let response = preferChat
+    ? await callChatMultimodal()
+    : await callImagesEdit();
+
+  // Graceful single fallback on the same reservation when a relay does not
+  // implement /images/edits and instead accepts multimodal /chat/completions.
+  if (!preferChat && [400, 404, 405, 422].includes(response.status)) {
+    await response.body?.cancel().catch(() => undefined);
+    response = await callChatMultimodal();
+  }
+
+  if (!response.ok) {
+    if ([400, 401, 403, 404, 422, 429].includes(response.status))
+      await settle("images", operation, 0);
+    await response.body?.cancel().catch(() => undefined);
+    throw new AppError(502, "IMAGE_REQUEST_FAILED");
+  }
+
+  await settle("images", operation, 1);
+  const { bytes, mime } = await decodeGeneratedImage(
+    response,
+    downloadGeneratedImage,
+  );
+  // Store with generatedConcept=false because this is the customer's real
+  // physical product restaged into a clean commercial studio environment.
+  const restaged = await store(
+    bytes,
+    mime,
+    `studio-${input.scenePreset}-${key.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8)}.${mime.split("/")[1]}`,
+    "image",
+    undefined,
+    false,
+  );
+  await Asset.updateOne(
+    { _id: restaged._id },
+    { $set: { originKey: `restage:${sourceAssetId}:${input.scenePreset}` } },
+  ).catch(() => undefined);
+
+  let attachedProductId: string | null = null;
+  if (targetProduct) {
+    await Product.updateOne(
+      { _id: targetProduct._id },
+      { $addToSet: { assetIds: restaged._id }, $inc: { revision: 1 } },
+    );
+    attachedProductId = String(targetProduct._id);
+  }
+
+  await audit("asset.studio_restaged", userId, String(restaged._id), key);
+
+  return {
+    id: String(restaged._id),
+    sourceAssetId,
+    scenePreset: input.scenePreset,
+    attachedProductId,
+  };
 }

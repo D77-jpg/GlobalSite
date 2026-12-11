@@ -5,7 +5,11 @@ import { Readable } from "node:stream";
 import { ensure } from "../errors";
 import { publicUrl } from "./website/public-web";
 
-const ENDPOINT_SUFFIXES = ["/chat/completions", "/images/generations"] as const;
+const ENDPOINT_SUFFIXES = [
+  "/chat/completions",
+  "/images/generations",
+  "/images/edits",
+] as const;
 
 export function localAiBase(): string | undefined {
   if (process.env.NODE_ENV === "production") return;
@@ -105,6 +109,20 @@ export async function aiFetch(
   if (target.protocol === "https:")
     return fetch(target.href, { ...init, redirect: "error" });
   const address = await dns.lookup(target.hostname.replace(/^\[|\]$/g, ""));
+  let bodyBuf: Buffer | string | undefined;
+  const reqHeaders: Record<string, string> = {
+    ...Object.fromEntries(new Headers(init.headers).entries()),
+    Host: target.host,
+  };
+  if (typeof init.body === "string") {
+    bodyBuf = init.body;
+  } else if (init.body instanceof FormData) {
+    const encoded = new Response(init.body);
+    const ct = encoded.headers.get("content-type");
+    if (ct) reqHeaders["content-type"] = ct;
+    bodyBuf = Buffer.from(await encoded.arrayBuffer());
+    reqHeaders["content-length"] = String(bodyBuf.length);
+  }
   return new Promise((resolve, reject) => {
     const req = http.request(
       {
@@ -113,10 +131,7 @@ export async function aiFetch(
         port: target.port || 80,
         path: target.pathname,
         method: "POST",
-        headers: {
-          ...Object.fromEntries(new Headers(init.headers).entries()),
-          Host: target.host,
-        },
+        headers: reqHeaders,
         signal: init.signal ?? undefined,
       },
       (res) => {
@@ -133,6 +148,6 @@ export async function aiFetch(
       },
     );
     req.on("error", reject);
-    req.end(typeof init.body === "string" ? init.body : undefined);
+    req.end(bodyBuf);
   });
 }

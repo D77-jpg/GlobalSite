@@ -3,6 +3,10 @@
   "maxHomeBlocks": 7,
   "targetHomeWords": [420, 780],
   "toneCadence": ["twilight-dark", "crisp-white", "slate-surface", "deep-contrast"],
+  "headerGenomePool": ["utility-bar", "floating-glass", "minimal"],
+  "heroGenomePool": ["asymmetric-data", "centered-monolith", "panorama"],
+  "industryDecisionModules": ["spec-matrix:iec-62619-ul-9540a-efficiency", "trust-dossier:grid-bankability-certs", "metrics:capacity-cycles-warranty"],
+  "benchmarkAnchors": ["SMA Solar", "Sungrow", "Enphase", "Fluence"],
   "pageBlueprints": {
     "home": { "hero": "twilight-bess", "requiredBlocks": ["bento-grid", "application-scenarios", "compliance-strip"] },
     "product": { "surface": "light-concrete", "requiredBlocks": ["specs", "compliance-strip", "faq"] },

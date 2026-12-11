@@ -378,6 +378,8 @@ export const block = z
       "compliance-strip",
       "application-scenarios",
       "material-swatches",
+      "spec-matrix",
+      "trust-dossier",
     ]),
     design: sectionDesign.optional(),
     items: z.array(blockItem).max(12).optional(),
@@ -410,7 +412,16 @@ export const composition = z
     navigation: z.enum(["catalogue", "capabilities", "solutions"]),
     productLayout: z.enum(["cards", "rows", "gallery"]),
     surface: z.enum(["light", "warm", "contrast"]).optional(),
-    headerStyle: z.enum(["classic", "editorial", "minimal"]).optional(),
+    headerStyle: z
+      .enum([
+        "classic",
+        "editorial",
+        "minimal",
+        "utility-bar",
+        "centered-wordmark",
+        "floating-glass",
+      ])
+      .optional(),
     radius: z.enum(["sharp", "subtle", "rounded"]).optional(),
     // S35/S37: optional trusted rendering pack (scoped CSS in builder/pack-*.css).
     // Omitted = legacy composition output, unchanged.
@@ -426,7 +437,16 @@ export const presentation = z
     inquiryHeading: z.string().trim().min(1).max(80).optional(),
     inquiryLead: z.string().trim().min(1).max(240).optional(),
     visualStyle: z.enum(["organic", "industrial", "minimal"]),
-    heroLayout: z.enum(["split", "stacked", "editorial", "panorama"]),
+    heroLayout: z.enum([
+      "split",
+      "stacked",
+      "editorial",
+      "panorama",
+      "asymmetric-data",
+      "centered-monolith",
+      "dual-collage",
+      "spec-rail",
+    ]),
     composition: composition.optional(),
     creative: creativeDesignSchema.optional(),
     designNotes: z.string().max(500),

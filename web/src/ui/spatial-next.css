@@ -1913,13 +1913,20 @@
 
 .sn-media-preview-lg {
   position: relative;
+  flex: 0 0 auto;
+  width: 100%;
   aspect-ratio: 16 / 10;
+  min-height: 156px;
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--sn-border);
   background: var(--sn-input-bg);
   display: grid;
   place-items: center;
+}
+
+.sn-drawer-col.is-right > * {
+  flex-shrink: 0;
 }
 
 .sn-media-preview-lg img {
@@ -6622,4 +6629,117 @@
   .skm-studio-shell {
     height: 96vh;
   }
+}
+
+/* ── S51 Step 2: Product-Fidelity Studio Restage Card (Dual-Theme) ───────── */
+.sn-restage-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sn-restage-head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sn-restage-head strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sn-ink, #f8fafc);
+}
+
+.sn-restage-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sn-restage-pill {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--sn-border, rgba(255, 255, 255, 0.12));
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--sn-ink-muted, #cbd5e1);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.sn-restage-pill:hover {
+  border-color: rgba(99, 102, 241, 0.55);
+  color: var(--sn-ink, #ffffff);
+}
+
+.sn-restage-pill.is-active {
+  border-color: #6366f1;
+  background: rgba(99, 102, 241, 0.2);
+  color: #e0e7ff;
+  font-weight: 600;
+}
+
+:root[data-theme="light"] .sn-restage-head strong {
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .sn-restage-pill {
+  border-color: rgba(17, 24, 39, 0.14);
+  background: rgba(17, 24, 39, 0.03);
+  color: #334155;
+}
+
+:root[data-theme="light"] .sn-restage-pill:hover {
+  border-color: rgba(79, 70, 229, 0.45);
+  color: #1e293b;
+}
+
+:root[data-theme="light"] .sn-restage-pill.is-active {
+  border-color: #4f46e5;
+  background: rgba(79, 70, 229, 0.12);
+  color: #3730a3;
+}
+
+.sn-restage-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.sn-restage-compare figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sn-restage-compare img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--sn-border, rgba(255, 255, 255, 0.12));
+  display: block;
+}
+
+.sn-restage-result-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+}
+
+.sn-restage-compare figcaption {
+  font-size: 11px;
+  color: var(--sn-ink-muted, #94a3b8);
+  text-align: center;
+}
+
+:root[data-theme="light"] .sn-restage-compare figcaption {
+  color: #475569;
 }
