@@ -42,6 +42,11 @@ const SpatialSettingsPanels = lazy(() =>
     default: m.SpatialSettingsPanels,
   })),
 );
+const SpatialSitemapDrawer = lazy(() =>
+  import("./SpatialSitemapDrawer").then((m) => ({
+    default: m.SpatialSitemapDrawer,
+  })),
+);
 
 type Role = "admin" | "editor" | "viewer";
 
@@ -61,7 +66,7 @@ type KbCounts = {
 };
 
 const KB_DRAWER_TABS: Array<{
-  kind: Exclude<SpatialDrawerKind, "runs">;
+  kind: Exclude<SpatialDrawerKind, "runs" | "sitemap">;
   zh: string;
   en: string;
   href: string;
@@ -252,6 +257,56 @@ export function SpatialOverlays({
                 onCountsChange={(patch) =>
                   setCounts((old) => ({ ...old, ...patch }))
                 }
+              />
+            </Suspense>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  // Layer 2C: Right-Sliding Frosted-Glass Sitemap & Navigation Drawer
+  if (drawer === "sitemap") {
+    return (
+      <div
+        className="sp-overlay-backdrop is-drawer"
+        role="presentation"
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget) closeDrawer();
+        }}
+      >
+        <section
+          className="sp-glass sp-drawer-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-label={zh ? "栏目与导航结构" : "Sitemap & Navigation"}
+        >
+          <header className="sp-drawer-head">
+            <div className="sp-drawer-head-top">
+              <div className="sp-drawer-title">
+                <h2>
+                  {zh ? "栏目与导航结构" : "Sitemap & Navigation"}
+                  {currentSite?.name ? ` · ${currentSite.name}` : ""}
+                </h2>
+              </div>
+              <div className="sp-drawer-head-actions">
+                <button
+                  type="button"
+                  className="sp-overlay-icon-btn"
+                  aria-label={zh ? "关闭抽屉" : "Close drawer"}
+                  onClick={closeDrawer}
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </header>
+          <div className="sp-drawer-body">
+            <Suspense fallback={<OverlayFallback zh={zh} />}>
+              <SpatialSitemapDrawer
+                siteId={currentSiteId ?? ""}
+                locale={locale}
+                role={role}
               />
             </Suspense>
           </div>

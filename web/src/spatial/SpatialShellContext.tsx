@@ -28,7 +28,8 @@ export type SpatialDrawerKind =
   | "assets"
   | "facts"
   | "website-reads"
-  | "runs";
+  | "runs"
+  | "sitemap";
 
 export type SpatialModalKind = "publish" | "settings";
 

@@ -25,7 +25,8 @@ import {
   SlidersHorizontal,
   Workflow,
 } from "lucide-react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useSpatialShell } from "./spatial/SpatialShellContext";
 import { api } from "./api";
 import { st } from "./sites-i18n";
 import { publishingMessages } from "./publishing-i18n";
@@ -470,10 +471,72 @@ export function SiteWorkspace({ locale, role }: Props) {
     [consent, setConsent] = useState(false),
     [focusPageId, setFocusPageId] = useState<string | null>(null),
     a = useAction();
+  const navigate = useNavigate();
+  const { openModal, openDrawer } = useSpatialShell();
   useEffect(() => {
     if (id) rememberSite(id);
   }, [id]);
+  // Redirect retired legacy S15-S44 site tabs into the unified Spatial views, drawers, and modals
+  useEffect(() => {
+    if (!id || tab === "guide") return;
+    if (tab === "pages") {
+      navigate(`/sites/${id}/cockpit`, { replace: true });
+      return;
+    }
+    if (tab === "design") {
+      const pipeStatus = pipelineList.data?.active?.status;
+      if (pipeStatus === "waiting_design_choice" || pipeStatus === "designing") {
+        navigate(`/sites/${id}?tab=guide`, { replace: true });
+      } else {
+        navigate("/skills", { replace: true });
+      }
+      return;
+    }
+    if (tab === "settings" || tab === "interview") {
+      navigate(`/sites/${id}/spatial`, { replace: true });
+      openModal("settings", "site");
+      return;
+    }
+    if (tab === "quality") {
+      navigate(`/sites/${id}/spatial`, { replace: true });
+      openModal("publish");
+      return;
+    }
+    if (tab === "runs") {
+      navigate(`/sites/${id}/spatial`, { replace: true });
+      openDrawer("runs");
+      return;
+    }
+    if (tab === "planning") {
+      navigate(`/sites/${id}/spatial`, { replace: true });
+      openDrawer("sitemap");
+    }
+  }, [id, tab, navigate, openModal, openDrawer, pipelineList.data?.active?.status]);
   function setTab(next: string) {
+    if (next === "pages") {
+      navigate(`/sites/${id}/cockpit`);
+      return;
+    }
+    if (next === "settings" || next === "interview") {
+      openModal("settings", "site");
+      return;
+    }
+    if (next === "quality" || next === "publish") {
+      openModal("publish");
+      return;
+    }
+    if (next === "runs") {
+      openDrawer("runs");
+      return;
+    }
+    if (next === "planning") {
+      openDrawer("sitemap");
+      return;
+    }
+    if (next === "design") {
+      navigate("/skills");
+      return;
+    }
     setQuery((previous) => {
       const params = new URLSearchParams(previous);
       params.set("tab", next);
