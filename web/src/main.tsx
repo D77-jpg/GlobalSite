@@ -68,6 +68,11 @@ const SpatialInquiriesView = lazy(() =>
     default: m.SpatialInquiriesView,
   })),
 );
+const SpatialSkillsView = lazy(() =>
+  import("./spatial/SpatialSkillsView").then((m) => ({
+    default: m.SpatialSkillsView,
+  })),
+);
 const ProductsPage = lazy(() =>
   import("./catalog").then((m) => ({ default: m.ProductsPage })),
 );
@@ -1738,6 +1743,10 @@ function WorkspaceRoutes({ me }: { me: Me }) {
           <Route
             path="inquiries"
             element={<SpatialInquiriesView locale={locale} role={me.role} />}
+          />
+          <Route
+            path="skills"
+            element={<SpatialSkillsView locale={locale} role={me.role} />}
           />
           <Route
             path="inquiries/:id"

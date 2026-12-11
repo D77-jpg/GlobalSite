@@ -12459,6 +12459,59 @@ paths:
         "401": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "404": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
       x-roles: [admin, editor, viewer]
+  /skills/{skillId}/demo:
+    get:
+      operationId: s49getskilldemo
+      summary: S49-2b render a live multi-page interactive demo for one allowlisted Skill pack using the real static renderer
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: skillId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-z0-9-]+$" }
+        - name: page
+          in: query
+          required: false
+          schema: { type: string, enum: [home, product, oem] }
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { const: true }
+                  data:
+                    type: object
+                    properties:
+                      skillId: { type: string }
+                      brandName: { type: string }
+                      pageKey: { type: string, enum: [home, product, oem] }
+                      path: { type: string }
+                      pages:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            key: { type: string, enum: [home, product, oem] }
+                            path: { type: string }
+                            label:
+                              type: object
+                              properties:
+                                en: { type: string }
+                                zh: { type: string }
+                              required: [en, zh]
+                          required: [key, path, label]
+                      html: { type: string }
+                    required: [skillId, brandName, pageKey, path, pages, html]
+                required: [success, data]
+                additionalProperties: false
+        "400": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+      x-roles: [admin, editor, viewer]
   /skills/{skillId}/entitlement:
     post:
       operationId: s49setskillentitlement
