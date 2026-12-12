@@ -449,7 +449,31 @@ test("S54 workspace preserves readable previews, actions and tabs at all four wi
     if (width < 1024) {
       await page.locator(".sp-cockpit-toggle").click();
       await expect(page.locator(".sp-cockpit-rail")).toBeVisible();
-      await expect(page.locator(".sp-composer-send")).toBeDisabled();
+      const send = page.locator(".sp-composer-send");
+      await expect(send).toBeDisabled();
+      const tools = await box(".sn-composer-tools");
+      const input = await box(".sp-composer-input");
+      const foot = await box(".sp-composer-foot");
+      expect(tools.y + tools.height).toBeLessThanOrEqual(input.y);
+      expect(input.y + input.height).toBeLessThanOrEqual(foot.y);
+      if (width < 640) {
+        expect((await box(".sn-composer-chip")).height).toBeGreaterThanOrEqual(44);
+        expect((await box(".sp-composer-send")).height).toBeGreaterThanOrEqual(44);
+      }
+      if (width === 390) {
+        const modes = page.locator(".sn-composer-chip");
+        await modes.last().click();
+        await expect(modes.last()).toHaveAttribute("aria-pressed", "true");
+        await expect(send).toBeDisabled();
+        await page.locator(".sn-composer-attach").click();
+        const menu = await box(".sn-upload-popover");
+        expect(menu.x).toBeGreaterThanOrEqual(0);
+        expect(menu.x + menu.width).toBeLessThanOrEqual(width);
+        await page.locator(".sn-composer-attach").click();
+        await modes.first().click();
+        await expect(modes.first()).toHaveAttribute("aria-pressed", "true");
+        await expect(page.locator(".sp-consent-inline input")).not.toBeChecked();
+      }
       await page.locator(".sp-cockpit-toggle").click();
     } else {
       const rail = await box(".sp-cockpit-rail");
@@ -489,6 +513,16 @@ test("S54 workspace preserves readable previews, actions and tabs at all four wi
       if (index === 0) {
         const checks = page.locator("ol.sn-checklist > li.sn-check-card");
         await expect(checks).toHaveCount(5);
+        const passed = await checks.locator(".sn-check-icon.is-ok").count();
+        await expect(page.locator(".sn-check-count")).toContainText(`${passed} / 5`);
+        await expect(page.locator(".sn-check-heading .sn-recheck")).toBeVisible();
+        if (width === 1440) {
+          const sheet = await box(".sp-modal-sheet.is-publish");
+          const grid = await box(".sn-publish-grid");
+          const bottom = sheet.y + sheet.height - (grid.y + grid.height);
+          expect(bottom).toBeGreaterThanOrEqual(0);
+          expect(bottom).toBeLessThanOrEqual(32);
+        }
         for (const check of await checks.all()) {
           const title = await check.locator("strong").boundingBox();
           const badge = await check.locator(".sn-badge").boundingBox();
@@ -632,5 +666,29 @@ test("S54 workspace preserves readable previews, actions and tabs at all four wi
       await expect(action).toHaveCSS("color", "rgb(255, 255, 255)");
       await expect(action).toHaveCSS("border-radius", "7px");
     }
+  }
+
+  await gotoWorkspace(page, "/sites");
+  const card = page.locator(".sn-site-card").first();
+  await expect(card.locator(".sn-site-preview-chrome a")).toHaveAttribute(
+    "href",
+    site + "/preview",
+  );
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    const identity = await box(".sn-site-identity");
+    const actions = await box(".sn-site-actions");
+    const settings = await box(".sn-site-settings");
+    const chrome = await box(".sn-site-preview-chrome");
+    expect(actions.y + actions.height).toBeLessThanOrEqual(chrome.y);
+    if (width === 1440) {
+      expect(actions.y).toBeLessThan(identity.y + identity.height);
+      expect(actions.x + actions.width).toBeLessThanOrEqual(settings.x);
+    } else if (width < 640) {
+      expect(actions.y).toBeGreaterThanOrEqual(identity.y + identity.height);
+      expect(actions.height).toBeGreaterThanOrEqual(44);
+    }
+    await expect(card.locator(".sn-site-actions a")).toHaveCount(2);
+    await expect(card.locator(".sn-site-preview-dots i")).toHaveCount(3);
   }
 });

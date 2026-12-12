@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { api, ApiError } from "../api";
 import type { Locale } from "../i18n";
-import { publishingMessages } from "../publishing-i18n";
+import { publishCheckSummary, publishingMessages } from "../publishing-i18n";
 import { siteMessages } from "../sites-i18n";
 import { useSpatialShell } from "./SpatialShellContext";
 
@@ -57,7 +57,8 @@ export function SpatialPublishModal({
 
   const [tab, setTab] = useState<"preflight" | "quality" | "versions" | "deployments">("preflight");
   const [site, setSite] = useState<Row | null>(null);
-  const [pages, setPages] = useState<Row[]>([]);
+  const [pageData, setPageData] = useState<Row[] | null>(null);
+  const pages = pageData ?? [];
   const [report, setReport] = useState<Row | null>(null);
   const [buyerReadiness, setBuyerReadiness] = useState<Row | null>(null);
   const [reviewRun, setReviewRun] = useState<Row | null>(null);
@@ -96,7 +97,7 @@ export function SpatialPublishModal({
     let alive = true;
     void Promise.all([
       api<Row>(`/sites/${siteId}`).catch(() => null),
-      api<{ items?: Row[] }>(`/sites/${siteId}/pages`).catch(() => ({ items: [] })),
+      api<{ items?: Row[] }>(`/sites/${siteId}/pages`).catch(() => null),
       api<Row>(`/sites/${siteId}/preflight`).catch(() => null),
       api<Row>(`/sites/${siteId}/publishing-settings`).catch(() => null),
       api<Row[]>(`/sites/${siteId}/versions`).catch(() => []),
@@ -108,7 +109,7 @@ export function SpatialPublishModal({
       .then(([s, p, pre, c, v, d, a, br, runsRes]) => {
         if (!alive) return;
         setSite(s);
-        setPages(p.items ?? []);
+        setPageData(p?.items ?? null);
         setReport(pre);
         setBuyerReadiness(br);
         const latestReview =
@@ -289,8 +290,8 @@ export function SpatialPublishModal({
     return [
       {
         num: "1",
-        title: zh ? "正式网址配置" : "Canonical HTTPS URL",
-        ok: !urlMissing,
+        title: zh ? "正式网址" : "Canonical HTTPS URL",
+        ok: cfg ? !urlMissing : null,
         badge: urlMissing
           ? zh
             ? "待配置"
@@ -300,14 +301,14 @@ export function SpatialPublishModal({
             : "Configured",
         desc: urlMissing
           ? zh
-            ? "请在发布设置中填写正式 HTTPS 网址以生成可预览版本"
+            ? "生成预览前，请在发布设置中填写 HTTPS 网址"
             : "Enter your HTTPS URL in publishing settings to build previews"
           : String(cfg?.canonicalBaseUrl ?? ""),
       },
       {
         num: "2",
-        title: zh ? "页面审批状态" : "Page Approvals",
-        ok: pages.length > 0 && unapprovedCount === 0,
+        title: zh ? "页面审批" : "Page Approvals",
+        ok: pageData ? pages.length > 0 && unapprovedCount === 0 : null,
         badge:
           pages.length === 0
             ? zh
@@ -323,7 +324,7 @@ export function SpatialPublishModal({
         desc:
           pages.length > 0
             ? zh
-              ? `当前共 ${pages.length} 个页面，已批准 ${approvedCount} 页`
+              ? `共 ${pages.length} 页，已批准 ${approvedCount} 页`
               : `${approvedCount} of ${pages.length} pages approved`
             : zh
               ? "请先在建站向导生成网站页面"
@@ -335,24 +336,28 @@ export function SpatialPublishModal({
       },
       {
         num: "3",
-        title: zh ? "事实依据与演示数据" : "Facts & Demo Data",
-        ok: !site?.demoOnly && !site?.demoMode && factIssues.length === 0,
+        title: zh ? "事实与演示数据" : "Facts & Demo Data",
+        ok: site && report ? !site.demoOnly && !site.demoMode && factIssues.length === 0 : null,
         badge: site?.demoOnly
           ? zh
             ? "演示只读"
             : "Demo only"
-          : factIssues.length > 0
+          : site?.demoMode
             ? zh
-              ? `${factIssues.length} 处待核对`
-              : `${factIssues.length} pending`
-            : zh
-              ? "已通过"
-              : "Verified",
+              ? "演示数据"
+              : "Demo data"
+            : factIssues.length > 0
+              ? zh
+                ? `${factIssues.length} 处待核对`
+                : `${factIssues.length} pending`
+              : zh
+                ? "已通过"
+                : "Verified",
         desc: site?.demoOnly
           ? zh
-            ? "当前为私有演示站，仅供预览体验，不可公开发布"
+            ? "演示站仅供私下预览，无法公开发布"
             : "Private demo site — preview only, cannot publish"
-          : factIssues.length > 0
+          : site?.demoMode || factIssues.length > 0
             ? zh
               ? "存在未确认事实或演示数据引用，请前往事实库核对"
               : "Confirm unverified fact references before launch"
@@ -363,8 +368,8 @@ export function SpatialPublishModal({
       },
       {
         num: "4",
-        title: zh ? "产品数据完整度" : "Product Catalog",
-        ok: productsCount > 0,
+        title: zh ? "产品目录" : "Product Catalog",
+        ok: site ? productsCount > 0 : null,
         badge:
           productsCount > 0
             ? zh
@@ -376,7 +381,7 @@ export function SpatialPublishModal({
         desc:
           productsCount > 0
             ? zh
-              ? `已关联 ${productsCount} 款产品用于目录与详情页`
+              ? `目录与详情页已关联 ${productsCount} 款产品`
               : `${productsCount} products linked to catalog and detail pages`
             : zh
               ? "可在站点设置中勾选要展示的产品"
@@ -384,8 +389,8 @@ export function SpatialPublishModal({
       },
       {
         num: "5",
-        title: zh ? "基础内容与构建预检" : "Preflight & Structure",
-        ok: Boolean(report?.ready) || otherIssues.length === 0,
+        title: zh ? "内容与构建预检" : "Preflight & Structure",
+        ok: report ? Boolean(report.ready) || otherIssues.length === 0 : null,
         badge:
           report?.ready || otherIssues.length === 0
             ? zh
@@ -397,7 +402,7 @@ export function SpatialPublishModal({
         desc:
           otherIssues.length === 0
             ? zh
-              ? "多端布局、元数据与静态构建条件已就绪"
+              ? "页面布局、元数据与构建条件已就绪"
               : "Responsive layout, metadata, and build rules passed"
             : Array.from(
                 new Set(
@@ -416,16 +421,16 @@ export function SpatialPublishModal({
   }, [
     zh,
     urlMissing,
-    cfg?.canonicalBaseUrl,
+    cfg,
+    pageData,
     pages.length,
     unapprovedCount,
     approvedCount,
     siteId,
-    site?.demoOnly,
-    site?.demoMode,
+    site,
     factIssues.length,
     productsCount,
-    report?.ready,
+    report,
     issues,
   ]);
 
@@ -437,6 +442,39 @@ export function SpatialPublishModal({
       </div>
     );
   }
+
+  const checkActions = (
+    <div className="sn-page-head-actions sn-preflight-actions">
+      <button
+        type="button"
+        className="sn-btn is-sm sn-recheck"
+        disabled={busy}
+        onClick={() =>
+          void runAction(async () => {
+            setReport(await api<Row>(`/sites/${siteId}/preflight`));
+          })
+        }
+      >
+        <RefreshCw size={14} aria-hidden="true" />
+        <span>{zh ? "重新检查" : "Recheck"}</span>
+      </button>
+      {canEdit && fixableCount > 0 && (
+        <button
+          type="button"
+          className="sn-btn is-sm is-amber"
+          disabled={busy}
+          onClick={() =>
+            void runAction(async () => {
+              setReport(await api<Row>(`/sites/${siteId}/preflight/repair`, "POST", {}));
+            }, zh ? "已自动修复可处理项" : "Auto-fix completed")
+          }
+        >
+          <Zap size={12} aria-hidden="true" />
+          <span>{zh ? "自动修复" : "Auto-fix"}</span>
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <>
@@ -451,8 +489,8 @@ export function SpatialPublishModal({
                   ? `质量建议${reviewRun?.steps?.length ? ` (${reviewRun.steps.length})` : ""}`
                   : `Quality${reviewRun?.steps?.length ? ` (${reviewRun.steps.length})` : ""}`,
               ],
-              ["versions", zh ? `已生成版本 (${versions.length})` : `Builds (${versions.length})`],
-              ["deployments", zh ? `发布记录 (${deployments.length})` : `Deploys (${deployments.length})`],
+              ["versions", (zh ? "已生成版本" : "Builds") + (versions.length ? ` (${versions.length})` : "")],
+              ["deployments", (zh ? "发布记录" : "Deploys") + (deployments.length ? ` (${deployments.length})` : "")],
             ] as const
           ).map(([idKey, label]) => (
             <button
@@ -471,36 +509,7 @@ export function SpatialPublishModal({
           ))}
         </div>
 
-        <div className="sn-page-head-actions">
-          <button
-            type="button"
-            className="sn-btn is-sm"
-            disabled={busy}
-            onClick={() =>
-              void runAction(async () => {
-                setReport(await api<Row>(`/sites/${siteId}/preflight`));
-              })
-            }
-          >
-            <RefreshCw size={12} aria-hidden="true" />
-            <span>{zh ? "重新检查" : "Recheck"}</span>
-          </button>
-          {canEdit && (
-            <button
-              type="button"
-              className="sn-btn is-sm is-amber"
-              disabled={busy || fixableCount === 0}
-              onClick={() =>
-                void runAction(async () => {
-                  setReport(await api<Row>(`/sites/${siteId}/preflight/repair`, "POST", {}));
-                }, zh ? "已自动修复可处理项" : "Auto-fix completed")
-              }
-            >
-              <Zap size={12} aria-hidden="true" />
-              <span>{zh ? "自动修复可修复项" : "Auto-fix"}</span>
-            </button>
-          )}
-        </div>
+        {tab !== "preflight" && checkActions}
       </div>
 
       <div className="sn-publish-body">
@@ -516,10 +525,14 @@ export function SpatialPublishModal({
         {tab === "preflight" && (
           <div className="sn-publish-grid">
             {/* Preflight results */}
-            <div className="sn-settings-group">
-              <h3 className="sn-settings-group-title">
-                {zh ? "上线检查清单与体检报告" : "Pre-Launch Checklist"}
-              </h3>
+            <div className="sn-settings-group sn-preflight">
+              <div className="sn-check-heading">
+                <h3 className="sn-settings-group-title">
+                  {zh ? "检查清单" : "Checklist"}
+                  <span className="sn-check-count">{publishCheckSummary(checklist, zh)}</span>
+                </h3>
+                {checkActions}
+              </div>
               <ol className="sn-checklist">
                 {checklist.map((item) => (
                   <li key={item.num} className="sn-check-card">
@@ -531,18 +544,22 @@ export function SpatialPublishModal({
                     </span>
                     <div className="sn-check-copy">
                       <div className="sn-check-head">
-                        <strong>
-                          {item.num}. {item.title}
-                        </strong>
+                        <strong>{item.title}</strong>
                         <span
                           className={"sn-badge " + (item.ok ? "is-teal" : "is-amber")}
                         >
-                          {item.badge}
+                          {item.ok === null ? (zh ? "待检查" : "Unknown") : item.badge}
                         </span>
                       </div>
-                      <p>{item.desc}</p>
+                      <p>
+                        {item.ok === null
+                          ? zh
+                            ? "未能加载数据，请重新检查"
+                            : "Data unavailable. Run the check again."
+                          : item.desc}
+                      </p>
                     </div>
-                    {item.actionLink && !item.ok && (
+                    {item.actionLink && item.ok === false && (
                       <Link
                         to={item.actionLink.to}
                         className="sn-check-link"
@@ -552,7 +569,7 @@ export function SpatialPublishModal({
                         <ArrowRight size={12} aria-hidden="true" />
                       </Link>
                     )}
-                    {item.openFacts && !item.ok && !site?.demoOnly && (
+                    {item.openFacts && item.ok === false && !site?.demoOnly && (
                       <button
                         type="button"
                         className="sn-btn is-sm"
@@ -671,7 +688,7 @@ export function SpatialPublishModal({
 
               <div className="sn-deploy-box">
                 <div className="sn-settings-group-title">
-                  <span>{zh ? "Cloudflare Pages 部署配置" : "Cloudflare Pages"}</span>
+                  <span>Cloudflare Pages</span>
                   <span
                     className={"sn-badge " + (cfg?.configured ? "is-teal" : "")}
                   >
@@ -680,14 +697,14 @@ export function SpatialPublishModal({
                         ? "已连接生产环境"
                         : "Connected"
                       : zh
-                        ? "未连接（支持预览/ZIP）"
+                        ? "未连接 · 支持预览与 ZIP"
                         : "Offline (Preview/ZIP)"}
                   </span>
                 </div>
 
                 <label className="sn-field">
                   <span className="sn-label">
-                    {zh ? "正式网址 (Domain / HTTPS)" : "Canonical URL (HTTPS)"}
+                    {zh ? "正式网址（HTTPS）" : "Canonical URL (HTTPS)"}
                   </span>
                   <input
                     className="sn-input"

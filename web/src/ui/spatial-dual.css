@@ -3955,7 +3955,7 @@ button.sp-kb-link {
 
 .sp-modal-sheet.is-publish {
   width: min(1100px, 94vw);
-  height: min(86dvh, 800px);
+  height: auto;
 }
 
 :root[data-theme="light"] .sp-modal-sheet {

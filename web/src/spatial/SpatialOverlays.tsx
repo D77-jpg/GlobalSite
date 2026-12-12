@@ -404,7 +404,7 @@ export function SpatialOverlays({
               />
               <h2>
                 {zh ? "发布上线" : "Publish"}
-                {currentSite?.name ? ` · ${currentSite.name}` : ""}
+                {currentSite?.name && <span className="sn-publish-site">{currentSite.name}</span>}
               </h2>
             </div>
             <div className="sp-drawer-head-actions">

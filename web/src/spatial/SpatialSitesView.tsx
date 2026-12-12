@@ -403,16 +403,41 @@ export function SpatialSitesView({
                           </div>
                         </div>
                       </div>
+                      <div className="sn-site-actions">
+                        <Link
+                          to={`/sites/${s.id}/spatial`}
+                          className="sn-btn is-sm is-primary"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            selectSite(s.id);
+                          }}
+                        >
+                          <LayoutGrid size={13} aria-hidden="true" />
+                          <span>{zh ? "进入全景画布" : "Spatial Canvas"}</span>
+                        </Link>
+                        <Link
+                          to={`/sites/${s.id}/cockpit`}
+                          className="sn-btn is-sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            selectSite(s.id);
+                          }}
+                        >
+                          <Wrench size={13} aria-hidden="true" />
+                          <span>{zh ? "进入精修驾驶舱" : "AI Cockpit"}</span>
+                        </Link>
+                      </div>
                       <button
                         type="button"
-                        className="sn-btn is-sm"
+                        className="sn-btn is-sm sn-site-settings"
+                        title={zh ? "站点设置" : "Site settings"}
                         onClick={(e) => {
                           e.stopPropagation();
                           selectSite(s.id);
                           openModal("settings", "site");
                         }}
                       >
-                        <Settings size={13} aria-hidden="true" />
+                        <Settings size={16} aria-hidden="true" />
                         <span>{zh ? "站点设置" : "Settings"}</span>
                       </button>
                     </div>
@@ -424,12 +449,15 @@ export function SpatialSitesView({
                           <i />
                           <i />
                         </span>
-                        <span className="sn-site-preview-tag">
-                          <Monitor size={11} aria-hidden="true" />
-                          <span>
-                            {zh ? "桌面端 | 移动端 预览" : "Desktop | Mobile"}
-                          </span>
-                        </span>
+                        <Link
+                          to={`/sites/${s.id}/preview`}
+                          className="sn-site-preview-link"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <Monitor size={13} aria-hidden="true" />
+                          <span>{zh ? "预览网站" : "Preview"}</span>
+                          <ArrowUpRight size={13} aria-hidden="true" />
+                        </Link>
                       </div>
                       <SiteCardPreview
                         siteId={s.id}
@@ -501,39 +529,6 @@ export function SpatialSitesView({
                         </span>
                         <strong>{formatRelativeTime(s.updatedAt, zh)}</strong>
                       </div>
-                    </div>
-
-                    <div className="sn-site-card-foot">
-                      <Link
-                        to={`/sites/${s.id}/spatial`}
-                        className="sn-btn is-sm is-primary"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          selectSite(s.id);
-                        }}
-                      >
-                        <LayoutGrid size={13} aria-hidden="true" />
-                        <span>{zh ? "进入全景画布" : "Spatial Canvas"}</span>
-                      </Link>
-                      <Link
-                        to={`/sites/${s.id}/cockpit`}
-                        className="sn-btn is-sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          selectSite(s.id);
-                        }}
-                      >
-                        <Wrench size={13} aria-hidden="true" />
-                        <span>{zh ? "进入精修驾驶舱" : "AI Cockpit"}</span>
-                      </Link>
-                      <Link
-                        to={`/sites/${s.id}/preview`}
-                        className="sn-site-preview-link"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <span>{zh ? "预览网站" : "Preview"}</span>
-                        <ArrowUpRight size={13} aria-hidden="true" />
-                      </Link>
                     </div>
                   </article>
                 );

@@ -14,10 +14,12 @@ import {
 import {
   AlertTriangle,
   ArrowRight,
+  ArrowUp,
   Bot,
   Check,
   CheckCircle2,
   ChevronDown,
+  ClipboardCheck,
   Columns2,
   Crosshair,
   ExternalLink,
@@ -30,6 +32,7 @@ import {
   Minimize2,
   Monitor,
   Paperclip,
+  PenLine,
   RefreshCw,
   Smartphone,
   Sparkles,
@@ -1131,115 +1134,119 @@ export function AICockpitView({
           </div>
         )}
 
-        {/* Bottom Spacious AI Instruction Composer (matching 02) */}
         <form
           className="sp-cockpit-composer is-spacious"
           onSubmit={(e) => void handleSubmitInstruction(e)}
         >
-          <div className="sn-composer-input-wrap">
-            <Sparkles size={14} className="sn-composer-sparkle" aria-hidden="true" />
-            <textarea
-              className="sp-composer-input"
-              rows={3}
-              value={instruction}
-              onChange={(e) => setInstruction(e.target.value)}
-              disabled={role === "viewer" || submitting || !selectedPage}
-              placeholder={
-                zh
-                  ? "发送指令微调当前页，如：“精简首屏副标题并突出交付周期”"
-                  : "Send instructions to refine this page…"
-              }
-              aria-label={zh ? "向 AI 发送精修指令" : "AI refinement instructions"}
-            />
-          </div>
-
-          <div className="sp-composer-foot">
-            <div className="sn-composer-left-tools">
-              <div className="sn-upload-menu-wrap" ref={uploadMenuRef}>
+          <div className="sn-composer-tools">
+            <div className="sn-composer-modes" role="group" aria-label={zh ? "指令类型" : "Task type"}>
+              {(["refine", "review"] as const).map((step) => (
                 <button
+                  key={step}
                   type="button"
-                  className={
-                    "sn-composer-attach" + (uploadMenuOpen ? " is-active" : "")
-                  }
-                  aria-expanded={uploadMenuOpen}
-                  aria-haspopup="menu"
-                  title={zh ? "上传素材、产品表、PDF 或抓取旧站" : "Upload files or import data"}
-                  onClick={() => setUploadMenuOpen((v) => !v)}
+                  className="sn-composer-chip"
+                  aria-pressed={agentStep === step}
+                  onClick={() => setAgentStep(step)}
                 >
-                  <Paperclip size={13} aria-hidden="true" />
+                  {step === "refine" ? (
+                    <>
+                      <PenLine size={14} aria-hidden="true" />
+                      {zh ? "精修" : "Refine"}
+                    </>
+                  ) : (
+                    <>
+                      <ClipboardCheck size={14} aria-hidden="true" />
+                      {zh ? "审查" : "Review"}
+                    </>
+                  )}
                 </button>
-                {uploadMenuOpen && (
-                  <div
-                    className="sp-glass sp-popover sn-upload-popover"
-                    role="menu"
-                    aria-label={zh ? "快速上传资料" : "Quick upload"}
-                  >
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="sp-popover-item"
-                      onClick={() => {
-                        setUploadMenuOpen(false);
-                        openDrawer("assets");
-                      }}
-                    >
-                      <span>{zh ? "上传图片与高清素材" : "Upload images & media"}</span>
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="sp-popover-item"
-                      onClick={() => {
-                        setUploadMenuOpen(false);
-                        openDrawer("products");
-                      }}
-                    >
-                      <span>{zh ? "导入产品 Excel 报价表" : "Import product Excel"}</span>
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="sp-popover-item"
-                      onClick={() => {
-                        setUploadMenuOpen(false);
-                        openDrawer("facts");
-                      }}
-                    >
-                      <span>{zh ? "添加公司事实与资质" : "Add company facts"}</span>
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="sp-popover-item"
-                      onClick={() => {
-                        setUploadMenuOpen(false);
-                        openDrawer("website-reads");
-                      }}
-                    >
-                      <span>{zh ? "抓取旧官网迁移资料" : "Scrape legacy website"}</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-              <button
-                type="button"
-                className={
-                  "sn-composer-chip" + (agentStep === "refine" ? " is-active" : "")
-                }
-                onClick={() => setAgentStep("refine")}
-              >
-                {zh ? "精修" : "Refine"}
-              </button>
-              <button
-                type="button"
-                className={
-                  "sn-composer-chip" + (agentStep === "review" ? " is-active" : "")
-                }
-                onClick={() => setAgentStep("review")}
-              >
-                {zh ? "审查" : "Review"}
-              </button>
+              ))}
             </div>
+            <div className="sn-upload-menu-wrap" ref={uploadMenuRef}>
+              <button
+                type="button"
+                className={
+                  "sn-composer-attach" + (uploadMenuOpen ? " is-active" : "")
+                }
+                aria-expanded={uploadMenuOpen}
+                aria-haspopup="menu"
+                title={zh ? "上传素材、产品表、PDF 或抓取旧站" : "Upload files or import data"}
+                onClick={() => setUploadMenuOpen((v) => !v)}
+              >
+                <Paperclip size={17} aria-hidden="true" />
+              </button>
+              {uploadMenuOpen && (
+                <div
+                  className="sp-glass sp-popover sn-upload-popover"
+                  role="menu"
+                  aria-label={zh ? "快速上传资料" : "Quick upload"}
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="sp-popover-item"
+                    onClick={() => {
+                      setUploadMenuOpen(false);
+                      openDrawer("assets");
+                    }}
+                  >
+                    <span>{zh ? "上传图片与高清素材" : "Upload images & media"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="sp-popover-item"
+                    onClick={() => {
+                      setUploadMenuOpen(false);
+                      openDrawer("products");
+                    }}
+                  >
+                    <span>{zh ? "导入产品 Excel 报价表" : "Import product Excel"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="sp-popover-item"
+                    onClick={() => {
+                      setUploadMenuOpen(false);
+                      openDrawer("facts");
+                    }}
+                  >
+                    <span>{zh ? "添加公司事实与资质" : "Add company facts"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="sp-popover-item"
+                    onClick={() => {
+                      setUploadMenuOpen(false);
+                      openDrawer("website-reads");
+                    }}
+                  >
+                    <span>{zh ? "抓取旧官网迁移资料" : "Scrape legacy website"}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+          <textarea
+            className="sp-composer-input"
+            rows={2}
+            value={instruction}
+            onChange={(e) => setInstruction(e.target.value)}
+            disabled={role === "viewer" || submitting || !selectedPage}
+            placeholder={
+              agentStep === "refine"
+                ? zh
+                  ? "例如，精简首屏标题，突出交付周期"
+                  : "Try a shorter headline about delivery time"
+                : zh
+                  ? "想重点检查哪些内容？（可选）"
+                  : "What should we check? (Optional)"
+            }
+            aria-label={zh ? "当前页面的操作要求" : "Instructions for this page"}
+          />
+          <div className="sp-composer-foot">
             <label className="sp-consent-inline">
               <input
                 type="checkbox"
@@ -1272,7 +1279,7 @@ export function AICockpitView({
                     ? "发送"
                     : "Send"}
               </span>
-              <ArrowRight size={13} aria-hidden="true" />
+              <ArrowUp size={15} aria-hidden="true" />
             </button>
           </div>
         </form>
