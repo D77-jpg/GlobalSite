@@ -40,6 +40,7 @@
 | S4 Agent 与审核 | `docs/design/S4-Agent与审核.md` | 站点+步骤活动锁、Task 租约、派发代次同时成立；冻结输入、逐页结果先存再结算、已完成页恢复幂等。数字/认证/年份/产能必须引用匹配的当前 confirmed 事实；审批与 `requirePublishableSite` 重新校验；正文只接受文本/白名单区块，不执行生成 HTML/脚本。 |
 | S5 构建与发布 | `docs/design/S5-构建与发布.md` | builder 只编译可信 Astro 路由与转义后的冻结数据；独立子进程、环境白名单、禁网络、堆 512MiB/90 秒。版本不可变，引用事实仍 confirmed 且 revision 匹配；新发布要求当前页批准 hash；回滚只用曾 live 的原始 zip。Cloudflare Token 按组织+站点 AES-GCM；远端 POST 前持久记录 `attemptedAt`，模糊结果只查唯一标记，禁止盲目重发。 |
 | S6 询盘与通知 | `docs/design/S6-询盘与通知.md` | 网关保留独立 Origin/CORS、IP/站点限流、大小与附件限制、Turnstile；受限 `publicId` 查找只允许路由元数据，随后恢复组织上下文。先事务存档+任务+计量再返回成功；`submissionId` 并发幂等。访客内容/来源/备注/附件与 AI 结果加密；日志禁记原始 IP、邮箱、正文、附件名。通知出站先记 `attemptedAt`；未知 SMTP 结果停重试。 |
+| S60 询盘 AI 与隐私 | `docs/design/S60-上线前测试与合规收口.md` | 询盘 AI 只发送脱敏留言，隐私页与开关中英文同步说明。恢复时在租约围栏事务内重读加密结果，有结果按原操作结算一次，未知按 S35 限额吸收。禁止重发、跨租户结算或强制绕过月上限。 |
 | S7/J1 连接 | `docs/design/S7-GlobalCRM连接.md` | 精确来源白名单、固定公开 DNS/IP、无重定向、超时/体积限制、加密凭证、connection generation/I/O lease/Task fence 同时保留。同步先落盘再推进；远端更新进候选；接受才替换。新隐私快照 `s7-v1` 才可推送。**当前暂缓，不接。** |
 | S8–S11 B2B | `docs/design/S8-S11-B2B建站.md` | `buyerProfile` 是私有建站指引，不是商业事实；缺口只由当前 confirmed 事实计算。新区块 `items` 所有公开文字、引用、图片、下载文件校验本组织与当前修订；evidence/customization/case-study 必须有支持文字；构建快照与审批锁覆盖嵌套 items。参考站最多 3 个，只研究结构。 |
 | S15–S20 工作台 | `docs/design/S15…S20` | 侧栏/页面切换/移动导航共享权限过滤；Agent 进度与产出以真实记录为准；禁止装饰 Banner、虚构指标、伪聊天。技术诊断默认折叠。 |
