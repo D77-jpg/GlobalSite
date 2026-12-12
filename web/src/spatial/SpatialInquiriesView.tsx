@@ -86,6 +86,7 @@ export function SpatialInquiriesView({
   const [status, setStatus] = useState("");
   const [searchText, setSearchText] = useState("");
   const [includeDuplicates, setIncludeDuplicates] = useState(false);
+  const [showDetail, setShowDetail] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [summary, setSummary] = useState<InquirySummary | null>(null);
   const [items, setItems] = useState<InquiryItem[]>([]);
@@ -180,6 +181,7 @@ export function SpatialInquiriesView({
     visibleItems.find((r) => r.id === selectedId) ?? visibleItems[0] ?? null;
 
   useEffect(() => {
+    if (!activeItem) setShowDetail(false);
     setNotesDraft(activeItem?.notes ?? "");
     setNotice("");
   }, [activeItem?.id, activeItem?.notes]);
@@ -217,7 +219,7 @@ export function SpatialInquiriesView({
   const targetSiteForConfig = siteId || currentSiteId || sites[0]?.id || "";
 
   return (
-    <div className="sn-page">
+    <div className="sn-page sn-inbox" data-detail={showDetail && !!activeItem}>
       <header className="sn-page-head">
         <div>
           <h1>{zh ? "客户询盘管理中心" : "Customer Inquiries"}</h1>
@@ -261,9 +263,6 @@ export function SpatialInquiriesView({
               {zh ? `新询盘 ${newCount} 条` : `${newCount} new`}
             </span>
           </div>
-          <svg viewBox="0 0 68 34" className="sn-sparkline" aria-hidden="true">
-            <path d="M 3 28 C 14 26, 20 18, 30 20 C 40 22, 48 11, 65 6" />
-          </svg>
         </div>
 
         <div className="sn-kpi-card">
@@ -322,7 +321,7 @@ export function SpatialInquiriesView({
       </section>
 
       {/* Single-Row Glass Filter Bar (matching 04) */}
-      <div className="sn-filter-bar">
+      <div className="sn-filter-bar sn-inbox-filters" data-open={advancedOpen}>
         <select
           className="sn-select sn-filter-search"
           aria-label={zh ? "站点" : "Site"}
@@ -419,7 +418,7 @@ export function SpatialInquiriesView({
           onClick={() => setAdvancedOpen((v) => !v)}
         >
           <SlidersHorizontal size={12} aria-hidden="true" />
-          <span>{zh ? "高级筛选" : "Filters"}</span>
+          <span>{(zh ? "筛选" : "Filters") + (status || includeDuplicates || siteId ? " •" : "")}</span>
         </button>
         <button
           type="button"
@@ -491,7 +490,7 @@ export function SpatialInquiriesView({
                     key={r.id}
                     type="button"
                     className={"sn-inquiry-item" + (active ? " is-active" : "")}
-                    onClick={() => setSelectedId(r.id)}
+                    onClick={() => { setSelectedId(r.id); setShowDetail(true); }}
                   >
                     <div className="sn-inquiry-item-head">
                       <strong>
@@ -520,6 +519,9 @@ export function SpatialInquiriesView({
         >
           {activeItem ? (
             <>
+              <button type="button" className="sn-btn sn-list-back" onClick={() => setShowDetail(false)}>
+                {zh ? "返回收件箱" : "Back to inbox"}
+              </button>
               <div className="sn-inquiry-detail-head">
                 <div>
                   <h2>

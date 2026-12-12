@@ -2949,7 +2949,7 @@
   font-size: 13px;
 }
 
-/* Overlapping Mobile Phone Twin Frame (390px True Mobile Viewport Scaled Smoothly) */
+/* Mobile Phone Twin Frame (390px True Mobile Viewport Scaled Smoothly) */
 .sp-device-mobile {
   position: absolute;
   right: 4px;

@@ -1,6 +1,6 @@
-import { expect, test, type Page, type Response } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { gotoWorkspace } from "./helpers/site-login";
+import { gotoWorkspace, respectBrowserLimit } from "./helpers/site-login";
 
 const enabled =
   process.env.S38_E2E_ISOLATED === "1" &&
@@ -47,26 +47,6 @@ async function fixture(page: Page) {
   expect(result.status(), "synthetic isolation login").toBe(200);
   await result.dispose();
   return receipt;
-}
-
-async function respectBrowserLimit(
-  page: Page,
-  action: () => Promise<Response>,
-) {
-  let response = await action();
-  if (response.status() === 429) {
-    const wait = Math.max(
-      1000,
-      Math.min(
-        60_000,
-        Number((await response.headerValue("retry-after")) || "60") * 1000,
-      ),
-    );
-    test.setTimeout(test.info().timeout + wait + 10000);
-    await page.waitForTimeout(wait);
-    response = await action();
-  }
-  return response;
 }
 
 async function requirePhotos(page: Page) {
@@ -418,5 +398,163 @@ test("S38 full Verona canvas is legible on desktop, tablet and mobile", async ({
         animations: "disabled",
       });
     }
+  }
+});
+
+test("S54 workspace preserves readable previews, actions and tabs at all four widths", async ({
+  page,
+}) => {
+  test.skip(!enabled, "Requires the dedicated S38 fixture launcher");
+  test.setTimeout(150000);
+  const { siteId } = await fixture(page);
+  const site = "/sites/" + siteId;
+  const box = async (selector: string) => {
+    const element = page.locator(selector).first();
+    await expect(element).toBeVisible();
+    const rect = await element.boundingBox();
+    if (!rect) throw new Error("Missing rectangle: " + selector);
+    return rect;
+  };
+  const preview = async (selector: string) => {
+    await expect(
+      page.frameLocator(selector).first().locator("h1").first(),
+    ).toBeVisible();
+    const frame = await box(selector);
+    expect(frame.width).toBeGreaterThan(230);
+    expect(frame.height).toBeGreaterThan(300);
+    expect(frame.x + frame.width).toBeLessThanOrEqual(
+      page.viewportSize()!.width + 1,
+    );
+  };
+  const sizes = [
+    [375, 812],
+    [390, 844],
+    [768, 1024],
+    [1440, 900],
+  ];
+  await page.setViewportSize({ width: 375, height: 812 });
+  await gotoWorkspace(page, site + "/cockpit");
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    if (width < 640) {
+      if (width === 390)
+        await page
+          .locator(".sp-browser-chrome .sp-device-switch button")
+          .last()
+          .click();
+      await preview(".sp-preview-iframe-mobile");
+      await page.locator(".sp-phone-solo-bar button").first().click();
+    }
+    await preview(".sp-preview-iframe");
+    if (width < 1024) {
+      await page.locator(".sp-cockpit-toggle").click();
+      await expect(page.locator(".sp-cockpit-rail")).toBeVisible();
+      await expect(page.locator(".sp-composer-send")).toBeDisabled();
+      await page.locator(".sp-cockpit-toggle").click();
+    } else {
+      await page.locator(".sp-twin-toggle").click();
+      const desk = await box(".sp-device-desktop");
+      const phone = await box(".sp-device-mobile");
+      expect(phone.x).toBeGreaterThanOrEqual(desk.x + desk.width);
+    }
+  }
+  await page.locator(".sp-publish-btn").click();
+  const tabs = page.locator(".sn-underline-tab");
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    await expect(tabs).toHaveCount(4);
+    for (const tab of await tabs.all()) {
+      await tab.click();
+      await expect(tab).toHaveAttribute("aria-selected", "true");
+      expect(
+        await tab.evaluate((el) => el.scrollHeight <= el.clientHeight + 1),
+      ).toBe(true);
+      const rect = (await tab.boundingBox())!;
+      expect(rect.y + rect.height).toBeLessThanOrEqual(
+        (await box(".sn-publish-body")).y,
+      );
+    }
+  }
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".sn-publish-tabs")).toHaveCount(0);
+  const canvasSources = await respectBrowserLimit(page, async () => {
+    const sources = page.waitForResponse(
+      (r) => new URL(r.url()).pathname === "/api/v1" + site + "/sources",
+    );
+    await gotoWorkspace(page, site + "/spatial");
+    return sources;
+  });
+  expect(canvasSources.status(), "canvas sources").toBe(200);
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    const canvas = page.locator(".sp-canvas-viewport");
+    await expect(canvas).toBeVisible();
+    await expect
+      .poll(() => canvas.evaluate((el) => el.scrollWidth - el.clientWidth))
+      .toBeLessThanOrEqual(1);
+    const action = await box(".sp-hero-actions .sp-enter-btn");
+    expect(action.x + action.width).toBeLessThan(width);
+    expect(action.y + action.height).toBeLessThan(height);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  // A busy shared bucket can reject the drawer read even after the canvas loads.
+  // Only retry a confirmed 429, using the visible recovery action.
+  const products = await respectBrowserLimit(page, async (retry) => {
+    const response = page.waitForResponse(
+      (r) =>
+        new URL(r.url()).pathname === "/api/v1/products" &&
+        r.request().method() === "GET",
+    );
+    if (!retry) {
+      await page.locator(".sp-kb-link").first().click();
+    } else {
+      await page
+        .locator(".sp-drawer-sheet")
+        .getByRole("button", { name: "重试" })
+        .click();
+    }
+    return response;
+  });
+  expect(products.status(), "drawer products").toBe(200);
+  await expect(page.locator(".sn-list-card").first()).toBeVisible();
+  await page.locator(".sn-list-card").first().click();
+  await expect(page.locator(".sn-inspector-hero")).toBeVisible();
+  await page.locator(".sn-list-back").click();
+  expect((await box(".sp-drawer-sheet")).width).toBeGreaterThanOrEqual(388);
+  await page.keyboard.press("Escape");
+  await page.locator(".sp-hud button:has(.lucide-settings)").first().click();
+  await expect(page.locator(".sn-settings-scroll")).toBeVisible();
+  for (const [width, height] of sizes.slice(0, 3)) {
+    await page.setViewportSize({ width, height });
+    expect((await box(".sp-settings-modal-nav")).height).toBeLessThan(80);
+  }
+  await gotoWorkspace(page, site + "?tab=guide");
+  await expect(page.locator(".s45-demo-preview")).toHaveAttribute(
+    "href",
+    site + "/spatial",
+  );
+  await expect(
+    page.locator('.s45-inspector a[href="/sites/new"]'),
+  ).toBeVisible();
+  await expect(page.locator(".s45-consent-box")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "选择首页设计" })).toHaveCount(
+    0,
+  );
+  await gotoWorkspace(page, "/skills");
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    await page.locator(".skm-btn-demo").first().click();
+    if (width < 640) {
+      await preview(".skm-studio-phone-iframe");
+      await page.locator(".skm-device-toggle button").first().click();
+    }
+    await preview(".skm-studio-iframe");
+    if (width <= 1024) {
+      await page.locator(".skm-show-details").click();
+      await expect(page.locator(".skm-studio-aside")).toBeVisible();
+      await page.locator(".skm-show-details").click();
+      await preview(".skm-studio-iframe");
+    }
+    await page.locator(".skm-studio-close").click();
   }
 });

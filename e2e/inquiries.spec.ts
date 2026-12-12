@@ -313,12 +313,22 @@ test("S6 preview: privacy choices, multi-product inquiry with attachment, manage
   ).toBeVisible();
   await expect(page.getByLabel("状态", { exact: true })).toBeVisible();
   await page.goto("/inquiries?siteId=" + site.id);
+  const filters = page.getByRole("button", { name: /^筛选/ });
+  await expect(filters).toHaveAttribute("aria-expanded", "false");
+  await filters.click();
+  await expect(filters).toHaveAttribute("aria-expanded", "true");
   await page
     .getByRole("group", { name: "询盘状态", exact: true })
     .getByRole("button", { name: /^跟进中/ })
     .click();
   const record = page.locator(".sn-inquiry-item", { hasText: "Fixture Buyer" });
   await expect(record.getByText("跟进中", { exact: true })).toBeVisible();
+  await filters.click();
+  await expect(page.getByRole("group", { name: "询盘状态" })).not.toBeVisible();
+  await record.click();
+  await expect(record).not.toBeVisible();
+  await page.getByRole("button", { name: "返回收件箱" }).click();
+  await expect(record).toBeVisible();
   await record.click();
   await page
     .locator('article[aria-label="询盘详情"]')

@@ -1,6 +1,7 @@
 import { WorkspaceFrame } from "./workspace-frame";
 import { KnowledgeShell } from "./knowledge-hub";
 import { SettingsShell } from "./settings-hub";
+import { OrganizationNameForm } from "./spatial/OrganizationNameForm";
 import { GlobalSiteLogo } from "./ui/GlobalSiteLogo";
 import "./catalog.css";
 import { safeReturnTo } from "./navigation";
@@ -720,11 +721,10 @@ function SettingsSection({
   );
 }
 function OrganizationPage({ org }: { org: OrganizationResource }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { me } = useContext(Auth);
   const { data, error, reload } = org;
   const { data: orgs } = useData<any[]>("/organizations", true);
-  const [success, setSuccess] = useState("");
   const [switchError, setSwitchError] = useState<unknown>();
   return (
     <div className="account-page account-organization">
@@ -738,23 +738,14 @@ function OrganizationPage({ org }: { org: OrganizationResource }) {
               <Building2 size={20} />
               <h2>{t("organization")}</h2>
             </div>
-            <Notice success={success} error={switchError} />
-            {me.role === "admin" ? (
-              <Form
-                key={data.name}
-                fields={[{ key: "name", label: "organizationName" }]}
-                initial={{ name: data.name }}
-                onSubmit={async (value) => {
-                  await api("/organization", "PATCH", value);
-                  setSuccess(t("saved"));
-                  await reload();
-                }}
-              />
-            ) : (
-              <p>
-                {data.name} · {t("readOnly")}
-              </p>
-            )}
+            <Notice error={switchError} />
+            <OrganizationNameForm
+              key={me.organizationId}
+              initialName={data.name}
+              locale={locale}
+              canEdit={me.role === "admin"}
+              onSaved={async () => { await reload(); }}
+            />
             {orgs && orgs.length > 1 && (
               <div className="field">
                 <label htmlFor="org-switch">{t("selectOrganization")}</label>

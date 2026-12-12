@@ -300,8 +300,8 @@ export function SpatialPublishModal({
             : "Configured",
         desc: urlMissing
           ? zh
-            ? "请在右侧填写正式 HTTPS 网址以生成可预览版本"
-            : "Enter your live HTTPS URL on the right to build previews"
+            ? "请在发布设置中填写正式 HTTPS 网址以生成可预览版本"
+            : "Enter your HTTPS URL in publishing settings to build previews"
           : String(cfg?.canonicalBaseUrl ?? ""),
       },
       {
@@ -461,7 +461,10 @@ export function SpatialPublishModal({
               role="tab"
               aria-selected={tab === idKey}
               className={"sn-underline-tab" + (tab === idKey ? " is-active" : "")}
-              onClick={() => setTab(idKey)}
+              onClick={(event) => {
+                setTab(idKey);
+                event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+              }}
             >
               {label}
             </button>
@@ -1087,7 +1090,7 @@ export function SpatialPublishModal({
                 <div key={v.id} className="sn-session-row">
                   <div className="sn-session-info">
                     <strong>
-                      v{v.versionNumber ?? v.id.slice(-4)} · {v.status}
+                      v{v.number} · {zh ? ({ ready: "已就绪", failed: "构建失败", queued: "排队中", building: "构建中" } as Record<string, string>)[v.status] ?? "处理中" : v.status}
                     </strong>
                     <small>
                       {v.createdAt
@@ -1109,7 +1112,7 @@ export function SpatialPublishModal({
                         </a>
                         <a
                           className="sn-btn is-sm"
-                          href={`/api/v1/site-versions/${v.id}/export.zip`}
+                          href={`/api/v1/site-versions/${v.id}/export`}
                         >
                           <Download size={12} aria-hidden="true" />
                           <span>{zh ? "下载 ZIP" : "ZIP"}</span>

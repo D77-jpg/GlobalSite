@@ -173,7 +173,18 @@ export function AICockpitView({
   const [previewHtml, setPreviewHtml] = useState("");
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewNonce, setPreviewNonce] = useState(0);
-  const [deviceMode, setDeviceMode] = useState<DeviceMode>("dual");
+  const [deviceMode, setDeviceMode] = useState<DeviceMode>(() =>
+    window.matchMedia("(max-width: 640px)").matches ? "mobile" : "desktop",
+  );
+  const [editing, setEditing] = useState(false);
+  useEffect(() => {
+    const compact = window.matchMedia("(max-width: 1024px)");
+    const onResize = () => {
+      if (compact.matches) setDeviceMode((mode) => mode === "dual" ? "desktop" : mode);
+    };
+    compact.addEventListener("change", onResize);
+    return () => compact.removeEventListener("change", onResize);
+  }, []);
   const [cockpitMode, setCockpitMode] = useState<"flow" | "blocks" | "history">("flow");
   const [fullscreenPreview, setFullscreenPreview] = useState(false);
   const [activeXrayFactId, setActiveXrayFactId] = useState<string | null>(null);
@@ -727,16 +738,21 @@ export function AICockpitView({
       className={
         "sp-cockpit-layout" + (fullscreenPreview ? " is-fullscreen" : "")
       }
+      data-editing={editing}
       aria-label={zh ? "精修驾驶舱" : "AI Command Cockpit"}
     >
-      {/* Left Floating Glass AI Command Cockpit Rail */}
+      <button type="button" className="sn-btn sp-cockpit-toggle" aria-pressed={editing}
+        onClick={() => setEditing((value) => !value)}>
+        {editing ? <Monitor size={16} /> : <Sparkles size={16} />}
+        {editing ? (zh ? "返回网站预览" : "Back to preview") : (zh ? "精修指令、区块与历史" : "Edit, blocks & history")}
+      </button>
       <aside className="sp-glass sp-cockpit-rail is-refined">
         <header className="sp-cockpit-rail-head">
           <span className="sp-cockpit-bot-icon" aria-hidden="true">
             <Bot size={17} />
           </span>
           <div className="sp-cockpit-rail-title">
-            <h1>{zh ? "AI Command Cockpit" : "AI Command Cockpit"}</h1>
+            <h1>{zh ? "精修驾驶舱" : "AI Command Cockpit"}</h1>
             <p>
               {activeRun
                 ? zh
@@ -1223,16 +1239,16 @@ export function AICockpitView({
               >
                 {zh ? "审查" : "Review"}
               </button>
-              <label className="sp-consent-inline">
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  disabled={role === "viewer" || submitting || !selectedPage}
-                  onChange={(e) => setConsent(e.target.checked)}
-                />
-                <span>{zh ? "同意执行" : "Confirm"}</span>
-              </label>
             </div>
+            <label className="sp-consent-inline">
+              <input
+                type="checkbox"
+                checked={consent}
+                disabled={role === "viewer" || submitting || !selectedPage}
+                onChange={(e) => setConsent(e.target.checked)}
+              />
+              <span>{zh ? "同意执行" : "Confirm"}</span>
+            </label>
             <button
               type="submit"
               className="sp-composer-send"
@@ -1401,7 +1417,7 @@ export function AICockpitView({
                     >
                       <button
                         type="button"
-                        className={deviceMode === "dual" ? "is-active" : ""}
+                        className={"sp-twin-toggle" + (deviceMode === "dual" ? " is-active" : "")}
                         title={zh ? "桌面 + 手机双生同屏" : "Desktop + Mobile twin"}
                         onClick={() => setDeviceMode("dual")}
                       >
@@ -1424,6 +1440,10 @@ export function AICockpitView({
                       </button>
                     </div>
 
+                    <button type="button" className={"sp-chrome-xray-pill" + (xrayEnabled ? " is-on" : "")}
+                      aria-pressed={xrayEnabled} onClick={toggleXray}>
+                      <Zap size={12} aria-hidden="true" /> X-Ray
+                    </button>
                     <button
                       type="button"
                       className="sp-chrome-fs-btn"
@@ -1499,7 +1519,7 @@ export function AICockpitView({
             </div>
           )}
 
-          {/* Overlapping Mobile Phone Live Twin Frame (Realistic iPhone 16 Pro Hardware) */}
+          {/* Mobile Phone Live Twin Frame (Realistic iPhone 16 Pro Hardware) */}
           {deviceMode !== "desktop" && (
             <div
               className={
@@ -1513,10 +1533,10 @@ export function AICockpitView({
                   <button
                     type="button"
                     className="sp-mini-btn"
-                    onClick={() => setDeviceMode("dual")}
+                    onClick={() => setDeviceMode("desktop")}
                   >
-                    <Columns2 size={12} aria-hidden="true" />
-                    <span>{zh ? "切回双端" : "Twin view"}</span>
+                    <Monitor size={12} aria-hidden="true" />
+                    <span>{zh ? "桌面端" : "Desktop"}</span>
                   </button>
                   <button
                     type="button"
@@ -1532,6 +1552,7 @@ export function AICockpitView({
                       "sp-chrome-xray-pill" + (xrayEnabled ? " is-on" : "")
                     }
                     onClick={toggleXray}
+                    aria-pressed={xrayEnabled}
                   >
                     <Zap size={12} aria-hidden="true" />
                     <span>{xrayEnabled ? "X-Ray ON" : "X-Ray OFF"}</span>

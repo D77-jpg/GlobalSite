@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   Activity,
@@ -108,6 +108,16 @@ export function SpatialOverlays({
     setSettingsTab,
     closeModal,
   } = useSpatialShell();
+
+  const settingsNav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = settingsNav.current;
+    if (!nav) return;
+    const revealActive = () => nav.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const observer = new ResizeObserver(revealActive);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [modal, settingsTab, currentSiteId]);
 
   const [counts, setCounts] = useState<KbCounts>({
     products: null,
@@ -469,7 +479,7 @@ export function SpatialOverlays({
       label: string;
       icon: typeof Settings;
     }> = [
-      { id: "ai", label: zh ? "AI 服务商" : "AI Providers", icon: Sparkles },
+      { id: "ai", label: zh ? "AI 设置" : "AI settings", icon: Sparkles },
       {
         id: "organization",
         label: zh ? "组织设置" : "Organization",
@@ -521,6 +531,7 @@ export function SpatialOverlays({
 
           <div className="sp-settings-modal-grid">
             <nav
+              ref={settingsNav}
               className="sp-settings-modal-nav"
               aria-label={zh ? "设置分类导航" : "Settings sections"}
             >
@@ -537,6 +548,7 @@ export function SpatialOverlays({
                         "sp-settings-nav-item" +
                         (settingsTab === tabId ? " is-active" : "")
                       }
+                      aria-current={settingsTab === tabId ? "page" : undefined}
                       onClick={() => setSettingsTab(tabId)}
                     >
                       <Icon size={14} aria-hidden="true" />
@@ -564,6 +576,7 @@ export function SpatialOverlays({
                       "sp-settings-nav-item" +
                       (settingsTab === tabId ? " is-active" : "")
                     }
+                    aria-current={settingsTab === tabId ? "page" : undefined}
                     onClick={() => setSettingsTab(tabId)}
                   >
                     <Icon size={14} aria-hidden="true" />

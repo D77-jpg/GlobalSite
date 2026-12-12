@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Activity,
@@ -30,6 +30,7 @@ import { api } from "../api";
 import type { Locale } from "../i18n";
 import { SiteCardPreview } from "../sites/SiteCardPreview";
 import { templateLabels } from "../sites/shared";
+import { publicationState, contentProgress } from "./site-progress";
 import { useSpatialShell } from "./SpatialShellContext";
 
 type Role = "admin" | "editor" | "viewer";
@@ -83,12 +84,12 @@ function statusBadge(
     return { label: zh ? "已发布" : "Published", tone: "is-teal" };
   }
   if (status === "draft") {
-    return { label: zh ? "待审核" : "Review", tone: "is-amber" };
+    return { label: zh ? "未发布" : "Not published", tone: "is-amber" };
   }
   if (status === "archived") {
     return { label: zh ? "已归档" : "Archived", tone: "" };
   }
-  return { label: status, tone: "" };
+  return { label: zh ? "发布状态待核实" : "Launch unverified", tone: "" };
 }
 
 export function SpatialSitesView({
@@ -114,6 +115,8 @@ export function SpatialSitesView({
   const [pageStatsBySite, setPageStatsBySite] = useState<
     Record<string, SitePageSummary>
   >({});
+  const [publication, setPublication] = useState<Record<string, string>>({});
+  const [previewSite, setPreviewSite] = useState("");
   const [reloadNonce, setReloadNonce] = useState(0);
   // S53 Multilingual Clone + GEO Growth Toolbox state
   const [cloneLang, setCloneLang] = useState("de");
@@ -153,59 +156,45 @@ export function SpatialSitesView({
     };
   }, [overlayTick, reloadNonce]);
 
-  // Fetch real page counts for visible sites so approval bars & ring gauge reflect real data
+  // The site lifecycle flag does not track deployments. Limit concurrent history requests.
   useEffect(() => {
-    if (!sites.length) return;
     let alive = true;
-    void Promise.all(
-      sites.slice(0, 12).map(async (s) => {
-        try {
-          const res = await api<{ items?: Array<{ status: string }> }>(
-            `/sites/${s.id}/pages`,
-          );
-          const list = res.items ?? [];
-          return [
-            s.id,
-            {
-              total: list.length,
-              approved: list.filter((p) => p.status === "approved").length,
-            },
-          ] as const;
-        } catch {
-          return [
-            s.id,
-            { total: s.plan?.nodes?.length ?? 0, approved: 0 },
-          ] as const;
-        }
-      }),
-    ).then((entries) => {
-      if (!alive) return;
-      setPageStatsBySite(Object.fromEntries(entries));
-    });
-    return () => {
-      alive = false;
-    };
+    const queue = [...sites];
+    async function worker() {
+      while (alive && queue.length) {
+        const site = queue.shift()!;
+        const rows = site.status === "archived" ? [] : await api<{ status: string }[]>(
+          "/sites/" + site.id + "/deployments",
+        ).catch(() => undefined);
+        if (alive) setPublication((prev) => ({ ...prev, [site.id]: publicationState(site.status, rows) }));
+      }
+    }
+    void Promise.all(Array.from({ length: Math.min(4, sites.length) }, worker));
+    return () => { alive = false; };
   }, [sites]);
+
+  const onPages = useCallback((id: string, pages: { status: string }[]) => {
+    setPageStatsBySite((prev) => ({ ...prev, [id]: {
+      total: pages.length, approved: pages.filter((p) => p.status === "approved").length,
+    } }));
+  }, []);
 
   const counts = useMemo(() => {
     let draft = 0;
     let published = 0;
     let archived = 0;
     for (const s of sites) {
-      if (s.status === "published" || s.status === "live") published += 1;
-      else if (s.status === "archived") archived += 1;
-      else draft += 1;
+      if (publication[s.id] === "published") published += 1;
+      else if (publication[s.id] === "archived") archived += 1;
+      else if (publication[s.id] === "draft") draft += 1;
     }
-    return { all: sites.length, draft, published, archived };
-  }, [sites]);
+    return { all: sites.length, draft, published, archived, pending: sites.length - draft - published - archived };
+  }, [sites, publication]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = sites.filter((s) => {
-      if (statusFilter === "published" && s.status !== "published" && s.status !== "live")
-        return false;
-      if (statusFilter === "draft" && s.status !== "draft") return false;
-      if (statusFilter === "archived" && s.status !== "archived") return false;
+      if (statusFilter !== "all" && publication[s.id] !== statusFilter) return false;
       if (q) {
         const hay = `${s.name} ${(s.targetMarkets ?? []).join(" ")} ${s.language ?? ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -217,31 +206,24 @@ export function SpatialSitesView({
       const tb = Date.parse(b.updatedAt ?? "") || 0;
       return sortDesc ? tb - ta : ta - tb;
     });
-  }, [sites, search, statusFilter, sortDesc]);
+  }, [sites, search, statusFilter, sortDesc, publication]);
 
   const activeSite =
-    filtered.find((s) => s.id === selectedId) ?? filtered[0] ?? sites[0] ?? null;
+    filtered.find((s) => s.id === selectedId) ?? filtered[0] ?? null;
 
-  const activeStats = activeSite
-    ? (pageStatsBySite[activeSite.id] ?? {
-        total: activeSite.plan?.nodes?.length ?? 0,
-        approved: 0,
-      })
-    : { total: 0, approved: 0 };
+  const activeId = activeSite?.id;
+  useEffect(() => {
+    let alive = true;
+    setPreviewSite("");
+    if (activeId) void api<{ status: string }[]>("/sites/" + activeId + "/versions")
+      .then((versions) => {
+        if (alive && versions.some((v) => v.status === "ready")) setPreviewSite(activeId);
+      }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [activeId, overlayTick]);
 
-  // Compute real readiness progress strictly from real data (planConfirmed, products, pages, approved)
-  const readinessPct = useMemo(() => {
-    if (!activeSite) return 0;
-    let score = 0;
-    if ((activeSite.productIds?.length ?? 0) > 0) score += 25;
-    if (activeSite.planConfirmed) score += 25;
-    if (activeStats.total > 0) score += 25;
-    if (activeStats.total > 0) {
-      score += Math.round((activeStats.approved / activeStats.total) * 25);
-    }
-    return Math.min(100, score);
-  }, [activeSite, activeStats]);
-
+  const activeStats = activeId ? pageStatsBySite[activeId] : undefined;
+  const readinessPct = activeSite && activeStats ? contentProgress(activeSite, activeStats) : 0;
   const ringCircumference = 2 * Math.PI * 24;
   const ringOffset = ringCircumference * (1 - readinessPct / 100);
 
@@ -271,11 +253,12 @@ export function SpatialSitesView({
       <header className="sn-page-head">
         <div>
           <h1>{zh ? "我的网站" : "My Sites"}</h1>
-          <p className="sn-page-sub">
+          {sites.length > 0 && <p className="sn-page-sub">
             {zh
-              ? `${counts.all} 个站点 · ${counts.draft} 待审核 · ${counts.published} 已发布`
-              : `${counts.all} sites · ${counts.draft} in review · ${counts.published} live`}
-          </p>
+              ? `${counts.all} 个站点 · ${counts.draft} 未发布 · ${counts.published} 已发布`
+              : `${counts.all} sites · ${counts.draft} unpublished · ${counts.published} live`}
+            {counts.pending > 0 && (zh ? " · " + counts.pending + " 待核实" : " · " + counts.pending + " unverified")}
+          </p>}
         </div>
         <div className="sn-page-head-actions">
           {role !== "viewer" && (
@@ -296,7 +279,7 @@ export function SpatialSitesView({
       <div className="sn-sites-layout">
         <div className="sn-sites-main">
           {/* Glass Filter Bar (matching 03) */}
-          <div className="sn-filter-bar">
+          {(sites.length > 1 || statusFilter !== "all" || search) && <div className="sn-filter-bar">
             <div className="sn-input-icon-wrap sn-filter-search">
               <Search size={14} aria-hidden="true" />
               <input
@@ -332,7 +315,7 @@ export function SpatialSitesView({
               {(
                 [
                   ["all", zh ? `全部 (${counts.all})` : `All (${counts.all})`],
-                  ["draft", zh ? `待审核 (${counts.draft})` : `Review (${counts.draft})`],
+                  ["draft", zh ? `未发布 (${counts.draft})` : `Unpublished (${counts.draft})`],
                   ["published", zh ? `已发布 (${counts.published})` : `Live (${counts.published})`],
                   ["archived", zh ? `归档 (${counts.archived})` : `Archived (${counts.archived})`],
                 ] as const
@@ -365,17 +348,24 @@ export function SpatialSitesView({
                     : "Oldest ↑"}
               </span>
             </button>
-          </div>
+          </div>}
 
-          {/* Site Cards Grid + New Site Dashed Ghost Card */}
           {loading ? (
             <div className="sn-glass-panel sn-empty-state" role="status">
               <p>{zh ? "正在加载站点…" : "Loading sites…"}</p>
             </div>
+          ) : !sites.length ? (
+            !error && <div className="sn-glass-panel sn-empty-state">
+              <Globe2 size={28} aria-hidden="true" />
+              <h2>{zh ? "尚未创建站点" : "No websites yet"}</h2>
+              <p>{role === "viewer" ? (zh ? "请联系管理员创建站点。" : "Ask an admin to create a website.") : (zh ? "准备一份产品目录、几张照片或一段业务介绍，即可创建第一个网站。" : "Start with a catalog, a few photos or a short business introduction.")}</p>
+            </div>
+          ) : !filtered.length ? (
+            <p role="status">{zh ? "没有匹配的站点" : "No matching websites"}</p>
           ) : (
             <div
               className={
-                "sn-sites-grid" + (viewMode === "list" ? " is-list" : "")
+                "sn-sites-grid" + (viewMode === "list" || sites.length === 1 ? " is-list" : "")
               }
             >
               {filtered.map((s) => {
@@ -387,7 +377,7 @@ export function SpatialSitesView({
                   stats.total > 0
                     ? Math.round((stats.approved / stats.total) * 100)
                     : 0;
-                const badge = statusBadge(s.status, zh);
+                const badge = statusBadge(publication[s.id] ?? "unknown", zh);
                 const selected = activeSite?.id === s.id;
                 return (
                   <article
@@ -409,9 +399,6 @@ export function SpatialSitesView({
                             <span className="sn-badge">{styleLabel(s)}</span>
                             <span className={"sn-badge " + badge.tone}>
                               {badge.label}
-                              {stats.total > 0
-                                ? ` · ${stats.approved}/${stats.total}`
-                                : ""}
                             </span>
                           </div>
                         </div>
@@ -447,12 +434,13 @@ export function SpatialSitesView({
                       <SiteCardPreview
                         siteId={s.id}
                         name={s.name}
-                        plannedPages={stats.total}
+                        plannedPages={s.plan?.nodes?.length ?? 0}
+                        onPages={onPages}
                         locale={locale}
                       />
                     </div>
 
-                    <div className="sn-site-progress">
+                    {pageStatsBySite[s.id] && <div className="sn-site-progress">
                       <div className="sn-site-progress-head">
                         <span>
                           {zh
@@ -466,7 +454,7 @@ export function SpatialSitesView({
                         max={100}
                         aria-label={zh ? "页面审核进度" : "Approval progress"}
                       />
-                    </div>
+                    </div>}
 
                     <div className="sn-site-meta-grid">
                       <div className="sn-site-meta-cell">
@@ -499,8 +487,8 @@ export function SpatialSitesView({
                         <strong>
                           {s.planConfirmed
                             ? zh
-                              ? `已确认 ${stats.total} 页`
-                              : `${stats.total} confirmed`
+                              ? `已确认 ${s.plan?.nodes?.length ?? 0} 页`
+                              : `${s.plan?.nodes?.length ?? 0} confirmed`
                             : zh
                               ? "待确认"
                               : "Pending"}
@@ -550,31 +538,15 @@ export function SpatialSitesView({
                   </article>
                 );
               })}
-
-              {role !== "viewer" && (
-                <Link to="/sites/new" className="sn-new-site-card">
-                  <strong>
-                    <Plus size={16} aria-hidden="true" />
-                    <span>{zh ? "新建独立站" : "Create New Website"}</span>
-                  </strong>
-                  <small>
-                    {zh
-                      ? "导入产品与资料，搭建新的出海品牌独立站"
-                      : "Launch a new brand storefront from your catalog"}
-                  </small>
-                </Link>
-              )}
             </div>
           )}
         </div>
 
         {/* Right Sticky Site Information & Overview Rail (matching 03) */}
-        <aside
+        {activeSite && filtered.length > 0 && <aside
           className="sn-sites-rail"
           aria-label={zh ? "站点信息与概览" : "Site overview"}
         >
-          {activeSite ? (
-            <>
               <div className="sn-rail-head">
                 <h2>{zh ? "站点信息与概览" : "Site Overview"}</h2>
                 <p>
@@ -583,7 +555,7 @@ export function SpatialSitesView({
               </div>
 
               {/* Real Readiness Ring Gauge */}
-              <div className="sn-readiness-box">
+              {activeStats && <div className="sn-readiness-box">
                 <div className="sn-ring-wrap" aria-hidden="true">
                   <svg viewBox="0 0 58 58" className="sn-ring-svg">
                     <circle cx="29" cy="29" r="24" className="sn-ring-track" />
@@ -601,8 +573,8 @@ export function SpatialSitesView({
                 <div className="sn-readiness-copy">
                   <strong>
                     {zh
-                      ? `上线完成度：${readinessPct}%`
-                      : `Launch progress: ${readinessPct}%`}
+                      ? `内容准备度：${readinessPct}%`
+                      : `Content readiness: ${readinessPct}%`}
                   </strong>
                   <ul>
                     <li>
@@ -633,9 +605,10 @@ export function SpatialSitesView({
                             : "Sitemap pending"}
                       </span>
                     </li>
+                    {previewSite === activeSite.id && <li><span className="sn-dot" />{zh ? "私有预览已就绪" : "Private preview ready"}</li>}
                   </ul>
                 </div>
-              </div>
+              </div>}
 
               <div>
                 <p className="sn-section-label">
@@ -740,8 +713,8 @@ export function SpatialSitesView({
                     <dd>
                       {activeSite.planConfirmed
                         ? zh
-                          ? `已确认 ${activeStats.total} 页`
-                          : `${activeStats.total} confirmed`
+                          ? `已确认 ${activeSite.plan?.nodes?.length ?? 0} 页`
+                          : `${activeSite.plan?.nodes?.length ?? 0} confirmed`
                         : zh
                           ? "待确认"
                           : "Pending"}
@@ -749,7 +722,7 @@ export function SpatialSitesView({
                   </div>
                   <div className="sn-kv-row">
                     <dt>{zh ? "部署状态" : "Status"}</dt>
-                    <dd>{statusBadge(activeSite.status, zh).label}</dd>
+                    <dd>{statusBadge(publication[activeSite.id] ?? "unknown", zh).label}</dd>
                   </div>
                 </dl>
               </div>
@@ -985,21 +958,7 @@ export function SpatialSitesView({
                   </details>
                 </div>
               )}
-            </>
-          ) : (
-            <div className="sn-empty-state">
-              <span className="sn-empty-icon" aria-hidden="true">
-                <Globe2 size={20} />
-              </span>
-              <h3>{zh ? "尚未创建站点" : "No sites yet"}</h3>
-              <p>
-                {zh
-                  ? "创建第一个品牌独立站，开启全景画布建站流程。"
-                  : "Create your first website to get started."}
-              </p>
-            </div>
-          )}
-        </aside>
+        </aside>}
       </div>
     </div>
   );

@@ -955,6 +955,27 @@ export function SohoWorkbench({
       );
     }
 
+    if (site.demoOnly) {
+      return (
+        <div className="s45-inspector-card">
+          <h3 className="s45-inspector-title">
+            {zh ? "从样站到正式网站" : "From demo to your own website"}
+          </h3>
+          <p className="s45-inspector-desc">
+            {zh
+              ? "先浏览样站的页面结构。准备好自己的产品和公司资料后，再新建正式网站。"
+              : "Explore the demo pages, then start a new site with your own products and company details."}
+          </p>
+          {canEdit && (
+            <Link className="gs-btn" to="/sites/new">
+              {zh ? "新建正式网站" : "Create a real site"}
+              <ArrowRight size={13} aria-hidden="true" />
+            </Link>
+          )}
+        </div>
+      );
+    }
+
     // 9. No active SitePipeline yet:
     // Preserve legacy guide primary button when user already confirmed plan manually (e.g. e2e/sites.spec.ts),
     // while showcasing the S45 one-stop start card!
@@ -967,28 +988,18 @@ export function SohoWorkbench({
     return (
       <div className="s45-inspector-card">
         <p className="s45-inspector-kicker">
-          {site.demoOnly
-            ? zh
-              ? "演示站说明"
-              : "Demo site"
-            : zh
-              ? "一站式建站"
-              : "One-stop build"}
+          {zh ? "一站式建站" : "One-stop build"}
         </p>
         <h3 className="s45-inspector-title">
-          {site.demoOnly
+          {needsManualDesign
             ? zh
-              ? "当前站点仅用于在线预览"
-              : "Preview-only demo site"
-            : needsManualDesign
-              ? zh
-                ? "继续选择首页设计或发起整站生成"
-                : "Choose a design or run full build"
-              : zh
-                ? "准备好资料后，一键发起整站生成"
-                : "Start your one-stop website build"}
+              ? "继续选择首页设计或发起整站生成"
+              : "Choose a design or run full build"
+            : zh
+              ? "准备好资料后，一键发起整站生成"
+              : "Start your one-stop website build"}
         </h3>
-        {estimate && !site.demoOnly && (
+        {estimate && (
           <dl className="s45-estimate-grid">
             <div>
               <dt>{zh ? "预计页面数" : "Est. pages"}</dt>
@@ -1070,8 +1081,8 @@ export function SohoWorkbench({
               <p className="mac-disabled-hint">
                 {!estimate?.canStart
                   ? zh
-                    ? "请先补齐左侧基础资料与产品后再开始。"
-                    : "Complete the starting materials on the left first."
+                    ? "请先在备料自查中补齐基础资料与产品。"
+                    : "Complete the preparation checklist first."
                   : zh
                     ? "请先勾选上方同意框，再点击「开始建站」。"
                     : "Check the consent box above to enable starting."}
@@ -1615,7 +1626,7 @@ export function SohoWorkbench({
           : "Fine-tune copy and images in Canvas, or review pages and publish."
         : site.planConfirmed
           ? zh
-            ? "网站栏目已定稿，可在右侧选择首页设计方向，或发起一站式建站自动完成余下步骤。"
+            ? "网站栏目已定稿，可以选择首页设计方向，或发起一站式建站自动完成余下步骤。"
             : "Your sitemap is confirmed. Choose a homepage direction or run one-stop build."
           : zh
             ? "支持上传产品照片、Excel 报价表、画册 PDF 或读取旧站网址；0 产品时填写业务介绍并确认 1 条基础公司资料即可起步。"
@@ -1631,7 +1642,7 @@ export function SohoWorkbench({
           {canEdit && !running && !site.demoOnly && (
             <button
               type="button"
-              className="gs-btn"
+              className={"gs-btn" + (!sitePages.length && !site.businessBrief?.trim() && !site.productIds?.length ? " gs-btn-primary" : "")}
               onClick={() => setIntakeOpen(true)}
             >
               <FolderUp size={15} aria-hidden="true" />
@@ -1697,7 +1708,12 @@ export function SohoWorkbench({
           </div>
         )}
 
-        <div className="s45-quick-links">
+        {site.demoOnly && sitePages.length > 0 ? (
+          <Link className="gs-btn gs-btn-primary s45-demo-preview" to={"/sites/" + site.id + "/spatial"}>
+            <Layers size={14} aria-hidden="true" />
+            {zh ? "查看样站与页面" : "Explore demo pages"}
+          </Link>
+        ) : (running || sitePages.length > 0) && <div className="s45-quick-links">
           <button type="button" className="gs-btn gs-btn-sm" onClick={() => setTab("settings")}>
             {zh ? "补充业务介绍与产品" : "Edit brief & products"}
           </button>
@@ -1708,7 +1724,7 @@ export function SohoWorkbench({
             <Layers size={14} aria-hidden="true" />
             {zh ? "打开实时画布" : "Open live canvas"}
           </Link>
-        </div>
+        </div>}
 
         {!running && !site.demoOnly && (
           <div className="s45-prep-checklist">
@@ -1756,7 +1772,7 @@ export function SohoWorkbench({
                         ? `已有 ${confirmedFactCount} 条已确认资料，AI 写网页时会严格只引用这些真实信息。`
                         : `${confirmedFactCount} confirmed detail(s) ready for grounded site copy.`
                       : zh
-                        ? "还没确认公司基础信息（如公司名、邮箱、交期、认证）。点击右侧去「公司资料」1 分钟快速填名片。"
+                        ? "还没确认公司基础信息（如公司名、邮箱、交期、认证）。请先填写公司名片，再核对资料。"
                         : "No confirmed company details yet. Fill your Quick Company Profile in 1 minute."}
                   </p>
                 </div>

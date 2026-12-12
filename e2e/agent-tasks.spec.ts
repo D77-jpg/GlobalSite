@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { login } from "./helpers/site-login";
+import { login, respectBrowserLimit } from "./helpers/site-login";
 
 test("task center prioritizes outcomes, recovery, history and responsive diagnostics", async ({
   page,
@@ -143,7 +143,29 @@ test("task center prioritizes outcomes, recovery, history and responsive diagnos
       return route.fulfill({ json: { success: true, data: content } });
     },
   );
-  await page.goto("/agent");
+  async function openTaskCenter(open: () => Promise<unknown>) {
+    const sites = await respectBrowserLimit(page, async (retry) => {
+      const received = page.waitForResponse((response) => {
+        const url = new URL(response.url());
+        return (
+          url.pathname === "/api/v1/sites" &&
+          !url.search &&
+          response.request().method() === "GET"
+        );
+      });
+      if (retry) {
+        await page
+          .locator(".agent-workbench")
+          .getByRole("button", { name: "重试", exact: true })
+          .click();
+      } else {
+        await open();
+      }
+      return received;
+    });
+    expect(sites.status(), "task center site list").toBe(200);
+  }
+  await openTaskCenter(() => page.goto("/agent"));
   const detail = page.locator(".task-detail"),
     controls = page.locator(".task-control");
   await expect(
@@ -257,6 +279,15 @@ test("task center prioritizes outcomes, recovery, history and responsive diagnos
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/sites/" + siteId + "?tab=runs");
+  const runs = page.getByRole("dialog", { name: "生成记录与任务控制" });
+  await expect(runs).toBeVisible();
+  await expect(
+    runs.getByRole("heading", { name: "单步任务控制" }),
+  ).toBeVisible();
+  await expect(page.locator(".studio-metrics")).toHaveCount(0);
+  await openTaskCenter(() => runs.getByTitle("在独立页面中打开").click());
+  await expect(page).toHaveURL(/\/agent$/);
+  await expect(runs).toHaveCount(0);
   await expect(page.locator(".task-center")).toBeVisible();
   await expect(page.locator(".studio-metrics")).toHaveCount(0);
   await page.locator(".sp-avatar-btn").click();

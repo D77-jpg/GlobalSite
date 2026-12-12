@@ -1568,8 +1568,8 @@ dialog.ws-drawer::backdrop {
 
 .auth-page .auth-form button[type="submit"],
 .auth-page .auth-form button.primary {
-  background: var(--ui-accent-grad);
-  border-color: var(--ui-accent-grad);
+  background: #3659cf;
+  border-color: #3659cf;
   color: #ffffff;
   border-radius: 9px;
   box-shadow: var(--ui-accent-shadow);
@@ -1577,8 +1577,8 @@ dialog.ws-drawer::backdrop {
 
 .auth-page .auth-form button[type="submit"]:hover:not(:disabled),
 .auth-page .auth-form button.primary:hover:not(:disabled) {
-  background: var(--ui-accent-grad-hover);
-  border-color: var(--ui-accent-grad-hover);
+  background: #2948b5;
+  border-color: #2948b5;
 }
 
 /* ==========================================================================
@@ -4806,9 +4806,10 @@ dialog.ws-drawer::backdrop {
 }
 
 .product-shell.mac-shell .agent-workbench .agent-mast {
-  height: 50px;
+  flex: none;
+  flex-wrap: wrap;
   min-height: 50px;
-  padding: 0 18px;
+  padding: 10px 18px;
   border-radius: 14px;
   background: var(--ui-surface);
   box-shadow: var(--mac-sheet-depth);
@@ -7356,8 +7357,20 @@ dialog.ws-palette::backdrop {
   flex-direction: column;
   gap: 8px;
 }
+.product-shell.mac-shell .s45-demo-preview {
+  width: fit-content;
+  align-self: flex-start;
+  justify-self: start;
+}
+.product-shell.mac-shell .s45-blocker-item a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
 .product-shell.mac-shell .s45-blocker-item {
   display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
@@ -7447,6 +7460,11 @@ dialog.ws-palette::backdrop {
   animation: s45Spin 1.4s linear infinite;
 }
 @media (max-width: 1024px) {
+  .product-shell.mac-shell .s45-layout > .guide-next.s45-inspector {
+    order: 0;
+    grid-row: auto;
+    position: static;
+  }
   .product-shell.mac-shell .s45-layout {
     grid-template-columns: minmax(0, 1fr);
   }

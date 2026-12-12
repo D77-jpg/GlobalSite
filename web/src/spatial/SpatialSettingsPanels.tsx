@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { OrganizationNameForm } from "./OrganizationNameForm";
 import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
@@ -515,7 +516,7 @@ function SiteSettingsPanel({
                   value={status}
                   onChange={(e) => setStatus(e.target.value)}
                 >
-                  <option value="draft">{zh ? "待审核" : "Draft"}</option>
+                  <option value="draft">{zh ? "使用中" : "Active"}</option>
                   <option value="archived">{zh ? "已归档" : "Archived"}</option>
                 </select>
               </span>
@@ -1904,10 +1905,7 @@ function OrgSettingsPanel({ locale, role }: { locale: Locale; role: Role }) {
   const admin = role === "admin";
   const [org, setOrg] = useState<Row | null>(null);
   const [membersCount, setMembersCount] = useState(1);
-  const [name, setName] = useState("");
-  const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -1917,29 +1915,12 @@ function OrgSettingsPanel({ locale, role }: { locale: Locale; role: Role }) {
     ]).then(([o, m]) => {
       if (!alive) return;
       setOrg(o);
-      setName(o.name ?? "");
       setMembersCount((m.items ?? []).filter((x) => x.status === "active").length || 1);
     });
     return () => {
       alive = false;
     };
   }, []);
-
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
-    if (!admin || !name.trim() || busy) return;
-    setBusy(true);
-    setNotice(null);
-    try {
-      const updated = await api<Row>("/organization", "PATCH", { name: name.trim() });
-      setOrg(updated);
-      setNotice({ kind: "ok", text: zh ? "组织信息已保存" : "Organization updated" });
-    } catch (err) {
-      setNotice({ kind: "err", text: errMsg(err, locale) });
-    } finally {
-      setBusy(false);
-    }
-  }
 
   if (!org) {
     return (
@@ -1952,7 +1933,7 @@ function OrgSettingsPanel({ locale, role }: { locale: Locale; role: Role }) {
   const planLabel = messages[locale][org.plan as Key] ?? org.plan;
 
   return (
-    <form className="sn-settings-pane" onSubmit={(e) => void handleSave(e)}>
+    <div className="sn-settings-pane">
       <div className="sn-settings-scroll">
         <div className="sn-settings-title">
           <h3>{zh ? "组织设置" : "Organization"}</h3>
@@ -1992,42 +1973,17 @@ function OrgSettingsPanel({ locale, role }: { locale: Locale; role: Role }) {
           </div>
         </div>
 
-        {notice && (
-          <div
-            className={"sn-notice " + (notice.kind === "ok" ? "is-ok" : "is-err")}
-            role="status"
-          >
-            {notice.text}
-          </div>
-        )}
-
-        <label className="sn-field">
-          <span className="sn-label">{zh ? "组织名称" : "Organization Name"}</span>
-          <input
-            className="sn-input"
-            required
-            disabled={!admin || busy}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </label>
-      </div>
-
-      <footer className="sn-settings-foot">
-        <span className="sn-settings-foot-meta">
-          {zh ? `当前角色：${messages[locale][role]}` : `Role: ${messages[locale][role]}`}
+        <OrganizationNameForm
+          initialName={org.name}
+          canEdit={admin}
+          locale={locale}
+          onSaved={(name) => setOrg({ ...org, name })}
+        />
+        <span className="sn-field-meta">
+          {zh ? "当前角色" : "Role"} · {messages[locale][role]}
         </span>
-        <div className="sn-settings-foot-actions">
-          <button
-            type="submit"
-            className="sn-btn is-primary"
-            disabled={!admin || busy}
-          >
-            {busy ? (zh ? "保存中…" : "Saving…") : zh ? "保存更改" : "Save Changes"}
-          </button>
-        </div>
-      </footer>
-    </form>
+      </div>
+    </div>
   );
 }
 
