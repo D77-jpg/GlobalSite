@@ -1,17 +1,24 @@
 // Adapted from GlobalCRM AgentAiProvider/AgentAiSettings and agent/openai-provider.ts @ a94a285.
 // One organization provider, encrypted secret, bounded test call, no CRM tools.
 import mongoose from "mongoose";
-import { AgentAiProvider } from "../models";
-import { encrypt } from "./credential-crypto";
+import { AgentAiProvider, SiteInquiry } from "../models";
+import { decrypt, encrypt } from "./credential-crypto";
 import { tenantContext } from "../models/tenant-context";
 import { ensure, AppError } from "../errors";
-import { absorbUnknownUsage, reserve, settle } from "./usage.service";
+import {
+  absorbUnknownUsage,
+  reserve,
+  settle,
+  settleInSession,
+} from "./usage.service";
+import type { AgentResult } from "./site-agent-provider.service";
 import { aiBase, aiFetch, localAiBase } from "./ai-target";
 import { audit } from "./audit.service";
 import {
   AiUsageUnknownError,
   usageUnknown,
   usageUnknownReasonOf,
+  type UsageUnknownReason,
 } from "./ai-usage-unknown";
 import {
   requireTextProvider,
@@ -145,6 +152,36 @@ export async function saveProvider(
   await audit("ai.provider.updated", userId);
   return getProvider();
 }
+
+export const inquiryAiOperation = (id: string) => "inquiry-ai:" + id;
+export const inquiryAiPurpose = (id: string) =>
+  "inquiry-ai:" + tenantContext()!.organizationId + ":" + id;
+
+// The provider saves the encrypted result before settling. A crash or an
+// ambiguous commit in between must not turn known usage into an absorption.
+// The worker fences its lease in this same transaction before calling us.
+export async function recoverInquiryAiUsage(
+  inquiryId: string,
+  reason: UsageUnknownReason,
+  session: mongoose.ClientSession,
+): Promise<AgentResult | undefined> {
+  const operationId = inquiryAiOperation(inquiryId);
+  const inquiry = await SiteInquiry.findById(inquiryId)
+    .select("_id +aiResult")
+    .session(session);
+  ensure(inquiry, 404, "NOT_FOUND");
+  if (inquiry.aiResult) {
+    const saved: AgentResult = JSON.parse(
+      decrypt(inquiry.aiResult, inquiryAiPurpose(inquiryId)),
+    );
+    await settleInSession("ai_tokens", operationId, saved.tokens, session);
+    return saved;
+  }
+  // S35 handles closed operations idempotently and keeps an open reservation
+  // for reconciliation when the organization's monthly allowance is spent.
+  await absorbUnknownUsage("ai_tokens", operationId, reason, session);
+}
+
 export async function testProvider(operationId: string) {
   ensure(!settingsManaged("text"), 409, "PLATFORM_MANAGED");
   const provider = await requireTextProvider();

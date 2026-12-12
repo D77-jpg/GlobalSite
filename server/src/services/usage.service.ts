@@ -70,29 +70,39 @@ export async function settle(
   operationId: string,
   actual: number,
 ) {
-  await mongoose.connection.transaction(async (session) => {
-    const record = await UsageRecord.findOne({
-      metric,
-      operationId,
-      state: "reserved",
-    }).session(session);
-    if (!record) return;
-    ensure(
-      Number.isSafeInteger(actual) && actual >= 0 && actual <= record.amount,
-      409,
-      "INVALID_SETTLEMENT",
-    );
-    await UsageBucket.updateOne(
-      { period: record.period, metric },
-      { $inc: { reserved: -record.amount, consumed: actual } },
-      { session },
-    );
-    await UsageRecord.updateOne(
-      { _id: record._id, state: "reserved" },
-      { $set: { state: actual ? "settled" : "released", actual } },
-      { session },
-    );
-  });
+  await mongoose.connection.transaction((session) =>
+    settleInSession(metric, operationId, actual, session),
+  );
+}
+
+// Also used when recovering a durable AI result under a worker lease fence.
+export async function settleInSession(
+  metric: Metric,
+  operationId: string,
+  actual: number,
+  session: mongoose.ClientSession,
+) {
+  const record = await UsageRecord.findOne({
+    metric,
+    operationId,
+    state: "reserved",
+  }).session(session);
+  if (!record) return;
+  ensure(
+    Number.isSafeInteger(actual) && actual >= 0 && actual <= record.amount,
+    409,
+    "INVALID_SETTLEMENT",
+  );
+  await UsageBucket.updateOne(
+    { period: record.period, metric },
+    { $inc: { reserved: -record.amount, consumed: actual } },
+    { session },
+  );
+  await UsageRecord.updateOne(
+    { _id: record._id, state: "reserved" },
+    { $set: { state: actual ? "settled" : "released", actual } },
+    { session },
+  );
 }
 
 // S35 acceptance fix: unknown AI outcomes are absorbed by the platform.

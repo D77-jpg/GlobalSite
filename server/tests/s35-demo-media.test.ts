@@ -134,7 +134,7 @@ const home = {
   keywords: ["espresso equipment"],
   intent: "source",
 };
-async function newPlannedSite() {
+async function newPlannedSite(productIds: string[] = []) {
   let r = await a.client.request("POST", "/sites", {
     name: "Verona Fixture",
     templateId: "machinery",
@@ -142,7 +142,7 @@ async function newPlannedSite() {
     language: "en",
     brandColor: "#126a54",
     logoId: null,
-    productIds: [],
+    productIds,
   });
   assert.equal(r.status, 201, JSON.stringify(r.body));
   const site = r.body.data;
@@ -367,10 +367,15 @@ test("AI fact suggestions are billed once, deduplicated, isolated and reviewable
 });
 
 test("illustration fill: skipped when unconfigured, capped, reused and never overwrites", async () => {
-  const site = await newPlannedSite();
   const asset = await a.client.upload("/assets", await png(), "existing.png", "image/png");
   assert.equal(asset.status, 201);
   const existing = asset.body.data.id;
+  // Only assets in the frozen run input can survive the pre-save repair.
+  const product = await a.client.request("POST", "/products", {
+    name: "Espresso machine", assetIds: [existing],
+  });
+  assert.equal(product.status, 201);
+  const site = await newPlannedSite([product.body.data.id]);
   await tenant(() => m.Site.updateOne({ _id: site.id }, { $set: { autoImages: true } }));
   const queued = await a.client
     .make("POST", "/sites/" + site.id + "/agent-runs")
@@ -398,9 +403,13 @@ test("illustration fill: skipped when unconfigured, capped, reused and never ove
   };
   const result = { output, tokens: 10 };
   let calls = 0;
-  const generate = (async () => {
+  const generate = (async (brief: { composition: string }) => {
     calls++;
-    return { id: existing };
+    const generated = await a.client.upload(
+      "/assets", await png(), brief.composition + ".png", "image/png",
+    );
+    assert.equal(generated.status, 201);
+    return { id: generated.body.data.id };
   }) as any;
   const withFlag = async () => {
     const run = await tenant(() => ownRun(runId));
@@ -412,23 +421,30 @@ test("illustration fill: skipped when unconfigured, capped, reused and never ove
   assert.equal(out, result);
   assert.equal(calls, 0);
   await tenant(() => m.AgentAiProvider.create({ name: "images", enabled: true, secret: { fixture: true } }));
+  const prev = process.env.AUTO_IMAGE_HOME_MAX;
   process.env.AUTO_IMAGE_HOME_MAX = "2";
   try {
     out = await tenant(async () => fillUnitImages(await withFlag(), 0, result, task as any, generate));
     assert.equal(calls, 2);
     const blocks = (out.output as any).page.blocks;
+    const slots = (await tenant(() => ownRun(runId))).steps[0].generatedImages!;
+    assert.deepEqual(Object.keys(slots).sort(), ["features:uses:1", "split:pair"]);
+    assert.equal(new Set([existing, ...Object.values(slots)]).size, 3);
     assert.equal(blocks[0].assetId, existing);
-    assert.equal(blocks[1].assetId, existing);
+    assert.equal(blocks[1].assetId, slots["split:pair"]);
+    assert.equal(blocks[2].items[0].assetId, existing);
     assert.equal(blocks[2].items[0].alt, "Existing");
-    assert.equal(blocks[2].items[1].assetId, existing);
+    assert.equal(blocks[2].items[1].assetId, slots["features:uses:1"]);
     assert.equal(blocks[2].items[2].assetId, null);
     // Resume: persisted slot ids are reused without a second paid request.
     out = await tenant(async () => fillUnitImages(await withFlag(), 0, result, task as any, generate));
     assert.equal(calls, 2);
+    assert.deepEqual((out.output as any).page.blocks, blocks);
     const stored = await tenant(() => ownRun(runId));
     assert.equal(Object.keys(stored.steps[0].generatedImages ?? {}).length, 2);
   } finally {
-    delete process.env.AUTO_IMAGE_HOME_MAX;
+    if (prev === undefined) delete process.env.AUTO_IMAGE_HOME_MAX;
+    else process.env.AUTO_IMAGE_HOME_MAX = prev;
   }
 });
 

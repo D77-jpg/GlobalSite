@@ -638,6 +638,44 @@ test("a spec table with only notes or placeholders falls back to the information
   );
 });
 
+test("Product JSON-LD keeps public values and omits notes, placeholders and repeated titles", () => {
+  const readProperties = (rows: string[][]) => {
+    const s = snapshot([vb3g(rows)]);
+    const html = renderStaticPage(s, s.pages[1]);
+    const script = html.match(
+      /<script type="application\/ld\+json">([^<]+)<\/script>/,
+    );
+    assert.ok(script);
+    const product = JSON.parse(script[1]).find(
+      (item: Record<string, unknown>) => item["@type"] === "Product",
+    );
+    assert.ok(product);
+    return product.additionalProperty;
+  };
+  const notes = [
+    ["Lead time", "Confirm lead time and freight on the quote.", ""],
+    [
+      "Material",
+      SAFE_PLACEHOLDER,
+      "Specify the finish you need for your cafe.",
+    ],
+  ];
+  assert.equal(readProperties(notes), undefined);
+  assert.deepEqual(readProperties([...notes, ...VB3G_ROWS]), [
+    {
+      "@type": "PropertyValue",
+      name: "Groupheads",
+      value: "3 independent groupheads",
+    },
+    {
+      "@type": "PropertyValue",
+      name: "Boiler architecture",
+      value: "Multi-boiler",
+    },
+    { "@type": "PropertyValue", name: "Finish", value: "Matte black" },
+  ]);
+});
+
 test("ordinary spec values are not mistaken for buying notes", () => {
   for (const value of [
     "Matte black",

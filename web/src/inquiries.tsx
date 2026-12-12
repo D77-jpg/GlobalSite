@@ -971,13 +971,27 @@ function InquirySettingsPageBody({
                 <span>{t("enable")}</span>
               </label>
               <label className="inquiry-check">
-                <input type="checkbox" {...form.register("privacyReviewed")} />
+                <input
+                  type="checkbox"
+                  aria-describedby="inquiry-privacy-hint"
+                  {...form.register("privacyReviewed")}
+                />
                 <span>{t("privacyReviewed")}</span>
               </label>
+              <small id="inquiry-privacy-hint" className="muted">
+                {t("privacyHint")}
+              </small>
               <label className="inquiry-check">
-                <input type="checkbox" {...form.register("aiSpamEnabled")} />
+                <input
+                  type="checkbox"
+                  aria-describedby="inquiry-ai-hint"
+                  {...form.register("aiSpamEnabled")}
+                />
                 <span>{t("ai")}</span>
               </label>
+              <small id="inquiry-ai-hint" className="muted">
+                {t("aiHint")}
+              </small>
             </div>
           </section>
 

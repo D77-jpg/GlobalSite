@@ -173,7 +173,11 @@ test("S39c: precision pack skill obeys byte budgets and encodes archetypes, degr
   );
   const flagshipText = packSkillGuidance("flagship");
   assert.match(flagshipText, /composition\.pack = "flagship"/);
-  assert.match(flagshipText, /Anti-AI-slop aesthetic discipline/);
+  assert.match(flagshipText, /Anti-AI-slop & cross-page voice discipline \(mandatory\)/);
+  assert.match(flagshipText, /never prefix headings with decorative/);
+  assert.match(flagshipText, /never stack boxed cards inside boxed containers/);
+  assert.match(flagshipText, /never repeat the same tagline, lead sentence/);
+  assert.match(flagshipText, /Never repeat two identical grids back-to-back/);
   const flagshipProfile = siteSkillProfile("flagship");
   assert.ok(flagshipProfile.guidance.includes("Editorial scale contrast"));
 });
