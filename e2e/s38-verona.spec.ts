@@ -592,6 +592,22 @@ test("S54 workspace preserves readable previews, actions and tabs at all four wi
     await page.setViewportSize({ width, height });
     expect((await box(".sp-settings-modal-nav")).height).toBeLessThan(80);
   }
+  await page.locator(".sp-settings-modal-nav").getByText("询盘设置").click();
+  const aiNotice = page.locator(".sn-switch-copy small", {
+    hasText: "平台 AI 仅接收脱敏后的留言文本",
+  });
+  await expect(aiNotice).toContainText("不接收联系字段和附件");
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    await aiNotice.evaluate((el) =>
+      el.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
+    await expect(aiNotice).toBeInViewport({ ratio: 1 });
+    expect(
+      await aiNotice.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+  }
+  await page.setViewportSize({ width: 768, height: 1024 });
   await gotoWorkspace(page, site + "?tab=guide");
   await expect(page.locator(".s45-demo-preview")).toHaveAttribute(
     "href",
@@ -668,7 +684,16 @@ test("S54 workspace preserves readable previews, actions and tabs at all four wi
     }
   }
 
-  await gotoWorkspace(page, "/sites");
+  const siteList = await respectBrowserLimit(page, async () => {
+    const response = page.waitForResponse(
+      (r) =>
+        new URL(r.url()).pathname === "/api/v1/sites" &&
+        r.request().method() === "GET",
+    );
+    await gotoWorkspace(page, "/sites");
+    return response;
+  });
+  expect(siteList.status(), "workspace site list").toBe(200);
   const card = page.locator(".sn-site-card").first();
   await expect(card.locator(".sn-site-preview-chrome a")).toHaveAttribute(
     "href",

@@ -25,6 +25,17 @@ test("inquiry labels and safe login links are bilingual and organization-neutral
   );
 });
 
+test("both inquiry settings notices describe what reaches platform AI and what is retained", () => {
+  const [zh, en] = inquiryMessages.aiHint;
+  assert.match(zh, /平台 AI 仅接收脱敏后的留言文本，不接收联系字段和附件/);
+  assert.match(zh, /仍可能含个人信息.*疑似垃圾询盘会保留/);
+  assert.match(
+    en,
+    /Platform AI receives only redacted message text, excluding contact fields and attachments/,
+  );
+  assert.match(en, /Personal details may remain.*Flagged inquiries are kept/);
+});
+
 test("the inbox separates first use, filters and request states", () => {
   const empty = {
     loading: false,

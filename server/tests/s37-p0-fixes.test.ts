@@ -406,6 +406,22 @@ test("§4.1 & §2.2: brand-site.md stays well below 15000 bytes via modular pack
   const html = renderPrivacy(snap);
   assert.match(html, /platform-managed AI sub-processor/i);
   assert.match(html, /data controller/i);
+  assert.match(html, /enables AI spam detection.*redacts recognizable email addresses, phone numbers and web links/);
+  assert.match(html, /only the redacted message text to the platform AI service/);
+  assert.match(html, /Contact fields and attachments are excluded/);
+  assert.match(html, /Personal details.*may remain after redaction/);
+  assert.match(html, /flagged as suspected spam are still retained/);
+  const zh = renderPrivacy({
+    ...snap,
+    site: { ...snap.site, language: "zh" },
+    inquiry: { ...snap.inquiry, aiSpamEnabled: true },
+  });
+  assert.match(zh, /启用 AI 垃圾识别.*自动遮盖留言中可识别的邮箱、电话号码和网页链接/);
+  assert.match(zh, /仅将脱敏后的留言文本交由平台 AI 服务处理/);
+  assert.match(zh, /不会发送单独填写的联系字段或附件/);
+  assert.match(zh, /个人信息仍可能在脱敏后保留/);
+  assert.match(zh, /被标记为疑似垃圾的询盘仍会保留/);
+  assert.match(zh, /政策版本：j1-s7-v1/);
 });
 
 test("§3.1 & §4.6-1 & §4.7-2: SSE stream parsing, review sampling, bounded concurrency and outline merge", async (t) => {
