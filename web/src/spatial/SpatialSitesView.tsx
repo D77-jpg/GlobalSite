@@ -393,10 +393,10 @@ export function SpatialSitesView({
                         <div className="sn-site-title-block">
                           <h2>{s.name}</h2>
                           <div className="sn-site-pills">
-                            <span className="sn-badge">
+                            <span className="sn-badge sn-site-meta">
                               {(s.language ?? "en").toUpperCase()}
                             </span>
-                            <span className="sn-badge">{styleLabel(s)}</span>
+                            <span className="sn-badge sn-site-meta">{styleLabel(s)}</span>
                             <span className={"sn-badge " + badge.tone}>
                               {badge.label}
                             </span>

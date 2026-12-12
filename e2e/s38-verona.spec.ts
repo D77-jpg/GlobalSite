@@ -452,6 +452,19 @@ test("S54 workspace preserves readable previews, actions and tabs at all four wi
       await expect(page.locator(".sp-composer-send")).toBeDisabled();
       await page.locator(".sp-cockpit-toggle").click();
     } else {
+      const rail = await box(".sp-cockpit-rail");
+      const browser = await box(".sp-device-desktop");
+      expect(Math.abs(rail.y - browser.y)).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(rail.y + rail.height - browser.y - browser.height),
+      ).toBeLessThanOrEqual(1);
+      const lights = page.locator(".sp-browser-chrome .sp-traffic-lights span");
+      const colors = ["rgb(255, 95, 86)", "rgb(255, 189, 46)", "rgb(39, 201, 63)"];
+      await expect(lights).toHaveCount(colors.length);
+      for (const [index, color] of colors.entries()) {
+        await expect(lights.nth(index)).toBeVisible();
+        await expect(lights.nth(index)).toHaveCSS("background-color", color);
+      }
       await page.locator(".sp-twin-toggle").click();
       const desk = await box(".sp-device-desktop");
       const phone = await box(".sp-device-mobile");
@@ -463,7 +476,7 @@ test("S54 workspace preserves readable previews, actions and tabs at all four wi
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
     await expect(tabs).toHaveCount(4);
-    for (const tab of await tabs.all()) {
+    for (const [index, tab] of (await tabs.all()).entries()) {
       await tab.click();
       await expect(tab).toHaveAttribute("aria-selected", "true");
       expect(
@@ -473,6 +486,23 @@ test("S54 workspace preserves readable previews, actions and tabs at all four wi
       expect(rect.y + rect.height).toBeLessThanOrEqual(
         (await box(".sn-publish-body")).y,
       );
+      if (index === 0) {
+        const checks = page.locator("ol.sn-checklist > li.sn-check-card");
+        await expect(checks).toHaveCount(5);
+        for (const check of await checks.all()) {
+          const title = await check.locator("strong").boundingBox();
+          const badge = await check.locator(".sn-badge").boundingBox();
+          if (!title || !badge) throw new Error("Missing checklist heading or status");
+          expect(
+            title.x + title.width <= badge.x + 1 ||
+              title.y + title.height <= badge.y + 1,
+          ).toBe(true);
+          expect(await check.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        }
+        const review = page.locator(".sn-checklist .sn-check-link");
+        await review.click({ trial: true });
+        expect((await box(".sn-check-link")).height).toBeGreaterThanOrEqual(24);
+      }
     }
   }
   await page.keyboard.press("Escape");

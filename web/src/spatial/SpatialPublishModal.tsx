@@ -515,14 +515,14 @@ export function SpatialPublishModal({
 
         {tab === "preflight" && (
           <div className="sn-publish-grid">
-            {/* Left: 5 Structured Checklist Cards (matching 10) */}
+            {/* Preflight results */}
             <div className="sn-settings-group">
               <h3 className="sn-settings-group-title">
                 {zh ? "上线检查清单与体检报告" : "Pre-Launch Checklist"}
               </h3>
-              <div className="sn-checklist">
+              <ol className="sn-checklist">
                 {checklist.map((item) => (
-                  <div key={item.num} className="sn-check-card">
+                  <li key={item.num} className="sn-check-card">
                     <span
                       className={"sn-check-icon " + (item.ok ? "is-ok" : "is-warn")}
                       aria-hidden="true"
@@ -564,9 +564,9 @@ export function SpatialPublishModal({
                         {zh ? "核对资料" : "Facts"}
                       </button>
                     )}
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ol>
 
               {buyerReadiness && Array.isArray(buyerReadiness.gaps) && buyerReadiness.gaps.length > 0 && (
                 <div className="sn-gap-card">
@@ -660,7 +660,7 @@ export function SpatialPublishModal({
               )}
             </div>
 
-            {/* Right: Deployment Settings Glass Card (matching 10) */}
+            {/* Deployment settings */}
             <form
               className="sn-settings-group"
               onSubmit={(e) => void handleSaveSettings(e)}

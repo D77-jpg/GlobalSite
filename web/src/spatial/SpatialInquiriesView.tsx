@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { api } from "../api";
 import type { Locale } from "../i18n";
+import { inquiryViewState } from "./inquiry-view-state";
 import { useSpatialShell } from "./SpatialShellContext";
 
 type Role = "admin" | "editor" | "viewer";
@@ -136,7 +137,12 @@ export function SpatialInquiriesView({
     return q.toString();
   }, [siteId, status, includeDuplicates]);
 
-  const loadData = useCallback(() => {
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const refresh = () => setRefreshVersion((v) => v + 1);
+
+  // Keep the detail pane mounted on refresh, but never show rows from a previous filter.
+  useEffect(() => setItems([]), [queryString]);
+  useEffect(() => {
     let alive = true;
     setLoading(true);
     setError(false);
@@ -163,9 +169,7 @@ export function SpatialInquiriesView({
     return () => {
       alive = false;
     };
-  }, [siteId, queryString]);
-
-  useEffect(() => loadData(), [loadData]);
+  }, [siteId, queryString, refreshVersion]);
 
   const visibleItems = useMemo(() => {
     const q = searchText.trim().toLowerCase();
@@ -200,7 +204,7 @@ export function SpatialInquiriesView({
         prev.map((row) => (row.id === updated.id ? { ...row, ...updated } : row)),
       );
       setNotice(zh ? "已更新询盘状态" : "Inquiry updated");
-      loadData();
+      refresh();
     } catch {
       setNotice(zh ? "更新失败，请重试" : "Update failed");
     } finally {
@@ -216,10 +220,23 @@ export function SpatialInquiriesView({
   const responseRate = summary?.responseRate ?? 0;
   const pendingFollowUp = newCount + followingCount;
 
+  const view = inquiryViewState({
+    loading,
+    error,
+    visibleCount: visibleItems.length,
+    siteId,
+    status,
+    searchText,
+  });
   const targetSiteForConfig = siteId || currentSiteId || sites[0]?.id || "";
 
+  const configureForm = () => {
+    selectSite(targetSiteForConfig);
+    openModal("settings", "inquiry");
+  };
+
   return (
-    <div className="sn-page sn-inbox" data-detail={showDetail && !!activeItem}>
+    <div className="sn-page sn-inbox" data-detail={view === "results" && showDetail && !!activeItem}>
       <header className="sn-page-head">
         <div>
           <h1>{zh ? "客户询盘管理中心" : "Customer Inquiries"}</h1>
@@ -230,14 +247,11 @@ export function SpatialInquiriesView({
           </p>
         </div>
         <div className="sn-page-head-actions">
-          {targetSiteForConfig && (
+          {targetSiteForConfig && view !== "empty" && (
             <button
               type="button"
               className="sn-btn"
-              onClick={() => {
-                selectSite(targetSiteForConfig);
-                openModal("settings", "inquiry");
-              }}
+              onClick={configureForm}
             >
               <SlidersHorizontal size={13} aria-hidden="true" />
               <span>{zh ? "配置询盘表单" : "Inquiry Settings"}</span>
@@ -253,7 +267,7 @@ export function SpatialInquiriesView({
         </div>
       </header>
 
-      {/* 4 Glass KPI Cards (matching 04) */}
+      {/* Inquiry overview */}
       <section className="sn-kpi-grid" aria-label={zh ? "询盘概览指标" : "KPIs"}>
         <div className="sn-kpi-card">
           <div className="sn-kpi-copy">
@@ -423,7 +437,7 @@ export function SpatialInquiriesView({
         <button
           type="button"
           className="sn-btn is-sm"
-          onClick={() => loadData()}
+          onClick={refresh}
         >
           <RefreshCw size={12} aria-hidden="true" />
           <span>{zh ? "刷新" : "Refresh"}</span>
@@ -448,35 +462,51 @@ export function SpatialInquiriesView({
         </div>
       )}
 
-      {error && (
+      {view === "error" ? (
         <div className="sn-notice is-err" role="alert">
           {zh ? "询盘数据加载失败，请点击刷新重试。" : "Failed to load inquiries."}
         </div>
-      )}
-
-      {/* Master-Detail Split Workspace (matching 04) */}
-      <div className="sn-inquiries-split">
-        <section
-          className="sn-glass-panel"
-          aria-label={zh ? "询盘收件箱" : "Inquiry inbox"}
-        >
-          {loading ? (
-            <div className="sn-empty-state" role="status">
-              <p>{zh ? "正在加载询盘…" : "Loading inquiries…"}</p>
-            </div>
-          ) : !visibleItems.length ? (
-            <div className="sn-empty-state">
-              <span className="sn-empty-icon" aria-hidden="true">
-                <Inbox size={20} />
-              </span>
-              <h3>{zh ? "暂无询盘" : "No inquiries"}</h3>
+      ) : view === "loading" ? (
+        <div className="sn-glass-panel sn-empty-state" role="status">
+          <p>{zh ? "正在加载询盘…" : "Loading inquiries…"}</p>
+        </div>
+      ) : !activeItem ? (
+        <section className="sn-glass-panel sn-empty-state" role="status">
+          <span className="sn-empty-icon" aria-hidden="true">
+            <Inbox size={22} />
+          </span>
+          {view === "no-match" ? (
+            <>
+              <h3>{zh ? "暂无匹配的询盘" : "No matching inquiries"}</h3>
               <p>
                 {zh
                   ? "当前筛选条件下没有匹配的买家询盘。"
                   : "No buyer inquiries match the active filter."}
               </p>
-            </div>
+            </>
           ) : (
+            <>
+              <h3>{zh ? "尚未收到买家询盘" : "No buyer inquiries yet"}</h3>
+              <p>
+                {zh
+                  ? "开启站点在线询盘并发布后，海外买家的留言、联系方式与附件将自动显示在这里。"
+                  : "Once inquiries are enabled on a published site, buyer messages appear here automatically."}
+              </p>
+              {targetSiteForConfig && (
+                <button type="button" className="sn-btn is-primary" onClick={configureForm}>
+                  <SlidersHorizontal size={13} aria-hidden="true" />
+                  <span>{zh ? "配置询盘表单" : "Configure Inquiry Form"}</span>
+                </button>
+              )}
+            </>
+          )}
+        </section>
+      ) : (
+        <div className="sn-inquiries-split" aria-busy={loading}>
+          <section
+            className="sn-glass-panel"
+            aria-label={zh ? "询盘收件箱" : "Inquiry inbox"}
+          >
             <div className="sn-inquiry-list">
               {visibleItems.map((r) => {
                 const meta = STATUS_META[r.status] ?? {
@@ -484,7 +514,7 @@ export function SpatialInquiriesView({
                   en: r.status,
                   tone: "" as const,
                 };
-                const active = activeItem?.id === r.id;
+                const active = activeItem.id === r.id;
                 return (
                   <button
                     key={r.id}
@@ -510,165 +540,135 @@ export function SpatialInquiriesView({
                 );
               })}
             </div>
-          )}
-        </section>
-
-        <article
-          className="sn-glass-panel"
-          aria-label={zh ? "询盘详情" : "Inquiry detail"}
-        >
-          {activeItem ? (
-            <>
-              <button type="button" className="sn-btn sn-list-back" onClick={() => setShowDetail(false)}>
-                {zh ? "返回收件箱" : "Back to inbox"}
-              </button>
-              <div className="sn-inquiry-detail-head">
-                <div>
-                  <h2>
-                    {activeItem.contact?.name}
-                    {activeItem.contact?.company
-                      ? ` · ${activeItem.contact.company}`
-                      : ""}
-                  </h2>
-                  <p className="sn-page-sub">
-                    {[
-                      activeItem.contact?.email,
-                      activeItem.contact?.phone,
-                      activeItem.contact?.country,
-                      fmtTime(activeItem.receivedAt, zh),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                </div>
-                <div className="sn-inquiry-detail-actions">
-                  {role !== "viewer" && (
-                    <>
-                      <button
-                        type="button"
-                        className="sn-btn is-sm"
-                        disabled={saving || activeItem.status === "following"}
-                        onClick={() => void updateInquiry({ status: "following" })}
-                      >
-                        {zh ? "标为跟进中" : "Following"}
-                      </button>
-                      <button
-                        type="button"
-                        className="sn-btn is-sm"
-                        disabled={saving || activeItem.status === "resolved"}
-                        onClick={() => void updateInquiry({ status: "resolved" })}
-                      >
-                        <Check size={12} aria-hidden="true" />
-                        <span>{zh ? "标为已处理" : "Resolve"}</span>
-                      </button>
-                    </>
-                  )}
-                  <Link
-                    to={`/inquiries/${activeItem.id}`}
-                    className="sn-btn is-sm is-primary"
-                  >
-                    <span>{zh ? "完整详情" : "Open detail"}</span>
-                    <ArrowUpRight size={13} aria-hidden="true" />
-                  </Link>
-                </div>
+          </section>
+          <article
+            className="sn-glass-panel"
+            aria-label={zh ? "询盘详情" : "Inquiry detail"}
+          >
+            <button type="button" className="sn-btn sn-list-back" onClick={() => setShowDetail(false)}>
+              {zh ? "返回收件箱" : "Back to inbox"}
+            </button>
+            <div className="sn-inquiry-detail-head">
+              <div>
+                <h2>
+                  {activeItem.contact?.name}
+                  {activeItem.contact?.company
+                    ? ` · ${activeItem.contact.company}`
+                    : ""}
+                </h2>
+                <p className="sn-page-sub">
+                  {[
+                    activeItem.contact?.email,
+                    activeItem.contact?.phone,
+                    activeItem.contact?.country,
+                    fmtTime(activeItem.receivedAt, zh),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
               </div>
-
-              <div className="sn-inquiry-message-card">
-                {activeItem.productName && (
-                  <span className="sn-badge is-indigo">
-                    {zh ? "关联产品：" : "Product: "}
-                    {activeItem.productName}
-                  </span>
-                )}
-                <p className="sn-inquiry-message-body">{activeItem.message}</p>
-              </div>
-
-              {(activeItem.aiSummary ||
-                activeItem.aiIntent ||
-                typeof activeItem.spamScore === "number") && (
-                <div className="sn-inquiry-triage-bar">
-                  <Sparkles size={14} aria-hidden="true" />
-                  {activeItem.aiIntent && (
-                    <span>
-                      {zh ? "意向识别：" : "Intent: "}
-                      <strong>{activeItem.aiIntent}</strong>
-                    </span>
-                  )}
-                  {activeItem.aiSummary && <span>{activeItem.aiSummary}</span>}
-                  {typeof activeItem.spamScore === "number" && (
-                    <span className="sn-badge">
-                      {zh
-                        ? `垃圾评分 ${activeItem.spamScore}`
-                        : `Spam score ${activeItem.spamScore}`}
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {role !== "viewer" && (
-                <div className="sn-settings-group">
-                  <label className="sn-field">
-                    <span className="sn-label">{zh ? "跟进备注" : "Internal notes"}</span>
-                    <textarea
-                      className="sn-textarea"
-                      rows={3}
-                      value={notesDraft}
-                      onChange={(e) => setNotesDraft(e.target.value)}
-                      placeholder={
-                        zh
-                          ? "记录报价、交期确认或客户沟通进展…"
-                          : "Add follow-up notes, quote status, or next steps…"
-                      }
-                    />
-                  </label>
-                  <div className="sn-page-head-actions">
+              <div className="sn-inquiry-detail-actions">
+                {role !== "viewer" && (
+                  <>
                     <button
                       type="button"
-                      className="sn-btn is-sm is-primary"
-                      disabled={saving}
-                      onClick={() => void updateInquiry({ notes: notesDraft })}
+                      className="sn-btn is-sm"
+                      disabled={saving || activeItem.status === "following"}
+                      onClick={() => void updateInquiry({ status: "following" })}
                     >
-                      {saving
-                        ? zh
-                          ? "保存中…"
-                          : "Saving…"
-                        : zh
-                          ? "保存备注"
-                          : "Save notes"}
+                      {zh ? "标为跟进中" : "Following"}
                     </button>
-                    {notice && <span className="sn-field-meta">{notice}</span>}
-                  </div>
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="sn-empty-state">
-              <span className="sn-empty-icon" aria-hidden="true">
-                <Inbox size={22} />
-              </span>
-              <h3>{zh ? "尚未收到买家询盘" : "No buyer inquiries yet"}</h3>
-              <p>
-                {zh
-                  ? "开启站点在线询盘并发布后，海外买家的留言、联系方式与附件将自动显示在这里。"
-                  : "Once inquiries are enabled on a published site, buyer messages appear here automatically."}
-              </p>
-              {targetSiteForConfig && (
-                <button
-                  type="button"
-                  className="sn-btn is-primary"
-                  onClick={() => {
-                    selectSite(targetSiteForConfig);
-                    openModal("settings", "inquiry");
-                  }}
+                    <button
+                      type="button"
+                      className="sn-btn is-sm"
+                      disabled={saving || activeItem.status === "resolved"}
+                      onClick={() => void updateInquiry({ status: "resolved" })}
+                    >
+                      <Check size={12} aria-hidden="true" />
+                      <span>{zh ? "标为已处理" : "Resolve"}</span>
+                    </button>
+                  </>
+                )}
+                <Link
+                  to={`/inquiries/${activeItem.id}`}
+                  className="sn-btn is-sm is-primary"
                 >
-                  <SlidersHorizontal size={13} aria-hidden="true" />
-                  <span>{zh ? "配置询盘表单" : "Configure Inquiry Form"}</span>
-                </button>
-              )}
+                  <span>{zh ? "完整详情" : "Open detail"}</span>
+                  <ArrowUpRight size={13} aria-hidden="true" />
+                </Link>
+              </div>
             </div>
-          )}
-        </article>
-      </div>
+
+            <div className="sn-inquiry-message-card">
+              {activeItem.productName && (
+                <span className="sn-badge is-indigo">
+                  {zh ? "关联产品：" : "Product: "}
+                  {activeItem.productName}
+                </span>
+              )}
+              <p className="sn-inquiry-message-body">{activeItem.message}</p>
+            </div>
+
+            {(activeItem.aiSummary ||
+              activeItem.aiIntent ||
+              typeof activeItem.spamScore === "number") && (
+              <div className="sn-inquiry-triage-bar">
+                <Sparkles size={14} aria-hidden="true" />
+                {activeItem.aiIntent && (
+                  <span>
+                    {zh ? "意向识别：" : "Intent: "}
+                    <strong>{activeItem.aiIntent}</strong>
+                  </span>
+                )}
+                {activeItem.aiSummary && <span>{activeItem.aiSummary}</span>}
+                {typeof activeItem.spamScore === "number" && (
+                  <span className="sn-badge">
+                    {zh
+                      ? `垃圾评分 ${activeItem.spamScore}`
+                      : `Spam score ${activeItem.spamScore}`}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {role !== "viewer" && (
+              <div className="sn-settings-group">
+                <label className="sn-field">
+                  <span className="sn-label">{zh ? "跟进备注" : "Internal notes"}</span>
+                  <textarea
+                    className="sn-textarea"
+                    rows={3}
+                    value={notesDraft}
+                    onChange={(e) => setNotesDraft(e.target.value)}
+                    placeholder={
+                      zh
+                        ? "记录报价、交期确认或客户沟通进展…"
+                        : "Add follow-up notes, quote status, or next steps…"
+                    }
+                  />
+                </label>
+                <div className="sn-page-head-actions">
+                  <button
+                    type="button"
+                    className="sn-btn is-sm is-primary"
+                    disabled={saving}
+                    onClick={() => void updateInquiry({ notes: notesDraft })}
+                  >
+                    {saving
+                      ? zh
+                        ? "保存中…"
+                        : "Saving…"
+                      : zh
+                        ? "保存备注"
+                        : "Save notes"}
+                  </button>
+                  {notice && <span className="sn-field-meta">{notice}</span>}
+                </div>
+              </div>
+            )}
+          </article>
+        </div>
+      )}
     </div>
   );
 }

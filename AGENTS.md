@@ -59,6 +59,7 @@
 | S50–S53 建站满血闭环 | `docs/benchmarks/v0.2-global-benchmarks.md` + `server/tests/s5{0,1,2,3}-*.test.ts` | S50（区块角色预算去重、首页多产品自动回填、逐页独立镜头生图、3× 并行 `content` + `PLATFORM_AI_FAST_MODEL` 分层路由）；S51（6 Header × 8 Hero 模块化版式基因库、32 家全球标杆定量档案、`spec-matrix`/`trust-dossier` 决策区块、`POST /assets/:id/studio-restyle` 实拍保真棚拍换景图生图且不标 `ILLUSTRATIVE`）；S52（`SitePageRevision` 快照/对比/回滚、单区块 AI 微调 `POST /pages/:id/blocks/:blockKey/rewrite`、驾驶舱 `BlockStudioPanel`、自定义域名 DNS/SSL 向导、`POST /sites/:id/deliverability-check` MX/SPF/DMARC/DKIM 体检、加密多渠道询盘提醒 Webhook + `inquiry.webhook` Worker）；S53（富结构 `JSON-LD` + 富结构 `llms.txt` + `POST /sites/:id/geo-landing-pages` 长尾页扩展、纯 PDF 1.4 规格书 `POST /products/:id/datasheet` 与详情页留资下载、带型号上下文 WhatsApp/邮箱直链、`Site.localeGroupId` + `POST /sites/:id/clone-locale` 一键多语言分站与自动 `hreflang` 互通）。 |
 | S54 工作台视觉整改 | `docs/design/S54-工作台视觉整改与回归.md` | 窄屏预览与编辑分屏切换，发布标签与操作分行。内容准备度、页面审批、私有构建和公开部署分开，不能从审核进度推断上线。用 5188 真实隔离样站验证 375/390/768/1440 下预览尺寸、操作可见性和面板切换。 |
 | S55 工作台视觉品质 | `docs/design/S55-工作台视觉品质升级与回归.md` | 常用按钮 14px / 400、紧凑控件 13px，避免中文小字号中间字重回退为粗体。主操作与选中态分层，预览字体隔离。复用 5188 四档工作台测试检查字重、裁切、按钮高度和双主题主色。 |
+| S56 工作台平衡版 | `docs/design/S56-工作台平衡版与视觉回归.md` | 保留三段悬浮顶栏、点阵、彩色状态与预览红黄绿窗控。驾驶舱两侧对齐，清单允许换行，询盘首次使用和筛选无结果分开。延续 5188 四档实拍和回归测试。 |
 
 ## 4. 品牌、设计与渲染
 

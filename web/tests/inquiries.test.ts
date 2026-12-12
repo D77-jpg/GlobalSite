@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { inquiryViewState } from "../src/spatial/inquiry-view-state";
 import { inquiryMessages } from "../src/inquiry-i18n";
 import { safeReturnTo } from "../src/navigation";
 test("inquiry labels and safe login links are bilingual and organization-neutral", () => {
@@ -22,4 +23,23 @@ test("inquiry labels and safe login links are bilingual and organization-neutral
     ),
     "/",
   );
+});
+
+test("the inbox separates first use, filters and request states", () => {
+  const empty = {
+    loading: false,
+    error: false,
+    visibleCount: 0,
+    siteId: "",
+    status: "",
+    searchText: "  ",
+  };
+  assert.equal(inquiryViewState(empty), "empty");
+  for (const filter of [{ siteId: "site" }, { status: "new" }, { searchText: "buyer" }]) {
+    assert.equal(inquiryViewState({ ...empty, ...filter }), "no-match");
+    assert.equal(inquiryViewState({ ...empty, ...filter, visibleCount: 1 }), "results");
+  }
+  assert.equal(inquiryViewState({ ...empty, loading: true }), "loading");
+  assert.equal(inquiryViewState({ ...empty, loading: true, visibleCount: 1 }), "results");
+  assert.equal(inquiryViewState({ ...empty, error: true, visibleCount: 1 }), "error");
 });

@@ -251,10 +251,13 @@ test("S6 preview: privacy choices, multi-product inquiry with attachment, manage
     await expect(
       page.getByText("当前筛选条件下没有匹配的买家询盘。"),
     ).toBeVisible();
+    await expect(page.locator(".sn-inbox .sn-empty-state")).toHaveCount(1);
+    await expect(page.locator(".sn-inbox .sn-inquiries-split")).toHaveCount(0);
     await picker.selectOption(site.id);
     await expect(
       page.locator(".sn-inquiry-item", { hasText: "Fixture Buyer" }),
     ).toBeVisible();
+    await expect(page.locator(".sn-inbox .sn-empty-state")).toHaveCount(0);
     await page.unroute(pickerRoute);
   });
   await page.locator(".sn-inquiry-item", { hasText: "Fixture Buyer" }).click();

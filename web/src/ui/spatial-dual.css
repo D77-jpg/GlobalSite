@@ -67,6 +67,9 @@
   --sp-control-track: #191e27;
   --sp-link: #99bcff;
   --sp-focus: #8db6ff;
+  --sp-window-red: #ff5f56;
+  --sp-window-amber: #ffbd2e;
+  --sp-window-green: #27c93f;
 }
 
 :root[data-theme="light"] {
@@ -2780,13 +2783,13 @@
   border-radius: 999px;
 }
 .sp-traffic-lights .tl-red {
-  background: #ff5f56;
+  background: var(--sp-window-red);
 }
 .sp-traffic-lights .tl-amber {
-  background: #ffbd2e;
+  background: var(--sp-window-amber);
 }
 .sp-traffic-lights .tl-green {
-  background: #27c93f;
+  background: var(--sp-window-green);
 }
 
 .sp-browser-url {
