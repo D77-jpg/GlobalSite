@@ -393,6 +393,7 @@ function section(
   s: Snapshot,
   b: SnapshotBlock,
   p: SnapshotPage,
+  pack: boolean,
   options?: StaticRenderOptions,
 ) {
   const rich = renderB2BBlock(s, p, b, options);
@@ -422,11 +423,13 @@ function section(
       "</tbody></table></div>";
   } else if (b.type === "faq") {
     // S37 §1.3: skip empty FAQ blocks so no heading-only section is rendered.
-    if (!(b.faq ?? []).length) return "";
-    html = (b.faq ?? [])
+    if (!b.faq?.length) return "";
+    const mobileFaq = pack && b.faq.length > 4;
+    html = b.faq
       .map(
-        (f) =>
-          "<details><summary>" +
+        (f, index) =>
+          (mobileFaq && index === 0 ? "<details data-mobile-faq>" : "<details>") +
+          "<summary>" +
           e(f.question) +
           "</summary><p>" +
           e(f.answer) +
@@ -1134,7 +1137,7 @@ export function renderStaticPage(
     .filter((b) => b !== firstImage && !pending(b) && !terms.includes(b))
     .map((b) => {
       if (redundant.has(b.key)) return { block: b, html: "" };
-      const html = section(s, b, p, options);
+      const html = section(s, b, p, pack, options);
       return {
         block: b,
         html:

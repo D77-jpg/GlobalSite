@@ -4,6 +4,7 @@ import precision from "../../server/builder/pack-precision.css?url";
 import atelier from "../../server/builder/pack-atelier.css?url";
 import monolith from "../../server/builder/pack-monolith.css?url";
 import flagship from "../../server/builder/pack-flagship.css?url";
+import packMobile from "../../server/builder/pack-mobile.css?url";
 import storefrontPresets from "../../server/builder/storefront-presets.css?url";
 // S35: scoped "Illustrative" image labels and the private demo-content banner.
 import notes from "../../server/builder/concept.css?url";
@@ -45,6 +46,9 @@ export function trustedPreview(
       storefrontPresets +
       (safeCreativeUrl
         ? '"><link rel="stylesheet" href="' + safeCreativeUrl
+        : "") +
+      (/<body\b[^>]*\bclass="[^"]*\bpack-(?:precision|atelier|monolith|flagship)\b/.test(clean)
+        ? '"><link rel="stylesheet" href="' + packMobile
         : "") +
       (options?.hideScrollbar
         ? '"><link rel="stylesheet" href="' + previewMobile
