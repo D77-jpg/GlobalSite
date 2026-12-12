@@ -717,3 +717,102 @@ test("S54 workspace preserves readable previews, actions and tabs at all four wi
     await expect(card.locator(".sn-site-preview-dots i")).toHaveCount(3);
   }
 });
+
+test("S59 media groups, search and selection work at all four widths", async ({
+  page,
+}) => {
+  test.skip(!enabled, "Requires the dedicated S38 fixture launcher");
+  test.setTimeout(150000);
+  const { siteId } = await fixture(page);
+  const site = "/sites/" + siteId;
+  const canvas = await respectBrowserLimit(page, async () => {
+    const sources = page.waitForResponse(
+      (r) => new URL(r.url()).pathname === "/api/v1" + site + "/sources",
+    );
+    await gotoWorkspace(page, site + "/spatial");
+    return sources;
+  });
+  expect(canvas.status(), "canvas sources").toBe(200);
+  const media = page.locator(
+    ".sp-kb-node:has([data-port=kb-assets]) .sp-kb-link",
+  );
+  await expect(media).toBeVisible();
+  const response = await respectBrowserLimit(page, async (retry) => {
+    const read = page.waitForResponse(
+      (res) =>
+        res.url().endsWith("/assets?limit=100") &&
+        res.request().method() === "GET",
+    );
+    if (retry)
+      await page.locator(".sn-media-library [role=alert] button").click();
+    else await media.click();
+    return read;
+  });
+  expect(response.status()).toBe(200);
+  const filters = page.locator(".sn-media-filters");
+  const docs = filters.locator('[data-category="document"]');
+  const images = filters.locator('[data-category="image"]');
+  const all = filters.locator("button").first();
+  const tiles = page.locator(".sn-media-tile");
+  const detail = page.locator(".sn-media-file-info");
+  const search = page.locator(".sn-media-toolbar input[type=search]");
+  await expect(images).toBeVisible();
+  const upload = await respectBrowserLimit(page, async () => {
+    const uploaded = page.waitForResponse(
+      (res) =>
+        res.url().endsWith("/assets") && res.request().method() === "POST",
+    );
+    await page.locator(".sn-media-toolbar input[type=file]").setInputFiles({
+      name: "S59-spec.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.4\n%%EOF"),
+    });
+    return uploaded;
+  });
+  expect(upload.status()).toBe(201);
+  await expect(docs).toHaveAttribute("aria-pressed", "true");
+  await expect(detail).toContainText("S59-spec.pdf");
+  await page.locator(".sn-drawer-col.is-right .sn-switch-row").last().click();
+  await expect(page.locator(".sn-switch input:checked")).toHaveCount(1);
+  await images.click();
+  await expect(page.locator(".sn-switch input:checked")).toHaveCount(0);
+  await expect(page.locator(".sn-media-expand")).toBeVisible();
+  await all.click();
+  await expect(page.locator(".sn-media-section")).toHaveCount(2);
+  await expect(tiles).toHaveCount(5);
+  await page.locator(".sn-media-heading button").first().click();
+  await expect(tiles).toHaveCount(
+    Number(await images.locator("span").textContent()),
+  );
+  for (const [width, height] of [
+    [375, 812],
+    [390, 844],
+    [768, 1024],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await docs.click();
+    await expect(tiles).toHaveCount(1);
+    await expect(tiles.first()).toContainText("S59-spec.pdf");
+    expect(
+      await filters.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1);
+    await tiles.first().click();
+    await expect(detail).toBeVisible();
+    await expect(detail).toContainText("S59-spec.pdf");
+    if (width < 900) await page.locator(".sn-list-back").click();
+    await search.fill("S59-spec");
+    await images.click();
+    await expect(detail).toHaveCount(0);
+    await expect(tiles).toHaveCount(0);
+    await page.locator(".sn-media-library .sn-empty-state button").click();
+    await expect(search).toHaveValue("");
+    await expect(all).toHaveAttribute("aria-pressed", "true");
+  }
+  await docs.click();
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.locator(".sn-drawer-col.is-right .is-danger").click();
+  await expect(docs).toHaveCount(0);
+  await expect(all).toHaveAttribute("aria-pressed", "true");
+  await expect(detail).not.toContainText("S59-spec.pdf");
+});

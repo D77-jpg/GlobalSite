@@ -101,6 +101,7 @@ export function SpatialCanvasView({
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [facts, setFacts] = useState<SpatialFactItem[]>([]);
   const [assets, setAssets] = useState<AssetRow[]>([]);
+  const [imageCount, setImageCount] = useState(0);
   const [brokenThumbs, setBrokenThumbs] = useState<Record<string, true>>({});
   const imageAssetIds = useMemo(() => new Set(assets.map((a) => a.id)), [assets]);
   const [readiness, setReadiness] = useState<SpatialReadiness | null>(null);
@@ -141,8 +142,9 @@ export function SpatialCanvasView({
       api<{ items: SpatialFactItem[] }>("/facts?limit=100").catch(() => ({
         items: [],
       })),
-      api<{ items: AssetRow[] }>("/assets?kind=image&limit=100").catch(() => ({
+      api<{ items: AssetRow[]; total?: number }>("/assets?kind=image&limit=100").catch(() => ({
         items: [],
+        total: 0,
       })),
       api<SpatialReadiness>(`/sites/${id}/readiness`).catch(() => null),
     ])
@@ -167,6 +169,7 @@ export function SpatialCanvasView({
         }
         setFacts(Array.from(factMap.values()));
         setAssets(assetsRes.items ?? []);
+        setImageCount(assetsRes.total ?? assetsRes.items.length);
         setReadiness(readyRes);
       })
       .catch((err: unknown) => {
@@ -763,8 +766,8 @@ export function SpatialCanvasView({
                     <span className="sp-node-title">
                       <FileStack size={14} aria-hidden="true" />
                       {zh
-                        ? `${assets.length} 张高清素材`
-                        : `${assets.length} Media`}
+                        ? `${imageCount} 张图片`
+                        : `${imageCount} Images`}
                     </span>
                     <span
                       className={
