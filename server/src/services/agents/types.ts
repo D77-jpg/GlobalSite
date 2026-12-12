@@ -17,6 +17,7 @@ export type AgentStepName =
   | "interview"
   | "design"
   | "content"
+  | "translate"
   | "rewrite"
   | "review"
   | "refine";
@@ -93,6 +94,7 @@ export type AgentSnapshotAsset = {
 };
 
 export type AgentSnapshotProduct = {
+  sku?: string;
   id: string;
   name: string;
   category?: string | null;
@@ -180,6 +182,7 @@ export type AgentStepUnit = {
   expectedRevision?: number;
   detailRevision?: number;
   draft?: PageInput;
+  translationPageId?: string;
   review?: {
     summary: string;
     findings: Array<{

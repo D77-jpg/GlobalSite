@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
@@ -19,6 +19,8 @@ import { api, ApiError } from "../api";
 import type { Locale } from "../i18n";
 import { publishCheckSummary, publishingMessages } from "../publishing-i18n";
 import { siteMessages } from "../sites-i18n";
+import { PublishBuyerGaps } from "./PublishBuyerGaps";
+import type { BuyerReadiness } from "./publish-gaps";
 import { useSpatialShell } from "./SpatialShellContext";
 
 type Role = "admin" | "editor" | "viewer";
@@ -43,10 +45,12 @@ function formatRedirects(items?: Array<{ from: string; to: string; status?: numb
 
 export function SpatialPublishModal({
   siteId,
+  organizationName,
   locale,
   role,
 }: {
   siteId: string;
+  organizationName?: string;
   locale: Locale;
   role: Role;
 }) {
@@ -60,7 +64,8 @@ export function SpatialPublishModal({
   const [pageData, setPageData] = useState<Row[] | null>(null);
   const pages = pageData ?? [];
   const [report, setReport] = useState<Row | null>(null);
-  const [buyerReadiness, setBuyerReadiness] = useState<Row | null>(null);
+  const [buyerReadiness, setBuyerReadiness] = useState<BuyerReadiness | null>(null);
+  const checkVersion = useRef(0);
   const [reviewRun, setReviewRun] = useState<Row | null>(null);
   const [cfg, setCfg] = useState<Row | null>(null);
   const [versions, setVersions] = useState<Row[]>([]);
@@ -92,8 +97,30 @@ export function SpatialPublishModal({
   const [webhookUrl, setWebhookUrl] = useState("");
   const [webhookSecret, setWebhookSecret] = useState("");
 
+  // Refresh only the two checks. Reloading publishing settings here would
+  // overwrite unsaved HTTPS, Cloudflare and analytics edits on the right.
+  async function refreshChecks() {
+    const version = ++checkVersion.current;
+    // Never leave the modal locked after an acknowledged write if a check
+    // stalls. Late reads are ignored and the user can reload without writing.
+    let timer: number | undefined;
+    const deadline = new Promise<never>((_, reject) => {
+      timer = window.setTimeout(() => reject(new Error("CHECK_TIMEOUT")), 15000);
+    });
+    const [readiness, preflight] = await Promise.allSettled([
+      Promise.race([api<BuyerReadiness>(`/sites/${siteId}/buyer-readiness`), deadline]),
+      Promise.race([api<Row>(`/sites/${siteId}/preflight`), deadline]),
+    ]).finally(() => window.clearTimeout(timer));
+    if (version !== checkVersion.current) return;
+    if (readiness.status === "fulfilled") setBuyerReadiness(readiness.value);
+    setReport(preflight.status === "fulfilled" ? preflight.value : null);
+    if (readiness.status === "rejected" || preflight.status === "rejected")
+      throw new Error("CHECKS_UNAVAILABLE");
+  }
+
   const loadAll = useCallback(() => {
     if (!siteId) return;
+    const version = ++checkVersion.current;
     let alive = true;
     void Promise.all([
       api<Row>(`/sites/${siteId}`).catch(() => null),
@@ -103,15 +130,17 @@ export function SpatialPublishModal({
       api<Row[]>(`/sites/${siteId}/versions`).catch(() => []),
       api<Row[]>(`/sites/${siteId}/deployments`).catch(() => []),
       api<{ items?: Row[] }>("/assets?kind=image&limit=100").catch(() => ({ items: [] })),
-      api<Row>(`/sites/${siteId}/buyer-readiness`).catch(() => null),
+      api<BuyerReadiness>(`/sites/${siteId}/buyer-readiness`).catch(() => null),
       api<{ items?: Row[] }>(`/sites/${siteId}/agent-runs?limit=15`).catch(() => ({ items: [] })),
     ])
       .then(([s, p, pre, c, v, d, a, br, runsRes]) => {
         if (!alive) return;
         setSite(s);
         setPageData(p?.items ?? null);
-        setReport(pre);
-        setBuyerReadiness(br);
+        if (version === checkVersion.current) {
+          setReport(pre);
+          setBuyerReadiness(br);
+        }
         const latestReview =
           (runsRes?.items ?? []).find(
             (r) => r.step === "review" && r.status === "succeeded",
@@ -497,6 +526,7 @@ export function SpatialPublishModal({
               key={idKey}
               type="button"
               role="tab"
+              disabled={busy}
               aria-selected={tab === idKey}
               className={"sn-underline-tab" + (tab === idKey ? " is-active" : "")}
               onClick={(event) => {
@@ -585,95 +615,18 @@ export function SpatialPublishModal({
                 ))}
               </ol>
 
-              {buyerReadiness && Array.isArray(buyerReadiness.gaps) && buyerReadiness.gaps.length > 0 && (
-                <div className="sn-gap-card">
-                  <div className="sn-gap-head">
-                    <div>
-                      <strong>
-                        {zh
-                          ? `采购资料完整度 ${buyerReadiness.coverage ?? 0}%`
-                          : `Buyer Readiness ${buyerReadiness.coverage ?? 0}%`}
-                      </strong>
-                      <small>
-                        {zh
-                          ? `还有 ${buyerReadiness.gaps.length} 项建议补充的公开采购信息`
-                          : `${buyerReadiness.gaps.length} recommended buyer details missing`}
-                      </small>
-                    </div>
-                    <div className="sn-gap-actions">
-                      <button
-                        type="button"
-                        className="sn-btn is-sm"
-                        onClick={() => {
-                          closeModal();
-                          openDrawer("facts");
-                        }}
-                      >
-                        {zh ? "补公司资料" : "Facts"}
-                      </button>
-                      <button
-                        type="button"
-                        className="sn-btn is-sm"
-                        onClick={() => {
-                          closeModal();
-                          openDrawer("products");
-                        }}
-                      >
-                        {zh ? "补产品参数" : "Products"}
-                      </button>
-                    </div>
-                  </div>
-                  <div className="sn-gap-chips">
-                    {(() => {
-                      const grouped = new Map<
-                        string,
-                        { type: string; required: boolean; count: number; isProduct: boolean }
-                      >();
-                      for (const g of buyerReadiness.gaps as Row[]) {
-                        const key = String(g.type ?? "");
-                        const prev = grouped.get(key);
-                        if (prev) {
-                          prev.count += 1;
-                          if (g.severity === "required") prev.required = true;
-                        } else {
-                          grouped.set(key, {
-                            type: key,
-                            required: g.severity === "required",
-                            count: 1,
-                            isProduct: Boolean(g.subjectId) || key.startsWith("product."),
-                          });
-                        }
-                      }
-                      return Array.from(grouped.values()).map((item) => {
-                        const label =
-                          siteMap[item.type]?.[zh ? 0 : 1] ?? item.type;
-                        return (
-                          <button
-                            key={item.type}
-                            type="button"
-                            className={"sn-gap-chip" + (item.required ? " is-req" : "")}
-                            onClick={() => {
-                              closeModal();
-                              openDrawer(item.isProduct ? "products" : "facts");
-                            }}
-                          >
-                            <span>
-                              {item.required
-                                ? zh
-                                  ? "必需"
-                                  : "Req"
-                                : zh
-                                  ? "建议"
-                                  : "Tip"}
-                            </span>
-                            <strong>{label}</strong>
-                            {item.count > 1 && <em>×{item.count}</em>}
-                          </button>
-                        );
-                      });
-                    })()}
-                  </div>
-                </div>
+              {site && buyerReadiness && (
+                <PublishBuyerGaps
+                  siteId={siteId}
+                  organizationName={organizationName}
+                  role={role}
+                  locale={locale}
+                  demoOnly={Boolean(site.demoOnly)}
+                  readiness={buyerReadiness}
+                  busy={busy}
+                  setBusy={setBusy}
+                  refresh={refreshChecks}
+                />
               )}
             </div>
 

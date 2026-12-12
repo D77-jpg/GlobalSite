@@ -502,6 +502,7 @@ export const Site = entity<any>(
     targetMarkets: [String],
     language: { type: String, default: "en" },
     localeGroupId: String,
+    isLocaleClone: { type: Boolean, immutable: true },
     brandColor: String,
     logoId: Schema.Types.ObjectId,
     productIds: [Schema.Types.ObjectId],

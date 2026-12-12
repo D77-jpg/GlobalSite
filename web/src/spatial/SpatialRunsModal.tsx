@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useAgentRuns } from "../sites/shared";
+import { translationProgress, translationLabel } from "./locale-translation";
 import { Link } from "react-router-dom";
 import {
   Activity,
@@ -23,6 +25,7 @@ type Role = "admin" | "editor" | "viewer";
 type RunRow = {
   id: string;
   step: string;
+  steps?: { status: string }[];
   status: string;
   createdAt?: string;
   completedAt?: string;
@@ -42,6 +45,7 @@ const STATUS_LABELS: Record<
   string,
   { zh: string; en: string; tone: "is-teal" | "is-amber" | "is-danger" | "" }
 > = {
+  paused: { zh: "已暂停", en: "Paused", tone: "is-amber" },
   queued: { zh: "待处理", en: "Queued", tone: "is-amber" },
   running: { zh: "进行中", en: "Running", tone: "is-amber" },
   succeeded: { zh: "已完成", en: "Completed", tone: "is-teal" },
@@ -61,39 +65,16 @@ export function SpatialRunsModal({
     useSpatialShell();
 
   const siteId = currentSiteId || sites[0]?.id || "";
-  const [runs, setRuns] = useState<RunRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<"all" | "queued" | "running" | "done">("all");
+  const feed = useAgentRuns(siteId);
+  const runs: RunRow[] = feed.data?.items ?? [];
+  const loading = !!siteId && !feed.data && !feed.error;
+  const [filter, setFilter] = useState<"all" | "queued" | "running" | "done" | "paused">("all");
   const [search, setSearch] = useState("");
   const [step, setStep] = useState("research");
   const [instructions, setInstructions] = useState("");
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
-
-  const loadRuns = useCallback(() => {
-    if (!siteId) {
-      setRuns([]);
-      setLoading(false);
-      return;
-    }
-    void api<{ items?: RunRow[] }>(`/sites/${siteId}/agent-runs?limit=30`)
-      .then((res) => setRuns(res.items ?? []))
-      .catch(() => undefined)
-      .finally(() => setLoading(false));
-  }, [siteId]);
-
-  useEffect(() => {
-    setLoading(true);
-    loadRuns();
-  }, [loadRuns]);
-
-  const hasLive = runs.some((r) => r.status === "queued" || r.status === "running");
-  useEffect(() => {
-    if (!hasLive) return;
-    const timer = window.setInterval(loadRuns, 2500);
-    return () => window.clearInterval(timer);
-  }, [hasLive, loadRuns]);
 
   const counts = useMemo(() => {
     let queued = 0;
@@ -102,20 +83,21 @@ export function SpatialRunsModal({
     for (const r of runs) {
       if (r.status === "queued") queued += 1;
       else if (r.status === "running") running += 1;
-      else done += 1;
+      else if (r.status !== "paused") done += 1;
     }
-    return { all: runs.length, queued, running, done };
+    return { all: runs.length, queued, running, done, paused: runs.filter(r=>r.status==="paused").length };
   }, [runs]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return runs.filter((r) => {
+      if (filter === "paused" && r.status !== "paused") return false;
       if (filter === "queued" && r.status !== "queued") return false;
       if (filter === "running" && r.status !== "running") return false;
-      if (filter === "done" && (r.status === "queued" || r.status === "running"))
+      if (filter === "done" && ["queued","running","paused"].includes(r.status))
         return false;
       if (q) {
-        const label = STEP_LABELS[r.step]?.[zh ? 0 : 1] ?? r.step;
+        const label = r.step === "translate" ? translationLabel[zh ? 0 : 1] : STEP_LABELS[r.step]?.[zh ? 0 : 1] ?? r.step;
         if (!`${label} ${r.step} ${r.status}`.toLowerCase().includes(q))
           return false;
       }
@@ -145,7 +127,7 @@ export function SpatialRunsModal({
         kind: "ok",
         text: zh ? "任务已加入执行队列。" : "Task queued.",
       });
-      loadRuns();
+      feed.reload();
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "";
       setNotice({
@@ -174,6 +156,7 @@ export function SpatialRunsModal({
               ["all", zh ? `全部 ${counts.all}` : `All ${counts.all}`],
               ["queued", zh ? `待处理 ${counts.queued}` : `Queued ${counts.queued}`],
               ["running", zh ? `进行中 ${counts.running}` : `Running ${counts.running}`],
+              ...(counts.paused ? [["paused", zh ? `已暂停 ${counts.paused}` : `Paused ${counts.paused}`] as const] : []),
               ["done", zh ? `已结束 ${counts.done}` : `Done ${counts.done}`],
             ] as const
           ).map(([k, label]) => (
@@ -237,8 +220,9 @@ export function SpatialRunsModal({
               return (
                 <div key={r.id} className="sn-list-card">
                   <div className="sn-list-card-copy">
-                    <strong>{STEP_LABELS[r.step]?.[zh ? 0 : 1] ?? r.step}</strong>
+                    <strong>{r.step === "translate" ? translationLabel[zh ? 0 : 1] : STEP_LABELS[r.step]?.[zh ? 0 : 1] ?? r.step}</strong>
                     <small>
+                      {r.step === "translate" && translationProgress(r) + " · "}
                       {r.createdAt
                         ? new Date(r.createdAt).toLocaleString(zh ? "zh-CN" : "en-US")
                         : "—"}

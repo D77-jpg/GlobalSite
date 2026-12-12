@@ -8,7 +8,7 @@ import {
   type Response,
   type NextFunction,
 } from "express";
-import { Site, SitePage, AgentRun, SitePipeline, Session, Membership } from "../models";
+import { AuditLog, Site, SitePage, AgentRun, SitePipeline, Session, Membership } from "../models";
 import { runIdentity, runWithTenant } from "../models/tenant-context";
 import { requireRole } from "../middleware/auth.middleware";
 import { objectId, listQuery } from "../validators/catalog.validator";
@@ -59,8 +59,20 @@ async function list(
     .find(filter)
     .sort({ _id: -1 })
     .limit(q.limit + 1);
+  const items = rows.slice(0, q.limit).map(map);
+  // S53 recorded clone provenance transactionally, including pre-S62 sites.
+  if (model === Site) {
+    const linked = items.filter((site: ReturnType<typeof sites.siteDto>) => site.localeGroupId && !site.isLocaleClone);
+    if (linked.length) {
+      const ids = await AuditLog.distinct("targetId", {
+        action: "site.locale_cloned",
+        targetId: { $in: linked.map((site: ReturnType<typeof sites.siteDto>) => site.id) },
+      });
+      for (const site of linked) site.isLocaleClone = ids.includes(site.id);
+    }
+  }
   return ok(res, {
-    items: rows.slice(0, q.limit).map(map),
+    items,
     hasMore: rows.length > q.limit,
     nextCursor: rows.length > q.limit ? String(rows[q.limit - 1]._id) : null,
   });
@@ -415,7 +427,7 @@ r.post(
   "/agent-runs/:id/retry",
   edit,
   wrap(async (req, res) =>
-    ok(res, await agents.retryAgent(id(req), actor(req)), 202),
+    ok(res, await agents.retryAgent(id(req), actor(req), req.body), 202),
   ),
 );
 r.post(
@@ -646,6 +658,20 @@ r.post(
   edit,
   wrap(async (req, res) =>
     ok(res, await cloneSiteLocale(id(req), req.body, actor(req)), 201),
+  ),
+);
+r.post(
+  "/sites/:id/translate-drafts",
+  edit,
+  wrap(async (req, res) =>
+    ok(
+      res,
+      await agents.queueAgent(
+        id(req), req.body, String(req.headers["idempotency-key"] ?? ""),
+        actor(req), "translate",
+      ),
+      202,
+    ),
   ),
 );
 export default r;

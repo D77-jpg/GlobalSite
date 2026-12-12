@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "./api";
+import { manualGapInput } from "./spatial/publish-gaps";
 import { st } from "./sites-i18n";
 import type { Locale } from "./i18n";
 type Row = Record<string, any>;
@@ -300,21 +301,11 @@ export function BuyerWorkspace({
                           onClick={() => {
                             setBusy(true);
                             setError("");
-                            void api("/facts", "POST", {
-                              subjectType: g.subjectId
-                                ? "product"
-                                : "organization",
-                              ...(g.subjectId
-                                ? { subjectId: g.subjectId }
-                                : {}),
-                              type: g.type,
-                              value: gapValue.trim(),
-                              source: {
-                                kind: "manual",
-                                quote: gapQuote.trim(),
-                                label: "Buyer readiness quick fill",
-                              },
-                            })
+                            void api("/facts", "POST", manualGapInput(
+                              { subjectId: g.subjectId ?? null, type: g.type },
+                              gapValue,
+                              gapQuote,
+                            ))
                               .then(() => {
                                 setFillingGap(null);
                                 setGapValue("");

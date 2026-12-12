@@ -1262,3 +1262,68 @@ test("organization image provider generates once with configurable endpoint and 
     dns.lookup = originalLookup;
   }
 });
+
+test("asset categories use trusted provenance and totals respect tenant, kind and cursor", async () => {
+  const png = await sharp({
+    create: { width: 8, height: 8, channels: 3, background: "#116a54" },
+  })
+    .png()
+    .toBuffer();
+  const list = async (query = "") =>
+    (await a.client.request("GET", "/assets?limit=100" + query)).body.data;
+  const before = await list("&kind=image");
+  const cases = [
+    ["AI-concept-campaign-user.png", false, "", "image"],
+    ["studio-custom-user.png", false, "", "image"],
+    ["AI-concept-campaign-123.png", true, "", "campaign"],
+    ["AI-concept-still-life-123.png", true, "", "still-life"],
+    ["AI-concept-detail-123.png", true, "", "detail"],
+    ["AI-logo-square.png", true, "", "logo"],
+    ["other.png", true, "", "concept"],
+    ["demo.png", true, "s38:verona-catalogue-v1:fixture", "image"],
+    ["photo.png", false, "restage:fixture:custom", "studio"],
+    ["seal.png", false, "", "certificate"],
+  ] as const;
+  const expected = new Map<string, string>();
+  for (const [name, generatedConcept, originKey, category] of cases) {
+    const upload = await a.client.upload(
+      "/assets",
+      png,
+      name,
+      "image/png",
+      category === "certificate" ? category : "image",
+    );
+    assert.equal(upload.status, 201);
+    const { id } = upload.body.data;
+    expected.set(id, category);
+    if (generatedConcept || originKey)
+      await tenant(() =>
+        m.Asset.updateOne(
+          { _id: id },
+          { $set: { generatedConcept, ...(originKey ? { originKey } : {}) } },
+        ).exec(),
+      );
+  }
+  const pdf = await a.client.upload(
+    "/assets",
+    Buffer.from("%PDF-1.4\n%%EOF"),
+    "spec.pdf",
+    "application/pdf",
+  );
+  expected.set(pdf.body.data.id, "document");
+  await b.client.upload("/assets", png, "foreign.png", "image/png");
+  const first = (await a.client.request("GET", "/assets?kind=image&limit=1"))
+    .body.data;
+  assert.equal(first.total, before.total + cases.length - 1);
+  const next = await list("&kind=image&cursor=" + first.nextCursor);
+  assert.equal(next.total, undefined);
+  assert.equal(next.items.length, first.total - 1);
+  for (const asset of (await list()).items) {
+    assert.equal("originKey" in asset || "generatedConcept" in asset, false);
+    if (expected.has(asset.id)) {
+      assert.equal(asset.mediaCategory, expected.get(asset.id));
+      expected.delete(asset.id);
+    }
+  }
+  assert.equal(expected.size, 0);
+});

@@ -1,3 +1,4 @@
+import { evidenceText } from "../localized-copy";
 // S36 review fix: deterministic citation completion for generated drafts.
 //
 // When a draft already quotes the full value of a citable fact (confirmed, or
@@ -89,12 +90,14 @@ export function subjectAllowed(f: FactLike, context: Context) {
  * ("25 days", "25-day"), or the bare figure in a sentence whose group keyword
  * matches the fact type ("MOQ is 5").
  */
-function quoteIndex(t: string, f: FactLike, blockKey: string | null) {
+function quoteIndex(t: string, f: FactLike, blockKey: string | null, language?: string) {
   const value = String(f.value ?? "").trim();
   if (!value) return -1;
   const unit = String(f.unit ?? "").trim();
-  const full =
-    unit && !norm(value).includes(norm(unit)) ? value + " " + unit : value;
+  const full = evidenceText(
+    unit && !norm(value).includes(norm(unit)) ? value + " " + unit : value,
+    language,
+  ).trim();
   // A full value with words or a unit ("25 days", "Titanium alloy") counts
   // wherever it is quoted; a bare figure ("5") needs its group keyword below.
   const whole = literal(full).exec(t);
@@ -168,7 +171,8 @@ export function quotedFacts(
   blockKey: string | null,
   products: ReadonlyArray<ProductName> = [],
 ): FactLike[] {
-  const t = norm(text);
+  const language = context.legacyCopyRules ? "en" : context.language;
+  const t = norm(evidenceText(text, language));
   if (!t) return [];
   const named = context.productId
     ? []
@@ -179,9 +183,14 @@ export function quotedFacts(
   const out: FactLike[] = [];
   for (const f of facts as FactLike[]) {
     if (!citableFact(f, context) || !subjectAllowed(f, context)) continue;
-    const at = quoteIndex(t, f, blockKey);
+    const at = quoteIndex(t, f, blockKey, language);
     if (at < 0) continue;
-    if (namesOtherProduct(sentenceAt(t, at), f, named)) continue;
+    const sentence = sentenceAt(t, at);
+    if (namesOtherProduct(sentence, f, named)) continue;
+    if (language && language !== "en" && /\d/.test(t[at])) {
+      const g = numberGroup(sentence, blockKey, false, localClause(t, at, at + 1));
+      if (g && !matchesGroup(f, g)) continue;
+    }
     out.push(f);
   }
   return out;

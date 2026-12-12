@@ -7,7 +7,7 @@
 const sentencesOf = (s: string) =>
   s
     .trim()
-    .split(/(?<=[.!?])\s+/)
+    .split(/(?<=[.!?])\s+|(?<=[。！？؟])\s*/u)
     .map((x) => x.trim())
     .filter(Boolean);
 
@@ -19,6 +19,8 @@ const DANGLING_CODE =
 const DANGLING_MODIFIER =
   /(?:^|[\s(])-(?:day|week|month|year|hour|minute|unit|piece|pc|set|group|cup|litre|liter|bar|kg|mm|cm|ml|kw|tage?|d[ií]as?|jours?|天|日|周|年)s?(?!\p{L})/iu;
 // Quantifier directly followed by a unit ("up to bar", "at least units").
+const LOCALIZED_GAP =
+  /(?:bis zu|mindestens|jusqu['’]à|au moins|hasta|al menos|até|pelo menos|至少|最多|高达|最大|最低|少なくとも|최대|최소|على الأقل|حتى)\s*(?:-\s*)?(?:mm|cm|kg|ml|kw|Tage?n?|Stück|jours?|pièces?|unités?|d[ií]as?|piezas?|peças?|unidades|[天件台個日个]|일|개|أيام|قطع)(?![a-z])|(?:^|[\s(])-(?:peças?|unidades?|Stück|일|개|أيام|قطع)|(?:交期|納期|납기|起订量|最小注文数|최소 주문 수량)\s*(?:为|は|는|은|[:：])?\s*[-–]\s*[天日件個일개]|[A-Z]{2,5}-(?=[，。！？、؟،]|です|用于|适用|系列|型号|モデル|제품)/iu;
 const MISSING_QUANTITY =
   /\b(?:up to|at least|at most|approximately|more than|less than|between)\s+(?:mm|cm|kg|ml|kw|bar|psi|pcs|days?|weeks?|months?|hours?|units?|pieces?|groups?|cups?|litres?|liters?)\b/i;
 // Abbreviated unit; checked below for a figure in front of it.
@@ -74,6 +76,7 @@ export function hasBrokenFragment(
   return (
     DANGLING_CODE.test(t) ||
     DANGLING_MODIFIER.test(t) ||
+    LOCALIZED_GAP.test(t) ||
     MISSING_QUANTITY.test(t) ||
     bareUnit(t) ||
     truncatedModelPrefix(t, identifiers)

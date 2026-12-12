@@ -20,6 +20,7 @@ import {
 } from "../src/services/agents/quality-baseline";
 import { validatePage, isDemoFact } from "../src/services/page-validation.service";
 import {
+  buildImagePrompt,
   decodeGeneratedImage,
   imageBrief,
 } from "../src/services/image-studio.service";
@@ -401,7 +402,16 @@ test("logo variants, brief and deterministic wordmark", async () => {
   assert.equal(design.name, "Verona Coffee");
   assert.ok(v.logoDesign.safeParse(design).success);
   assert.match(logoSubject(design, 0), /Exact spelling: V e r o n a/);
-  assert.match(logoSubject(design, 0), /no photorealistic people/);
+  // S49 puts shared exclusions in the final prompt, after the capped brief.
+  for (const index of [0, 1, 2]) {
+    const subject = logoSubject(design, index);
+    assert.match(subject, /monochrome-first silhouette/);
+    assert.match(subject, /12% margin/);
+    const prompt = buildImagePrompt({ subject, composition: "logo" });
+    assert.ok(prompt.includes(subject));
+    assert.match(prompt, /no photorealistic people/i);
+    assert.match(prompt, /no text other than the exact brand name/i);
+  }
   const svg = wordmarkSvg('Verona <script>"x"');
   assert.match(svg, /aria-label="Verona &lt;script&gt;&quot;x&quot;"/);
   assert.ok(!svg.includes("<script>"));

@@ -493,6 +493,7 @@ export async function cloneSiteLocale(
           name: cloneName,
           language: input.targetLanguage,
           localeGroupId,
+          isLocaleClone: true,
           templateId: source.templateId,
           skillId: source.skillId,
           storefrontTheme: source.storefrontTheme,

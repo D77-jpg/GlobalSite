@@ -236,6 +236,7 @@ export const siteMessages = {
   reviewSite: ["截图并检查网站问题", "Capture and check the website"],
   refineSite: ["按检查结果修改网站", "Update the website from the checks"],
   review: ["检查网站问题", "Check website issues"],
+  translate: ["翻译分站草稿", "Translate drafts"],
   refine: ["按检查结果修改", "Make changes from the checks"],
   noQualityReview: [
     "还没有审查报告。先生成页面，再运行全站审查。",
@@ -483,6 +484,8 @@ export const siteMessages = {
     "正在取消，等待当前调用结束。",
     "Cancelling; waiting for the current call.",
   ],
+  COPY_BROKEN_FRAGMENT: ["请补全缺少数值或型号的句子", "Complete the missing figure or model code"],
+  TRANSLATION_UNSAFE: ["译文中的受保护内容不一致，未写入该页", "Protected text changed. This page was not saved."],
   COPY_AUDIT_LANGUAGE: [
     "文案出现内部审核用语（如 confirmed / is listed with），请改为面向采购商的表达",
     "Copy uses internal audit wording (e.g. confirmed / is listed with); rewrite for buyers",
@@ -684,8 +687,8 @@ export const siteMessages = {
     "Site content must be in English",
   ],
   FAQ_DIRECT_ANSWER_REQUIRED: [
-    "FAQ 开头需用 30–80 个单词直接回答",
-    "FAQ needs a direct 30–80 word answer",
+    "FAQ 请直接回答问题。英文 30–80 词，中日韩文 40–240 字，其他语言 20–100 词",
+    "Answer directly in 30–80 English words, 40–240 Chinese, Japanese or Korean characters, or 20–100 words for other languages",
   ],
   FAQ_DUPLICATE_ANSWER: [
     "FAQ 答案与同一区块的另一条答案重复，请针对各自问题分别回答",

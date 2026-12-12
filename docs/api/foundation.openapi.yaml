@@ -6931,6 +6931,16 @@ paths:
         the open reservation of the unknown operation is released and marked
         absorbed for platform reconciliation, so the organization is not
         charged. A step with a saved result settles its known usage instead.
+        Translation retries require fresh explicit consent for the remaining frozen drafts.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                consent: { const: true }
       security:
         - cookieAuth: []
           csrfHeader: []
@@ -10361,6 +10371,106 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /sites/{id}/translate-drafts:
+    post:
+      operationId: translateLocaleDrafts
+      summary: Translate the current drafts of an S53 locale clone into its configured language
+      description: >-
+        Explicit, billable per-page translation by site.agent (step translate).
+        Only unapproved drafts in this tenant's clone are eligible. No source edits,
+        approvals, builds or publishing. Monitor via the site agent runs stream.
+        Replaying the same key returns the existing run.
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+            pattern: ^[A-Za-z0-9_-]{8,100}$
+          description: >-
+            Shares the site content lock. Retry a transport failure with the same key.
+      responses:
+        "202":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    const: true
+                  data:
+                    $ref: "#/components/schemas/SiteAgent"
+                required:
+                  - success
+                  - data
+                additionalProperties: false
+        "400":
+          description: Validation / authorization / revision / fact / quota error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Validation / authorization / revision / fact / quota error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Validation / authorization / revision / fact / quota error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Validation / authorization / revision / fact / quota error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Validation / authorization / revision / fact / quota error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Validation / authorization / revision / fact / quota error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Validation / authorization / revision / fact / quota error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      x-roles:
+        - admin
+        - editor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [consent]
+              properties:
+                consent: { const: true }
   /sites/{id}/clone-locale:
     post:
       operationId: s53postsitesidclonelocale
@@ -10384,9 +10494,7 @@ paths:
               additionalProperties: false
               properties:
                 targetLanguage:
-                  type: string
-                  minLength: 2
-                  maxLength: 10
+                  enum: [en, es, fr, de, ja, ar, ru, zh, pt, ko]
                 name:
                   type: string
                   minLength: 1
@@ -15968,6 +16076,7 @@ components:
         - id
         - fileName
         - kind
+        - mediaCategory
         - mime
         - bytes
         - totalBytes
@@ -15986,6 +16095,10 @@ components:
           type: string
         kind:
           type: string
+        mediaCategory:
+          type: string
+          description: Display group derived from existing media metadata. Does not change the stored kind or grant permission to use an asset.
+          enum: [image, studio, campaign, still-life, detail, concept, logo, document, certificate]
         mime:
           type: string
         bytes:
@@ -16041,6 +16154,10 @@ components:
             - nextCursor
             - hasMore
           properties:
+            total:
+              type: integer
+              minimum: 0
+              description: Number of ready assets matching the kind filter across all pages, returned on the first page only.
             items:
               type: array
               items:
@@ -16972,6 +17089,8 @@ components:
             - ja
             - ar
             - ru
+            - pt
+            - ko
             - zh
         brandColor:
           type: string
@@ -17549,6 +17668,8 @@ components:
             - ja
             - ar
             - ru
+            - pt
+            - ko
             - zh
         brandColor:
           type: string
@@ -17605,6 +17726,9 @@ components:
           type: string
         updatedAt:
           type: string
+        isLocaleClone:
+          type: boolean
+          description: Site list identifies S53 clones eligible for draft translation, excluding the original.
         localeGroupId:
           type:
             - string

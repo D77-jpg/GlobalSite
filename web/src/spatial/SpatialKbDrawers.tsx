@@ -24,6 +24,15 @@ import {
   UploadCloud,
   X,
 } from "lucide-react";
+import {
+  categoryNames,
+  groupMedia,
+  loadMedia,
+  mediaCaption,
+  type MediaAsset,
+  type MediaCategory,
+  type MediaFilter,
+} from "./media-library";
 import { api, ApiError } from "../api";
 import { catalogMessages, catalogText } from "../catalog-i18n";
 import type { Locale } from "../i18n";
@@ -628,7 +637,12 @@ function AssetsDrawer({
   const zh = locale === "zh";
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const [items, setItems] = useState<Row[]>([]);
+  const [items, setItems] = useState<MediaAsset[]>([]);
+  const [filter, setFilter] = useState<MediaFilter>("all");
+  const [failed, setFailed] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const detailRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState("");
@@ -639,7 +653,9 @@ function AssetsDrawer({
   const [notice, setNotice] = useState("");
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   // S51 Step 2: Product-Fidelity Studio Scene Restaging (Image-to-Image)
-  const [products, setProducts] = useState<Array<{ id: string; name: string }>>([]);
+  const [products, setProducts] = useState<Array<{ id: string; name: string }>>(
+    [],
+  );
   const [restagePreset, setRestagePreset] = useState<
     | "cleanroom-lab"
     | "industrial-showroom"
@@ -661,34 +677,38 @@ function AssetsDrawer({
   const onCountRef = useRef(onCount);
   onCountRef.current = onCount;
 
-  const load = useCallback(() => {
+  const reload = () => setRevision((n) => n + 1);
+
+  useEffect(() => {
     let alive = true;
     setLoading(true);
-    void api<{ items?: Row[] }>("/assets?limit=100")
-      .then((res) => {
-        if (!alive) return;
-        const list = res.items ?? [];
+    setFailed(false);
+    void loadMedia(api, () => !alive)
+      .then((list) => {
+        if (!alive || !list) return;
         setItems(list);
         onCountRef.current(list.length);
-        setSelectedId((prev) =>
-          prev && list.some((a) => a.id === prev) ? prev : (list[0]?.id ?? ""),
+        setFilter((value) =>
+          list.some((a) => a.mediaCategory === value) ? value : "all",
         );
       })
-      .catch(() => undefined)
+      .catch(() => {
+        if (alive) setFailed(true);
+      })
       .finally(() => {
         if (alive) setLoading(false);
       });
     return () => {
       alive = false;
     };
-  }, []);
-
-  useEffect(() => load(), [load]);
+  }, [revision]);
 
   useEffect(() => {
     if (role === "viewer") return;
     let alive = true;
-    void api<{ items?: Array<{ id: string; name: string }> }>("/products?limit=50")
+    void api<{ items?: Array<{ id: string; name: string }> }>(
+      "/products?limit=50",
+    )
       .then((res) => {
         if (alive) setProducts(res.items ?? []);
       })
@@ -744,10 +764,13 @@ function AssetsDrawer({
             ? "Studio photo generated and attached to the selected product."
             : "Studio photo generated and saved to your media library.",
       );
-      load();
+      reload();
     } catch (e) {
       const code = e instanceof ApiError ? e.code : "";
-      const catalogMap = catalogMessages as Record<string, readonly [string, string]>;
+      const catalogMap = catalogMessages as Record<
+        string,
+        readonly [string, string]
+      >;
       setNotice(
         catalogMap[code]?.[zh ? 0 : 1] ??
           (zh
@@ -759,39 +782,71 @@ function AssetsDrawer({
     }
   }
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter((a) =>
-      `${a.fileName ?? ""} ${a.kind ?? ""} ${a.mime ?? ""}`
-        .toLowerCase()
-        .includes(q),
-    );
-  }, [items, search]);
-
+  const { filters, selected, sections, count } = useMemo(
+    () => groupMedia(items, search, filter),
+    [items, search, filter],
+  );
+  const categoryName = (key: MediaCategory) => categoryNames[key][zh ? 0 : 1];
   const active =
-    filtered.find((a) => a.id === selectedId) ?? filtered[0] ?? null;
+    failed || loading
+      ? null
+      : (sections
+          .flatMap((section) => section.rows)
+          .find((a) => a.id === selectedId) ??
+        sections[0]?.rows[0] ??
+        null);
+
+  useEffect(() => {
+    setExtractConsent(false);
+    setRestageConsent(false);
+    setRestageProductId("");
+    setRestageCustom("");
+    setLightboxUrl(null);
+    detailRef.current?.scrollTo(0, 0);
+  }, [active?.id]);
+
+  function chooseFilter(key: MediaFilter) {
+    setFilter(key);
+    setSelectedId("");
+    setShowDetail(false);
+    setNotice("");
+    gridRef.current?.scrollTo(0, 0);
+  }
+
+  function changeSearch(value: string) {
+    setSearch(value);
+    chooseFilter(selected);
+  }
 
   async function handleUpload(files: FileList | null) {
     if (!files?.length || uploading || role === "viewer") return;
+    let uploaded: { id: string; category: MediaCategory } | undefined;
     setUploading(true);
     setNotice("");
     try {
       for (const f of Array.from(files)) {
         const body = new FormData();
-        body.set("kind", f.type === "application/pdf" ? "document" : "image");
+        const category = f.type === "application/pdf" ? "document" : "image";
+        body.set("kind", category);
         body.set("file", f);
-        await api("/assets", "POST", body);
+        const { id } = await api<{ id: string }>("/assets", "POST", body);
+        uploaded = { id, category };
       }
       setNotice(
         zh
           ? `已上传 ${files.length} 个文件`
           : `Uploaded ${files.length} file(s)`,
       );
-      load();
     } catch {
       setNotice(zh ? "上传失败，请检查文件格式与大小。" : "Upload failed.");
     } finally {
+      if (uploaded) {
+        setSearch("");
+        setFilter(uploaded.category);
+        setSelectedId(uploaded.id);
+        setShowDetail(false);
+        reload();
+      }
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
     }
@@ -815,7 +870,10 @@ function AssetsDrawer({
       );
     } catch (e) {
       const code = e instanceof ApiError ? e.code : "";
-      const catalogMap = catalogMessages as Record<string, readonly [string, string]>;
+      const catalogMap = catalogMessages as Record<
+        string,
+        readonly [string, string]
+      >;
       setNotice(
         catalogMap[code]?.[zh ? 0 : 1] ??
           (zh ? "提取提交失败，请检查 AI 配置。" : "Extraction failed."),
@@ -827,13 +885,17 @@ function AssetsDrawer({
 
   async function handleDelete() {
     if (!active || role === "viewer") return;
-    if (!window.confirm(zh ? `确定删除「${active.fileName}」？` : `Delete ${active.fileName}?`)) {
+    if (
+      !window.confirm(
+        zh ? `确定删除「${active.fileName}」？` : `Delete ${active.fileName}?`,
+      )
+    ) {
       return;
     }
     try {
       await api(`/assets/${active.id}`, "DELETE");
-      setSelectedId("");
-      load();
+      chooseFilter(selected);
+      reload();
     } catch {
       setNotice(
         zh
@@ -845,15 +907,18 @@ function AssetsDrawer({
 
   return (
     <>
-      <div className="sn-drawer-subbar">
+      <div className="sn-drawer-subbar sn-media-toolbar">
         <div className="sn-input-icon-wrap sn-filter-search">
           <Search size={13} aria-hidden="true" />
           <input
             type="search"
             className="sn-input"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={zh ? "搜索图片、PDF 或关键词…" : "Search media or PDF…"}
+            aria-label={zh ? "搜索素材" : "Search media"}
+            onChange={(e) => changeSearch(e.target.value)}
+            placeholder={
+              zh ? "搜索文件名、类型或格式…" : "Search name, type or format…"
+            }
           />
         </div>
         <div className="sn-drawer-toolbar-right">
@@ -880,13 +945,39 @@ function AssetsDrawer({
                       ? "上传中…"
                       : "Uploading…"
                     : zh
-                      ? "+ 上传文件"
-                      : "+ Upload"}
+                      ? "上传文件"
+                      : "Upload"}
                 </span>
               </button>
             </>
           )}
         </div>
+        {filters.length > 0 && !failed && (
+          <div
+            className="sn-media-filters"
+            role="group"
+            aria-label={zh ? "素材分类" : "Media categories"}
+          >
+            <button
+              type="button"
+              aria-pressed={selected === "all"}
+              onClick={() => chooseFilter("all")}
+            >
+              {zh ? "全部" : "All"} <span>{count}</span>
+            </button>
+            {filters.map(({ key, matches }) => (
+              <button
+                key={key}
+                type="button"
+                data-category={key}
+                aria-pressed={selected === key}
+                onClick={() => chooseFilter(key)}
+              >
+                {categoryName(key)} <span>{matches.length}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {notice && (
@@ -895,15 +986,43 @@ function AssetsDrawer({
         </div>
       )}
 
-      <div className="sn-drawer-split is-media" data-detail={showDetail && !!active}>
-        {/* Left 4-Column Media Grid */}
-        <div className="sn-drawer-col">
+      <div
+        className="sn-drawer-split is-media"
+        data-detail={showDetail && !!active}
+      >
+        <div className="sn-drawer-col sn-media-library" ref={gridRef}>
           {loading ? (
             <div className="sn-empty-state" role="status">
               <Loader2 size={18} className="sp-spin" />
               <p>{zh ? "正在加载素材库…" : "Loading media…"}</p>
             </div>
-          ) : !filtered.length ? (
+          ) : failed ? (
+            <div className="sn-empty-state" role="alert">
+              <p>
+                {zh
+                  ? "素材加载失败，请稍后重试。"
+                  : "Could not load media. Try again later."}
+              </p>
+              <button type="button" className="sn-btn is-sm" onClick={reload}>
+                {zh ? "重试" : "Retry"}
+              </button>
+            </div>
+          ) : items.length && !sections.length ? (
+            <div className="sn-empty-state" role="status">
+              <Search size={20} aria-hidden="true" />
+              <h3>{zh ? "没有匹配的素材" : "No matching media"}</h3>
+              <button
+                type="button"
+                className="sn-btn is-sm"
+                onClick={() => {
+                  setSearch("");
+                  chooseFilter("all");
+                }}
+              >
+                {zh ? "清除筛选" : "Clear filters"}
+              </button>
+            </div>
+          ) : !items.length ? (
             <div className="sn-empty-state">
               <span className="sn-empty-icon">
                 <ImageIcon size={20} />
@@ -916,83 +1035,152 @@ function AssetsDrawer({
               </p>
             </div>
           ) : (
-            <div className="sn-media-grid">
-              {filtered.map((a) => {
-                const isImg = String(a.mime ?? "").startsWith("image/");
-                const isSelected = active?.id === a.id;
-                return (
-                  <button
-                    key={a.id}
-                    type="button"
-                    className={"sn-media-tile" + (isSelected ? " is-active" : "")}
-                    onClick={() => { setSelectedId(a.id); setShowDetail(true); }}
-                  >
-                    <div className="sn-media-thumb">
-                      {isImg ? (
-                        <img
-                          src={`/api/v1/assets/${a.id}?variant=thumb`}
-                          alt={a.fileName}
-                          loading="lazy"
-                        />
-                      ) : (
-                        <FileText size={24} aria-hidden="true" />
-                      )}
-                      <span className="sn-media-fmt">{fmtMimeBadge(a.mime)}</span>
-                      {isSelected && (
-                        <span className="sn-media-check" aria-hidden="true">
-                          <Check size={11} />
-                        </span>
-                      )}
-                    </div>
-                    <div className="sn-media-caption">
-                      <strong>{a.fileName}</strong>
-                      <small>
-                        {fmtSize(a.bytes)}
-                        {a.width && a.height ? ` · ${a.width}×${a.height}` : ""}
-                      </small>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+            sections.map(({ key, rows, total }) => (
+              <section
+                key={key}
+                className="sn-media-section"
+                aria-label={categoryName(key)}
+              >
+                {sections.length > 1 && (
+                  <div className="sn-media-heading">
+                    <h3>
+                      {categoryName(key)} <span>{total}</span>
+                    </h3>
+                    {total > rows.length && (
+                      <button
+                        type="button"
+                        aria-label={
+                          zh
+                            ? `查看全部${categoryName(key)}`
+                            : `View all ${categoryName(key)}`
+                        }
+                        onClick={() => chooseFilter(key)}
+                      >
+                        {zh ? "查看全部" : "View all"}{" "}
+                        <ArrowRight size={13} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                )}
+                <div className="sn-media-grid">
+                  {rows.map((a) => {
+                    const isImg = a.mime.startsWith("image/");
+                    const isSelected = active?.id === a.id;
+                    return (
+                      <button
+                        key={a.id}
+                        aria-pressed={isSelected}
+                        title={a.fileName}
+                        type="button"
+                        className={
+                          "sn-media-tile" +
+                          (isImg ? "" : " is-file") +
+                          (isSelected ? " is-active" : "")
+                        }
+                        onClick={() => {
+                          setSelectedId(a.id);
+                          setShowDetail(true);
+                        }}
+                      >
+                        {isImg ? (
+                          <div className="sn-media-thumb">
+                            <img
+                              src={`/api/v1/assets/${a.id}?variant=thumb`}
+                              alt=""
+                              loading="lazy"
+                            />
+                            <span className="sn-media-fmt">
+                              {fmtMimeBadge(a.mime)}
+                            </span>
+                            {isSelected && (
+                              <span
+                                className="sn-media-check"
+                                aria-hidden="true"
+                              >
+                                <Check size={11} />
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="sn-media-file-icon">
+                            {key === "certificate" ? (
+                              <ShieldCheck size={19} />
+                            ) : (
+                              <FileText size={19} />
+                            )}
+                          </span>
+                        )}
+                        <div className="sn-media-caption">
+                          <strong>{mediaCaption(a, zh)}</strong>
+                          <small>
+                            {!isImg && `${fmtMimeBadge(a.mime)} · `}
+                            {a.width && a.height ? (
+                              <>
+                                <span>{fmtSize(a.bytes)} · </span>
+                                {a.width}×{a.height}
+                              </>
+                            ) : fmtSize(a.bytes)}
+                          </small>
+                        </div>
+                        {!isImg && isSelected && (
+                          <Check size={16} aria-hidden="true" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ))
           )}
         </div>
 
         {/* Right Media Inspector */}
-        <div className="sn-drawer-col is-right">
-          <button type="button" className="sn-btn sn-list-back" onClick={() => setShowDetail(false)}>
+        <div className="sn-drawer-col is-right" ref={detailRef}>
+          <button
+            type="button"
+            className="sn-btn sn-list-back"
+            onClick={() => setShowDetail(false)}
+          >
             {zh ? "返回列表" : "Back to list"}
           </button>
-        {active ? (
+          {active ? (
             <>
-              <div className="sn-media-preview-lg">
-                {String(active.mime ?? "").startsWith("image/") ? (
-                  <>
-                    <img
-                      src={`/api/v1/assets/${active.id}?variant=thumb`}
-                      alt={active.fileName}
-                    />
-                    <button
-                      type="button"
-                      className="sn-btn is-sm sn-site-preview-tag"
-                      onClick={() =>
-                        setLightboxUrl(`/api/v1/assets/${active.id}`)
-                      }
-                    >
-                      <Maximize2 size={11} aria-hidden="true" />
-                      <span>{zh ? "查看大图" : "Expand"}</span>
-                    </button>
-                  </>
-                ) : (
-                  <FileText size={36} aria-hidden="true" />
-                )}
-              </div>
+              {active.mime.startsWith("image/") && (
+                <div className="sn-media-preview-lg">
+                  <img
+                    src={`/api/v1/assets/${active.id}?variant=thumb`}
+                    alt={active.fileName}
+                  />
+                  <button
+                    type="button"
+                    className="sn-btn is-sm sn-media-expand"
+                    onClick={() =>
+                      setLightboxUrl(`/api/v1/assets/${active.id}`)
+                    }
+                  >
+                    <Maximize2 size={11} aria-hidden="true" />
+                    <span>{zh ? "查看大图" : "Expand"}</span>
+                  </button>
+                </div>
+              )}
 
-              <div>
-                <h3 className="sn-settings-group-title">{active.fileName}</h3>
-                <p className="sn-field-meta">
-                  {fmtMimeBadge(active.mime)} · {fmtSize(active.bytes)}
-                </p>
+              <div className="sn-media-file-info">
+                {!active.mime.startsWith("image/") && (
+                  <span className="sn-media-file-icon">
+                    {active.mediaCategory === "certificate" ? (
+                      <ShieldCheck size={22} />
+                    ) : (
+                      <FileText size={22} />
+                    )}
+                  </span>
+                )}
+                <div>
+                  <h3 className="sn-settings-group-title">{active.fileName}</h3>
+                  <p className="sn-field-meta">
+                    {mediaCaption(active, zh) !== active.fileName && `${mediaCaption(active, zh)} · `}
+                    {fmtMimeBadge(active.mime)} · {fmtSize(active.bytes)}
+                  </p>
+                </div>
               </div>
 
               <div className="sn-page-head-actions">
@@ -1020,21 +1208,21 @@ function AssetsDrawer({
                   <dt>{zh ? "文件类型" : "Type"}</dt>
                   <dd>{active.mime || "—"}</dd>
                 </div>
-                <div className="sn-kv-row">
-                  <dt>{zh ? "分辨率" : "Dimensions"}</dt>
-                  <dd>
-                    {active.width && active.height
-                      ? `${active.width} × ${active.height}`
-                      : "—"}
-                  </dd>
-                </div>
+                {active.width && active.height && (
+                  <div className="sn-kv-row">
+                    <dt>{zh ? "分辨率" : "Dimensions"}</dt>
+                    <dd>
+                      {active.width} × {active.height}
+                    </dd>
+                  </div>
+                )}
                 <div className="sn-kv-row">
                   <dt>{zh ? "文件大小" : "Size"}</dt>
                   <dd>{fmtSize(active.bytes)}</dd>
                 </div>
                 <div className="sn-kv-row">
                   <dt>{zh ? "归类" : "Category"}</dt>
-                  <dd>{active.kind || "image"}</dd>
+                  <dd>{categoryName(active.mediaCategory)}</dd>
                 </div>
               </dl>
 
@@ -1188,7 +1376,7 @@ function AssetsDrawer({
                       <span className="sn-switch-track" />
                     </span>
                     <span className="sn-switch-copy">
-                      <strong>{zh ? "同意使用 AI 提取图中参数" : "Consent to AI extraction"}</strong>
+                      <strong>{zh ? "同意使用 AI 提取文件中的参数" : "Consent to AI extraction"}</strong>
                     </span>
                   </label>
                   <button
@@ -1213,7 +1401,7 @@ function AssetsDrawer({
             </>
           ) : (
             <div className="sn-empty-state">
-              <p>{zh ? "选择左侧素材查看详情" : "Select an asset to inspect"}</p>
+              <p>{zh ? "暂无可预览的素材" : "No media to preview"}</p>
             </div>
           )}
         </div>
