@@ -61,8 +61,11 @@ export async function queueAgent(
   input: unknown,
   requestId: string,
   actorId: string,
+  mode?: "translate",
 ) {
-  const data = v.agentInput.parse(input);
+  const data = mode === "translate"
+    ? { step: "translate" as const, ...v.translateDraftsInput.parse(input) }
+    : v.agentInput.parse(input);
   ensure(/^[A-Za-z0-9_-]{8,100}$/.test(requestId), 400, "IDEMPOTENCY_REQUIRED");
   const requestKey = siteId + ":" + requestId;
   const requestHash = sha(JSON.stringify(data));
@@ -89,6 +92,7 @@ export async function queueAgent(
       "design",
       "content",
       "rewrite",
+      "translate",
       "review",
       "refine",
     ].includes(data.step)
@@ -181,7 +185,27 @@ export async function queueAgent(
     const frozenSite = siteDto(site);
     const coffeeHome = planNodes.find((n) => usesCoffeeHome(frozenSite, n));
 
-    if (["content", "review", "refine"].includes(data.step)) {
+    if (data.step === "translate") {
+      ensure(!site.demoOnly, 409, "DEMO_ONLY");
+      ensure(
+        site.localeGroupId && (site.isLocaleClone || await AuditLog.exists({
+          action: "site.locale_cloned", targetId: siteId,
+        }).session(session)),
+        409, "LOCALE_CLONE_REQUIRED",
+      );
+      for (const page of pages) {
+        if (page.reviewStatus !== "draft" || page.retiredPath) continue;
+        const node = planNodes.find((n) => n.key === page.nodeKey);
+        ensure(node && node.path === page.path && node.type === page.type &&
+          String(node.productId ?? "") === String(page.productId ?? ""), 409, "SOURCE_CHANGED");
+        units.push({
+          key: node.key, node, translationPageId: String(page._id),
+          expectedRevision: page.revision,
+          draft: await pageData(page, session),
+        });
+      }
+      ensure(units.length, 409, "NO_TRANSLATABLE_DRAFTS");
+    } else if (["content", "review", "refine"].includes(data.step)) {
       const nodes = planNodes.filter(
         (n) =>
           (!data.pageKey || n.key === data.pageKey) &&
@@ -355,7 +379,7 @@ export async function queueAgent(
         )
       : undefined;
 
-    if (data.reuseRunId) {
+    if (data.step === "design" && data.reuseRunId) {
       const prior = await ownRun(data.reuseRunId, session);
       ensure(
         String(prior.siteId) === siteId &&
@@ -542,6 +566,7 @@ export async function queueAgent(
                   site: snapshot.site,
                   skillHash: snapshot.skillProfile.hash,
                   node: u.node ?? null,
+                  ...(u.translationPageId ? { draft: u.draft, language: site.language } : {}),
                   facts: snapshot.facts,
                   products: snapshot.products,
                   ...(u.outputRecipe
@@ -588,10 +613,14 @@ export async function queueAgent(
   return agentDto(result);
 }
 
-export async function retryAgent(id: string, actor: string) {
+export async function retryAgent(id: string, actor: string, input?: unknown) {
   let result!: AgentRunDoc;
   await mongoose.connection.transaction(async (session) => {
     const r = await ownRun(id, session);
+    if (r.step === "translate") {
+      v.translateDraftsInput.parse(input);
+      await assertSnapshot(r, session);
+    }
     await ownSite(String(r.siteId), session);
     await Site.updateOne(
       { _id: r.siteId },

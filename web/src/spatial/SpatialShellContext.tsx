@@ -56,7 +56,7 @@ type SpatialShellContextValue = {
   selectSite: (siteId: string) => void;
   refreshSites: () => void;
   drawer: SpatialDrawerKind | null;
-  openDrawer: (kind: SpatialDrawerKind) => void;
+  openDrawer: (kind: SpatialDrawerKind, siteId?: string) => void;
   closeDrawer: () => void;
   modal: SpatialModalKind | null;
   settingsTab: SpatialSettingsTab;
@@ -222,7 +222,8 @@ export function SpatialShellProvider({ children }: { children: ReactNode }) {
     setReloadTick((t) => t + 1);
   }, []);
 
-  const openDrawer = useCallback((kind: SpatialDrawerKind) => {
+  const openDrawer = useCallback((kind: SpatialDrawerKind, siteId?: string) => {
+    if (siteId) rememberSite(siteId);
     setModal(null);
     setDrawer(kind);
   }, []);

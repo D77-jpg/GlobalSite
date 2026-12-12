@@ -1,5 +1,5 @@
 import type mongoose from "mongoose";
-import { AgentRun, FactSheet, Product } from "../../models";
+import { AgentRun, FactSheet, Product, SitePage } from "../../models";
 import { ensure } from "../../errors";
 import * as v from "../../validators/sites.validator";
 import { ownSite } from "../sites.service";
@@ -168,6 +168,15 @@ export function agentDto(r: AgentRunDoc) {
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
   };
+}
+
+export async function assertTranslationDraft(
+  run: AgentRunDoc, unit: AgentStepUnit, session: mongoose.ClientSession,
+) {
+  ensure(await SitePage.exists({
+    _id: unit.translationPageId, siteId: run.siteId, nodeKey: unit.key,
+    revision: unit.expectedRevision, reviewStatus: "draft", retiredPath: null,
+  }).session(session), 409, "SOURCE_CHANGED");
 }
 
 export async function assertSnapshot(

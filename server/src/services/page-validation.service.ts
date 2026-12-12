@@ -1,3 +1,5 @@
+import { hasBrokenFragment } from "./copy-integrity";
+import { evidenceText, localizedFaqIssue } from "./localized-copy";
 import { compositionIssues } from "./site-composition.service";
 import type { PageInput } from "../validators/sites.validator";
 import { productSections } from "../validators/sites.validator";
@@ -352,13 +354,15 @@ const internalFactLanguage =
   /\bsupplied (?:facts?|data|evidence|information)\b|\bthe facts? (?:confirms?|shows?|states?|lists?|indicates?|says?)\b|\bno \w+(?: \w+)? facts? (?:is|are|was|were|has been|have been) (?:supplied|provided|available|listed|given)\b|\bconfirmed (?:product |company |supplier |model )?facts?\b|\bfact (?:library|refs?|references?|sheets?|base)\b/i;
 // S37 §4.6-3: internal-fact/audit phrasing checks for non-English storefronts.
 const localizedAuditLanguage: Record<string, RegExp> = {
-  zh: /已确认事实|事实库|根据(?:我们的)?记录|未提供.{0,8}事实|待确认事实/,
-  ja: /確認済みファクト|事実ライブラリ|記録によると|提供された事実/,
+  pt: /fatos? confirmados?|biblioteca de fatos|segundo (?:os )?nossos registros|dados confirmados no sistema|base de fatos/iu,
+  ko: /확인된 사실|사실 (?:라이브러리|데이터베이스)|기록에 따르면|제공된 사실|검토 대기/u,
+  zh: /已确认的?事实|事实库|根据(?:我们的)?记录|未提供.{0,8}事实|待确认事实/,
+  ja: /確認済み(?:の事実|ファクト)|事実ライブラリ|記録によると|提供された事実/,
   es: /\b(?:hechos confirmados|biblioteca de hechos|según nuestros registros|datos confirmados en el sistema)\b/i,
   fr: /\b(?:faits confirmés|bibliothèque de faits|selon nos dossiers|données confirmées dans le système)\b/i,
   de: /\b(?:bestätigte fakten|faktenbibliothek|laut unseren unterlagen|im system bestätigte daten)\b/i,
   ru: /(?:подтвержд[её]нные факты|база фактов|согласно нашим записям)/i,
-  ar: /(?:الحقائق المؤكدة|مكتبة الحقائق|وفقاً لسجلاتنا)/,
+  ar: /(?:الحقائق المؤكدة|مكتبة الحقائق|وفق[ًا]* لسجلاتنا|حسب سجلاتنا|قاعدة الحقائق)/,
 };
 export function validatePage(
   data: PageInput,
@@ -446,7 +450,8 @@ export function validatePage(
         add("UNSOURCED_CONTACT", field, key, email);
     if ((context.language ?? "en") === "en" && /\p{Script=Han}/u.test(value))
       add("CONTENT_NOT_ENGLISH", field, key);
-    const sanitized = value
+    const language = legacy ? "en" : context.language ?? "en";
+    const sanitized = evidenceText(value, language)
       .normalize("NFKC")
       .replace(/\bB2[BC]\b/gi, "business")
       .replace(/\bin one place\b/gi, "in a shared place")
@@ -494,9 +499,9 @@ export function validatePage(
       const supported = candidates.some(
         (f) =>
           matchesGroup(f, g) &&
-          numbers(String(f.value) + " " + (f.unit ?? "")).includes(token) &&
+          numbers(evidenceText(String(f.value) + " " + (f.unit ?? ""), language)).includes(token) &&
           (!unit ||
-            normalize(String(f.value) + " " + (f.unit ?? "")).includes(
+            normalize(evidenceText(String(f.value) + " " + (f.unit ?? ""), language)).includes(
               normalize(unit.replace(/s$/, "")),
             )),
       );
@@ -529,9 +534,11 @@ export function validatePage(
       )
     )
       add("UNSOURCED_YEAR", field, key, "year");
-    // Pages using the buyer-copy fields (or a design composition) opt into
-    // the editorial check. S37 §4.6-3 extends internal-audit checks to all 8 languages.
-    if (auditCopy) {
+    // Retain the English opt-in and legacy approval rules. Localized drafts
+    // also need coverage when an older clone lacks presentation fields.
+    if (language !== "en" && !field.includes(".table") && hasBrokenFragment(value, context.identifiers))
+      add("COPY_BROKEN_FRAGMENT", field, key);
+    if (auditCopy || language !== "en") {
       const lang = context.language ?? "en";
       if (lang === "en") {
         // The documented safe placeholders for missing product details are exempt.
@@ -545,7 +552,8 @@ export function validatePage(
         if (audit) add("COPY_AUDIT_LANGUAGE", field, key, audit[0]);
       } else if (!legacy) {
         const localized = localizedAuditLanguage[lang];
-        const hit = localized ? value.match(localized) : null;
+        const clean = value.normalize("NFKC").replace(/\s+/gu, " ");
+        const hit = (localized && clean.match(localized)) ?? clean.match(internalFactLanguage) ?? clean.match(buyerAuditLanguage);
         if (hit) add("COPY_AUDIT_LANGUAGE", field, key, hit[0]);
       }
     }
@@ -799,23 +807,9 @@ export function validatePage(
           b.key,
           String(count),
         );
-      else if (!legacy && (lang === "zh" || lang === "ja")) {
-        const cjkLen = f.answer.replace(/\s+/g, "").length;
-        if (cjkLen < 40 || cjkLen > 240)
-          add(
-            "FAQ_DIRECT_ANSWER_REQUIRED",
-            "blocks." + b.key + ".faq." + i,
-            b.key,
-            String(cjkLen),
-          );
-      } else if (!legacy && lang !== "en") {
-        if (count < 20 || count > 100)
-          add(
-            "FAQ_DIRECT_ANSWER_REQUIRED",
-            "blocks." + b.key + ".faq." + i,
-            b.key,
-            String(count),
-          );
+      else if (!legacy && lang !== "en") {
+        const reason = localizedFaqIssue(f.answer, lang);
+        if (reason) add("FAQ_DIRECT_ANSWER_REQUIRED", "blocks." + b.key + ".faq." + i, b.key, reason);
       }
     }
     if (b.type === "image" && (!b.assetId || !b.alt.trim()))

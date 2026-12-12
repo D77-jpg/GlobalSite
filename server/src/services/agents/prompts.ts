@@ -1,3 +1,4 @@
+import { translationPrompt } from "./translation";
 import { z } from "zod";
 import * as v from "../../validators/sites.validator";
 import { getStorefrontCopy } from "../storefront-i18n.service";
@@ -67,6 +68,7 @@ function omitCreativeFromSchema(schema: unknown): unknown {
 }
 
 export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
+  if (run.step === "translate") return translationPrompt(run, unit);
   if (isCoffeeUnit(run, unit)) return coffeeHomePrompt(run, unit);
   const s = run.inputSnapshot;
   const site = s.site;

@@ -166,7 +166,7 @@ export async function readSseChatStream(
 
 function resolveTaskRouteKey(task?: string): string | undefined {
   if (!task) return undefined;
-  if (task === "refine") return "content";
+  if (task === "refine" || task === "translate") return "content";
   if (
     ["research", "interview", "design", "content", "review", "rewrite"].includes(
       task,
@@ -199,7 +199,7 @@ export function resolveTaskExecutionProfile(
   task?: string,
   hasBuyerProfile = false,
 ): { fullPageTask: boolean; longTask: boolean; maxTokens: number } {
-  const fullPageTask = ["design", "content", "refine"].includes(task ?? "");
+  const fullPageTask = ["design", "content", "refine", "translate"].includes(task ?? "");
   // S35/S48: quality review and buyer-profile research (up to 16k tokens)
   // often exceed 120 s or hit upstream sync idle timeouts on reasoning models;
   // they share the long-task streaming & deadline settings.

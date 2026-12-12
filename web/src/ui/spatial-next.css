@@ -7291,6 +7291,36 @@
   align-items: center;
 }
 
+.sn-translate {
+  display: grid;
+  gap: 10px;
+  padding: 12px 0;
+  color: var(--sn-text-1);
+  font-size: 14px;
+  line-height: 1.55;
+  border-block: 1px solid var(--sn-border);
+  overflow-wrap: anywhere;
+}
+.sn-translate label, .sn-translate-state {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.sn-translate label { cursor: pointer; font-weight: 400; color: var(--sn-text-2); }
+.sn-translate input[type="checkbox"] {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+}
+.sn-translate-state {
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.sn-translate small { color: var(--sn-text-2); font-size: 13px; }
+.sn-translate > button { min-height: 40px; }
+
 .sn-geo-expand-form {
   display: flex;
   flex-direction: column;
