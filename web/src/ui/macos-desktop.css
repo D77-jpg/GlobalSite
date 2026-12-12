@@ -1568,17 +1568,17 @@ dialog.ws-drawer::backdrop {
 
 .auth-page .auth-form button[type="submit"],
 .auth-page .auth-form button.primary {
-  background: #3659cf;
-  border-color: #3659cf;
-  color: #ffffff;
-  border-radius: 9px;
-  box-shadow: var(--ui-accent-shadow);
+  background: var(--sp-action);
+  border-color: var(--sp-action);
+  color: #fff;
+  border-radius: var(--sp-control-radius);
+  box-shadow: none;
 }
 
 .auth-page .auth-form button[type="submit"]:hover:not(:disabled),
 .auth-page .auth-form button.primary:hover:not(:disabled) {
-  background: #2948b5;
-  border-color: #2948b5;
+  background: var(--sp-action-hover);
+  border-color: var(--sp-action-hover);
 }
 
 /* ==========================================================================

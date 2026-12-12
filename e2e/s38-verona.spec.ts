@@ -543,6 +543,35 @@ test("S54 workspace preserves readable previews, actions and tabs at all four wi
   await gotoWorkspace(page, "/skills");
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
+    const title = await box(".sp-brand-title");
+    const caret = await box(".sp-brand-trigger .sp-caret");
+    expect(title.x + title.width).toBeLessThanOrEqual(caret.x);
+    expect(
+      await page
+        .locator(".sp-brand-title")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    ).toBe(true);
+    // Small intermediate weights can select a bold CJK face on Windows.
+    for (const selector of [
+      ".skm-filter-btn.is-active",
+      ".skm-btn-demo",
+      ".skm-btn-apply",
+    ]) {
+      const button = page.locator(selector).first();
+      await expect(button).toHaveCSS("font-size", "14px");
+      await expect(button).toHaveCSS("font-weight", "400");
+      await expect(button).toHaveCSS("background-image", "none");
+      expect((await box(selector)).height).toBeGreaterThanOrEqual(
+        width < 640 ? 44 : 32,
+      );
+      expect(
+        await button.evaluate(
+          (el) =>
+            el.scrollWidth <= el.clientWidth + 1 &&
+            el.scrollHeight <= el.clientHeight + 1,
+        ),
+      ).toBe(true);
+    }
     await page.locator(".skm-btn-demo").first().click();
     if (width < 640) {
       await preview(".skm-studio-phone-iframe");
@@ -556,5 +585,22 @@ test("S54 workspace preserves readable previews, actions and tabs at all four wi
       await preview(".skm-studio-iframe");
     }
     await page.locator(".skm-studio-close").click();
+  }
+  // The studio close control can leave the pointer over the publish action.
+  await page.mouse.move(0, 0);
+  const filter = page.locator(".skm-filter-btn.is-active").first();
+  for (const theme of ["dark", "light"]) {
+    if (theme === "light") await page.locator(".sp-hud .theme-toggle").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    await expect(filter).toHaveCSS(
+      "background-color",
+      theme === "dark" ? "rgb(49, 56, 68)" : "rgb(255, 255, 255)",
+    );
+    for (const selector of [".skm-btn-apply", ".sp-publish-btn"]) {
+      const action = page.locator(selector).first();
+      await expect(action).toHaveCSS("background-color", "rgb(41, 95, 206)");
+      await expect(action).toHaveCSS("color", "rgb(255, 255, 255)");
+      await expect(action).toHaveCSS("border-radius", "7px");
+    }
   }
 });

@@ -5,14 +5,12 @@ import {
   Check,
   CheckCircle2,
   Eye,
-  Layers,
   Loader2,
   Lock,
   Monitor,
   Plus,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Unlock,
   X,
 } from "lucide-react";
@@ -447,10 +445,6 @@ export function SpatialSkillsView({
         {/* Top Marketplace Header */}
         <header className="skm-hero-bar">
           <div className="skm-hero-copy">
-            <div className="skm-eyebrow">
-              <Layers size={13} aria-hidden="true" />
-              <span>{zh ? "SKILL 建站包展厅" : "SKILL PACK SHOWCASE"}</span>
-            </div>
             <h1>
               {zh
                 ? "按行业预览建站方案"
@@ -701,10 +695,8 @@ export function SpatialSkillsView({
                             disabled={busyId !== null}
                             onClick={() => void handleApplySkill(sk.id)}
                           >
-                            {busyId === sk.id ? (
+                            {busyId === sk.id && (
                               <Loader2 size={13} className="sp-spin" aria-hidden="true" />
-                            ) : (
-                              <Sparkles size={13} aria-hidden="true" />
                             )}
                             <span>{zh ? "应用到当前站点" : "Apply to Site"}</span>
                           </button>
@@ -730,7 +722,7 @@ export function SpatialSkillsView({
                           ) : (
                             <Unlock size={13} aria-hidden="true" />
                           )}
-                          <span>{zh ? "试用解锁 (Admin)" : "Unlock for Org"}</span>
+                          <span>{zh ? "为组织解锁" : "Unlock for Org"}</span>
                         </button>
                       ) : (
                         <span className="skm-locked-hint">
@@ -1006,10 +998,8 @@ export function SpatialSkillsView({
                         disabled={busyId !== null}
                         onClick={() => void handleApplySkill(studioSkill.id)}
                       >
-                        {busyId === studioSkill.id ? (
+                        {busyId === studioSkill.id && (
                           <Loader2 size={15} className="sp-spin" aria-hidden="true" />
-                        ) : (
-                          <Sparkles size={15} aria-hidden="true" />
                         )}
                         <span>
                           {zh
@@ -1043,7 +1033,7 @@ export function SpatialSkillsView({
                         <Unlock size={15} aria-hidden="true" />
                       )}
                       <span>
-                        {zh ? "为当前组织试用解锁 (Admin)" : "Unlock for Organization"}
+                        {zh ? "为当前组织解锁" : "Unlock for Organization"}
                       </span>
                     </button>
                   ) : (
