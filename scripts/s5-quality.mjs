@@ -148,6 +148,88 @@ const businessCases = {
 };
 for (const [key, c] of Object.entries(businessCases))
   compositions[key] = { ...compositions[c.source], subject: c.subject };
+// Exercise the emitted Astro HTML, stylesheet and deferred script together.
+async function checkMobileProduct(page, origin) {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(origin + "/products/sample/");
+  await page.evaluate(() => document.fonts.ready);
+  const questions = page.locator("#block-buying-faq > details");
+  if (
+    (await questions.count()) !== 5 ||
+    !(await questions.first().evaluate((d) => d.open)) ||
+    (await page.locator("#block-buying-faq > details[open]").count()) !== 1
+  )
+    throw Error("Only the first mobile FAQ should start open");
+  const checks = await page.evaluate(() => {
+    const cta = document.querySelector(".hero-actions .cta");
+    const rect = cta.getBoundingClientRect();
+    return {
+      visible:
+        rect.top >= 0 &&
+        rect.bottom <= innerHeight &&
+        [rect.top + 2, rect.bottom - 2].every((y) =>
+          cta.contains(
+            document.elementFromPoint(rect.left + rect.width / 2, y),
+          ),
+        ),
+      hyphenated: [...document.querySelectorAll("main *")].some(
+        (e) => getComputedStyle(e).hyphens === "auto",
+      ),
+      overflow: document.documentElement.scrollWidth > innerWidth,
+    };
+  });
+  if (!checks.visible || checks.hyphenated || checks.overflow)
+    throw Error("Mobile product layout regression " + JSON.stringify(checks));
+  const tables = page.locator(".table-scroll");
+  if ((await tables.count()) !== 3)
+    throw Error("Expected specs, comparison and matrix");
+  for (const table of await tables.all()) {
+    const reachable = await table.evaluate((el) => {
+      const css = getComputedStyle(el);
+      if (
+        el.scrollWidth <= el.clientWidth ||
+        css.overflowX !== "auto" ||
+        css.scrollBehavior !== "smooth" ||
+        getComputedStyle(el, "::before").content === "none"
+      )
+        return false;
+      el.scrollTo({
+        left: (css.direction === "rtl" ? -1 : 1) * el.scrollWidth,
+        behavior: "instant",
+      });
+      const last = el
+        .querySelector("thead th:last-child")
+        .getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      return (
+        last.left >= box.left - 1 &&
+        last.right <= box.right + 1 &&
+        window.scrollX === 0
+      );
+    });
+    if (!reachable)
+      throw Error("Wide table must scroll locally to its last column");
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  if (
+    await tables
+      .first()
+      .evaluate((el) => getComputedStyle(el).scrollBehavior !== "auto")
+  )
+    throw Error("Reduced motion must disable smooth table scrolling");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForFunction(
+    () => !document.querySelector("#block-buying-faq > details[open]"),
+  );
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.waitForFunction(() =>
+    document.querySelector("#block-buying-faq > details[open]"),
+  );
+  await questions.first().locator("summary").click();
+  if (await questions.first().evaluate((d) => d.open))
+    throw Error("FAQ cannot be collapsed");
+}
+
 const results = [];
 let current = {};
 const server = http.createServer((req, res) => {
@@ -515,6 +597,32 @@ try {
           };
         }
     }
+    const testMobile = [
+      "composition-precision",
+      "composition-precision-ar",
+    ].includes(testCase);
+    if (testMobile) {
+      const product = snapshot.pages.find((p) => p.id === "product");
+      const table = {
+        columns: ["Option", "Finish", "Application", "Availability"],
+        rows: [["Standard", "Brushed", "Indoor", "On request"]],
+      };
+      product.blocks = [
+        ...product.blocks.filter((b) => b.type !== "specs"),
+        block("specs", "specs", "Specifications", { table }),
+        block("compare", "comparison", "Compare options", { table }),
+        block("matrix", "spec-matrix", "Selection matrix", { table }),
+        block("buying-faq", "faq", "Buying questions", {
+          faq: ["samples", "finishes", "sizing", "delivery", "packaging"].map(
+            (topic) => ({
+              question: "How do I discuss " + topic + "?",
+              answer: faq,
+              detail: "",
+            }),
+          ),
+        }),
+      ];
+    }
     const start = Date.now(),
       built = await buildStatic(snapshot, async () => ({
         body: img,
@@ -637,6 +745,7 @@ try {
       path: path.join(reportDir, "s5-" + testCase + "-mobile.png"),
       fullPage: true,
     });
+    if (testMobile) await checkMobileProduct(p, url);
     await p.close();
     results.push({
       templateId: testCase,

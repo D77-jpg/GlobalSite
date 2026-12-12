@@ -101,6 +101,7 @@ async function main() {
     "server/builder/pack-flagship.css",
     "server/builder/concept.css",
     "server/builder/storefront-presets.css",
+    "server/builder/pack-mobile.css",
   ];
   const bundledCss = cssFiles
     .map((f) => fs.readFileSync(path.resolve(process.cwd(), f), "utf8"))

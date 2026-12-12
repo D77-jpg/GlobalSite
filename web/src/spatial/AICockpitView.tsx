@@ -144,6 +144,7 @@ function stepLabel(step: string, zh: boolean): string {
     design: ["视觉风格与样稿设计", "Design Direction"],
     content: ["页面文案与区块生成", "Page Content"],
     review: ["质量与视觉检查", "Quality Review"],
+    translate: ["翻译分站草稿", "Translate drafts"],
     refine: ["单页定向精修", "Page Refine"],
     rewrite: ["整页内容重写", "Page Rewrite"],
   };

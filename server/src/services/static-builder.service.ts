@@ -216,6 +216,13 @@ export async function buildStatic(
       path.join(builder, "inquiry.js"),
       path.join(root, "public/assets/inquiry.js"),
     );
+    // Keep the script-free preview sandbox and the no-pack asset bytes intact.
+    if (pages.some((p) => p.html.includes("<details data-mobile-faq>"))) {
+      await fs.appendFile(
+        path.join(root, "public/assets/inquiry.js"),
+        "\n" + (await fs.readFile(path.join(builder, "pack-faq.js"), "utf8")),
+      );
+    }
     // S35 B2: deterministic favicon used when no logo asset is selected.
     await fs.writeFile(
       path.join(root, "public/favicon.svg"),
@@ -263,6 +270,9 @@ export async function buildStatic(
           ),
         );
     }
+    const mobileCss = activePacks.length
+      ? "\n" + compactCss(await fs.readFile(path.join(builder, "pack-mobile.css"), "utf8"))
+      : "";
     const cssBundle =
       compactCss(await fs.readFile(path.join(builder, "site.css"), "utf8")) +
       "\n" +
@@ -301,7 +311,8 @@ export async function buildStatic(
           }
         }
         return parts.length ? "\n" + parts.join("\n") : "";
-      })();
+      })() +
+      mobileCss;
     await fs.writeFile(path.join(root, "public/assets/site.css"), cssBundle);
     const copy404 = getStorefrontCopy(snapshot.site.language);
     await fs.writeFile(

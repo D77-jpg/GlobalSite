@@ -69,6 +69,8 @@ export const siteLanguage = z.enum([
   "ja",
   "ar",
   "ru",
+  "pt",
+  "ko",
   "zh",
 ]);
 export type SiteLanguage = z.infer<typeof siteLanguage>;
@@ -531,6 +533,7 @@ export const batchReviewInput = z
   })
   .strict()
   .refine((x) => new Set(x.items.map((i) => i.id)).size === x.items.length);
+export const translateDraftsInput = z.object({ consent: z.literal(true) }).strict();
 export const agentInput = z
   .object({
     step: z.enum([

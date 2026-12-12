@@ -164,6 +164,7 @@ const names: Record<string, [string, string]> = {
   content: ["生成网站内容", "Generate site content"],
   rewrite: ["修改页面内容", "Rewrite page content"],
   review: ["检查网站质量", "Review website quality"],
+  translate: ["翻译分站草稿", "Translate drafts"],
   refine: ["改进页面内容", "Improve page content"],
 };
 function stateIcon(status: string) {
@@ -192,6 +193,7 @@ function target(run: Row, siteId: string, unit?: Row) {
       review: "quality",
       content: "pages",
       rewrite: "pages",
+      translate: "pages",
       refine: "pages",
     }[run.step as string] ?? "guide")
   );
@@ -290,6 +292,7 @@ export function RunList({
             content: c.contentSub,
             rewrite: c.contentSub,
             refine: c.contentSub,
+            translate: c.contentSub,
             review: c.reviewSub,
           }[run.step as string] ?? c.genericSub)
         : run?.status === "running"
@@ -693,7 +696,12 @@ export function RunList({
                       {c.factsAction}
                     </Link>
                   )}
-                {canEdit && attention(run) && (
+                {canEdit && attention(run) && run.step === "translate" && (
+                  <Link className="button secondary" to="/sites">
+                    {zh ? "前往我的网站确认翻译" : "Confirm translation in My sites"}
+                  </Link>
+                )}
+                {canEdit && attention(run) && run.step !== "translate" && (
                   <button
                     type="button"
                     disabled={!!busy}

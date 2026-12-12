@@ -571,7 +571,11 @@ test("honeypot and AI spam are marked and kept; AI receives redacted text and du
     "call",
     async (_system: any, input: any, _operation: any, save: any) => {
       calls++;
+      assert.deepEqual(Object.keys(input), ["message"]);
       assert(!input.message.includes("person@example.invalid"));
+      assert.doesNotMatch(input.message, /https?:\/\/|123456789/);
+      if (input.message.includes("purchasing brief"))
+        assert.match(input.message, /\[email\] \[link\] \[phone\]/);
       const result = {
         output: { spamScore: 94, reasons: ["PROMOTIONAL"] },
         tokens: 7,
@@ -591,7 +595,7 @@ test("honeypot and AI spam are marked and kept; AI receives redacted text and du
       f,
       inquiry(f, {
         message:
-          "Please send details. Contact person@example.invalid for our purchasing brief.",
+          "Please send details. Contact person@example.invalid https://example.invalid/ +123456789 for our purchasing brief.",
       }),
     ),
     row = await rowFor(r.body.data.receiptId);
@@ -892,6 +896,10 @@ test("real builds include privacy, form and consent script; login preview retain
     files = builder.unpack(zip),
     policy = f.version.snapshot.inquiry.privacyPath.slice(1) + "/index.html";
   assert(files[policy]);
+  const notice = Buffer.from(files[policy]).toString();
+  assert.match(notice, /only the redacted message text to the platform AI service/);
+  assert.match(notice, /Policy version: s60-v1-[a-f0-9]{12}/);
+  assert.equal(f.version.snapshot.inquiry.crmDisclosureVersion, "s7-v1");
   assert(files["assets/inquiry.js"]);
   const html = Buffer.from(files["index.html"]).toString();
   assert(html.includes("privacyConsent"));
@@ -1086,12 +1094,23 @@ test("uncertain SMTP outcomes never resend or unlock automatically; invalid JSON
   }
 });
 
+async function aiBalance() {
+  const { period } = await import("../src/services/usage.service");
+  const bucket = await tenant(() =>
+    m.UsageBucket.findOne({ metric: "ai_tokens", period: period("ai_tokens") })
+      .lean()
+      .exec(),
+  );
+  return { reserved: bucket?.reserved ?? 0, consumed: bucket?.consumed ?? 0 };
+}
+
 test("§2.3: inquiry AI unknown usage is absorbed by platform without stranding customer reservation", async () => {
   const f = await readySite(false, { aiSpamEnabled: true }),
     worker = await import("../src/services/inquiry-worker.service"),
     { reserve } = await import("../src/services/usage.service"),
     { AiUsageUnknownError } = await import("../src/services/ai-usage-unknown");
-  mock.method(
+  const before = await aiBalance();
+  const call = mock.method(
     worker.inquiryAi,
     "call",
     async (_system: string, _input: unknown, operationId: string) => {
@@ -1101,7 +1120,15 @@ test("§2.3: inquiry AI unknown usage is absorbed by platform without stranding 
   );
   const r = await publicPost(f, inquiry(f)),
     row = await rowFor(r.body.data.receiptId);
+  const operationId = "inquiry-ai:" + row._id;
+  // An identical key in another organization must remain reserved.
+  await ctx.runWithTenant(b.me.organizationId, () =>
+    reserve("ai_tokens", 2048, operationId),
+  );
   await processing(String(row._id));
+  await processing(String(row._id));
+  assert.equal(call.mock.callCount(), 1);
+  assert.deepEqual(await aiBalance(), before);
   const d = (await a.client.request("GET", "/inquiries/" + row._id)).body.data;
   assert.equal(d.classification, "ai_unknown");
   assert.equal(d.status, "new");
@@ -1116,4 +1143,164 @@ test("§2.3: inquiry AI unknown usage is absorbed by platform without stranding 
   assert.equal(rec?.actual, 0);
   assert.equal(rec?.absorbed, true);
   assert.equal(rec?.unknownReason, "timeout");
+  assert.equal(rec?.absorbedBy, "auto");
+  const other = await ctx.runWithTenant(b.me.organizationId, () =>
+    m.UsageRecord.findOne({ metric: "ai_tokens", operationId }).lean().exec(),
+  );
+  assert.equal(other?.state, "reserved");
+  assert.ok(!other?.absorbed);
+});
+
+for (const settled of [false, true]) {
+  const failure = settled
+    ? "lease loss after settlement"
+    : "a settlement error";
+  test(`inquiry AI reuses a saved result after ${failure} and charges only once`, async () => {
+    const f = await readySite(false, { aiSpamEnabled: true });
+    const worker = await import("../src/services/inquiry-worker.service");
+    const { reserve, settle } = await import("../src/services/usage.service");
+    const { AiUsageUnknownError } = await import(
+      "../src/services/ai-usage-unknown"
+    );
+    const before = await aiBalance();
+    const response = await publicPost(f, inquiry(f));
+    const row = await rowFor(response.body.data.receiptId);
+    const id = String(row._id);
+    const call = mock.method(
+      worker.inquiryAi,
+      "call",
+      async (
+        _system: string,
+        _input: unknown,
+        operationId: string,
+        save: Parameters<typeof worker.inquiryAi.call>[3],
+      ) => {
+        await reserve("ai_tokens", 2048, operationId);
+        await save({
+          tokens: 37,
+          output: { spamScore: 91, reasons: ["PROMOTIONAL"] },
+        });
+        if (settled) {
+          // The first worker finished metering but lost its lease before marking
+          // the inquiry processed. The next owner must reuse both durable writes.
+          await settle("ai_tokens", operationId, 37);
+          await liveTask(id, "inquiry.process");
+        }
+        throw new AiUsageUnknownError("persist");
+      },
+    );
+    if (settled) await assert.rejects(processing(id), /LEASE_LOST/);
+    await processing(id);
+    await processing(id);
+    const detail = (await a.client.request("GET", "/inquiries/" + id)).body
+      .data;
+    assert.equal(detail.classification, "ai");
+    assert.equal(detail.spamScore, 91);
+    assert.equal(detail.status, "spam");
+    assert.equal(call.mock.callCount(), 1);
+    const rec = await tenant(() =>
+      m.UsageRecord.findOne({
+        operationId: "inquiry-ai:" + id,
+        metric: "ai_tokens",
+      }).exec(),
+    );
+    assert.equal(rec?.state, "settled");
+    assert.equal(rec?.actual, 37);
+    assert.ok(!rec?.absorbed);
+    assert.deepEqual(await aiBalance(), {
+      ...before,
+      consumed: before.consumed + 37,
+    });
+  });
+}
+
+test("inquiry AI fences a stale worker and absorbs an interruption even if AI was disabled", async () => {
+  const f = await readySite(false, { aiSpamEnabled: true });
+  const worker = await import("../src/services/inquiry-worker.service");
+  const { reserve } = await import("../src/services/usage.service");
+  const { AiUsageUnknownError } = await import(
+    "../src/services/ai-usage-unknown"
+  );
+  const before = await aiBalance();
+  const response = await publicPost(f, inquiry(f));
+  const row = await rowFor(response.body.data.receiptId);
+  const id = String(row._id);
+  const operationId = "inquiry-ai:" + id;
+  const call = mock.method(worker.inquiryAi, "call", async () => {
+    await reserve("ai_tokens", 2048, operationId);
+    await liveTask(id, "inquiry.process"); // new fencing token before the old call returns
+    throw new AiUsageUnknownError("network");
+  });
+  await assert.rejects(processing(id), /LEASE_LOST/);
+  assert.deepEqual(await aiBalance(), {
+    ...before,
+    reserved: before.reserved + 2048,
+  });
+  await tenant(() =>
+    m.InquirySettings.updateOne(
+      { siteId: f.site.id },
+      { $set: { aiSpamEnabled: false } },
+    ).exec(),
+  );
+  await processing(id);
+  await processing(id);
+  const rec = await tenant(() =>
+    m.UsageRecord.findOne({ operationId, metric: "ai_tokens" }).exec(),
+  );
+  assert.equal(rec?.state, "released");
+  assert.equal(rec?.actual, 0);
+  assert.equal(rec?.absorbed, true);
+  assert.equal(rec?.unknownReason, "interrupted");
+  assert.deepEqual(await aiBalance(), before);
+  assert.equal(call.mock.callCount(), 1);
+  assert.equal(
+    (await rowFor(response.body.data.receiptId)).classification,
+    "ai_unknown",
+  );
+});
+
+test("inquiry AI respects the S35 monthly cap without retrying, charging or losing the message", async (t) => {
+  const previous = process.env.AI_UNKNOWN_ABSORB_LIMIT;
+  t.after(() => {
+    if (previous === undefined) delete process.env.AI_UNKNOWN_ABSORB_LIMIT;
+    else process.env.AI_UNKNOWN_ABSORB_LIMIT = previous;
+  });
+  process.env.AI_UNKNOWN_ABSORB_LIMIT = "0";
+  const f = await readySite(false, { aiSpamEnabled: true });
+  const worker = await import("../src/services/inquiry-worker.service");
+  const { reserve } = await import("../src/services/usage.service");
+  const { AiUsageUnknownError } = await import(
+    "../src/services/ai-usage-unknown"
+  );
+  const before = await aiBalance();
+  const call = mock.method(
+    worker.inquiryAi,
+    "call",
+    async (_system: string, _input: unknown, operationId: string) => {
+      await reserve("ai_tokens", 2048, operationId);
+      throw new AiUsageUnknownError("usage_missing");
+    },
+  );
+  const response = await publicPost(f, inquiry(f));
+  const row = await rowFor(response.body.data.receiptId);
+  const id = String(row._id);
+  await processing(id);
+  await processing(id);
+  const rec = await tenant(() =>
+    m.UsageRecord.findOne({
+      operationId: "inquiry-ai:" + id,
+      metric: "ai_tokens",
+    }).exec(),
+  );
+  assert.equal(rec?.state, "reserved");
+  assert.ok(!rec?.absorbed);
+  assert.deepEqual(await aiBalance(), {
+    ...before,
+    reserved: before.reserved + 2048,
+  });
+  assert.equal(call.mock.callCount(), 1);
+  const detail = (await a.client.request("GET", "/inquiries/" + id)).body.data;
+  assert.equal(detail.classification, "ai_unknown");
+  assert.equal(detail.status, "new");
+  assert.equal(detail.notificationStatus, "pending");
 });

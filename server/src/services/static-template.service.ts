@@ -16,6 +16,7 @@ import {
   ctaTarget,
   pageTitles,
   publicTable,
+  specNote,
   pendingDetail,
   redundantSpecKeys,
 } from "./b2b-template.service";
@@ -393,6 +394,7 @@ function section(
   s: Snapshot,
   b: SnapshotBlock,
   p: SnapshotPage,
+  pack: boolean,
   options?: StaticRenderOptions,
 ) {
   const rich = renderB2BBlock(s, p, b, options);
@@ -422,11 +424,13 @@ function section(
       "</tbody></table></div>";
   } else if (b.type === "faq") {
     // S37 §1.3: skip empty FAQ blocks so no heading-only section is rendered.
-    if (!(b.faq ?? []).length) return "";
-    html = (b.faq ?? [])
+    if (!b.faq?.length) return "";
+    const mobileFaq = pack && b.faq.length > 4;
+    html = b.faq
       .map(
-        (f) =>
-          "<details><summary>" +
+        (f, index) =>
+          (mobileFaq && index === 0 ? "<details data-mobile-faq>" : "<details>") +
+          "<summary>" +
           e(f.question) +
           "</summary><p>" +
           e(f.answer) +
@@ -794,16 +798,17 @@ export function renderStaticPage(
     const matchedProd = p.productId
       ? (s.products ?? []).find((pr) => String(pr.id) === String(p.productId))
       : undefined;
+    // JSON-LD is public too. A placeholder can preserve a table's layout but
+    // must never be represented to search engines as a product attribute.
+    const productTitles = pageTitles(s, p);
     const specProps = p.blocks
-      .filter((b) => (b.type === "specs" || b.type === "spec-matrix") && b.table?.rows?.length)
+      .filter((b) => (b.type === "specs" || b.type === "spec-matrix") && b.table)
       .flatMap((b) =>
-        (b.table?.rows ?? []).slice(0, 10).map((row) => ({
-          "@type": "PropertyValue",
-          name: String(row[0] ?? ""),
-          value: String(row[1] ?? ""),
-        })),
-      )
-      .filter((pv) => pv.name && pv.value);
+        publicTable(b.table, productTitles).rows
+          .filter(([name, value]) => name?.trim() && !specNote(value))
+          .slice(0, 10)
+          .map(([name, value]) => ({ "@type": "PropertyValue", name, value })),
+      );
     schema.push({
       "@context": "https://schema.org",
       "@type": "Product",
@@ -1134,7 +1139,7 @@ export function renderStaticPage(
     .filter((b) => b !== firstImage && !pending(b) && !terms.includes(b))
     .map((b) => {
       if (redundant.has(b.key)) return { block: b, html: "" };
-      const html = section(s, b, p, options);
+      const html = section(s, b, p, pack, options);
       return {
         block: b,
         html:
