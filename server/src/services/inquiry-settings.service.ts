@@ -16,7 +16,7 @@ import { sha } from "./catalog.service";
 import { config } from "../config";
 import { ensure, AppError } from "../errors";
 import { publicUrl } from "./website/public-web";
-export const POLICY_VERSION = "j1-s7-v1";
+export const POLICY_VERSION = "s60-v1";
 const id = z.string().regex(/^[a-f0-9]{24}$/);
 export const WEBHOOK_CHANNELS = [
   "feishu",

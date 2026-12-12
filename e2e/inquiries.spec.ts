@@ -99,6 +99,9 @@ test("S6 preview: privacy choices, multi-product inquiry with attachment, manage
     await call("POST", "/pages/" + p.id + "/approve", { revision: p.revision });
   }
   await page.goto("/sites/" + site.id + "/inquiry-settings");
+  const ai = page.getByRole("checkbox", { name: "启用 AI 垃圾评分", exact: true });
+  await expect(ai).toHaveAccessibleDescription(/平台 AI 仅接收脱敏后的留言文本/);
+  await expect(ai).not.toBeChecked();
   await page
     .getByRole("checkbox", { name: "启用在线询盘", exact: true })
     .check();
@@ -191,6 +194,24 @@ test("S6 preview: privacy choices, multi-product inquiry with attachment, manage
   await expect(
     preview.getByRole("heading", { name: "Privacy Policy", exact: true }),
   ).toBeVisible();
+  const disclosure = preview.getByText(/only the redacted message text to the platform AI service/);
+  await expect(disclosure).toContainText("Contact fields and attachments are excluded.");
+  const desktop = page.viewportSize()!;
+  for (const width of [375, 390, 768, 1440]) {
+    for (const hint of [page.locator("#inquiry-ai-hint"), disclosure]) {
+      await hint.page().setViewportSize({ width, height: 844 });
+      await hint.evaluate((el) =>
+        el.scrollIntoView({ block: "center", behavior: "instant" }),
+      );
+      await expect(hint).toBeInViewport({ ratio: 1 });
+      expect(
+        await hint.evaluate((el) =>
+          el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth,
+        ),
+      ).toBe(true);
+    }
+  }
+  await page.setViewportSize(desktop);
   expect(
     await preview.locator('meta[name="robots"]').getAttribute("content"),
   ).toContain("noindex");

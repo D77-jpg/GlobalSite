@@ -16,6 +16,7 @@ import {
   ctaTarget,
   pageTitles,
   publicTable,
+  specNote,
   pendingDetail,
   redundantSpecKeys,
 } from "./b2b-template.service";
@@ -794,16 +795,17 @@ export function renderStaticPage(
     const matchedProd = p.productId
       ? (s.products ?? []).find((pr) => String(pr.id) === String(p.productId))
       : undefined;
+    // JSON-LD is public too. A placeholder can preserve a table's layout but
+    // must never be represented to search engines as a product attribute.
+    const productTitles = pageTitles(s, p);
     const specProps = p.blocks
-      .filter((b) => (b.type === "specs" || b.type === "spec-matrix") && b.table?.rows?.length)
+      .filter((b) => (b.type === "specs" || b.type === "spec-matrix") && b.table)
       .flatMap((b) =>
-        (b.table?.rows ?? []).slice(0, 10).map((row) => ({
-          "@type": "PropertyValue",
-          name: String(row[0] ?? ""),
-          value: String(row[1] ?? ""),
-        })),
-      )
-      .filter((pv) => pv.name && pv.value);
+        publicTable(b.table, productTitles).rows
+          .filter(([name, value]) => name?.trim() && !specNote(value))
+          .slice(0, 10)
+          .map(([name, value]) => ({ "@type": "PropertyValue", name, value })),
+      );
     schema.push({
       "@context": "https://schema.org",
       "@type": "Product",

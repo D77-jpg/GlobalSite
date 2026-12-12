@@ -15,6 +15,7 @@ import {
   PublishingSettings,
 } from "../models";
 import { tenantContext } from "../models/tenant-context";
+import type { AssetRow } from "../models/types";
 import { ensure, AppError } from "../errors";
 import { config } from "../config";
 import { reserve, settle } from "./usage.service";
@@ -183,11 +184,28 @@ export async function store(
     throw e;
   }
 }
+// Presentation only. An uploaded file can have any name, including a generator's
+// naming pattern. Only use composition names for system-generated concepts.
+function mediaCategory(a: AssetRow) {
+  if (a.kind === "certificate") return "certificate";
+  if (a.mime === "application/pdf" || a.kind === "document") return "document";
+  if (a.originKey?.startsWith("restage:")) return "studio";
+  if (!a.generatedConcept || a.originKey?.startsWith("s38:verona-catalogue-v1:"))
+    return "image";
+  const name = a.fileName ?? "";
+  if (/^AI-(?:concept-)?logo-/.test(name)) return "logo";
+  if (name.startsWith("AI-concept-campaign-")) return "campaign";
+  if (name.startsWith("AI-concept-still-life-")) return "still-life";
+  if (name.startsWith("AI-concept-detail-")) return "detail";
+  return "concept";
+}
+
 export function publicAsset(a: any) {
   return {
     id: String(a._id),
     fileName: a.fileName ?? "asset",
     kind: a.kind ?? "image",
+    mediaCategory: mediaCategory(a),
     mime: a.mime,
     bytes: a.bytes,
     totalBytes: a.totalBytes ?? a.bytes,
