@@ -15968,6 +15968,7 @@ components:
         - id
         - fileName
         - kind
+        - mediaCategory
         - mime
         - bytes
         - totalBytes
@@ -15986,6 +15987,10 @@ components:
           type: string
         kind:
           type: string
+        mediaCategory:
+          type: string
+          description: Display group derived from existing media metadata. Does not change the stored kind or grant permission to use an asset.
+          enum: [image, studio, campaign, still-life, detail, concept, logo, document, certificate]
         mime:
           type: string
         bytes:
@@ -16041,6 +16046,10 @@ components:
             - nextCursor
             - hasMore
           properties:
+            total:
+              type: integer
+              minimum: 0
+              description: Number of ready assets matching the kind filter across all pages, returned on the first page only.
             items:
               type: array
               items:

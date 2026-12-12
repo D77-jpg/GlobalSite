@@ -93,6 +93,9 @@ async function listing(
     items = rows.slice(0, q.limit);
   return ok(res, {
     items: items.map(map),
+    ...(model === Asset && !q.cursor
+      ? { total: rows.length > q.limit ? await Asset.countDocuments(filter) : items.length }
+      : {}),
     hasMore: rows.length > q.limit,
     nextCursor: rows.length > q.limit ? String(items.at(-1)!._id) : null,
   });
