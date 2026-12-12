@@ -42,6 +42,7 @@
 | S6 询盘与通知 | `docs/design/S6-询盘与通知.md` | 网关保留独立 Origin/CORS、IP/站点限流、大小与附件限制、Turnstile；受限 `publicId` 查找只允许路由元数据，随后恢复组织上下文。先事务存档+任务+计量再返回成功；`submissionId` 并发幂等。访客内容/来源/备注/附件与 AI 结果加密；日志禁记原始 IP、邮箱、正文、附件名。通知出站先记 `attemptedAt`；未知 SMTP 结果停重试。 |
 | S7/J1 连接 | `docs/design/S7-GlobalCRM连接.md` | 精确来源白名单、固定公开 DNS/IP、无重定向、超时/体积限制、加密凭证、connection generation/I/O lease/Task fence 同时保留。同步先落盘再推进；远端更新进候选；接受才替换。新隐私快照 `s7-v1` 才可推送。**当前暂缓，不接。** |
 | S8–S11 B2B | `docs/design/S8-S11-B2B建站.md` | `buyerProfile` 是私有建站指引，不是商业事实；缺口只由当前 confirmed 事实计算。新区块 `items` 所有公开文字、引用、图片、下载文件校验本组织与当前修订；evidence/customization/case-study 必须有支持文字；构建快照与审批锁覆盖嵌套 items。参考站最多 3 个，只研究结构。 |
+| S61 发布前快速补齐 | `docs/design/S61-发布弹窗原地补齐采购资料.md` | 仅向当前组织或缺项产品创建候选。直接确认只允许管理员使用创建响应的 ID 和修订号，演示只读。保存后重取完整度和预检，不改写右侧发布设置，不用候选推算发布资格。 |
 | S15–S20 工作台 | `docs/design/S15…S20` | 侧栏/页面切换/移动导航共享权限过滤；Agent 进度与产出以真实记录为准；禁止装饰 Banner、虚构指标、伪聊天。技术诊断默认折叠。 |
 | S21–S23 生成与设计闭环 | `docs/design/S21…S23` | `brand-site-v3` 必须返回白名单 `composition`；旧任务/旧版本不改写。`strategy` 是待人审的业务解释，不是事实；导航只引用实际规划节点。两套首页+代表详情选用在同一事务校验修订、来源与租约，保存未批准草稿；整站扩展前试点须批准且管理员确认对应截图审查。 |
 | S24–S26 AI 底座与编辑 | `docs/design/S24…S26` | AI/生图端点统一经 `ai-target` 的 `publicUrl()` SSRF 校验；禁硬编码第三方中转域名。Worker 分 fast/heavy 双车道，保留租约/owner/fence/站点锁。SSE 流在循环内复查会话与成员。`preview-draft` 不写库；`saveSite` 仅结构性字段变化才清空计划确认与设计方向；批量确认/批准仅管理员且逐条执行原门禁。 |

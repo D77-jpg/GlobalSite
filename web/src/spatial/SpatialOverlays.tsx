@@ -434,6 +434,7 @@ export function SpatialOverlays({
                 <SpatialPublishModal
                   key={currentSiteId}
                   siteId={currentSiteId}
+                  organizationName={organizationName}
                   locale={locale}
                   role={role}
                 />
