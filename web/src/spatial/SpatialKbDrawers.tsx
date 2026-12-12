@@ -124,6 +124,8 @@ function ProductsDrawer({
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState("");
+  const [showDetail, setShowDetail] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
   const [newSku, setNewSku] = useState("");
@@ -139,6 +141,7 @@ function ProductsDrawer({
   const load = useCallback(() => {
     let alive = true;
     setLoading(true);
+    setLoadFailed(false);
     void api<{ items?: Row[] }>("/products?limit=100")
       .then((res) => {
         if (!alive) return;
@@ -149,7 +152,7 @@ function ProductsDrawer({
           prev && list.some((p) => p.id === prev) ? prev : (list[0]?.id ?? ""),
         );
       })
-      .catch(() => undefined)
+      .catch(() => { if (alive) setLoadFailed(true); })
       .finally(() => {
         if (alive) setLoading(false);
       });
@@ -250,6 +253,7 @@ function ProductsDrawer({
   return (
     <>
       <div className="sn-drawer-subbar">
+        {!loading && !loadFailed && <span className="sn-field-meta">{zh ? "共 " + items.length + " 款产品，可在站点设置中选用" : items.length + " products · Select in site settings"}</span>}
         <div className="sn-input-icon-wrap sn-filter-search">
           <Search size={13} aria-hidden="true" />
           <input
@@ -284,7 +288,7 @@ function ProductsDrawer({
         </div>
       </div>
 
-      <div className="sn-drawer-split">
+      <div className="sn-drawer-split" data-detail={showDetail && !!active}>
         {/* Left Product List */}
         <div className="sn-drawer-col">
           {creating && (
@@ -356,6 +360,11 @@ function ProductsDrawer({
               <Loader2 size={18} className="sp-spin" />
               <p>{zh ? "正在加载产品库…" : "Loading products…"}</p>
             </div>
+          ) : loadFailed ? (
+            <div className="sn-empty-state" role="alert">
+              <p>{zh ? "产品库暂时无法加载，请稍后重试。" : "Unable to load products. Please try again shortly."}</p>
+              <button className="sn-btn" type="button" onClick={() => load()}>{zh ? "重试" : "Retry"}</button>
+            </div>
           ) : !filtered.length ? (
             <div className="sn-empty-state">
               <span className="sn-empty-icon">
@@ -378,7 +387,7 @@ function ProductsDrawer({
                   key={p.id}
                   type="button"
                   className={"sn-list-card" + (isSelected ? " is-active" : "")}
-                  onClick={() => setSelectedId(p.id)}
+                  onClick={() => { setSelectedId(p.id); setShowDetail(true); }}
                 >
                   <div className="sn-list-card-lead">
                     <span className="sn-thumb-sq">
@@ -429,7 +438,10 @@ function ProductsDrawer({
 
         {/* Right Product Inspector */}
         <div className="sn-drawer-col is-right">
-          {active ? (
+          <button type="button" className="sn-btn sn-list-back" onClick={() => setShowDetail(false)}>
+            {zh ? "返回列表" : "Back to list"}
+          </button>
+        {active ? (
             <>
               <div className="sn-inspector-hero">
                 <span className="sn-thumb-sq is-lg">
@@ -573,7 +585,7 @@ function ProductsDrawer({
         </div>
       </div>
 
-      <footer className="sn-drawer-foot">
+      <footer className="sn-drawer-foot" data-detail={showDetail && !!active}>
         <div className="sn-page-head-actions">
           {active && (
             <>
@@ -596,11 +608,6 @@ function ProductsDrawer({
             </>
           )}
         </div>
-        <span>
-          {zh
-            ? `共 ${items.length} 款产品已入库，可在站点设置中勾选启用`
-            : `${items.length} products in catalog`}
-        </span>
       </footer>
     </>
   );
@@ -625,6 +632,7 @@ function AssetsDrawer({
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState("");
+  const [showDetail, setShowDetail] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [extractConsent, setExtractConsent] = useState(false);
   const [extractBusy, setExtractBusy] = useState(false);
@@ -887,7 +895,7 @@ function AssetsDrawer({
         </div>
       )}
 
-      <div className="sn-drawer-split is-media">
+      <div className="sn-drawer-split is-media" data-detail={showDetail && !!active}>
         {/* Left 4-Column Media Grid */}
         <div className="sn-drawer-col">
           {loading ? (
@@ -917,7 +925,7 @@ function AssetsDrawer({
                     key={a.id}
                     type="button"
                     className={"sn-media-tile" + (isSelected ? " is-active" : "")}
-                    onClick={() => setSelectedId(a.id)}
+                    onClick={() => { setSelectedId(a.id); setShowDetail(true); }}
                   >
                     <div className="sn-media-thumb">
                       {isImg ? (
@@ -952,7 +960,10 @@ function AssetsDrawer({
 
         {/* Right Media Inspector */}
         <div className="sn-drawer-col is-right">
-          {active ? (
+          <button type="button" className="sn-btn sn-list-back" onClick={() => setShowDetail(false)}>
+            {zh ? "返回列表" : "Back to list"}
+          </button>
+        {active ? (
             <>
               <div className="sn-media-preview-lg">
                 {String(active.mime ?? "").startsWith("image/") ? (
@@ -1257,6 +1268,7 @@ function FactsDrawer({
   const [loading, setLoading] = useState(true);
   const [cat, setCat] = useState<"all" | "org" | "product" | "cert">("all");
   const [selectedId, setSelectedId] = useState("");
+  const [showDetail, setShowDetail] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [adding, setAdding] = useState(false);
@@ -1479,7 +1491,7 @@ function FactsDrawer({
         </div>
       </div>
 
-      <div className="sn-drawer-split is-facts">
+      <div className="sn-drawer-split is-facts" data-detail={showDetail && !!active}>
         {/* Left Fact List */}
         <div className="sn-drawer-col">
           {adding && (
@@ -1565,7 +1577,7 @@ function FactsDrawer({
                   key={f.id}
                   type="button"
                   className={"sn-list-card" + (isSelected ? " is-active" : "")}
-                  onClick={() => setSelectedId(f.id)}
+                  onClick={() => { setSelectedId(f.id); setShowDetail(true); }}
                 >
                   <div className="sn-list-card-copy">
                     <strong>{fmtFactVal(f.value, f.unit)}</strong>
@@ -1594,7 +1606,10 @@ function FactsDrawer({
 
         {/* Right Fact Inspector (matching 07) */}
         <div className="sn-drawer-col is-right">
-          {active ? (
+          <button type="button" className="sn-btn sn-list-back" onClick={() => setShowDetail(false)}>
+            {zh ? "返回列表" : "Back to list"}
+          </button>
+        {active ? (
             <>
               <div className="sn-settings-title">
                 <h3>{zh ? "事实详情与核对" : "Fact Inspector"}</h3>

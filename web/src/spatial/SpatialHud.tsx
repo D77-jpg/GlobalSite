@@ -23,7 +23,6 @@ import {
   Sun,
   Wrench,
   X,
-  Zap,
 } from "lucide-react";
 import { messages, type Key, type Locale } from "../i18n";
 import { readPage } from "../current-site";
@@ -65,8 +64,6 @@ export function SpatialHud({
     openDrawer,
     openModal,
     modal,
-    xrayEnabled,
-    toggleXray,
     activeCockpitPageId,
   } = useSpatialShell();
 
@@ -300,25 +297,6 @@ export function SpatialHud({
       {/* Right Ultra-Minimal Action Capsule (1440px-clean) */}
       <div className="sp-hud-right">
         <div className="sp-glass sp-action-pill">
-          {onCockpitView && (
-            <button
-              type="button"
-              className={"sp-xray-toggle" + (xrayEnabled ? " is-on" : "")}
-              aria-pressed={xrayEnabled}
-              onClick={toggleXray}
-            >
-              <Zap size={13} aria-hidden="true" />
-              <span>
-                {zh
-                  ? xrayEnabled
-                    ? "X-Ray 透视 (开)"
-                    : "X-Ray 透视 (关)"
-                  : xrayEnabled
-                    ? "X-Ray (On)"
-                    : "X-Ray (Off)"}
-              </span>
-            </button>
-          )}
           {currentSiteId && pageStats && pageStats.total > 0 ? (
             <Link
               to={`/sites/${currentSiteId}?tab=pages`}

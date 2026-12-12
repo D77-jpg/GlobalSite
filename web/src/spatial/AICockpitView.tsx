@@ -14,10 +14,12 @@ import {
 import {
   AlertTriangle,
   ArrowRight,
+  ArrowUp,
   Bot,
   Check,
   CheckCircle2,
   ChevronDown,
+  ClipboardCheck,
   Columns2,
   Crosshair,
   ExternalLink,
@@ -30,6 +32,7 @@ import {
   Minimize2,
   Monitor,
   Paperclip,
+  PenLine,
   RefreshCw,
   Smartphone,
   Sparkles,
@@ -85,9 +88,11 @@ const SCALE_BUCKETS = [
   46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 84, 88, 92, 96, 100,
 ] as const;
 
-function snapDesktopScale(containerWidth: number): number {
+function snapDesktopScale(containerWidth: number, containerHeight = 0): number {
   if (!containerWidth || containerWidth <= 0) return 68;
-  const rawPct = Math.round((containerWidth / 1440) * 100);
+  const wRatio = containerWidth / 1440;
+  const hRatio = containerHeight > 0 ? containerHeight / 900 : wRatio;
+  const rawPct = Math.round(Math.min(wRatio, hRatio) * 100);
   if (rawPct >= 99) return 100;
   let best: number = SCALE_BUCKETS[0];
   let bestDiff = Math.abs(rawPct - best);
@@ -173,7 +178,18 @@ export function AICockpitView({
   const [previewHtml, setPreviewHtml] = useState("");
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewNonce, setPreviewNonce] = useState(0);
-  const [deviceMode, setDeviceMode] = useState<DeviceMode>("dual");
+  const [deviceMode, setDeviceMode] = useState<DeviceMode>(() =>
+    window.matchMedia("(max-width: 640px)").matches ? "mobile" : "desktop",
+  );
+  const [editing, setEditing] = useState(false);
+  useEffect(() => {
+    const compact = window.matchMedia("(max-width: 1024px)");
+    const onResize = () => {
+      if (compact.matches) setDeviceMode((mode) => mode === "dual" ? "desktop" : mode);
+    };
+    compact.addEventListener("change", onResize);
+    return () => compact.removeEventListener("change", onResize);
+  }, []);
   const [cockpitMode, setCockpitMode] = useState<"flow" | "blocks" | "history">("flow");
   const [fullscreenPreview, setFullscreenPreview] = useState(false);
   const [activeXrayFactId, setActiveXrayFactId] = useState<string | null>(null);
@@ -196,6 +212,7 @@ export function AICockpitView({
   const [uploadMenuOpen, setUploadMenuOpen] = useState(false);
   const [desktopScale, setDesktopScale] = useState(68);
   const [mobileScale, setMobileScale] = useState(80);
+  const [brokenThumbs, setBrokenThumbs] = useState<Record<string, true>>({});
   const pageMenuRef = useRef<HTMLDivElement>(null);
   const uploadMenuRef = useRef<HTMLDivElement>(null);
   const desktopBodyRef = useRef<HTMLDivElement>(null);
@@ -316,7 +333,8 @@ export function AICockpitView({
   useEffect(() => {
     const el = desktopBodyRef.current;
     if (!el) return;
-    const measure = () => setDesktopScale(snapDesktopScale(el.clientWidth));
+    const measure = () =>
+      setDesktopScale(snapDesktopScale(el.clientWidth, el.clientHeight));
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -727,16 +745,21 @@ export function AICockpitView({
       className={
         "sp-cockpit-layout" + (fullscreenPreview ? " is-fullscreen" : "")
       }
+      data-editing={editing}
       aria-label={zh ? "精修驾驶舱" : "AI Command Cockpit"}
     >
-      {/* Left Floating Glass AI Command Cockpit Rail */}
+      <button type="button" className="sn-btn sp-cockpit-toggle" aria-pressed={editing}
+        onClick={() => setEditing((value) => !value)}>
+        {editing ? <Monitor size={16} /> : <Sparkles size={16} />}
+        {editing ? (zh ? "返回网站预览" : "Back to preview") : (zh ? "精修指令、区块与历史" : "Edit, blocks & history")}
+      </button>
       <aside className="sp-glass sp-cockpit-rail is-refined">
         <header className="sp-cockpit-rail-head">
           <span className="sp-cockpit-bot-icon" aria-hidden="true">
             <Bot size={17} />
           </span>
           <div className="sp-cockpit-rail-title">
-            <h1>{zh ? "AI Command Cockpit" : "AI Command Cockpit"}</h1>
+            <h1>{zh ? "精修驾驶舱" : "AI Command Cockpit"}</h1>
             <p>
               {activeRun
                 ? zh
@@ -919,19 +942,25 @@ export function AICockpitView({
                 <div className="sp-tl-thumbs">
                   {products.slice(0, 6).map((p) => {
                     const imgId = p.primaryImageId || p.assetIds?.[0];
+                    const showImg = Boolean(imgId && !brokenThumbs[imgId]);
                     return (
                       <span
                         key={p.id}
-                        className="sp-tl-thumb"
+                        className={"sp-tl-thumb" + (showImg ? "" : " is-fallback")}
                         title={p.name}
                       >
-                        {imgId ? (
+                        {showImg && imgId ? (
                           <img
                             src={`/api/v1/assets/${imgId}?variant=thumb`}
                             alt={p.name}
+                            onError={() =>
+                              setBrokenThumbs((prev) =>
+                                prev[imgId] ? prev : { ...prev, [imgId]: true },
+                              )
+                            }
                           />
                         ) : (
-                          <span>{(p.sku || p.name).slice(0, 3).toUpperCase()}</span>
+                          <span>{(p.sku || p.name).slice(0, 4).toUpperCase()}</span>
                         )}
                       </span>
                     );
@@ -1115,124 +1144,128 @@ export function AICockpitView({
           </div>
         )}
 
-        {/* Bottom Spacious AI Instruction Composer (matching 02) */}
         <form
           className="sp-cockpit-composer is-spacious"
           onSubmit={(e) => void handleSubmitInstruction(e)}
         >
-          <div className="sn-composer-input-wrap">
-            <Sparkles size={14} className="sn-composer-sparkle" aria-hidden="true" />
-            <textarea
-              className="sp-composer-input"
-              rows={3}
-              value={instruction}
-              onChange={(e) => setInstruction(e.target.value)}
-              disabled={role === "viewer" || submitting || !selectedPage}
-              placeholder={
-                zh
-                  ? "发送指令微调当前页，如：“精简首屏副标题并突出交付周期”"
-                  : "Send instructions to refine this page…"
-              }
-              aria-label={zh ? "向 AI 发送精修指令" : "AI refinement instructions"}
-            />
-          </div>
-
-          <div className="sp-composer-foot">
-            <div className="sn-composer-left-tools">
-              <div className="sn-upload-menu-wrap" ref={uploadMenuRef}>
+          <div className="sn-composer-tools">
+            <div className="sn-composer-modes" role="group" aria-label={zh ? "指令类型" : "Task type"}>
+              {(["refine", "review"] as const).map((step) => (
                 <button
+                  key={step}
                   type="button"
-                  className={
-                    "sn-composer-attach" + (uploadMenuOpen ? " is-active" : "")
-                  }
-                  aria-expanded={uploadMenuOpen}
-                  aria-haspopup="menu"
-                  title={zh ? "上传素材、产品表、PDF 或抓取旧站" : "Upload files or import data"}
-                  onClick={() => setUploadMenuOpen((v) => !v)}
+                  className="sn-composer-chip"
+                  aria-pressed={agentStep === step}
+                  onClick={() => setAgentStep(step)}
                 >
-                  <Paperclip size={13} aria-hidden="true" />
+                  {step === "refine" ? (
+                    <>
+                      <PenLine size={14} aria-hidden="true" />
+                      {zh ? "精修" : "Refine"}
+                    </>
+                  ) : (
+                    <>
+                      <ClipboardCheck size={14} aria-hidden="true" />
+                      {zh ? "审查" : "Review"}
+                    </>
+                  )}
                 </button>
-                {uploadMenuOpen && (
-                  <div
-                    className="sp-glass sp-popover sn-upload-popover"
-                    role="menu"
-                    aria-label={zh ? "快速上传资料" : "Quick upload"}
-                  >
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="sp-popover-item"
-                      onClick={() => {
-                        setUploadMenuOpen(false);
-                        openDrawer("assets");
-                      }}
-                    >
-                      <span>{zh ? "上传图片与高清素材" : "Upload images & media"}</span>
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="sp-popover-item"
-                      onClick={() => {
-                        setUploadMenuOpen(false);
-                        openDrawer("products");
-                      }}
-                    >
-                      <span>{zh ? "导入产品 Excel 报价表" : "Import product Excel"}</span>
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="sp-popover-item"
-                      onClick={() => {
-                        setUploadMenuOpen(false);
-                        openDrawer("facts");
-                      }}
-                    >
-                      <span>{zh ? "添加公司事实与资质" : "Add company facts"}</span>
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="sp-popover-item"
-                      onClick={() => {
-                        setUploadMenuOpen(false);
-                        openDrawer("website-reads");
-                      }}
-                    >
-                      <span>{zh ? "抓取旧官网迁移资料" : "Scrape legacy website"}</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-              <button
-                type="button"
-                className={
-                  "sn-composer-chip" + (agentStep === "refine" ? " is-active" : "")
-                }
-                onClick={() => setAgentStep("refine")}
-              >
-                {zh ? "精修" : "Refine"}
-              </button>
-              <button
-                type="button"
-                className={
-                  "sn-composer-chip" + (agentStep === "review" ? " is-active" : "")
-                }
-                onClick={() => setAgentStep("review")}
-              >
-                {zh ? "审查" : "Review"}
-              </button>
-              <label className="sp-consent-inline">
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  disabled={role === "viewer" || submitting || !selectedPage}
-                  onChange={(e) => setConsent(e.target.checked)}
-                />
-                <span>{zh ? "同意执行" : "Confirm"}</span>
-              </label>
+              ))}
             </div>
+            <div className="sn-upload-menu-wrap" ref={uploadMenuRef}>
+              <button
+                type="button"
+                className={
+                  "sn-composer-attach" + (uploadMenuOpen ? " is-active" : "")
+                }
+                aria-expanded={uploadMenuOpen}
+                aria-haspopup="menu"
+                title={zh ? "上传素材、产品表、PDF 或抓取旧站" : "Upload files or import data"}
+                onClick={() => setUploadMenuOpen((v) => !v)}
+              >
+                <Paperclip size={17} aria-hidden="true" />
+              </button>
+              {uploadMenuOpen && (
+                <div
+                  className="sp-glass sp-popover sn-upload-popover"
+                  role="menu"
+                  aria-label={zh ? "快速上传资料" : "Quick upload"}
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="sp-popover-item"
+                    onClick={() => {
+                      setUploadMenuOpen(false);
+                      openDrawer("assets");
+                    }}
+                  >
+                    <span>{zh ? "上传图片与高清素材" : "Upload images & media"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="sp-popover-item"
+                    onClick={() => {
+                      setUploadMenuOpen(false);
+                      openDrawer("products");
+                    }}
+                  >
+                    <span>{zh ? "导入产品 Excel 报价表" : "Import product Excel"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="sp-popover-item"
+                    onClick={() => {
+                      setUploadMenuOpen(false);
+                      openDrawer("facts");
+                    }}
+                  >
+                    <span>{zh ? "添加公司事实与资质" : "Add company facts"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="sp-popover-item"
+                    onClick={() => {
+                      setUploadMenuOpen(false);
+                      openDrawer("website-reads");
+                    }}
+                  >
+                    <span>{zh ? "抓取旧官网迁移资料" : "Scrape legacy website"}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+          <textarea
+            className="sp-composer-input"
+            rows={2}
+            value={instruction}
+            onChange={(e) => setInstruction(e.target.value)}
+            disabled={role === "viewer" || submitting || !selectedPage}
+            placeholder={
+              agentStep === "refine"
+                ? zh
+                  ? "例如，精简首屏标题，突出交付周期"
+                  : "Try a shorter headline about delivery time"
+                : zh
+                  ? "想重点检查哪些内容？（可选）"
+                  : "What should we check? (Optional)"
+            }
+            aria-label={zh ? "当前页面的操作要求" : "Instructions for this page"}
+          />
+          <div className="sp-composer-foot">
+            <label className="sp-consent-inline">
+              <input
+                type="checkbox"
+                checked={consent}
+                disabled={role === "viewer" || submitting || !selectedPage}
+                onChange={(e) => setConsent(e.target.checked)}
+              />
+              <span>{zh ? "同意执行" : "Confirm"}</span>
+            </label>
             <button
               type="submit"
               className="sp-composer-send"
@@ -1256,7 +1289,7 @@ export function AICockpitView({
                     ? "发送"
                     : "Send"}
               </span>
-              <ArrowRight size={13} aria-hidden="true" />
+              <ArrowUp size={15} aria-hidden="true" />
             </button>
           </div>
         </form>
@@ -1401,7 +1434,7 @@ export function AICockpitView({
                     >
                       <button
                         type="button"
-                        className={deviceMode === "dual" ? "is-active" : ""}
+                        className={"sp-twin-toggle" + (deviceMode === "dual" ? " is-active" : "")}
                         title={zh ? "桌面 + 手机双生同屏" : "Desktop + Mobile twin"}
                         onClick={() => setDeviceMode("dual")}
                       >
@@ -1424,6 +1457,10 @@ export function AICockpitView({
                       </button>
                     </div>
 
+                    <button type="button" className={"sp-chrome-xray-pill" + (xrayEnabled ? " is-on" : "")}
+                      aria-pressed={xrayEnabled} onClick={toggleXray}>
+                      <Zap size={12} aria-hidden="true" /> X-Ray
+                    </button>
                     <button
                       type="button"
                       className="sp-chrome-fs-btn"
@@ -1499,7 +1536,7 @@ export function AICockpitView({
             </div>
           )}
 
-          {/* Overlapping Mobile Phone Live Twin Frame (Realistic iPhone 16 Pro Hardware) */}
+          {/* Mobile Phone Live Twin Frame (Realistic iPhone 16 Pro Hardware) */}
           {deviceMode !== "desktop" && (
             <div
               className={
@@ -1513,10 +1550,10 @@ export function AICockpitView({
                   <button
                     type="button"
                     className="sp-mini-btn"
-                    onClick={() => setDeviceMode("dual")}
+                    onClick={() => setDeviceMode("desktop")}
                   >
-                    <Columns2 size={12} aria-hidden="true" />
-                    <span>{zh ? "切回双端" : "Twin view"}</span>
+                    <Monitor size={12} aria-hidden="true" />
+                    <span>{zh ? "桌面端" : "Desktop"}</span>
                   </button>
                   <button
                     type="button"
@@ -1532,6 +1569,7 @@ export function AICockpitView({
                       "sp-chrome-xray-pill" + (xrayEnabled ? " is-on" : "")
                     }
                     onClick={toggleXray}
+                    aria-pressed={xrayEnabled}
                   >
                     <Zap size={12} aria-hidden="true" />
                     <span>{xrayEnabled ? "X-Ray ON" : "X-Ray OFF"}</span>

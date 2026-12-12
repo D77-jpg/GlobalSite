@@ -59,6 +59,7 @@ export function SpatialSitemapDrawer({
   const [products, setProducts] = useState<Row[]>([]);
   const [nodes, setNodes] = useState<Row[]>([]);
   const [strategy, setStrategy] = useState<Row | undefined>(undefined);
+  const [showDetail, setShowDetail] = useState(false);
   const [selectedKey, setSelectedKey] = useState<string>("");
   const [dirty, setDirty] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -174,6 +175,7 @@ export function SpatialSitemapDrawer({
       },
     ]);
     setSelectedKey(key);
+    setShowDetail(true);
     setDirty(true);
     setNotice(null);
   };
@@ -264,7 +266,7 @@ export function SpatialSitemapDrawer({
   }
 
   return (
-    <div className="sn-drawer-split sn-sitemap-split">
+    <div className="sn-drawer-split sn-sitemap-split" data-detail={showDetail && !!activeNode}>
       {/* Left: Hierarchical Sitemap Tree */}
       <div className="sn-drawer-col sn-sitemap-tree-col">
         <div className="sn-drawer-col-head">
@@ -315,7 +317,7 @@ export function SpatialSitemapDrawer({
                   role="option"
                   aria-selected={isActive}
                   className="sn-sitemap-select"
-                  onClick={() => setSelectedKey(n.key)}
+                  onClick={() => { setSelectedKey(n.key); setShowDetail(true); }}
                 >
                   {n.type === "home" ? (
                     <Home size={13} aria-hidden="true" />
@@ -385,6 +387,9 @@ export function SpatialSitemapDrawer({
 
       {/* Right: Selected Node Inspector + Save/Confirm Footer */}
       <div className="sn-drawer-col sn-sitemap-detail-col">
+        <button type="button" className="sn-btn sn-list-back" onClick={() => setShowDetail(false)}>
+          {zh ? "返回全部栏目" : "Back to all pages"}
+        </button>
         {notice && (
           <div
             className={"sn-notice " + (notice.kind === "ok" ? "is-ok" : "is-err")}

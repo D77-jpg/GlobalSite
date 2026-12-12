@@ -11,11 +11,13 @@ export function SiteCardPreview({
   siteId,
   name,
   plannedPages,
+  onPages,
   locale,
 }: {
   siteId: string;
   name: string;
   plannedPages: number;
+  onPages?: (siteId: string, pages: PageSummary[]) => void;
   locale: Locale;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -49,6 +51,7 @@ export function SiteCardPreview({
         const result = await api<{ items: PageSummary[] }>(`/sites/${siteId}/pages`);
         if (!alive) return;
         setPages(result.items);
+        onPages?.(siteId, result.items);
         const home = result.items.find((p) => p.path === "/") ?? result.items[0];
         if (!home) {
           setState("empty");
@@ -72,7 +75,7 @@ export function SiteCardPreview({
     }
     void load();
     return () => { alive = false; };
-  }, [visible, siteId]);
+  }, [visible, siteId, onPages]);
 
   const approved = pages?.filter((p) => p.status === "approved").length ?? 0;
   const total = Math.max(plannedPages, pages?.length ?? 0);

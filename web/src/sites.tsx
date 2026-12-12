@@ -61,6 +61,7 @@ export function LatestSitePreview({ locale }: { locale: Locale }) {
   const { id } = useParams();
   const t = st(locale);
   const versions = useLoad("/sites/" + id + "/versions");
+  const pages = useLoad(versions.data && !versions.data.some((v: Row) => v.status === "ready") ? "/sites/" + id + "/pages" : "");
   const ready = versions.data?.find((v: Row) => v.status === "ready");
   useEffect(() => {
     if (ready)
@@ -71,12 +72,20 @@ export function LatestSitePreview({ locale }: { locale: Locale }) {
   return (
     <Frame title={t("previewSite")} t={t} error={versions.error}>
       {versions.data && !ready ? (
-        <>
+        <section className="sn-glass-panel sn-preview-empty">
+          <h2>{locale === "zh" ? "暂无可预览的构建版本" : "No preview build yet"}</h2>
           <p>{t("previewNeedsBuild")}</p>
-          <Link className="button primary" to={"/sites/" + id + "/publishing"}>
-            {t("buildPublish")}
-          </Link>
-        </>
+          <div className="sn-page-head-actions">
+            {pages.data?.items?.length > 0 && (
+              <Link className="sn-btn" to={"/sites/" + id + "/cockpit"}>
+                {locale === "zh" ? "查看草稿" : "View drafts"}
+              </Link>
+            )}
+            <Link className="sn-btn is-primary" to={"/sites/" + id + "/publishing"}>
+              {t("buildPublish")}
+            </Link>
+          </div>
+        </section>
       ) : (
         !versions.error && <p>{t("loading")}</p>
       )}

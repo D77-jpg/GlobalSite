@@ -310,7 +310,7 @@ export function RunList({
       }[run.step as string] ?? c.contentAction)
     : "";
   return (
-    <section className="task-center agent-studio" data-panel={mobilePanel}>
+    <section className="task-center agent-studio" data-panel={mobilePanel} data-empty={runs?.length === 0}>
       <nav
         className="task-mobile-switch"
         aria-label={zh ? "工作区域" : "Work areas"}
@@ -721,9 +721,7 @@ export function RunList({
                 </p>
               )}
             </>
-          ) : (
-            <p>{c.emptySub}</p>
-          )}
+          ) : null}
         </AgentControls>
       </div>
     </section>

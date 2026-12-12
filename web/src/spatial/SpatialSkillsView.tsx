@@ -5,14 +5,12 @@ import {
   Check,
   CheckCircle2,
   Eye,
-  Layers,
   Loader2,
   Lock,
   Monitor,
   Plus,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Unlock,
   X,
 } from "lucide-react";
@@ -130,6 +128,7 @@ export function SpatialSkillsView({
   // Live thumbnail HTML cache keyed by skillId (home page)
   const [thumbHtml, setThumbHtml] = useState<Record<string, string>>({});
   // Full-screen Live Demo Studio state
+  const [showDetails, setShowDetails] = useState(false);
   const [studioSkillId, setStudioSkillId] = useState<string | null>(null);
   const [studioPageKey, setStudioPageKey] = useState<DemoPageKey>("home");
   const [studioDevice, setStudioDevice] = useState<"desktop" | "mobile">("desktop");
@@ -297,7 +296,8 @@ export function SpatialSkillsView({
   function openLiveDemo(skillId: string, page: DemoPageKey = "home") {
     setStudioSkillId(skillId);
     setStudioPageKey(page);
-    setStudioDevice("desktop");
+    setShowDetails(false);
+    setStudioDevice(window.matchMedia("(max-width: 640px)").matches ? "mobile" : "desktop");
   }
 
   function handleDemoIframeLoad() {
@@ -445,19 +445,15 @@ export function SpatialSkillsView({
         {/* Top Marketplace Header */}
         <header className="skm-hero-bar">
           <div className="skm-hero-copy">
-            <div className="skm-eyebrow">
-              <Layers size={13} aria-hidden="true" />
-              <span>{zh ? "SKILL 建站包展厅" : "SKILL PACK SHOWCASE"}</span>
-            </div>
             <h1>
               {zh
-                ? "按行业挑选标杆官网模板，先体验真机成片再套用"
-                : "Industry Skill Packs with Interactive Live Demos"}
+                ? "按行业预览建站方案"
+                : "Explore designs by industry"}
             </h1>
             <p>
               {zh
-                ? "展厅呈现 8 大出海行业标杆范式；实际建站由 AI 原创设计引擎结合你的品牌与产品定制独一无二视觉，不套死模板、不撞脸。"
-                : "Live Demos showcase 8 export industry paradigms; our Bespoke Creative Engine crafts a unique visual system tailored to your brand."}
+                ? "先体验样站的桌面和手机效果，再根据你的品牌与产品定制网站。"
+                : "Preview each site on desktop and mobile, then tailor the design to your brand and products."}
             </p>
           </div>
           <div className="skm-hero-meta">
@@ -699,10 +695,8 @@ export function SpatialSkillsView({
                             disabled={busyId !== null}
                             onClick={() => void handleApplySkill(sk.id)}
                           >
-                            {busyId === sk.id ? (
+                            {busyId === sk.id && (
                               <Loader2 size={13} className="sp-spin" aria-hidden="true" />
-                            ) : (
-                              <Sparkles size={13} aria-hidden="true" />
                             )}
                             <span>{zh ? "应用到当前站点" : "Apply to Site"}</span>
                           </button>
@@ -728,7 +722,7 @@ export function SpatialSkillsView({
                           ) : (
                             <Unlock size={13} aria-hidden="true" />
                           )}
-                          <span>{zh ? "试用解锁 (Admin)" : "Unlock for Org"}</span>
+                          <span>{zh ? "为组织解锁" : "Unlock for Org"}</span>
                         </button>
                       ) : (
                         <span className="skm-locked-hint">
@@ -813,12 +807,17 @@ export function SpatialSkillsView({
 
               {/* Viewport Toggle & Close */}
               <div className="skm-studio-controls">
+                <button type="button" className="sn-btn is-sm skm-show-details" aria-expanded={showDetails}
+                  aria-controls="skill-details" onClick={() => setShowDetails((shown) => !shown)}>
+                  {showDetails ? (zh ? "返回预览" : "Preview") : (zh ? "方案详情" : "Details")}
+                </button>
                 <div className="skm-device-toggle">
                   <button
                     type="button"
                     className={studioDevice === "desktop" ? "is-active" : ""}
                     aria-label={zh ? "桌面端预览" : "Desktop preview"}
-                    onClick={() => setStudioDevice("desktop")}
+                    aria-pressed={studioDevice === "desktop"}
+                    onClick={() => { setStudioDevice("desktop"); setShowDetails(false); }}
                   >
                     <Monitor size={14} aria-hidden="true" />
                     <span>{zh ? "桌面端" : "Desktop"}</span>
@@ -827,7 +826,8 @@ export function SpatialSkillsView({
                     type="button"
                     className={studioDevice === "mobile" ? "is-active" : ""}
                     aria-label={zh ? "手机端预览" : "Mobile preview"}
-                    onClick={() => setStudioDevice("mobile")}
+                    aria-pressed={studioDevice === "mobile"}
+                    onClick={() => { setStudioDevice("mobile"); setShowDetails(false); }}
                   >
                     <Smartphone size={14} aria-hidden="true" />
                     <span>{zh ? "手机端" : "Mobile"}</span>
@@ -845,7 +845,7 @@ export function SpatialSkillsView({
             </header>
 
             {/* Studio Main Body: Interactive Stage + Compact Blueprint Inspector */}
-            <div className="skm-studio-body">
+            <div className="skm-studio-body" data-details={showDetails}>
               <div className="skm-studio-stage">
                 {studioLoading ? (
                   <div className="skm-studio-loading">
@@ -903,7 +903,7 @@ export function SpatialSkillsView({
               </div>
 
               {/* Right Blueprint & Conversion Inspector */}
-              <aside className="skm-studio-aside">
+              <aside className="skm-studio-aside" id="skill-details">
                 <div className="skm-aside-section">
                   <h3>{zh ? "建站包定位" : "Skill Overview"}</h3>
                   <p>{zh ? studioSkill.tagline.zh : studioSkill.tagline.en}</p>
@@ -998,10 +998,8 @@ export function SpatialSkillsView({
                         disabled={busyId !== null}
                         onClick={() => void handleApplySkill(studioSkill.id)}
                       >
-                        {busyId === studioSkill.id ? (
+                        {busyId === studioSkill.id && (
                           <Loader2 size={15} className="sp-spin" aria-hidden="true" />
-                        ) : (
-                          <Sparkles size={15} aria-hidden="true" />
                         )}
                         <span>
                           {zh
@@ -1035,7 +1033,7 @@ export function SpatialSkillsView({
                         <Unlock size={15} aria-hidden="true" />
                       )}
                       <span>
-                        {zh ? "为当前组织试用解锁 (Admin)" : "Unlock for Organization"}
+                        {zh ? "为当前组织解锁" : "Unlock for Organization"}
                       </span>
                     </button>
                   ) : (

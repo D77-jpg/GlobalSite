@@ -1,3 +1,17 @@
+/** Count the visible checks only. Publication still depends on the server. */
+export function publishCheckSummary(
+  checks: readonly { ok: boolean | null }[],
+  zh: boolean,
+): string {
+  if (!checks.length || checks.some((check) => check.ok === null)) {
+    return zh ? "检查未完成" : "Incomplete";
+  }
+  const passed = checks.filter((check) => check.ok).length;
+  return zh
+    ? `${passed} / ${checks.length} 项通过`
+    : `${passed} / ${checks.length} passed`;
+}
+
 export const publishingMessages = {
   loading: ["正在加载…", "Loading…"],
   noVersions: [

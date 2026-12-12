@@ -26,6 +26,18 @@ async function limited(page: Page, action: () => Promise<APIResponse>) {
   }
   return response;
 }
+// Honor Retry-After before repeating the user action on a rate-limited response.
+// Other response codes are returned to the caller's assertion without a retry.
+export async function respectBrowserLimit(
+  page: Page,
+  action: (retry: boolean) => Promise<Response>,
+) {
+  const response = await action(false);
+  if (response.status() !== 429) return response;
+  await cooldown(page, await response.allHeaders());
+  return action(true);
+}
+
 export async function login(
   page: Page,
   request: APIRequestContext,

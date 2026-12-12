@@ -1,6 +1,6 @@
-import { expect, test, type Page, type Response } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { gotoWorkspace } from "./helpers/site-login";
+import { gotoWorkspace, respectBrowserLimit } from "./helpers/site-login";
 
 const enabled =
   process.env.S38_E2E_ISOLATED === "1" &&
@@ -47,26 +47,6 @@ async function fixture(page: Page) {
   expect(result.status(), "synthetic isolation login").toBe(200);
   await result.dispose();
   return receipt;
-}
-
-async function respectBrowserLimit(
-  page: Page,
-  action: () => Promise<Response>,
-) {
-  let response = await action();
-  if (response.status() === 429) {
-    const wait = Math.max(
-      1000,
-      Math.min(
-        60_000,
-        Number((await response.headerValue("retry-after")) || "60") * 1000,
-      ),
-    );
-    test.setTimeout(test.info().timeout + wait + 10000);
-    await page.waitForTimeout(wait);
-    response = await action();
-  }
-  return response;
 }
 
 async function requirePhotos(page: Page) {
@@ -418,5 +398,297 @@ test("S38 full Verona canvas is legible on desktop, tablet and mobile", async ({
         animations: "disabled",
       });
     }
+  }
+});
+
+test("S54 workspace preserves readable previews, actions and tabs at all four widths", async ({
+  page,
+}) => {
+  test.skip(!enabled, "Requires the dedicated S38 fixture launcher");
+  test.setTimeout(150000);
+  const { siteId } = await fixture(page);
+  const site = "/sites/" + siteId;
+  const box = async (selector: string) => {
+    const element = page.locator(selector).first();
+    await expect(element).toBeVisible();
+    const rect = await element.boundingBox();
+    if (!rect) throw new Error("Missing rectangle: " + selector);
+    return rect;
+  };
+  const preview = async (selector: string) => {
+    await expect(
+      page.frameLocator(selector).first().locator("h1").first(),
+    ).toBeVisible();
+    const frame = await box(selector);
+    expect(frame.width).toBeGreaterThan(230);
+    expect(frame.height).toBeGreaterThan(300);
+    expect(frame.x + frame.width).toBeLessThanOrEqual(
+      page.viewportSize()!.width + 1,
+    );
+  };
+  const sizes = [
+    [375, 812],
+    [390, 844],
+    [768, 1024],
+    [1440, 900],
+  ];
+  await page.setViewportSize({ width: 375, height: 812 });
+  await gotoWorkspace(page, site + "/cockpit");
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    if (width < 640) {
+      if (width === 390)
+        await page
+          .locator(".sp-browser-chrome .sp-device-switch button")
+          .last()
+          .click();
+      await preview(".sp-preview-iframe-mobile");
+      await page.locator(".sp-phone-solo-bar button").first().click();
+    }
+    await preview(".sp-preview-iframe");
+    if (width < 1024) {
+      await page.locator(".sp-cockpit-toggle").click();
+      await expect(page.locator(".sp-cockpit-rail")).toBeVisible();
+      const send = page.locator(".sp-composer-send");
+      await expect(send).toBeDisabled();
+      const tools = await box(".sn-composer-tools");
+      const input = await box(".sp-composer-input");
+      const foot = await box(".sp-composer-foot");
+      expect(tools.y + tools.height).toBeLessThanOrEqual(input.y);
+      expect(input.y + input.height).toBeLessThanOrEqual(foot.y);
+      if (width < 640) {
+        expect((await box(".sn-composer-chip")).height).toBeGreaterThanOrEqual(44);
+        expect((await box(".sp-composer-send")).height).toBeGreaterThanOrEqual(44);
+      }
+      if (width === 390) {
+        const modes = page.locator(".sn-composer-chip");
+        await modes.last().click();
+        await expect(modes.last()).toHaveAttribute("aria-pressed", "true");
+        await expect(send).toBeDisabled();
+        await page.locator(".sn-composer-attach").click();
+        const menu = await box(".sn-upload-popover");
+        expect(menu.x).toBeGreaterThanOrEqual(0);
+        expect(menu.x + menu.width).toBeLessThanOrEqual(width);
+        await page.locator(".sn-composer-attach").click();
+        await modes.first().click();
+        await expect(modes.first()).toHaveAttribute("aria-pressed", "true");
+        await expect(page.locator(".sp-consent-inline input")).not.toBeChecked();
+      }
+      await page.locator(".sp-cockpit-toggle").click();
+    } else {
+      const rail = await box(".sp-cockpit-rail");
+      const browser = await box(".sp-device-desktop");
+      expect(Math.abs(rail.y - browser.y)).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(rail.y + rail.height - browser.y - browser.height),
+      ).toBeLessThanOrEqual(1);
+      const lights = page.locator(".sp-browser-chrome .sp-traffic-lights span");
+      const colors = ["rgb(255, 95, 86)", "rgb(255, 189, 46)", "rgb(39, 201, 63)"];
+      await expect(lights).toHaveCount(colors.length);
+      for (const [index, color] of colors.entries()) {
+        await expect(lights.nth(index)).toBeVisible();
+        await expect(lights.nth(index)).toHaveCSS("background-color", color);
+      }
+      await page.locator(".sp-twin-toggle").click();
+      const desk = await box(".sp-device-desktop");
+      const phone = await box(".sp-device-mobile");
+      expect(phone.x).toBeGreaterThanOrEqual(desk.x + desk.width);
+    }
+  }
+  await page.locator(".sp-publish-btn").click();
+  const tabs = page.locator(".sn-underline-tab");
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    await expect(tabs).toHaveCount(4);
+    for (const [index, tab] of (await tabs.all()).entries()) {
+      await tab.click();
+      await expect(tab).toHaveAttribute("aria-selected", "true");
+      expect(
+        await tab.evaluate((el) => el.scrollHeight <= el.clientHeight + 1),
+      ).toBe(true);
+      const rect = (await tab.boundingBox())!;
+      expect(rect.y + rect.height).toBeLessThanOrEqual(
+        (await box(".sn-publish-body")).y,
+      );
+      if (index === 0) {
+        const checks = page.locator("ol.sn-checklist > li.sn-check-card");
+        await expect(checks).toHaveCount(5);
+        const passed = await checks.locator(".sn-check-icon.is-ok").count();
+        await expect(page.locator(".sn-check-count")).toContainText(`${passed} / 5`);
+        await expect(page.locator(".sn-check-heading .sn-recheck")).toBeVisible();
+        if (width === 1440) {
+          const sheet = await box(".sp-modal-sheet.is-publish");
+          const grid = await box(".sn-publish-grid");
+          const bottom = sheet.y + sheet.height - (grid.y + grid.height);
+          expect(bottom).toBeGreaterThanOrEqual(0);
+          expect(bottom).toBeLessThanOrEqual(32);
+        }
+        for (const check of await checks.all()) {
+          const title = await check.locator("strong").boundingBox();
+          const badge = await check.locator(".sn-badge").boundingBox();
+          if (!title || !badge) throw new Error("Missing checklist heading or status");
+          expect(
+            title.x + title.width <= badge.x + 1 ||
+              title.y + title.height <= badge.y + 1,
+          ).toBe(true);
+          expect(await check.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        }
+        const review = page.locator(".sn-checklist .sn-check-link");
+        await review.click({ trial: true });
+        expect((await box(".sn-check-link")).height).toBeGreaterThanOrEqual(24);
+      }
+    }
+  }
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".sn-publish-tabs")).toHaveCount(0);
+  const canvasSources = await respectBrowserLimit(page, async () => {
+    const sources = page.waitForResponse(
+      (r) => new URL(r.url()).pathname === "/api/v1" + site + "/sources",
+    );
+    await gotoWorkspace(page, site + "/spatial");
+    return sources;
+  });
+  expect(canvasSources.status(), "canvas sources").toBe(200);
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    const canvas = page.locator(".sp-canvas-viewport");
+    await expect(canvas).toBeVisible();
+    await expect
+      .poll(() => canvas.evaluate((el) => el.scrollWidth - el.clientWidth))
+      .toBeLessThanOrEqual(1);
+    const action = await box(".sp-hero-actions .sp-enter-btn");
+    expect(action.x + action.width).toBeLessThan(width);
+    expect(action.y + action.height).toBeLessThan(height);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  // A busy shared bucket can reject the drawer read even after the canvas loads.
+  // Only retry a confirmed 429, using the visible recovery action.
+  const products = await respectBrowserLimit(page, async (retry) => {
+    const response = page.waitForResponse(
+      (r) =>
+        new URL(r.url()).pathname === "/api/v1/products" &&
+        r.request().method() === "GET",
+    );
+    if (!retry) {
+      await page.locator(".sp-kb-link").first().click();
+    } else {
+      await page
+        .locator(".sp-drawer-sheet")
+        .getByRole("button", { name: "重试" })
+        .click();
+    }
+    return response;
+  });
+  expect(products.status(), "drawer products").toBe(200);
+  await expect(page.locator(".sn-list-card").first()).toBeVisible();
+  await page.locator(".sn-list-card").first().click();
+  await expect(page.locator(".sn-inspector-hero")).toBeVisible();
+  await page.locator(".sn-list-back").click();
+  expect((await box(".sp-drawer-sheet")).width).toBeGreaterThanOrEqual(388);
+  await page.keyboard.press("Escape");
+  await page.locator(".sp-hud button:has(.lucide-settings)").first().click();
+  await expect(page.locator(".sn-settings-scroll")).toBeVisible();
+  for (const [width, height] of sizes.slice(0, 3)) {
+    await page.setViewportSize({ width, height });
+    expect((await box(".sp-settings-modal-nav")).height).toBeLessThan(80);
+  }
+  await gotoWorkspace(page, site + "?tab=guide");
+  await expect(page.locator(".s45-demo-preview")).toHaveAttribute(
+    "href",
+    site + "/spatial",
+  );
+  await expect(
+    page.locator('.s45-inspector a[href="/sites/new"]'),
+  ).toBeVisible();
+  await expect(page.locator(".s45-consent-box")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "选择首页设计" })).toHaveCount(
+    0,
+  );
+  await gotoWorkspace(page, "/skills");
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    const title = await box(".sp-brand-title");
+    const caret = await box(".sp-brand-trigger .sp-caret");
+    expect(title.x + title.width).toBeLessThanOrEqual(caret.x);
+    expect(
+      await page
+        .locator(".sp-brand-title")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    ).toBe(true);
+    // Small intermediate weights can select a bold CJK face on Windows.
+    for (const selector of [
+      ".skm-filter-btn.is-active",
+      ".skm-btn-demo",
+      ".skm-btn-apply",
+    ]) {
+      const button = page.locator(selector).first();
+      await expect(button).toHaveCSS("font-size", "14px");
+      await expect(button).toHaveCSS("font-weight", "400");
+      await expect(button).toHaveCSS("background-image", "none");
+      expect((await box(selector)).height).toBeGreaterThanOrEqual(
+        width < 640 ? 44 : 32,
+      );
+      expect(
+        await button.evaluate(
+          (el) =>
+            el.scrollWidth <= el.clientWidth + 1 &&
+            el.scrollHeight <= el.clientHeight + 1,
+        ),
+      ).toBe(true);
+    }
+    await page.locator(".skm-btn-demo").first().click();
+    if (width < 640) {
+      await preview(".skm-studio-phone-iframe");
+      await page.locator(".skm-device-toggle button").first().click();
+    }
+    await preview(".skm-studio-iframe");
+    if (width <= 1024) {
+      await page.locator(".skm-show-details").click();
+      await expect(page.locator(".skm-studio-aside")).toBeVisible();
+      await page.locator(".skm-show-details").click();
+      await preview(".skm-studio-iframe");
+    }
+    await page.locator(".skm-studio-close").click();
+  }
+  // The studio close control can leave the pointer over the publish action.
+  await page.mouse.move(0, 0);
+  const filter = page.locator(".skm-filter-btn.is-active").first();
+  for (const theme of ["dark", "light"]) {
+    if (theme === "light") await page.locator(".sp-hud .theme-toggle").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    await expect(filter).toHaveCSS(
+      "background-color",
+      theme === "dark" ? "rgb(49, 56, 68)" : "rgb(255, 255, 255)",
+    );
+    for (const selector of [".skm-btn-apply", ".sp-publish-btn"]) {
+      const action = page.locator(selector).first();
+      await expect(action).toHaveCSS("background-color", "rgb(41, 95, 206)");
+      await expect(action).toHaveCSS("color", "rgb(255, 255, 255)");
+      await expect(action).toHaveCSS("border-radius", "7px");
+    }
+  }
+
+  await gotoWorkspace(page, "/sites");
+  const card = page.locator(".sn-site-card").first();
+  await expect(card.locator(".sn-site-preview-chrome a")).toHaveAttribute(
+    "href",
+    site + "/preview",
+  );
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    const identity = await box(".sn-site-identity");
+    const actions = await box(".sn-site-actions");
+    const settings = await box(".sn-site-settings");
+    const chrome = await box(".sn-site-preview-chrome");
+    expect(actions.y + actions.height).toBeLessThanOrEqual(chrome.y);
+    if (width === 1440) {
+      expect(actions.y).toBeLessThan(identity.y + identity.height);
+      expect(actions.x + actions.width).toBeLessThanOrEqual(settings.x);
+    } else if (width < 640) {
+      expect(actions.y).toBeGreaterThanOrEqual(identity.y + identity.height);
+      expect(actions.height).toBeGreaterThanOrEqual(44);
+    }
+    await expect(card.locator(".sn-site-actions a")).toHaveCount(2);
+    await expect(card.locator(".sn-site-preview-dots i")).toHaveCount(3);
   }
 });
