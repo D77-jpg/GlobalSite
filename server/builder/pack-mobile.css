@@ -1,0 +1,172 @@
+/* Pack-only, after creative styles. Keep the flagship cover and trust strip
+   intact. Never constrain the height of text or of the entire hero. */
+@media (max-width: 640px) {
+  body.composed-site.b2b-site:is(.pack-precision, .pack-flagship, .pack-atelier, .pack-monolith) {
+    --coffee-space: 32px;
+    --pp-sec: 34px;
+    --fl-sec: 34px;
+    -webkit-hyphens: none;
+    hyphens: none;
+
+    & main > section.hero .hero-copy {
+      min-width: 0;
+      overflow-wrap: break-word;
+    }
+
+    & main > section.hero .hero-copy .hero-eyebrow {
+      margin-bottom: 10px;
+    }
+
+    & main > section.hero .hero-copy .hero-lead {
+      margin-bottom: 20px;
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+
+    & main > section.hero .hero-copy .hero-actions {
+      margin-top: 0;
+      row-gap: 12px;
+    }
+
+    & main > section:is(.section, .b2b-section, .inquiry):not(.hero, .flagship-trust-bar, .block-metrics) {
+      padding-block: 32px;
+    }
+
+    & main > section .table-scroll {
+      min-width: 0;
+      max-width: 100%;
+      overflow-x: auto;
+      overscroll-behavior-inline: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+    }
+
+    & main > section .table-scroll :is(th, td) {
+      padding-block: 11px;
+      overflow-wrap: break-word;
+    }
+
+    /* Allow a useful width per column instead of stacking individual words.
+       Two-column property lists can still fit the viewport. */
+    & .table-scroll:has(thead th:nth-child(3)) thead th {
+      min-width: 9rem;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      & main > section .table-scroll {
+        scroll-behavior: smooth;
+      }
+    }
+
+    /* Keep a direction-neutral cue attached to the viewport of a wide table. */
+    @media (max-width: 440px) {
+      & .table-scroll:has(thead th:nth-child(3))::before {
+        content: "↔" / "";
+        display: block;
+        position: sticky;
+        inset-inline-start: 0;
+        width: 100%;
+        text-align: end;
+        font: 20px/1.2 system-ui, sans-serif;
+      }
+    }
+  }
+
+  /* Stacked photographs get a smaller crop. Preserve the pack's object-fit
+     and focal point, especially contain on equipment detail pages. */
+  body.composed-site.b2b-site:is(.pack-precision, .pack-monolith, .pack-atelier) {
+    & main > section.hero.has-visual .hero-visual,
+    & main > section.hero.has-visual .hero-visual img {
+      min-height: 0;
+      max-height: clamp(148px, 26svh, 240px);
+    }
+  }
+
+  body.composed-site.b2b-site.pack-precision main > section.hero.has-visual.fit-contain .hero-visual {
+    max-height: none;
+
+    & img[fetchpriority="high"] {
+      max-height: clamp(144px, 23svh, 224px);
+    }
+  }
+
+  body.composed-site.b2b-site.pack-atelier main > section.hero.has-visual {
+    padding-block: 20px 28px;
+    gap: 20px;
+  }
+
+  body.composed-site.b2b-site.pack-monolith main > section.hero.has-visual .hero-copy,
+  body.composed-site.b2b-site.pack-precision:not(.page-home) main > section.hero.has-visual .hero-copy {
+    padding-block: 20px 28px;
+  }
+
+  /* On a narrow cover the copy spans the image. Shade the middle rather
+     than relying on the desktop gradient that fades out on the right. */
+  body.composed-site.b2b-site.pack-flagship.page-home main > section.hero.has-visual::after {
+    background: linear-gradient(180deg, rgb(10 11 13 / 18%), rgb(10 11 13 / 64%) 32%,
+      rgb(10 11 13 / 68%) 72%, rgb(10 11 13 / 28%));
+  }
+
+  body.composed-site.b2b-site.pack-flagship.page-product main > section.hero.has-visual:has(.pdp-hero-specs) {
+    row-gap: 20px;
+    padding-block: 16px 28px;
+
+    & .hero-copy .pdp-hero-specs {
+      order: 1;
+      margin-block: 20px 0;
+    }
+  }
+
+  /* Leave room for first-visit privacy choices on shorter phones. Put the
+     photo after the copy instead of shrinking text or cropping the subject. */
+  @media (max-height: 760px) {
+    body.composed-site.b2b-site:is(.pack-precision, .pack-atelier, .pack-monolith, .pack-flagship.page-product)
+      main > section.hero.has-visual .hero-copy {
+      order: -2;
+    }
+
+    body.composed-site.b2b-site.pack-precision.page-home main > section.hero.has-visual:not(.fit-contain) .hero-copy {
+      padding-block: 24px;
+    }
+  }
+
+  body.composed-site.b2b-site.pack-precision main > section {
+    &.catalog-section .product-grid .product-card {
+      gap: 0;
+    }
+
+    &.catalog-section .product-grid .product-card:has(> .product-visual img) .product-copy {
+      padding: 20px;
+    }
+
+    &.catalog-section:not(.media-portrait, .media-natural) .product-grid .product-visual {
+      aspect-ratio: 16 / 9;
+    }
+
+    &.catalog-section .product-copy h3 {
+      margin-bottom: 10px;
+    }
+
+    &.catalog-section .product-copy > p:not(.product-category) {
+      margin-bottom: 14px;
+      font-size: 1rem;
+    }
+
+    &.catalog-section .product-copy .card-specs {
+      margin-bottom: 16px;
+    }
+
+    &.catalog-section .product-copy .card-specs > div {
+      padding-top: 10px;
+    }
+
+    &.block-metrics .metrics-strip .metric-card {
+      padding-block: 16px;
+    }
+
+    &.block-process .process-grid > li + li {
+      padding-top: 16px;
+      margin-top: 16px;
+    }
+  }
+}

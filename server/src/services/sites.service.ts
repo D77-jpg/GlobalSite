@@ -1295,6 +1295,9 @@ export async function preview(
           )
         ).replace(/@font-face\s*\{[^}]+\}/g, "")
       : "";
+  const mobileCss = packCss
+    ? "\n" + (await fs.readFile(path.resolve(__dirname, "../../builder/pack-mobile.css"), "utf8"))
+    : "";
   const activeCreative = pageCreative(snapshot, current);
   const creativeCompiled = activeCreative
     ? compileCreativeDesign(activeCreative)
@@ -1307,7 +1310,7 @@ export async function preview(
       "</head>",
       '<meta name="robots" content="noindex,nofollow"><style>' +
         css +
-        packCss + storefrontCss + creativeCss +
+        packCss + storefrontCss + creativeCss + mobileCss +
         "</style></head>",
     );
   return {
