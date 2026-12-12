@@ -2801,20 +2801,20 @@
 
 /* Execution timeline: completed, running and pending states */
 .sp-cockpit-rail.is-refined .sp-timeline {
-  gap: 20px !important;
-  padding: 9px 3px 4px 2px !important;
+  gap: 13px !important;
+  padding: 6px 3px 6px 2px !important;
   scrollbar-width: thin;
   scrollbar-color: var(--sp-border-strong) transparent;
 }
 
 .sp-cockpit-rail.is-refined .sp-tl-item {
-  gap: 11px !important;
+  gap: 10px !important;
 }
 
 .sp-cockpit-rail.is-refined .sp-tl-item:not(:last-child)::before {
   left: 8.5px !important;
   top: 20px !important;
-  bottom: -22px !important;
+  bottom: -15px !important;
   width: 1px !important;
   background: rgba(255, 255, 255, 0.1) !important;
 }
@@ -2892,9 +2892,19 @@
   height: 38px !important;
   border-radius: 7px !important;
   flex: 0 0 auto;
+  background: var(--sn-glass-sub) !important;
+  border: 1px solid var(--sn-border-strong) !important;
+  color: var(--sp-text-2) !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="light"] .sp-cockpit-rail.is-refined .sp-tl-thumb {
   background: rgba(255, 255, 255, 0.92) !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
-  box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.45);
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  color: #334155 !important;
 }
 
 /* Seamless Frosted-Glass Bottom AI Chat Card (ZERO Double Border!) */
@@ -4634,10 +4644,30 @@
   gap: 16px;
 }
 
-/* Match the rail to the preview inside the padded viewport. */
+/* Match the rail to the preview inside the padded viewport and keep true 16:10 desktop proportion. */
 @media (min-width: 1025px) {
   .sp-cockpit-layout:not(.is-fullscreen) .sp-cockpit-rail {
     height: calc(min(var(--sp-stage-height), 100%) - 2 * var(--sp-stage-inset));
+  }
+  .sp-cockpit-layout:not(.is-fullscreen) .sp-cockpit-stage[data-device-mode="desktop"] .sp-stage-viewport {
+    justify-content: center;
+  }
+  .sp-cockpit-layout:not(.is-fullscreen) .sp-cockpit-stage[data-device-mode="desktop"] .sp-device-desktop {
+    flex: 0 1 auto !important;
+    height: 100% !important;
+    aspect-ratio: 16 / 10 !important;
+    width: auto !important;
+    max-width: 100% !important;
+  }
+  .sp-cockpit-layout:not(.is-fullscreen) .sp-cockpit-stage[data-device-mode="dual"] .sp-stage-viewport {
+    justify-content: center;
+  }
+  .sp-cockpit-layout:not(.is-fullscreen) .sp-cockpit-stage[data-device-mode="dual"] .sp-device-desktop {
+    flex: 0 1 auto !important;
+    height: 100% !important;
+    aspect-ratio: 16 / 10 !important;
+    width: auto !important;
+    max-width: calc(100% - 304px) !important;
   }
 }
 .sp-mobile-twin-host .sp-device-mobile {
@@ -4645,6 +4675,14 @@
   inset: auto !important;
   align-self: center;
   flex: none;
+  width: 288px !important;
+  height: min(600px, 100%) !important;
+}
+.sp-mobile-twin-host .sp-preview-iframe-mobile {
+  width: 390px !important;
+  height: 790px !important;
+  transform: scale(0.697) !important;
+  transform-origin: 0 0 !important;
 }
 
 .sp-cockpit-layout.is-fullscreen .sp-device-desktop {

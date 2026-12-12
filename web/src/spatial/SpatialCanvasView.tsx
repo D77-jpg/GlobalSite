@@ -101,6 +101,8 @@ export function SpatialCanvasView({
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [facts, setFacts] = useState<SpatialFactItem[]>([]);
   const [assets, setAssets] = useState<AssetRow[]>([]);
+  const [brokenThumbs, setBrokenThumbs] = useState<Record<string, true>>({});
+  const imageAssetIds = useMemo(() => new Set(assets.map((a) => a.id)), [assets]);
   const [readiness, setReadiness] = useState<SpatialReadiness | null>(null);
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -614,7 +616,14 @@ export function SpatialCanvasView({
                   <div className="sp-kb-thumbs">
                     {products.length > 0 ? (
                       products.slice(0, 4).map((p) => {
-                        const imgId = p.primaryImageId || p.assetIds?.[0];
+                        const candidates = [
+                          ...(p.primaryImageId ? [p.primaryImageId] : []),
+                          ...(p.assetIds ?? []),
+                        ];
+                        const imgId =
+                          candidates.find(
+                            (cid) => imageAssetIds.has(cid) && !brokenThumbs[cid],
+                          ) ?? null;
                         return (
                           <div
                             key={p.id}
@@ -626,6 +635,11 @@ export function SpatialCanvasView({
                                 src={`/api/v1/assets/${imgId}?variant=thumb`}
                                 alt={p.name}
                                 loading="lazy"
+                                onError={() =>
+                                  setBrokenThumbs((prev) =>
+                                    prev[imgId] ? prev : { ...prev, [imgId]: true },
+                                  )
+                                }
                               />
                             ) : (
                               <span className="sp-kb-thumb-fallback">

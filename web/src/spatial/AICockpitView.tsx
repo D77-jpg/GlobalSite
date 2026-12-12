@@ -88,9 +88,11 @@ const SCALE_BUCKETS = [
   46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 84, 88, 92, 96, 100,
 ] as const;
 
-function snapDesktopScale(containerWidth: number): number {
+function snapDesktopScale(containerWidth: number, containerHeight = 0): number {
   if (!containerWidth || containerWidth <= 0) return 68;
-  const rawPct = Math.round((containerWidth / 1440) * 100);
+  const wRatio = containerWidth / 1440;
+  const hRatio = containerHeight > 0 ? containerHeight / 900 : wRatio;
+  const rawPct = Math.round(Math.min(wRatio, hRatio) * 100);
   if (rawPct >= 99) return 100;
   let best: number = SCALE_BUCKETS[0];
   let bestDiff = Math.abs(rawPct - best);
@@ -210,6 +212,7 @@ export function AICockpitView({
   const [uploadMenuOpen, setUploadMenuOpen] = useState(false);
   const [desktopScale, setDesktopScale] = useState(68);
   const [mobileScale, setMobileScale] = useState(80);
+  const [brokenThumbs, setBrokenThumbs] = useState<Record<string, true>>({});
   const pageMenuRef = useRef<HTMLDivElement>(null);
   const uploadMenuRef = useRef<HTMLDivElement>(null);
   const desktopBodyRef = useRef<HTMLDivElement>(null);
@@ -330,7 +333,8 @@ export function AICockpitView({
   useEffect(() => {
     const el = desktopBodyRef.current;
     if (!el) return;
-    const measure = () => setDesktopScale(snapDesktopScale(el.clientWidth));
+    const measure = () =>
+      setDesktopScale(snapDesktopScale(el.clientWidth, el.clientHeight));
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -938,19 +942,25 @@ export function AICockpitView({
                 <div className="sp-tl-thumbs">
                   {products.slice(0, 6).map((p) => {
                     const imgId = p.primaryImageId || p.assetIds?.[0];
+                    const showImg = Boolean(imgId && !brokenThumbs[imgId]);
                     return (
                       <span
                         key={p.id}
-                        className="sp-tl-thumb"
+                        className={"sp-tl-thumb" + (showImg ? "" : " is-fallback")}
                         title={p.name}
                       >
-                        {imgId ? (
+                        {showImg && imgId ? (
                           <img
                             src={`/api/v1/assets/${imgId}?variant=thumb`}
                             alt={p.name}
+                            onError={() =>
+                              setBrokenThumbs((prev) =>
+                                prev[imgId] ? prev : { ...prev, [imgId]: true },
+                              )
+                            }
                           />
                         ) : (
-                          <span>{(p.sku || p.name).slice(0, 3).toUpperCase()}</span>
+                          <span>{(p.sku || p.name).slice(0, 4).toUpperCase()}</span>
                         )}
                       </span>
                     );
