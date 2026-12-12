@@ -1,3 +1,4 @@
+import { SharePreview } from "./SharePreview";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -1093,6 +1094,11 @@ export function SpatialPublishModal({
 
         {tab === "versions" && (
           <div className="sn-settings-group">
+            {admin && !site?.demoOnly && (
+              <SharePreview key={siteId} zh={zh} versions={versions
+                .filter(v => v.status === "ready" && v.siteId === siteId)
+                .map(v => ({id: v.id, number: v.number}))} />
+            )}
             {versions.length === 0 ? (
               <div className="sn-empty-state">
                 <h3>{zh ? "尚未生成发布版本" : "No builds yet"}</h3>

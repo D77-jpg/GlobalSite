@@ -9,6 +9,7 @@ export function tenantPlugin(
     authLookup?: boolean;
     scheduler?: boolean;
     publicLookup?: boolean;
+    shareLookup?: boolean;
   } = {},
 ) {
   if (!options.identity)
@@ -65,6 +66,23 @@ export function tenantPlugin(
         Object.keys(q).some((k) => !["publicId", "enabled"].includes(k))
       )
         throw new Error("RESTRICTED_PUBLIC_LOOKUP");
+      return;
+    }
+    if (options.shareLookup && ctx?.system === "share") {
+      const filter = query.getFilter();
+      const fields = query.projection();
+      if (
+        query.op !== "findOne" ||
+        Object.keys(filter).length !== 1 ||
+        filter.tokenHash !== ctx.shareHash ||
+        !fields ||
+        Object.keys(fields).length !== 2 ||
+        fields.organizationId !== 1 ||
+        fields._id !== 0 ||
+        !query.mongooseOptions().lean ||
+        query.mongooseOptions().populate
+      )
+        throw new Error("RESTRICTED_SHARE_LOOKUP");
       return;
     }
     if (options.authLookup && ctx?.system === "identity") {

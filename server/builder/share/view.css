@@ -1,0 +1,140 @@
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none;
+}
+body {
+  margin: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  background: #f6f6f3;
+  color: #222a34;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px;
+  border-bottom: 1px solid #dddeda;
+}
+button,
+select,
+textarea {
+  min-width: 0;
+  font: inherit;
+  border: 1px solid #c3c8ce;
+  border-radius: 8px;
+  color: inherit;
+  background: white;
+  padding: 9px 12px;
+}
+button {
+  cursor: pointer;
+  min-height: 42px;
+  white-space: nowrap;
+  background: #234fae;
+  color: white;
+  border-color: transparent;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+button:hover:enabled {
+  background: #183c8b;
+}
+select {
+  flex: 1;
+  max-width: 470px;
+  min-height: 42px;
+  text-overflow: ellipsis;
+}
+#expires,
+output {
+  color: #535d6a;
+  font-size: 13px;
+}
+#toggle {
+  margin-left: auto;
+}
+main {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+}
+iframe {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: white;
+  width: 100%;
+}
+#state {
+  margin: auto;
+  padding: 20px;
+  text-align: center;
+}
+form {
+  width: 324px;
+  padding: 22px;
+  overflow-y: auto;
+  border-left: 1px solid #dddeda;
+}
+label {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+textarea {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  resize: vertical;
+  font-size: 16px;
+}
+form div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#message {
+  margin: 10px 0 0;
+}
+@media (max-width: 760px) {
+  header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 9px 12px;
+  }
+  #expires {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+    font-size: 12px;
+  }
+  select {
+    grid-column: 1;
+    max-width: none;
+    width: 100%;
+  }
+  main {
+    flex-direction: column;
+  }
+  form {
+    width: 100%;
+    max-height: 53%;
+    border-left: none;
+    border-top: 1px solid #dddeda;
+    padding: 14px;
+  }
+  textarea {
+    height: 94px;
+  }
+}

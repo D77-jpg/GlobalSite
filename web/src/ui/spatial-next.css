@@ -8553,3 +8553,23 @@
   .sp-cockpit-rail.is-refined .sp-cockpit-composer.is-spacious { padding: 11px 12px !important; gap: 8px !important; }
   .sp-cockpit-composer.is-spacious .sp-composer-foot { padding-top: 6px; }
 }
+
+/* Version sharing and page feedback stay within the existing surfaces. */
+.sn-review { min-width: 0; flex: none; color: var(--sn-text-1); font-size: 14px; line-height: 1.55; }
+.sn-review .sn-share-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.sn-review :is(select, input) {
+  min-width: 0; max-width: 100%; min-height: 36px; padding: 6px 10px;
+  border: 1px solid var(--sn-input-border); border-radius: 7px;
+  background: var(--sn-input-bg); color: var(--sn-text-1); font: inherit;
+}
+.sn-review input { flex: 1 1 160px; }
+.sn-review .sn-share-panel { margin-top: 12px; padding: 16px; background: var(--sn-glass-sub); border-radius: 10px; }
+.sn-review .sn-share-panel > * + * { margin-top: 12px; }
+.sn-review p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; }
+.sn-review :is(small, .sn-share-item, .sn-share-panel p) { display: block; color: var(--sn-text-2); font-size: 13px; }
+.sn-review .sn-share-item, .sn-review article { border-top: 1px solid var(--sn-border-strong); padding-block: 12px; overflow-wrap: anywhere; }
+.sn-review .sn-share-row.sn-share-item { display: flex; }
+.sn-feedback-list { padding-block: 8px; }
+@media (max-width: 640px) {
+  .sn-review :is(select, input, button.sn-btn) { min-height: 44px; }
+}
