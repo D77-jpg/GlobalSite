@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { OrganizationNameForm } from "./OrganizationNameForm";
+import { inquiryMessages } from "../inquiry-i18n";
 import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
@@ -1132,7 +1133,7 @@ function InquirySettingsPanel({
             </span>
             <span className="sn-switch-copy is-inline">
               <strong>{zh ? "已审阅隐私政策模板与合规说明" : "Privacy notice reviewed"}</strong>
-              <small>{zh ? "在表单底部显示隐私授权条款" : "Display privacy consent notice on form"}</small>
+              <small>{inquiryMessages.privacyHint[zh ? 0 : 1]}</small>
             </span>
           </label>
           <label className="sn-switch-row is-inline">
@@ -1146,8 +1147,8 @@ function InquirySettingsPanel({
               <span className="sn-switch-track" />
             </span>
             <span className="sn-switch-copy is-inline">
-              <strong>{zh ? "启用 AI 垃圾与意图评分" : "Enable AI spam & intent triage"}</strong>
-              <small>{zh ? "自动拦截垃圾表单并识别询盘意向" : "Filter spam and triage buyer intent"}</small>
+              <strong>{inquiryMessages.ai[zh ? 0 : 1]}</strong>
+              <small>{inquiryMessages.aiHint[zh ? 0 : 1]}</small>
             </span>
           </label>
         </div>

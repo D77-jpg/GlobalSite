@@ -134,11 +134,12 @@ export function SpatialOverlays({
   useEffect(() => {
     if (!isKbDrawer) return;
     let alive = true;
+    setCounts({ products: null, assets: null, facts: null });
     void Promise.all([
       api<{ items?: unknown[]; total?: number }>("/products?limit=100").catch(
         () => null,
       ),
-      api<{ items?: unknown[]; total?: number }>("/assets?limit=100").catch(
+      api<{ total: number }>("/assets?limit=1").catch(
         () => null,
       ),
       api<{ items?: unknown[]; total?: number }>("/facts?limit=100").catch(
@@ -146,11 +147,11 @@ export function SpatialOverlays({
       ),
     ]).then(([p, a, f]) => {
       if (!alive) return;
-      setCounts({
-        products: p ? (p.total ?? p.items?.length ?? 0) : null,
-        assets: a ? (a.total ?? a.items?.length ?? 0) : null,
-        facts: f ? (f.total ?? f.items?.length ?? 0) : null,
-      });
+      setCounts((current) => ({
+        products: current.products ?? p?.total ?? p?.items?.length ?? null,
+        assets: current.assets ?? a?.total ?? null,
+        facts: current.facts ?? f?.total ?? f?.items?.length ?? null,
+      }));
     });
     return () => {
       alive = false;
