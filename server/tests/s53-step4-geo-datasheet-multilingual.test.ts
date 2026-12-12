@@ -12,7 +12,7 @@ import {
   renderStaticPage,
   type Snapshot,
 } from "../src/services/static-template.service";
-import { assertResponse } from "./contract";
+import { assertRequest, assertResponse } from "./contract";
 
 const origin = "http://127.0.0.1:5188";
 const password = `S53Test-${randomBytes(16).toString("hex")}`;
@@ -64,6 +64,7 @@ async function registerOrg(orgName: string) {
     method: "GET" | "POST" | "PUT" | "PATCH",
     url: string,
     body?: object,
+    key?: string,
   ) => {
     const api = supertest(app);
     const fn = {
@@ -81,6 +82,7 @@ async function registerOrg(orgName: string) {
     if (method !== "GET" && cookies.get("gs_csrf")) {
       r = r.set("X-CSRF-Token", cookies.get("gs_csrf")!);
     }
+    if (key) r = r.set("Idempotency-Key", key);
     if (body !== undefined) r = r.send(body);
     const res = await r;
     for (const line of (res.headers["set-cookie"] ?? []) as string[]) {
@@ -361,6 +363,7 @@ test("S53 Step 4 HTTP: PDF datasheet generation, llms-preview, GEO landing page 
   assertResponse("POST", `/sites/${siteId}/clone-locale`, 201, cloneRes.body, cloneRes.type);
   assert.equal(cloneRes.body.data.site.language, "de");
   assert.equal(cloneRes.body.data.clonedPages, 2);
+  assert.equal(cloneRes.body.data.site.isLocaleClone, true);
   assert.ok(cloneRes.body.data.localeGroupId);
 
   // Duplicate clone to same target language -> 409 LOCALE_ALREADY_EXISTS
@@ -381,6 +384,283 @@ test("S53 Step 4 HTTP: PDF datasheet generation, llms-preview, GEO landing page 
   );
   assert.equal((await orgB.req("GET", `/sites/${siteId}/llms-preview`)).status, 404);
 
+  // S62 only the clone may queue translated drafts. Check the deployed HTTP schema.
+  const cloneId = String(cloneRes.body.data.site.id);
+  const url = "/sites/" + cloneId + "/translate-drafts";
+  const key = randomUUID();
+  const consent = { consent: true };
+  const linked = await orgA.req("GET", "/sites");
+  assertResponse("GET", "/sites", 200, linked.body, linked.type);
+  assert.equal(
+    linked.body.data.items.find((x: { id: string }) => x.id === siteId)
+      .isLocaleClone,
+    false,
+  );
+  assert.equal(
+    linked.body.data.items.find((x: { id: string }) => x.id === cloneId)
+      .isLocaleClone,
+    true,
+  );
+  for (const body of [
+    {},
+    { consent: false },
+    { ...consent, targetLanguage: "de" },
+  ]) {
+    const invalid = await orgA.req("POST", url, body, key);
+    assert.equal(invalid.status, 400);
+    assertResponse("POST", url, 400, invalid.body, invalid.type);
+  }
+  assert.equal((await orgA.req("POST", url, consent)).status, 400);
+  assert.equal(
+    (
+      await orgA.req(
+        "POST",
+        "/sites/" + siteId + "/translate-drafts",
+        consent,
+        key,
+      )
+    ).status,
+    409,
+  );
+  assert.equal(
+    (
+      await orgA.req(
+        "POST",
+        "/sites/" + cloneId + "/agent-runs",
+        { step: "translate", consent: true },
+        key,
+      )
+    ).status,
+    400,
+  );
+  assert.equal((await orgB.req("POST", url, consent, key)).status, 404);
+  assertRequest("POST", url, consent);
+  const queued = await orgA.req("POST", url, consent, key);
+  assert.equal(queued.status, 202, queued.body.error?.code);
+  assertResponse("POST", url, 202, queued.body, queued.type);
+  const run = queued.body.data;
+  assert.equal(run.step, "translate");
+  assert.equal(run.steps.length, 2);
+  assert.equal(
+    (await orgA.req("POST", url, consent, key)).body.data.id,
+    run.id,
+  );
+  const { processSiteAgent } = await import(
+    "../src/services/site-agents.service"
+  );
+  const { reserve, settle } = await import("../src/services/usage.service");
+  await runWithTenant(orgA.orgId, async () => {
+    const claim = async (id: string) => {
+      const task = await models.Task.findOneAndUpdate(
+        { kind: "site.agent", "payload.runId": id },
+        {
+          $set: {
+            status: "running",
+            owner: "test",
+            leaseUntil: new Date(Date.now() + 60000),
+          },
+          $inc: { fencingToken: 1, attempts: 1 },
+        },
+        { new: true },
+      );
+      assert.ok(task);
+      return task;
+    };
+    const task = await claim(run.id);
+    const ops = new Set<string>();
+    const stale = { ...task.toObject(), fencingToken: task.fencingToken - 1 };
+    assert.equal(
+      (
+        await processSiteAgent(stale, async () => {
+          throw Error("unexpected call");
+        })
+      ).error,
+      "LEASE_LOST",
+    );
+    const outcome = await processSiteAgent(
+      task,
+      async (_system, raw, op, save) => {
+        const input = raw as { segments: string[]; targetLanguage: string };
+        assert.equal(input.targetLanguage, "de");
+        assert.ok(await reserve("ai_tokens", 500, op));
+        ops.add(op);
+        const result = {
+          output: {
+            translations: input.segments.map((x) =>
+              x.replace("Vespera", "Marke").replace("Overview", "Überblick"),
+            ),
+          },
+          tokens: 35,
+        };
+        await save(result);
+        await settle("ai_tokens", op, result.tokens);
+        return result;
+      },
+    );
+    assert.equal(outcome.status, "done", outcome.error);
+    assert.equal(ops.size, 2);
+    assert.equal(
+      await models.UsageRecord.countDocuments({
+        operationId: { $in: [...ops] },
+        state: "settled",
+      }),
+      2,
+    );
+    assert.equal(
+      await models.SitePage.countDocuments({
+        siteId: cloneId,
+        reviewStatus: "draft",
+        revision: 2,
+      }),
+      2,
+    );
+    assert.equal(
+      (await models.SitePage.findOne({ siteId: cloneId, nodeKey: "home" }))
+        ?.title,
+      "Marke Diagnostics",
+    );
+    assert.equal(
+      (await models.SitePage.findOne({ siteId, nodeKey: "home" }))?.title,
+      "Vespera Diagnostics",
+    );
+    await models.SitePage.updateOne(
+      { siteId: cloneId, nodeKey: "home" },
+      { $set: { reviewStatus: "approved" } },
+    );
+    // A known, unsafe response is metered once, never applied. Only an explicit
+    // retry may dispatch again. Unknown outcomes are absorbed by the platform.
+    const unsafe = await orgA.req("POST", url, consent, randomUUID());
+    const unsafeId = unsafe.body.data.id;
+    let unsafeOp = "";
+    const rejected = await processSiteAgent(
+      await claim(unsafeId),
+      async (_s, raw, op, save) => {
+        unsafeOp = op;
+        assert.ok(await reserve("ai_tokens", 500, op));
+        const result = {
+          output: {
+            translations: (raw as { segments: string[] }).segments.map(
+              (s) => s + " 9000",
+            ),
+          },
+          tokens: 21,
+        };
+        await save(result);
+        await settle("ai_tokens", op, result.tokens);
+        return result;
+      },
+    );
+    assert.equal(rejected.error, "TRANSLATION_UNSAFE");
+    assert.equal(
+      (await models.UsageRecord.findOne({ operationId: unsafeOp }))?.state,
+      "settled",
+    );
+    assert.equal(
+      await models.SitePage.countDocuments({ siteId: cloneId, revision: 2 }),
+      2,
+    );
+    const retryUrl = "/agent-runs/" + unsafeId + "/retry";
+    assert.equal((await orgA.req("POST", retryUrl, {})).status, 400);
+    const retry = await orgA.req("POST", retryUrl, consent);
+    assert.equal(retry.status, 202);
+    assertResponse("POST", retryUrl, 202, retry.body, retry.type);
+    const { AiUsageUnknownError } = await import(
+      "../src/services/ai-usage-unknown"
+    );
+    let lostOp = "";
+    const retryTask = await models.Task.findOneAndUpdate(
+      { operationId: "site-agent:" + unsafeId + ":1" },
+      {
+        $set: {
+          status: "running",
+          owner: "test",
+          leaseUntil: new Date(Date.now() + 60000),
+        },
+        $inc: { fencingToken: 1, attempts: 1 },
+      },
+      { new: true },
+    );
+    assert.ok(retryTask);
+    const lost = await processSiteAgent(retryTask, async (_s, _i, op) => {
+      lostOp = op;
+      assert.ok(await reserve("ai_tokens", 500, op));
+      throw new AiUsageUnknownError("timeout");
+    });
+    assert.equal(lost.status, "pending");
+    assert.notEqual(lostOp, unsafeOp);
+    const record = await models.UsageRecord.findOne({ operationId: lostOp });
+    assert.equal(record?.state, "released");
+    assert.equal(record?.absorbed, true);
+    assert.equal(
+      (await orgA.req("POST", "/agent-runs/" + unsafeId + "/cancel", {}))
+        .status,
+      202,
+    );
+    const second = await orgA.req("POST", url, consent, randomUUID());
+    assert.equal(second.body.data.steps.length, 1);
+    await models.SitePage.updateMany(
+      { siteId: cloneId },
+      { $set: { reviewStatus: "approved" } },
+    );
+    const blocked = await processSiteAgent(
+      await claim(second.body.data.id),
+      async () => {
+        throw Error("unexpected call");
+      },
+    );
+    assert.equal(blocked.error, "SOURCE_CHANGED");
+    assert.equal(
+      await models.SitePage.countDocuments({
+        siteId: cloneId,
+        reviewStatus: "approved",
+        revision: 2,
+      }),
+      2,
+    );
+  });
+  assert.equal(
+    (await orgA.req("POST", url, consent, key)).body.data.id,
+    run.id,
+  );
+  assert.equal(
+    (await orgA.req("POST", url, consent, randomUUID())).status,
+    409,
+  );
+
+  const { demoId, oldId } = await runWithTenant(orgA.orgId, async () => {
+    const demo = await models.Site.create({
+      name: "Demo",
+      demoOnly: true,
+      isLocaleClone: true,
+      localeGroupId: randomUUID(),
+    });
+    const legacy = await models.Site.create({
+      name: "Older edition",
+      language: "pt",
+      localeGroupId: randomUUID(),
+    });
+    await models.AuditLog.create({
+      action: "site.locale_cloned",
+      targetId: String(legacy._id),
+      actorId: orgA.userId,
+    });
+    return { demoId: String(demo._id), oldId: String(legacy._id) };
+  });
+  const legacyList = await orgA.req("GET", "/sites");
+  assert.equal(
+    legacyList.body.data.items.find((x: { id: string }) => x.id === oldId)
+      .isLocaleClone,
+    true,
+  );
+  const demo = await orgA.req(
+    "POST",
+    "/sites/" + demoId + "/translate-drafts",
+    consent,
+    randomUUID(),
+  );
+  assert.equal(demo.status, 409);
+  assert.equal(demo.body.error.code, "DEMO_ONLY");
+
   // Viewer RBAC -> 403
   await runWithTenant(orgA.orgId, async () => {
     await models.Membership.updateOne(
@@ -389,12 +669,19 @@ test("S53 Step 4 HTTP: PDF datasheet generation, llms-preview, GEO landing page 
     );
   });
   assert.equal(
+    (await orgA.req("POST", url, consent, randomUUID())).status,
+    403,
+  );
+  assert.equal(
     (await orgA.req("POST", `/products/${productId}/datasheet`, {})).status,
     403,
   );
   assert.equal(
-    (await orgA.req("POST", `/sites/${siteId}/clone-locale`, { targetLanguage: "fr" }))
-      .status,
+    (
+      await orgA.req("POST", `/sites/${siteId}/clone-locale`, {
+        targetLanguage: "fr",
+      })
+    ).status,
     403,
   );
   assert.equal(

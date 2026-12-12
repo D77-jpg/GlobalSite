@@ -29,6 +29,7 @@ import {
 import { procurementCoverage } from "../../b2b-planning.service";
 import {
   assertSnapshot,
+  assertTranslationDraft,
   candidatePurpose,
   fenceRun,
   ownRun,
@@ -194,6 +195,9 @@ export async function processSiteAgent(
             await fenceRun(task, session);
             const fresh = await ownRun(runId, session);
             ensure(!fresh.cancelRequested, 409, "AGENT_CANCELLED");
+            if (fresh.step === "translate") {
+              await assertTranslationDraft(fresh, fresh.steps[index], session);
+            }
             unit = {
               ...fresh.steps[index],
               ...(unit.draftCandidate
@@ -422,7 +426,7 @@ export async function processSiteAgent(
 
       // Recipe home units only select frozen photos/illustrations. Other pages
       // retain S35's opt-in generated image fill with its existing billing.
-      if (!result.errorCode && !coffee) {
+      if (!result.errorCode && !coffee && run.step !== "translate") {
         const current = await ownRun(runId);
         result = await fillUnitImages(current, index, result, task);
       }
@@ -637,7 +641,7 @@ export async function processSiteAgent(
                 : "failed",
           errorCode: fresh.errorCode,
           ...(unknownReason ? { usageUnknownReason: unknownReason } : {}),
-          ...(code === "AI_OUTPUT_INVALID"
+          ...(code === "AI_OUTPUT_INVALID" || code === "TRANSLATION_UNSAFE"
             ? {
                 pendingResult: undefined,
                 ...(fresh.step === "design" &&

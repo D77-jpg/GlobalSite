@@ -239,5 +239,7 @@ export const languageLabels: Record<string, string> = {
   ja: "日本語",
   ar: "العربية (RTL)",
   ru: "Русский",
+  ko: "한국어",
+  pt: "Português",
   zh: "简体中文",
 };

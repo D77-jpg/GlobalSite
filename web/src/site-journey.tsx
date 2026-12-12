@@ -400,6 +400,8 @@ export function SiteCreation({
                     <option value="de">Deutsch (German)</option>
                     <option value="ja">日本語 (Japanese)</option>
                     <option value="ar">العربية (Arabic · RTL)</option>
+                    <option value="pt">Português (Portuguese)</option>
+                    <option value="ko">한국어 (Korean)</option>
                     <option value="ru">Русский (Russian)</option>
                     <option value="zh">简体中文 (Chinese)</option>
                   </select>

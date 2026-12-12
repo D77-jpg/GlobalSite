@@ -1,3 +1,4 @@
+import { TranslateDrafts } from "./TranslateDrafts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -47,6 +48,7 @@ type SiteItem = {
   productIds?: string[];
   planConfirmed?: boolean;
   demoOnly?: boolean;
+  isLocaleClone?: boolean;
   localeGroupId?: string | null;
   updatedAt?: string;
   plan?: { nodes?: unknown[] };
@@ -100,7 +102,7 @@ export function SpatialSitesView({
   role: Role;
 }) {
   const zh = locale === "zh";
-  const { selectSite, openModal, openDrawer, overlayTick } = useSpatialShell();
+  const { selectSite, openModal, openDrawer, refreshSites, overlayTick } = useSpatialShell();
 
   const [sites, setSites] = useState<SiteItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -212,6 +214,7 @@ export function SpatialSitesView({
     filtered.find((s) => s.id === selectedId) ?? filtered[0] ?? null;
 
   const activeId = activeSite?.id;
+  const targetLang = cloneLang === activeSite?.language ? (cloneLang === "de" ? "fr" : "de") : cloneLang;
   useEffect(() => {
     let alive = true;
     setPreviewSite("");
@@ -740,13 +743,18 @@ export function SpatialSitesView({
                     </div>
                   )}
 
+                  {activeSite.isLocaleClone && activeSite.status !== "archived" && (
+                    <TranslateDrafts key={activeSite.id} site={activeSite} role={role} zh={zh}
+                      showRuns={() => openDrawer("runs", activeSite.id)} />
+                  )}
+
                   {role !== "viewer" && (
                     <div className="sn-geo-clone-row">
                       <select
                         className="sn-select"
                         aria-label={zh ? "目标语种" : "Target language"}
                         disabled={cloning}
-                        value={cloneLang}
+                        value={targetLang}
                         onChange={(e) => setCloneLang(e.target.value)}
                       >
                         {(
@@ -757,6 +765,8 @@ export function SpatialSitesView({
                             ["ja", "JA · 日本語"],
                             ["ar", "AR · العربية"],
                             ["pt", "PT · Português"],
+                            ["ko", "KO · 한국어"],
+                            ["ru", "RU · Русский"],
                             ["zh", "ZH · 中文"],
                             ["en", "EN · English"],
                           ] as const
@@ -779,15 +789,19 @@ export function SpatialSitesView({
                             site: SiteItem;
                             clonedPages: number;
                           }>(`/sites/${activeSite.id}/clone-locale`, "POST", {
-                            targetLanguage: cloneLang,
+                            targetLanguage: targetLang,
                           })
                             .then((res) => {
                               setGrowthNotice({
                                 kind: "ok",
                                 text: zh
-                                  ? `已克隆 ${cloneLang.toUpperCase()} 分站（${res.clonedPages} 页）并绑定 hreflang`
-                                  : `Cloned ${cloneLang.toUpperCase()} edition (${res.clonedPages} pages) with hreflang`,
+                                  ? `已克隆 ${targetLang.toUpperCase()} 分站（${res.clonedPages} 页）并绑定 hreflang`
+                                  : `Cloned ${targetLang.toUpperCase()} edition (${res.clonedPages} pages) with hreflang`,
                               });
+                              setSearch("");
+                              setStatusFilter("all");
+                              refreshSites();
+                              setSelectedId(res.site.id);
                               setReloadNonce((n) => n + 1);
                             })
                             .catch(() => {

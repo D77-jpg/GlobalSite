@@ -1,3 +1,4 @@
+import { translateCopy } from "../translation";
 import mongoose from "mongoose";
 import { z } from "zod";
 import { AuditLog, Site, SitePage } from "../../../models";
@@ -14,7 +15,7 @@ import {
 } from "../../coffee-home-assets";
 import { enqueuePipelineAdvance } from "../../site-pipeline-outbox";
 import type { AgentResult } from "../../site-agent-provider.service";
-import { assertSnapshot, fenceRun, ownRun } from "../runtime";
+import { assertSnapshot, assertTranslationDraft, fenceRun, ownRun } from "../runtime";
 import {
   allowedInterview,
   countDirectionDifferences,
@@ -384,7 +385,10 @@ export async function applyUnit(
       output = d;
     } else {
       let data: v.PageInput;
-      if (coffee) {
+      if (r.step === "translate") {
+        await assertTranslationDraft(r, unit, session);
+        data = translateCopy(r, unit, output);
+      } else if (coffee) {
         data = prepareCoffeePage(r, unit, output);
         await checkCoffeeAssets(data);
       } else if (r.step === "rewrite") {
@@ -407,7 +411,7 @@ export async function applyUnit(
           | undefined;
         data = v.pageInput.parse(rawOut?.page);
       }
-      if (!coffee && site.designDirection && data.presentation) {
+      if (r.step !== "translate" && !coffee && site.designDirection && data.presentation) {
         data.presentation = {
           ...data.presentation,
           visualStyle: site.designDirection.visualStyle,
@@ -420,7 +424,7 @@ export async function applyUnit(
       // S35: same deterministic FAQ / unsupported-claim repair as proposals.
       if (!coffee && (r.step === "content" || r.step === "refine"))
         data = repairDraftPage(r, unit, data);
-      if (r.step !== "rewrite")
+      if (r.step !== "rewrite" && r.step !== "translate")
         validateGeneratedComposition(r, data, unit.node!.type);
       const page = await writePage(
         site,
