@@ -9249,6 +9249,413 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /site-versions/{id}/share-links:
+    get:
+      summary: List active links for one immutable version without credentials
+      security: [{ cookieAuth: [] }]
+      x-roles: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[a-f0-9]{24}$' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [success, data]
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data: { type: array, items: { $ref: '#/components/schemas/ShareLink' } }
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: Forbidden or invalid origin
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Unavailable, expired or revoked
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Rate limited. Respect Retry-After.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    post:
+      summary: Share a ready non-demo version. URL is returned once only.
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      x-roles: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[a-f0-9]{24}$' }
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [hours, requestId]
+              properties:
+                hours: { type: integer, enum: [1, 24, 72, 168] }
+                requestId: { type: string, format: uuid }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [success, data]
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [link, url]
+                    properties:
+                      link: { $ref: '#/components/schemas/ShareLink' }
+                      url: { type: string, format: uri, pattern: '/review#[A-Za-z0-9_-]{43}$' }
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: Forbidden or invalid origin
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Unavailable, expired or revoked
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Conflict, replay or version unavailable
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '413':
+          description: Body too large
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Rate limited. Respect Retry-After.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /share-links/{id}/revoke:
+    post:
+      summary: Revoke a link immediately and retain received comments
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      x-roles: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[a-f0-9]{24}$' }
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [success, data]
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data: { type: object, required: [revoked], additionalProperties: false, properties: { revoked: { type: boolean, enum: [true] } } }
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: Forbidden or invalid origin
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Unavailable, expired or revoked
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '413':
+          description: Body too large
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Rate limited. Respect Retry-After.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /sites/{id}/share-comments:
+    get:
+      summary: Newest page feedback for this site including expired shares
+      security: [{ cookieAuth: [] }]
+      x-roles: [admin, editor]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[a-f0-9]{24}$' }
+        - name: before
+          in: query
+          schema: { type: string, pattern: '^[a-f0-9]{24}$' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [success, data]
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data: { type: array, maxItems: 30, items: { $ref: '#/components/schemas/ShareComment' } }
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: Forbidden or invalid origin
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Unavailable, expired or revoked
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Rate limited. Respect Retry-After.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /review:
+    get:
+      servers: [{ url: / }]
+      security: []
+      summary: Standalone reviewer shell (capability in URL fragment only)
+      responses:
+        '200':
+          description: No session, tenant data or capability embedded
+          headers: &reviewHeaders
+            X-Robots-Tag: { schema: { type: string, enum: ['noindex, nofollow'] } }
+            Cache-Control: { schema: { type: string, enum: ['private, no-store'] } }
+            Referrer-Policy: { schema: { type: string, enum: [no-referrer] } }
+          content:
+            text/html:
+              schema: { type: string }
+  /review/view.js:
+    get:
+      servers: [{ url: / }]
+      security: []
+      summary: Standalone reviewer /view.js
+      responses:
+        '200':
+          description: No session, tenant data or capability embedded
+          headers: *reviewHeaders
+          content:
+            application/javascript:
+              schema: { type: string }
+  /review/view.css:
+    get:
+      servers: [{ url: / }]
+      security: []
+      summary: Standalone reviewer /view.css
+      responses:
+        '200':
+          description: No session, tenant data or capability embedded
+          headers: *reviewHeaders
+          content:
+            text/css:
+              schema: { type: string }
+  /review/page:
+    get:
+      servers: [{ url: / }]
+      security: [{ reviewCapability: [] }]
+      summary: One sanitized page with embedded read-only assets. Index is local to this snapshot.
+      parameters:
+        - name: index
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        '200':
+          description: OK
+          headers: *reviewHeaders
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [success, data]
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data: { $ref: '#/components/schemas/ReviewPage' }
+        '400':
+          description: Invalid request
+          headers: *reviewHeaders
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Unavailable, expired or revoked
+          headers: *reviewHeaders
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Rate limited. Respect Retry-After.
+          headers: *reviewHeaders
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /review/status:
+    get:
+      servers: [{ url: / }]
+      security: [{ reviewCapability: [] }]
+      summary: Revalidate a visible review without downloading its contents
+      responses:
+        '200':
+          description: OK
+          headers: *reviewHeaders
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [success, data]
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data: { type: object, additionalProperties: false, required: [active], properties: { active: { type: boolean, enum: [true] } } }
+        '404':
+          description: Unavailable, expired or revoked
+          headers: *reviewHeaders
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Rate limited. Respect Retry-After.
+          headers: *reviewHeaders
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /review/comments:
+    post:
+      servers: [{ url: / }]
+      security: [{ reviewCapability: [] }]
+      summary: Leave plain text for one frozen page. No session or reviewer listing.
+      description: Exact Origin required. Five attempts per minute per IP and link, thirty per link. Duplicate requestId rejected.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [index, text, requestId]
+              properties:
+                index: { type: integer, minimum: 0 }
+                text: { type: string, minLength: 1, maxLength: 800 }
+                requestId: { type: string, format: uuid }
+      responses:
+        '201':
+          description: OK
+          headers: *reviewHeaders
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [success, data]
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data: { type: object, additionalProperties: false, required: [received], properties: { received: { type: boolean, enum: [true] } } }
+        '400':
+          description: Invalid request
+          headers: *reviewHeaders
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: Forbidden or invalid origin
+          headers: *reviewHeaders
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Unavailable, expired or revoked
+          headers: *reviewHeaders
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Conflict, replay or version unavailable
+          headers: *reviewHeaders
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '413':
+          description: Body too large
+          headers: *reviewHeaders
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Rate limited. Respect Retry-After.
+          headers: *reviewHeaders
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /site-versions/{id}:
     get:
       tags:
@@ -13587,6 +13994,10 @@ paths:
       x-roles: [admin, editor]
 components:
   securitySchemes:
+    reviewCapability:
+      type: http
+      scheme: bearer
+      description: 256-bit opaque secret from the review fragment, never a session credential.
     cookieAuth:
       type: apiKey
       in: cookie
@@ -13609,6 +14020,35 @@ components:
         format: uri
       description: Must match PUBLIC_URL origin exactly.
   schemas:
+    ShareLink:
+      type: object
+      additionalProperties: false
+      required: [id, createdAt, expiresAt]
+      properties:
+        id: { type: string, pattern: '^[a-f0-9]{24}$' }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+    ShareComment:
+      type: object
+      additionalProperties: false
+      required: [id, versionNumber, pageId, pageTitle, text, createdAt]
+      properties:
+        id: { type: string, pattern: '^[a-f0-9]{24}$' }
+        versionNumber: { type: integer }
+        pageId: { type: string, pattern: '^[a-f0-9]{24}$' }
+        pageTitle: { type: string }
+        text: { type: string, minLength: 1, maxLength: 800 }
+        createdAt: { type: string, format: date-time }
+    ReviewPage:
+      type: object
+      additionalProperties: false
+      required: [index, titles, expiresAt, html, css]
+      properties:
+        index: { type: integer, minimum: 0 }
+        titles: { type: array, items: { type: string } }
+        expiresAt: { type: string, format: date-time }
+        html: { type: string }
+        css: { type: string }
     CrmConnection:
       type: object
       additionalProperties: false

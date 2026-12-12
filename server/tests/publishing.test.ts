@@ -1078,3 +1078,276 @@ test("complete B2B procurement data still requires current administrator-accepte
     assert.rejects(() => validVersion(version, true, undefined, true)),
   );
 });
+
+test("S64 shares enforce locked version, tenant routing, origin, revocation, expiry and one comment per request", async () => {
+  const site = await prepared();
+  const version = (await build(site)).body.data;
+  const links = "/site-versions/" + version.id + "/share-links";
+  const inbox = "/sites/" + site.id + "/share-comments";
+  const create = (requestId = randomUUID()) =>
+    a.client.request("POST", links, { hours: 24, requestId });
+  assert.equal((await create()).status, 409);
+  assert.deepEqual(await processRun(version), { status: "done" });
+  assert.equal(
+    (
+      await b.client.request("POST", links, {
+        hours: 1,
+        requestId: randomUUID(),
+      })
+    ).status,
+    404,
+  );
+  assert.equal((await b.client.request("GET", links)).status, 404);
+  assert.equal((await b.client.request("GET", inbox)).status, 404);
+  assert.equal(
+    (await a.client.make("POST", links).unset("X-CSRF-Token").send({})).status,
+    403,
+  );
+  assert.equal(
+    (
+      await a.client.request("POST", links, {
+        hours: 0,
+        requestId: randomUUID(),
+      })
+    ).status,
+    400,
+  );
+  const requestId = randomUUID();
+  const result = await create(requestId);
+  assert.equal(result.status, 201);
+  assert.equal((await create(requestId)).status, 409);
+  const { url, link } = result.body.data;
+  const secret = new URL(url).hash.slice(1);
+  assert.equal(new URL(url).origin, origin);
+  assert.equal(secret.length, 43);
+  const tokenHash = (await import("../src/services/mail.service")).digest(
+    secret,
+  );
+  const listing = await a.client.request("GET", links);
+  assert.deepEqual(listing.body.data, [link]);
+  assert.deepEqual(Object.keys(link).sort(), ["createdAt", "expiresAt", "id"]);
+  for (const hidden of [secret, tokenHash])
+    assert.equal(listing.text.includes(hidden), false);
+  const revoke = "/share-links/" + link.id + "/revoke";
+  assert.equal((await b.client.request("POST", revoke, {})).status, 404);
+  for (const user of ["viewer", "editor"]) {
+    await role(user);
+    assert.equal((await create()).status, 403);
+    assert.equal((await a.client.request("POST", revoke, {})).status, 403);
+    assert.equal((await a.client.request("GET", links)).status, 403);
+    assert.equal(
+      (await a.client.request("GET", inbox)).status,
+      user === "viewer" ? 403 : 200,
+    );
+  }
+  await role("admin");
+  await assert.rejects(
+    () => m.ShareLink.findOne({ tokenHash }).exec(),
+    /TENANT_REQUIRED/,
+  );
+  await assert.rejects(
+    () =>
+      ctx.runShareLookup(tokenHash, () =>
+        m.ShareLink.findOne({ tokenHash }).exec(),
+      ),
+    /RESTRICTED_SHARE_LOOKUP/,
+  );
+  await assert.rejects(
+    () =>
+      ctx.runShareLookup(tokenHash, () =>
+        m.ShareLink.findOne(
+          { tokenHash: "a".repeat(64) },
+          { organizationId: 1, _id: 0 },
+        )
+          .lean()
+          .exec(),
+      ),
+    /RESTRICTED_SHARE_LOOKUP/,
+  );
+  await assert.rejects(
+    () =>
+      ctx.runShareLookup(tokenHash, () =>
+        m.ShareLink.updateOne(
+          { tokenHash },
+          { $set: { revokedAt: new Date() } },
+        ).exec(),
+      ),
+    /RESTRICTED_SHARE_LOOKUP/,
+  );
+  await assert.rejects(
+    () => ctx.runShareLookup(tokenHash, () => m.SiteVersion.findOne({}).exec()),
+    /TENANT_REQUIRED/,
+  );
+  const request = async (
+    path: string,
+    code: number,
+    body?: unknown,
+    key = secret,
+    from = origin,
+  ) => {
+    const req = body
+      ? supertest(app)
+          .post(path)
+          .set("Origin", from)
+          .send(body as object)
+      : supertest(app).get(path);
+    const r = await req.set("Authorization", "Bearer " + key);
+    assert.equal(r.status, code, path + " " + (r.body.error?.code ?? ""));
+    assert.equal(r.headers["x-robots-tag"], "noindex, nofollow");
+    assert.match(r.headers["cache-control"], /no-store/);
+    assert.equal(r.headers["referrer-policy"], "no-referrer");
+    assert.equal(r.headers["set-cookie"], undefined);
+    assertResponse(
+      body ? "POST" : "GET",
+      path,
+      code,
+      r.body,
+      r.headers["content-type"],
+    );
+    if (body && code === 201) assertRequest("POST", path, body);
+    return r.body.data;
+  };
+  const read = "/review/page",
+    post = "/review/comments";
+  const sessionOnly = await supertest(app)
+    .get(read)
+    .set(
+      "Cookie",
+      [...a.client.jar].map(([key, value]) => key + "=" + value).join("; "),
+    );
+  assert.equal(sessionOnly.status, 404);
+  assert.equal(sessionOnly.headers["x-robots-tag"], "noindex, nofollow");
+  assertResponse(
+    "GET",
+    read,
+    404,
+    sessionOnly.body,
+    sessionOnly.headers["content-type"],
+  );
+  const noListing = await supertest(app)
+    .get(post)
+    .set("Authorization", "Bearer " + secret);
+  assert.equal(noListing.status, 404);
+  assert.equal(noListing.headers["x-robots-tag"], "noindex, nofollow");
+  const unauthenticated = await supertest(app)
+    .get("/api/v1" + inbox)
+    .set("Authorization", "Bearer " + secret);
+  assert.equal(unauthenticated.status, 401);
+  await request(read, 404, undefined, "x".repeat(43));
+  await request(read + "?index=1", 404);
+  await request(read + "?index=0&siteId=" + site.id, 400);
+  await request("/review/status", 200);
+  const view = await request(read, 200);
+  assert.match(view.html, /Industrial solutions/);
+  assert.doesNotMatch(
+    view.html,
+    /<script|<form|<input|<button|<iframe|\/api\/|gateway|data-gs-|preview-token|https?:\/\//i,
+  );
+  for (const hidden of [
+    secret,
+    site.id,
+    version.id,
+    a.me.organizationId,
+    link.id,
+  ])
+    assert.equal(JSON.stringify(view).includes(hidden), false);
+  const note = {
+    index: 0,
+    text: "<img src=x onerror=alert(1)> Improve the headline.",
+    requestId: randomUUID(),
+  };
+  await request(post, 403, note, secret, "https://other.invalid");
+  await request(post, 413, { ...note, text: "x".repeat(8192) });
+  await request(post, 400, { ...note, siteId: site.id });
+  await request(post, 400, { ...note, text: "x".repeat(801) });
+  await request(post, 404, { ...note, index: 1 });
+  await request(post, 201, note);
+  await request(post, 409, note);
+  const comments = (await a.client.request("GET", inbox)).body.data;
+  assert.equal(comments.length, 1);
+  assert.equal(comments[0].text, "Improve the headline.");
+  const originalPage = (
+    await a.client.request("GET", "/sites/" + site.id + "/pages")
+  ).body.data.items[0];
+  assert.equal(comments[0].pageId, originalPage.id);
+  assert.equal(comments[0].versionNumber, version.number);
+  await tenant(async () => {
+    const raw = await m.ShareComment.findOne({ siteId: site.id }).select(
+      "+message",
+    );
+    assert.equal(String(raw.versionId), version.id);
+    assert.equal(JSON.stringify(raw).includes("Improve the headline."), false);
+  });
+  assert.equal((await a.client.request("POST", revoke, {})).status, 200);
+  await request(read, 404);
+  await request("/review/status", 404);
+  await request(post, 404, note);
+  assert.deepEqual((await a.client.request("GET", links)).body.data, []);
+  assert.deepEqual((await a.client.request("GET", inbox)).body.data, comments);
+  const second = (await create()).body.data;
+  const expired = new URL(second.url).hash.slice(1);
+  await tenant(() =>
+    m.ShareLink.updateOne(
+      { _id: second.link.id },
+      { $set: { expiresAt: new Date(0) } },
+    ),
+  );
+  await request(read, 404, undefined, expired);
+  await request(post, 404, note, expired);
+  const third = (await create()).body.data;
+  const limited = new URL(third.url).hash.slice(1);
+  // Keep all six parallel requests inside the same fixed-minute bucket.
+  const now = Date.now();
+  const clock = mock.method(Date, "now", () => now);
+  try {
+    const calls = await Promise.all(
+      Array.from({ length: 6 }, () =>
+        supertest(app)
+          .post(post)
+          .set("Origin", origin)
+          .set("Authorization", "Bearer " + limited)
+          .send({ ...note, requestId: randomUUID() }),
+      ),
+    );
+    assert.equal(calls.filter((r) => r.status === 201).length, 5);
+    const throttled = calls.find((r) => r.status === 429);
+    assert(throttled && Number(throttled.headers["retry-after"]) > 0);
+    assertResponse(
+      "POST",
+      post,
+      429,
+      throttled.body,
+      throttled.headers["content-type"],
+    );
+  } finally {
+    clock.mock.restore();
+  }
+  await tenant(async () => {
+    await m.Site.updateOne({ _id: site.id }, { $set: { status: "archived" } });
+  });
+  assert.equal((await create()).status, 409);
+  await request(read, 404, undefined, limited);
+  const demoId = await tenant(async () => {
+    const demo = await m.Site.create({
+      name: "Private sample",
+      demoOnly: true,
+    });
+    const ready = await m.SiteVersion.create({
+      siteId: demo._id,
+      number: 1,
+      actorId: a.me.user.id,
+      operationId: randomUUID(),
+      status: "ready",
+      artifactKey: "private",
+      artifactHash: "private",
+    });
+    return String(ready._id);
+  });
+  const denied = await a.client.request(
+    "POST",
+    "/site-versions/" + demoId + "/share-links",
+    { hours: 1, requestId: randomUUID() },
+  );
+  assert.equal(denied.status, 409);
+  assert.equal(denied.body.error.code, "DEMO_ONLY");
+});

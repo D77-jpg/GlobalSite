@@ -23,6 +23,7 @@ export function entity<T>(
     authLookup?: boolean;
     scheduler?: boolean;
     publicLookup?: boolean;
+    shareLookup?: boolean;
   } = {},
   indexes: Array<[Record<string, any>, Record<string, any>?]> = [],
 ): mongoose.Model<T> {
@@ -627,6 +628,43 @@ export const SiteVersion = entity<any>(
     ],
   ],
 );
+export const ShareLink = entity<any>(
+  "ShareLink",
+  {
+    siteId: ref,
+    versionId: ref,
+    actorId: ref,
+    tokenHash: { type: String, required: true, select: false, immutable: true },
+    requestId: { type: String, required: true },
+    expiresAt: { type: Date, required: true },
+    revokedAt: Date,
+    commentCount: { type: Number, default: 0 },
+  },
+  { shareLookup: true },
+  [
+    [{ tokenHash: 1 }, { unique: true }],
+    [{ organizationId: 1, requestId: 1 }, { unique: true }],
+    [{ organizationId: 1, versionId: 1, expiresAt: 1 }],
+  ],
+);
+export const ShareComment = entity<any>(
+  "ShareComment",
+  {
+    siteId: ref,
+    versionId: ref,
+    pageId: ref,
+    linkId: ref,
+    versionNumber: { type: Number, required: true },
+    pageTitle: { type: String, required: true },
+    requestId: { type: String, required: true },
+    message: { type: Schema.Types.Mixed, required: true, select: false },
+  },
+  {},
+  [
+    [{ organizationId: 1, linkId: 1, requestId: 1 }, { unique: true }],
+    [{ organizationId: 1, siteId: 1, _id: -1 }],
+  ],
+);
 export const SiteDeployment = entity<any>(
   "SiteDeployment",
   {
@@ -1058,6 +1096,8 @@ export const models = [
   InquiryRateBucket,
   PublishingSettings,
   SiteVersion,
+  ShareLink,
+  ShareComment,
   SiteDeployment,
   Site,
   SitePage,

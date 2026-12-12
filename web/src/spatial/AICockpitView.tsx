@@ -1,3 +1,4 @@
+import { ReviewInbox } from "./SharePreview";
 import {
   useCallback,
   useEffect,
@@ -199,6 +200,7 @@ export function AICockpitView({
     () => searchParams.get("prompt") ?? "",
   );
   const [agentStep, setAgentStep] = useState<"refine" | "review">("refine");
+  const composerRef = useRef<HTMLTextAreaElement>(null);
   const [consent, setConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [approvingPage, setApprovingPage] = useState(false);
@@ -928,6 +930,20 @@ export function AICockpitView({
         <>
         {/* Real Execution & Verification Timeline */}
         <div className="sp-timeline">
+          {role !== "viewer" && id && !site?.demoOnly && (
+            <ReviewInbox key={id} siteId={id} pages={pages} zh={zh} disabled={submitting}
+              onUse={row => {
+                if (instruction.trim() && !window.confirm(zh ? "用这条意见替换当前指令？" : "Replace the current instruction with this feedback?")) return false;
+                selectPage(row.pageId);
+                setAgentStep("refine");
+                setConsent(false);
+                setInstruction(row.text);
+                setFeedback({ kind: "ok", text: zh ? "已填入原页面，请核对指令并确认执行。" : "Review the instruction on the original page before sending." });
+                composerRef.current?.focus();
+                return true;
+              }}
+            />
+          )}
           {/* Step 1: Products */}
           <div className={"sp-tl-item " + (products.length > 0 ? "is-done" : "is-idle")}>
             <span className="sp-tl-marker" aria-hidden="true">
@@ -1241,6 +1257,7 @@ export function AICockpitView({
             </div>
           </div>
           <textarea
+            ref={composerRef}
             className="sp-composer-input"
             rows={2}
             value={instruction}

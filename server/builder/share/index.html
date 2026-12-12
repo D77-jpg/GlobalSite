@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Website review · 网站评审</title>
+  <link rel="stylesheet" href="/review/view.css">
+  <script defer src="/review/view.js"></script>
+</head>
+<body>
+  <header>
+    <strong id="label"></strong>
+    <select id="page" disabled></select>
+    <span id="expires"></span>
+    <button id="toggle" type="button" aria-expanded="false" aria-controls="note" disabled></button>
+  </header>
+  <main>
+    <p id="state" role="status"></p>
+    <iframe title="Preview · 预览" sandbox="allow-same-origin" referrerpolicy="no-referrer" hidden></iframe>
+    <form id="note" hidden>
+      <label for="text"></label>
+      <textarea id="text" maxlength="800" rows="5" required></textarea>
+      <div><output for="text"></output><button id="send" type="submit"></button></div>
+      <p id="message" role="status"></p>
+    </form>
+  </main>
+</body>
+</html>

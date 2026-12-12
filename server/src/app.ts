@@ -1,3 +1,4 @@
+import { reviewRoutes, shareRoutes } from "./routes/share.routes";
 import crmRoutes, { crmAttachmentRouter } from "./routes/crm.routes";
 import inquiryRoutes from "./routes/inquiry.routes";
 import { createInquiryGateway } from "./routes/inquiry-gateway.routes";
@@ -120,6 +121,7 @@ export function createApp() {
     }),
   );
   app.use(requestId);
+  app.use("/review", reviewRoutes);
   app.use("/api/inquiry-gateway/v1", createInquiryGateway());
   app.use("/api/crm-attachments", crmAttachmentRouter);
   app.get("/api/v1/health/live", (_req, res) => ok(res, { ok: true }));
@@ -278,6 +280,7 @@ export function createApp() {
   app.use("/api/v1", skillsRoutes);
   app.use("/api/v1", sitesRoutes);
   app.use("/api/v1", publishingRoutes);
+  app.use("/api/v1", shareRoutes);
   app.use("/api/v1", inquiryRoutes);
   app.use("/api/v1", crmRoutes);
   app.get(
