@@ -1,4 +1,4 @@
-export type StaticRenderOptions = Readonly<{ canvas?: true }>;
+export type StaticRenderOptions = Readonly<{ canvas?: true; preview?: true; storefront?: boolean }>;
 
 type CanvasField =
   | "headline"

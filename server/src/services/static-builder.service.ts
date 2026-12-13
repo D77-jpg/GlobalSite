@@ -15,6 +15,8 @@ import { faviconSvg } from "./brand-mark.service";
 import {
   renderStaticPage,
   pageComposition,
+  storefrontMode,
+  storefrontBrand,
   pageCreative,
   e,
   type Snapshot,
@@ -204,9 +206,11 @@ export async function buildStatic(
             '<meta name="robots" content="noindex,nofollow"></head>',
           )
         : html;
+    const enhanced = snapshot.pages.some((p) => storefrontMode(snapshot, p));
+    const interactions = enhanced && mode === "release" && !reviewOnly;
     const pages = snapshot.pages.map((p) => ({
       slug: p.path === "/" ? undefined : p.path.replace(/^\/|\/$/g, ""),
-      html: renderStaticPage(snapshot, p),
+      html: renderStaticPage(snapshot, p, interactions ? undefined : { preview: true }),
     }));
     pages.push({
       slug: privacyPath(snapshot).replace(/^\//, ""),
@@ -313,6 +317,14 @@ export async function buildStatic(
         return parts.length ? "\n" + parts.join("\n") : "";
       })() +
       mobileCss;
+    // Do not add inner-page CSS to the render-blocking bundle of the home page.
+    if (enhanced) {
+      const inner = await fs.readFile(path.join(builder, "editorial-v2.css"), "utf8");
+      await fs.writeFile(
+        path.join(root, "public/assets/editorial-v2.css"),
+        compactCss(inner) + "\n" + storefrontBrand(snapshot),
+      );
+    }
     await fs.writeFile(path.join(root, "public/assets/site.css"), cssBundle);
     const copy404 = getStorefrontCopy(snapshot.site.language);
     await fs.writeFile(
@@ -404,6 +416,7 @@ export async function buildStatic(
           "--require",
           path.join(builder, "no-network.cjs"),
           path.join(builder, "run.mjs"),
+          ...(interactions ? ["--storefront-interact"] : []),
         ],
         {
           cwd: root,

@@ -1,3 +1,4 @@
+import { catalogControls, compareOption, tabGroup } from "./storefront-inner.service";
 import { sectionClasses } from "./section-design.service";
 import { getStorefrontCopy } from "./storefront-i18n.service";
 import { intactSentences } from "./copy-integrity";
@@ -196,6 +197,20 @@ export function publicTable(
     ),
   };
 }
+// Do not turn buying instructions, private notes or empty placeholders into
+// new filter options, purchasing highlights or comparison values.
+export function publicModelRows(b: SnapshotBlock, titles: string[]) {
+  return publicTable(b.table, titles).rows.filter(
+    (row) =>
+      row.length > 1 &&
+      !!row[0].trim() &&
+      !NOTE_COLUMN.test(row[0]) &&
+      !row.some((cell) =>
+        /^(?:internal|private|draft|reviewer|内部|审核)[\s:：-]/i.test(cell.trim()),
+      ) &&
+      row.slice(1).some((value) => !!value && !placeholderCell(value)),
+  );
+}
 export function cardSpecs(
   v: SnapshotPage,
   titles: string[],
@@ -293,12 +308,19 @@ export function conceptNote(s: Snapshot, id?: string | null) {
     : "";
 }
 
-function productImage(s: Snapshot, v: SnapshotPage, fallbackId?: string | null) {
+function productImage(s: Snapshot, v: SnapshotPage, fallbackId?: string | null, photosOnly = false) {
   const source = s.products?.find((x) => x.id === v.productId);
   const id =
-    v.blocks.find((b) => b.type === "image" && b.assetId && s.assets[b.assetId])
-      ?.assetId ??
-    source?.assetIds.filter((id) => s.assets[id]).at(-1) ??
+    v.blocks.find((b) => b.type === "image" && b.assetId && s.assets[b.assetId])?.assetId ??
+    source?.assetIds
+      .filter(
+        (id) =>
+          s.assets[id] &&
+          (!photosOnly ||
+            (s.assets[id].mime !== "application/pdf" &&
+              !s.assets[id].path.endsWith(".pdf"))),
+      )
+      .at(-1) ??
     // S35: grid item illustration is used only when the product has no image.
     (fallbackId && s.assets[fallbackId] ? fallbackId : undefined);
   const a = id ? s.assets[id] : null;
@@ -406,6 +428,10 @@ export function productCards(
   options?: StaticRenderOptions,
 ) {
   const copy = getStorefrontCopy(s.site.language);
+  const catalog = options?.storefront && p.type === "category";
+  // The script-free editor's parent owns its existing search and category
+  // select. Public pages alone opt into chips and in-memory comparison.
+  const interactiveCatalog = catalog && !options?.canvas && !options?.preview && !s.site.demoOnly;
   const resolvedHeading = source?.heading || copy.exploreRangeHeading;
   const coffee = isCoffeeStorefront(s.site);
   const body = source?.body ?? "";
@@ -469,6 +495,7 @@ export function productCards(
   return (
     '<section class="b2b-section catalog-section' +
     (lineSheet ? " line-sheet" : "") +
+    (catalog ? (source ? " sf-catalog" : " sf-catalog sf-index") : "") +
     sectionClasses(design) +
     '" id="collection"><div class="section-heading"' +
     (source ? canvasBlockId(options, source.key) : "") +
@@ -489,7 +516,8 @@ export function productCards(
       ? (p.path !== "/products" && categories.some((c) => c.path === "/products")
         ? '<a class="text-link" href="/products">' + e(copy.viewFullCatalogue) + '</a>' : '')
       : '<a class="text-link" href="/catalogue.html" download>' + e(copy.downloadCatalogue) + '</a>') +
-    '</div><div class="catalog-tools" data-catalog-tools hidden><label>' +
+    '</div>' +
+    (interactiveCatalog ? catalogControls(s) : '<div class="catalog-tools" data-catalog-tools hidden><label>' +
     e(copy.findProduct) +
     '<input type="search" data-product-search placeholder="' +
     e(copy.searchPlaceholder) +
@@ -508,24 +536,43 @@ export function productCards(
           "</option>",
       )
       .join("") +
-    '</select></label><p role="status" data-filter-status></p></div><div class="product-grid">' +
+    '</select></label><p role="status" data-filter-status></p></div>') +
+    '<div class="product-grid">' +
     rows
       .map((v) => {
         const category = categoryFor(v);
         const cardTitle =
           v.presentation?.navigationLabel ?? v.title.split("|")[0].trim();
         const curatedSpecs = coffee && pitchSource ? coffeeCardSpecs(s, pitchSource, v) : [];
-        const specs = curatedSpecs.length ? curatedSpecs : cardSpecs(
-          v,
-          [
-            cardTitle,
-            v.title.split("|")[0].trim(),
-            s.products?.find((x) => x.id === v.productId)?.name ?? "",
-          ],
-          !!packOf(s, p),
-        );
+        const comparison = catalog
+          ? v.blocks.flatMap((b) =>
+              (b.type === "specs" || b.type === "spec-matrix") && b.table
+                ? publicModelRows(b, pageTitles(s, v))
+                : [],
+            )
+          : [];
+        const specs = curatedSpecs.length
+          ? curatedSpecs
+          : catalog
+            ? comparison.slice(0, 2).map(([label, value]) => ({ label, value }))
+            : cardSpecs(
+                v,
+                [
+                  cardTitle,
+                  v.title.split("|")[0].trim(),
+                  s.products?.find((x) => x.id === v.productId)?.name ?? "",
+                ],
+                !!packOf(s, p),
+              );
         const pitch = pitchSource ? productPitch(s, pitchSource, products, v) : null;
         const summary = pitch?.body ?? cardSummary(v);
+        const attribute = catalog
+          ? s.products?.find((pr) => pr.id === v.productId)?.category ||
+            category?.presentation?.navigationLabel ||
+            category?.title.split("|")[0].trim() ||
+            ""
+          : "";
+        if (catalog && attribute) comparison.unshift([copy.categoryLabel, attribute]);
         return (
           '<article class="product-card" data-product-card data-category="' +
           e(category?.path ?? "") +
@@ -534,12 +581,12 @@ export function productCards(
           '"><a class="product-visual" href="' +
           e(v.path) +
           '" tabindex="-1" aria-hidden="true">' +
-          productImage(s, v, itemAssets?.[v.path]) +
+          productImage(s, v, itemAssets?.[v.path], catalog) +
           '</a><div class="product-copy"><p class="product-category">' +
           e(
-            category?.presentation?.navigationLabel ??
+            attribute || (category?.presentation?.navigationLabel ??
               category?.title.split("|")[0] ??
-              copy.navDefaults.category,
+              copy.navDefaults.category),
           ) +
           '</p><h3><a href="' +
           e(v.path) +
@@ -565,6 +612,7 @@ export function productCards(
                 .join("") +
               "</dl>"
             : "") +
+          (interactiveCatalog && rows.length > 1 ? compareOption(s,cardTitle,attribute,comparison) : "") +
           '<div class="card-actions"><a class="text-link" href="' +
           e(v.path) +
           '">' +
@@ -669,6 +717,80 @@ export function renderB2BBlock(
         })
         .join("") +
       "</div>";
+  } else if (
+    options?.storefront &&
+    (b.type === "capability-tabs" ||
+      (["factory", "customization"].includes(p?.type ?? "") &&
+        ["features", "customization"].includes(b.type) &&
+        items.length > 1))
+  ) {
+    const panels = items
+      .filter((i) => b.type !== "customization" || i.refs?.length || b.refs?.length)
+      .map((i) => ({
+        title: i.title,
+        body:
+          '<article class="sf-capability">' +
+          (i.assetId && s.assets[i.assetId] && !s.assets[i.assetId].path.endsWith(".pdf")
+            ? picture(i.assetId, i.alt || i.title)
+            : "") +
+          "<div><h3>" +
+          e(i.title) +
+          "</h3><p>" +
+          e(i.body) +
+          "</p>" +
+          (i.href
+            ? '<a class="text-link" href="' +
+              e(i.href) +
+              '">' +
+              e(copy.exploreDetails) +
+              "</a>"
+            : "") +
+          "</div></article>",
+      }));
+    if (!panels.length) return "";
+    content =
+      '<div class="capability-tabs">' +
+      tabGroup("sf-process-" + b.key, b.heading || copy.capabilities, panels) +
+      "</div>";
+  } else if (
+    options?.storefront &&
+    (b.type === "engineering-diagram" ||
+      (["factory", "customization"].includes(p?.type ?? "") && b.type === "process"))
+  ) {
+    const steps = items.length
+      ? items
+      : publicTable(b.table).rows.map(([title, ...values]) => ({
+          title,
+          body: values.join(" · "),
+        }));
+    if (!steps.length && !b.body) return "";
+    content =
+      '<ol class="engineering-diagram">' +
+      steps
+        .map(
+          (step, i) =>
+            '<li><svg aria-hidden="true" viewBox="0 0 160 32" width="160" height="32"><path d="M14 16H160" stroke="currentColor" fill="none"/><circle cx="14" cy="16" r="10" fill="none" stroke="currentColor"/><circle cx="14" cy="16" r="4" fill="currentColor"/></svg>' +
+            "<span>" +
+            String(i + 1).padStart(2, "0") +
+            "</span><h3>" +
+            e(step.title) +
+            "</h3><p>" +
+            e(step.body) +
+            "</p>" +
+            ("assetId" in step && step.assetId
+              ? picture(String(step.assetId), step.title)
+              : "") +
+            ("href" in step && step.href
+              ? '<a class="text-link" href="' +
+                e(step.href) +
+                '">' +
+                e(copy.exploreDetails) +
+                "</a>"
+              : "") +
+            "</li>",
+        )
+        .join("") +
+      "</ol>";
   } else if (b.type === "gallery") {
     const photos = items.filter(
       (i): i is SnapshotBlockItem & { assetId: string } =>
@@ -960,7 +1082,7 @@ export function renderB2BBlock(
         )
         .join("") +
       "</div>";
-  } else if (b.type === "split")
+  } else if (b.type === "split" || (options?.storefront && b.type === "editorial-feature"))
     content =
       (a && b.assetId ? "<figure>" + picture(b.assetId, b.alt ?? "") + "</figure>" : "") +
       '<div class="split-copy">' +
@@ -1095,13 +1217,13 @@ export function renderB2BBlock(
     '" id="block-' +
     e(b.key) +
     '">' +
-    (b.type === "split" || b.type === "cta" ? "" : heading) +
+    (b.type === "split" || b.type === "cta" || (options?.storefront && b.type === "editorial-feature") ? "" : heading) +
     content +
     "</section>"
   );
 }
 
-export function brandDock(s: Snapshot, p?: SnapshotPage) {
+export function brandDock(s: Snapshot, p?: SnapshotPage, inline = false) {
   const ch = s.site.brandChannels;
   if (!ch) return "";
   const copy = getStorefrontCopy(s.site.language);
@@ -1171,7 +1293,7 @@ export function brandDock(s: Snapshot, p?: SnapshotPage) {
   }
   if (!actions.length) return "";
   return (
-    '<aside class="brand-dock" aria-label="' +
+    (inline ? '<aside class="sf-direct" aria-label="' : '<aside class="brand-dock" aria-label="') +
     e(copy.quickContact) +
     '">' +
     actions.join("") +

@@ -2,6 +2,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import {
   renderStaticPage,
+  storefrontMode,
+  storefrontBrand,
   pageComposition,
   pageCreative,
   type Snapshot,
@@ -1303,14 +1305,19 @@ export async function preview(
     ? compileCreativeDesign(activeCreative)
     : null;
   const creativeCss = creativeCompiled ? "\n" + creativeCompiled.css : "";
-  const html = renderStaticPage(snapshot, current, options)
+  const innerCss = storefrontMode(snapshot, current)
+    ? "\n" +
+      (await fs.readFile(path.resolve(__dirname, "../../builder/editorial-v2.css"), "utf8")) +
+      storefrontBrand(snapshot)
+    : "";
+  const html = renderStaticPage(snapshot, current, { ...options, preview: true })
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
     .replace(/<link\b[^>]*>/gi, "")
     .replace(
       "</head>",
       '<meta name="robots" content="noindex,nofollow"><style>' +
         css +
-        packCss + storefrontCss + creativeCss + mobileCss +
+        packCss + storefrontCss + creativeCss + mobileCss + innerCss +
         "</style></head>",
     );
   return {
