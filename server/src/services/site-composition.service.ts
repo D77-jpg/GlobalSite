@@ -195,7 +195,7 @@ export function compositionIssues(page: PageInput, type: string) {
       !blocks.some(
         (b) =>
           ["product-grid", "category-grid"].includes(b.type) ||
-          (["features", "split", "bento-grid"].includes(b.type) &&
+          (["features", "split", "bento-grid", "editorial-feature", "capability-tabs"].includes(b.type) &&
             (b.items ?? []).some(
               (i) => i.href?.startsWith("/") && i.body.trim(),
             )),
@@ -213,6 +213,9 @@ export function compositionIssues(page: PageInput, type: string) {
           "application-scenarios",
           "material-swatches",
           "spec-matrix",
+          "engineering-diagram",
+          "capability-tabs",
+          "editorial-feature",
         ].includes(b.type),
       )
     )
@@ -224,6 +227,7 @@ export function compositionIssues(page: PageInput, type: string) {
           "faq",
           "compliance-strip",
           "trust-dossier",
+          "capability-tabs",
           "customization",
         ].includes(b.type),
       )
@@ -255,7 +259,7 @@ export function compositionIssues(page: PageInput, type: string) {
         add("CONTENT_IMAGE_REQUIRED", b.key);
       if (
         b.design?.frame === "gallery" &&
-        !["product-grid", "category-grid", "image"].includes(b.type) &&
+        !["product-grid", "category-grid", "image", "editorial-feature"].includes(b.type) &&
         !(b.items ?? []).some((i) => i.assetId)
       )
         add("CONTENT_IMAGE_REQUIRED", b.key);

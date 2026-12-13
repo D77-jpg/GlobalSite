@@ -10,6 +10,7 @@ import { validatePage } from "../src/services/page-validation.service";
 import {
   renderStaticPage,
   pageComposition,
+  pageLayout,
 } from "../src/services/static-template.service";
 import { referenceStructure } from "../src/services/reference-structure.service";
 
@@ -111,7 +112,7 @@ test("reference evidence captures navigation and section depth without importing
   assert.equal(result.sections.length, 2);
   assert(!JSON.stringify(result).includes("fetch"));
 });
-test("precision pack adds one scoped body class and leaves other output unchanged", () => {
+test("precision pack scopes v2 styles, externalizes the same metadata and preserves all other markup", () => {
   const page = compositionPage(0);
   const render = (pack?: "precision") => {
     const presentation = {
@@ -132,8 +133,13 @@ test("precision pack adds one scoped body class and leaves other output unchange
       settings: { canonicalBaseUrl: "https://fixture.invalid" },
       createdAt: "fixture",
     };
+    const schemas = new Map<string, string>();
     return {
-      html: renderStaticPage(snapshot, snapshot.pages[0]),
+      html: renderStaticPage(snapshot, snapshot.pages[0], {
+        structuredData: (name, value) => schemas.set(name, value),
+      }),
+      layout: pageLayout(snapshot, snapshot.pages[0]),
+      schemas,
       pack: pageComposition(snapshot, snapshot.pages[0])?.pack,
     };
   };
@@ -144,10 +150,25 @@ test("precision pack adds one scoped body class and leaves other output unchange
   assert.doesNotMatch(plain.html, /pack-precision|barlow-condensed/);
   assert.equal(precision.pack, "precision");
   assert.equal(plain.pack, undefined);
-  // Apart from the class and its font preload, the markup is identical.
+  // Reconstitute the exact original metadata from the two CSP-safe assets.
+  // Nothing else in the page may change beyond the scoped classes and font.
+  assert.equal(plain.layout, null);
+  assert.equal(plain.schemas.size, 0);
+  assert.equal(precision.schemas.size, 1);
+  assert(precision.layout);
+  assert.match(precision.layout.classes, /^ s65 s65-[a-f0-9]{16} s65-home rhythm-balanced-editorial$/);
+  const brand = precision.layout.css.match(/--brand:(#[0-9a-f]{6});/i);
+  assert(brand);
+  const [[file, schema]] = precision.schemas;
+  assert.match(file, /^schema-[a-f0-9]{24}\.jsonld$/);
+  assert.doesNotMatch(precision.html, /<style\b|<script type="application\/ld\+json"/);
   assert.equal(
     precision.html
-      .replace(" pack-precision", "")
+      .replace(
+        '<link rel="alternate" type="application/ld+json" href="/assets/' + file + '">',
+        () => '<style>:root{--brand:' + brand[1] + '}</style><script type="application/ld+json">' + schema + '</script>',
+      )
+      .replace(" pack-precision" + precision.layout.classes, "")
       .replace("barlow-condensed-700.woff2", "space-grotesk-700.woff2"),
     plain.html,
   );

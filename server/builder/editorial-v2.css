@@ -1,0 +1,280 @@
+/* S65-A. All selectors depend on an opt-in body. The per-page palette and
+   type scale follow the creative compiler, never a model-provided style. */
+body.s65 {
+  --s65-title: var(--s65-title-inner);
+  --s65-edge: 0px;
+  --s65-rule: color-mix(in srgb, currentColor 24%, transparent);
+  --s65-gutter: clamp(1.5rem, 4vw, 4.5rem);
+}
+body.s65.pack-precision { --s65-edge: var(--pp-pad, 1.25rem); }
+body.s65.pack-flagship { --s65-edge: var(--fl-pad, 1.5rem); }
+body.s65.pack-atelier { --s65-edge: var(--at-pad, 1.25rem); }
+body.s65.pack-monolith { --s65-edge: var(--mn-pad, 1.25rem); }
+body.s65.s65-home { --s65-title: var(--s65-title-home); }
+body.s65, body.s65 * {
+  -webkit-hyphens: none !important;
+  hyphens: none !important;
+}
+body.s65 main > section.hero .hero-copy h1 {
+  font-size: var(--s65-title) !important;
+  line-height: var(--s65-leading) !important;
+  letter-spacing: var(--s65-tracking) !important;
+  font-weight: var(--s65-weight);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+/* Latin display faces lack Arabic shaping. Keep Arabic and the surrounding
+   Latin measurements on the same local font stack, without forced tracking. */
+html[lang="ar"] body.s65,
+html[lang="ar"] body.s65 * {
+  font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif !important;
+  letter-spacing: normal !important;
+}
+html[lang="ar"] body.s65 main > section.hero .hero-copy h1 {
+  letter-spacing: normal !important;
+  line-height: 1.3 !important;
+}
+
+/* S65-A: optional layout rules */
+body.s65:is(.header-solid, .header-transparent-overlay) .site-header {
+  background: var(--s65-canvas) !important;
+  color: var(--s65-ink) !important;
+  margin-block: 0;
+}
+body.s65:is(.header-solid, .header-transparent-overlay) .site-header
+:is(.brand, .desktop-nav > a, .desktop-nav > details > summary, .mobile-navigation > summary) {
+  background: transparent !important;
+  color: inherit !important;
+}
+body.s65:is(.header-solid, .header-transparent-overlay) .site-header .header-action {
+  color: var(--s65-on-accent) !important;
+  background: var(--s65-accent) !important;
+}
+/* Even over a pure white photo, the darkest part of this scrim is not
+   required for contrast: 68% black yields at most #525252 behind white. */
+@media (min-width: 960px) {
+  body.s65.s65-home.header-transparent-overlay .site-header {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 40;
+    background: linear-gradient(#000c, rgb(0 0 0 / 68%)) !important;
+    color: #fff !important;
+    border: 0;
+  }
+  body.s65.s65-home.header-transparent-overlay main > section.hero {
+    padding-block-start: max(9rem, var(--s65-gap)) !important;
+  }
+  body.s65.s65-home.header-transparent-overlay.header-utility-bar main > section.hero {
+    padding-block-start: 12rem !important;
+  }
+}
+
+/* The site default is inherited. A local surface resets every treatment,
+   so e.g. a frameless feature inside a soft-card site has no residual border. */
+body.s65,
+body.s65 main > section.surface-frameless {
+  --sheet: var(--s65-canvas);
+  --sheet-ink: var(--s65-ink);
+  --sheet-line: none;
+  --sheet-radius: 0;
+  --sheet-pad: 0px;
+}
+body.s65.surface-hairline,
+body.s65 main > section.surface-hairline {
+  --sheet: var(--s65-canvas);
+  --sheet-ink: var(--s65-ink);
+  --sheet-line: 1px solid var(--s65-rule);
+  --sheet-radius: 0;
+  --sheet-pad: 0px;
+}
+body.s65.surface-soft-card,
+body.s65 main > section.surface-soft-card {
+  --sheet: var(--s65-surface);
+  --sheet-ink: var(--s65-on-surface);
+  --sheet-line: none;
+  --sheet-radius: 0.625rem;
+  --sheet-pad: clamp(1.125rem, 3vw, 3rem);
+}
+body.s65.surface-tonal-band,
+body.s65 main > section.surface-tonal-band {
+  --sheet: var(--s65-contrast);
+  --sheet-ink: var(--s65-on-contrast);
+  --sheet-line: none;
+  --sheet-radius: 0;
+  --sheet-pad: var(--s65-gutter);
+}
+body.s65 main > section:is(.s65-section, .surface-frameless, .surface-soft-card, .surface-hairline, .surface-tonal-band):not(.hero),
+body.s65:is(.surface-frameless, .surface-soft-card, .surface-hairline, .surface-tonal-band)
+  main > section:is(.section, .b2b-section):not(.hero, .flagship-trust-bar, .block-cta, .information-request) {
+  --s65-rule: color-mix(in srgb, var(--sheet-ink) 25%, transparent);
+  background: var(--sheet) !important;
+  color: var(--sheet-ink) !important;
+  box-shadow: none !important;
+  border: 0;
+  border-block-start: var(--sheet-line) !important;
+  border-radius: var(--sheet-radius) !important;
+  padding-inline: max(var(--sheet-pad), var(--s65-edge));
+  margin-block: 0;
+  padding-block: var(--s65-gap);
+
+  & :is(.product-card, .bento-card, .category-grid > a, .showcase-card,
+         .trust-dossier-card, .scenario-card, .feature-grid > *, .process-grid > *) {
+    border: 0;
+    border-block-start: var(--sheet-line);
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    padding-inline: 0;
+  }
+  & :is(h2, h3, p, strong, figcaption, summary, dt, dd, li, a:not(.cta)) {
+    color: var(--sheet-ink) !important;
+    opacity: 1 !important;
+  }
+  & h2 { font-size: var(--s65-heading); }
+}
+body.s65 main > section.s65-section {
+  scroll-margin-top: 7rem;
+  /* Packs may use a full-width main or an inset main. Respect both. */
+  padding-inline: max(var(--sheet-pad), var(--s65-edge)) !important;
+  padding-block: var(--s65-gap) !important;
+  margin-block: 0 !important;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--s65-gutter);
+  align-items: start;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  margin-inline: auto;
+  text-align: start;
+  overflow-wrap: anywhere;
+  & > :only-child { grid-column: 1 / -1; }
+  & * { min-width: 0; }
+  & :is(h2, p, ul, dl, dd, figure, details) { margin: 0; }
+  & h2 {
+    font-size: var(--s65-heading) !important;
+    line-height: var(--s65-leading);
+    font-weight: var(--s65-weight);
+    letter-spacing: var(--s65-tracking);
+    text-wrap: balance;
+  }
+  & p { font-size: 1rem; line-height: 1.65; max-width: 62ch; }
+  & .s65-copy > * + * { margin-block-start: 1.25rem; }
+  & .s65-points { list-style: none; padding: 0; }
+  & .s65-points > li {
+    padding-block: 1rem;
+    border-block-start: 1px solid var(--s65-rule);
+  }
+  & .s65-points p { margin-top: .35rem; }
+  & .s65-panels { border-block-end: 1px solid var(--s65-rule); }
+  & .s65-panels details {
+    background: transparent;
+    border: 0;
+    border-block-start: 1px solid var(--s65-rule);
+    border-radius: 0;
+    padding: 0;
+  }
+  & .s65-panels summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 48px;
+    padding-block: 1rem;
+    font-size: clamp(1.05rem, 1.5vw, 1.375rem);
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+  & summary::-webkit-details-marker { display: none; }
+  & summary::after { content: "+"; font-size: 1.4rem; font-weight: 400; color: inherit !important; }
+  & [open] > summary::after { content: "−"; }
+  & .s65-panel { display: grid; gap: 1.25rem; padding-bottom: 1.5rem; }
+  & :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  & .s65-media { position: relative; }
+  & .s65-media img { display: block; width: 100%; height: auto; border-radius: 0; }
+  & figcaption { font-size: .9rem; line-height: 1.5; margin-block: .8rem; }
+  & .s65-diagram svg { width: 100%; max-width: 28rem; display: block; margin-inline: auto; }
+  & .s65-diagram :is(line, circle) { stroke: currentColor; stroke-width: 1.25; fill: none; }
+  & .s65-diagram .diagram-center { fill: currentColor; }
+  & .s65-diagram text { font-size: 14px; fill: currentColor; }
+  & .s65-diagram .diagram-label { font-weight: 650; }
+  & .s65-diagram .diagram-value { font-variant-numeric: tabular-nums; }
+  & .diagram-legend > div {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 1rem;
+    padding-block: .75rem;
+    border-block-start: 1px solid var(--s65-rule);
+  }
+  & .diagram-legend > .diagram-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  & .diagram-legend dd { text-align: end; font-variant-numeric: tabular-nums; }
+}
+
+/* The column tracks, not a fixed pixel width or a transformed canvas,
+   determine the reading order. Sticky content stays in its own section. */
+body.s65 main > section.grid-balanced { --tracks: 1fr 1fr; }
+body.s65 main > section.grid-asymmetric-7-5 { --tracks: 7fr 5fr; }
+body.s65 main > section.grid-asymmetric-5-7 { --tracks: 5fr 7fr; }
+body.s65 main > section.grid-asymmetric-8-4 { --tracks: 8fr 4fr; }
+body.s65 main > section.grid-sticky-split { --tracks: 4fr 8fr; }
+body.s65 main > section:is(.grid-balanced, .grid-asymmetric-7-5, .grid-asymmetric-5-7, .grid-asymmetric-8-4, .grid-sticky-split) {
+  display: grid;
+  grid-template-columns: var(--tracks);
+  align-items: start;
+  gap: var(--s65-gutter);
+  & > * { min-width: 0; overflow-wrap: anywhere; }
+  & > :only-child { grid-column: 1 / -1; }
+}
+body.s65 main > section.grid-editorial-narrow {
+  --s65-edge: clamp(1.25rem, 3vw, 2.5rem);
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 48rem !important;
+  margin-inline: auto !important;
+}
+body.s65:has(main > section.grid-full-bleed) { container-type: inline-size; }
+body.s65 main > section.grid-full-bleed:not(.hero) {
+  --sheet-radius: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100cqi;
+  max-width: none;
+  margin-inline: calc(50% - 50cqi);
+  border-radius: 0 !important;
+  padding-inline: 0 !important;
+  & > :not(.s65-media) { margin-inline: auto; width: min(88%, 78rem); }
+}
+@media (min-width: 769px) {
+  body.s65 main > section.grid-sticky-split {
+    overflow: visible;
+    & > :first-child { position: sticky; top: 7rem; }
+  }
+}
+body.s65 main > section.media-tx-bleed figure { padding: 0; overflow: hidden; border-radius: 0; }
+body.s65 main > section.media-tx-bleed figure img { object-fit: cover; border-radius: 0; }
+body.s65 main > section.media-tx-inset figure { padding: clamp(1rem, 3vw, 3rem); }
+body.s65 main > section.media-tx-editorial-caption figcaption {
+  padding-block-start: .75rem;
+  border-block-start: 1px solid var(--s65-rule);
+}
+body.s65 main > section.media-tx-studio-clean figure:not(.s65-diagram) {
+  background: #fff;
+  padding: 6%;
+  & img { object-fit: contain; aspect-ratio: 4 / 3; }
+}
+@media (max-width: 768px) {
+  body.s65 main > section:is(.s65-section, .directed-section[class*="grid-"]) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    & > * { min-width: 0; position: static; }
+  }
+  body.s65 main > section.s65-section { padding-block: clamp(1.75rem, 7vw, 2.5rem) !important; }
+}

@@ -282,6 +282,17 @@ export const strategy = z
       required.every((k) => s.productSections.includes(k as any))
     );
   });
+const surfaceStyle = z.enum([
+  "frameless",
+  "hairline",
+  "soft-card",
+  "tonal-band",
+]);
+export const editorialTypes = [
+  "capability-tabs",
+  "editorial-feature",
+  "engineering-diagram",
+] as const;
 export const sectionDesign = z
   .object({
     purpose: z.enum([
@@ -305,8 +316,24 @@ export const sectionDesign = z
     fit: z.enum(["contain", "cover"]),
     focus: z.enum(["center", "top", "left", "right"]),
     density: z.enum(["compact", "comfortable"]),
+    surfaceStyle: surfaceStyle.optional(),
+    gridRatio: z
+      .enum([
+        "balanced",
+        "asymmetric-7-5",
+        "asymmetric-5-7",
+        "asymmetric-8-4",
+        "editorial-narrow",
+        "full-bleed",
+        "sticky-split",
+      ])
+      .optional(),
+    mediaTreatment: z
+      .enum(["bleed", "inset", "editorial-caption", "studio-clean"])
+      .optional(),
   })
   .strict();
+
 export const plan = z
   .object({
     strategy: strategy.optional(),
@@ -382,6 +409,7 @@ export const block = z
       "material-swatches",
       "spec-matrix",
       "trust-dossier",
+      ...editorialTypes,
     ]),
     design: sectionDesign.optional(),
     items: z.array(blockItem).max(12).optional(),
@@ -395,7 +423,35 @@ export const block = z
     alt: z.string().max(200),
     refs: z.array(factRef).max(50),
   })
-  .strict();
+  .strict()
+  .refine((b) => {
+    if (!editorialTypes.some((type) => type === b.type)) return true;
+    const items = b.items ?? [];
+    if (
+      b.faq.length ||
+      !b.heading.trim() ||
+      (b.type !== "engineering-diagram" && b.table)
+    )
+      return false;
+    if (
+      [
+        b.heading,
+        b.body,
+        b.alt,
+        ...items.flatMap((i) => [i.title, i.body, i.alt]),
+        ...(b.table?.columns ?? []),
+        ...(b.table?.rows.flat() ?? []),
+      ].some((v) => /<\/?[a-z][^>]*>/i.test(v))
+    )
+      return false;
+    if (b.type === "capability-tabs")
+      return (
+        items.length > 0 && items.every((i) => i.title.trim() && i.body.trim())
+      );
+    if (b.type === "editorial-feature") return items.length <= 3;
+    return !!(b.table?.rows.length || items.length);
+  }, "Invalid editorial block content");
+
 export const composition = z
   .object({
     version: z.literal("v1"),
@@ -425,6 +481,9 @@ export const composition = z
       ])
       .optional(),
     radius: z.enum(["sharp", "subtle", "rounded"]).optional(),
+    headerBehavior: z.enum(["solid", "transparent-overlay"]).optional(),
+    rhythmCadence: z.enum(["airy-gallery", "balanced-editorial", "dense-engineering"]).optional(),
+    surfaceStyle: surfaceStyle.optional(),
     // S35/S37: optional trusted rendering pack (scoped CSS in builder/pack-*.css).
     // Omitted = legacy composition output, unchanged.
     pack: z.enum(["precision", "atelier", "monolith", "flagship"]).optional(),

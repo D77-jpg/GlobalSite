@@ -602,7 +602,11 @@ r.get(
 r.get(
   "/pages/:id/creative.css",
   wrap(async (req, res) => {
-    const css = await sites.pageCreativeCss(id(req));
+    const digest = req.query.v;
+    const css = await sites.pageCreativeCss(
+      id(req),
+      typeof digest === "string" && /^[a-f0-9]{16}$/.test(digest) ? digest : undefined,
+    );
     res.set({
       "Content-Type": "text/css; charset=utf-8",
       "Cache-Control": "private, no-store",
