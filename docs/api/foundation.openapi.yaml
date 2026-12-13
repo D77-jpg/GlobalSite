@@ -17763,6 +17763,21 @@ components:
           type: string
           format: uri
           maxLength: 240
+    SiteArtDirection:
+      type: object
+      additionalProperties: false
+      description: Private bounded identity for a selected design. Header, palette and typography are in composition, and the optional original mark and tokens in creative. Never a source of product claims.
+      required: [version, tradeArchetype, visualMovement, gridRatio, surfaceStyle, headerBehavior, rhythmCadence, lightingMood, accentHint]
+      properties:
+        version: { const: "genomes-v1" }
+        tradeArchetype: { enum: [custom-manufacturing, precision-medical, architectural-projects, heavy-lines, consumer-channel, standard-components, materials-packaging, connected-systems, energy-grid, automotive, technical-textiles, food-cold-chain] }
+        visualMovement: { enum: [nordic-white, danish-gallery, museum-noir, swiss-grid, silicon-clear, clinical-optics, brutalist-stone, craft-atelier, industrial-flagship, minimal-index] }
+        gridRatio: { enum: [balanced, asymmetric-7-5, asymmetric-5-7, asymmetric-8-4, editorial-narrow, full-bleed, sticky-split] }
+        surfaceStyle: { enum: [frameless, hairline, soft-card, tonal-band] }
+        headerBehavior: { enum: [solid, transparent-overlay] }
+        rhythmCadence: { enum: [airy-gallery, balanced-editorial, dense-engineering] }
+        lightingMood: { $ref: "#/components/schemas/LightingMood" }
+        accentHint: { type: string, pattern: "^#[0-9a-f]{6}$" }
     SiteComposition:
       type: object
       description: >-
@@ -17847,6 +17862,8 @@ components:
             - spec-rail
         composition:
           $ref: "#/components/schemas/SiteComposition"
+        artDirection:
+          $ref: "#/components/schemas/SiteArtDirection"
         creative:
           $ref: "#/components/schemas/SiteCreativeDesign"
         designNotes:
@@ -17987,8 +18004,8 @@ components:
             sectionGapPx: { type: integer, minimum: 48, maximum: 144 }
         bespokeCss: { type: string, maxLength: 8000 }
         imageMood: { type: string, maxLength: 280 }
-        brandMark: { $ref: "#/components/schemas/SiteBrandMark" }
         lightingMood: { $ref: "#/components/schemas/LightingMood" }
+        brandMark: { $ref: "#/components/schemas/SiteBrandMark" }
     CanvasSuggestionTarget:
       type: string
       pattern: '^(headline|summary|primaryActionLabel|block:[a-z][a-z0-9-]{0,59}:(heading|body)|product:[a-f0-9]{24}:pitch)$'
@@ -18316,6 +18333,8 @@ components:
               $ref: "#/components/schemas/SiteComposition"
             creative:
               $ref: "#/components/schemas/SiteCreativeDesign"
+            artDirection:
+              $ref: "#/components/schemas/SiteArtDirection"
             density:
               enum:
                 - comfortable

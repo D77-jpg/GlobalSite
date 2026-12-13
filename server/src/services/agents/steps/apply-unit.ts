@@ -8,6 +8,7 @@ import { validatePlan, writePage } from "../../sites.service";
 import { pinAssets } from "../../catalog.service";
 import { authorizeActor } from "../../catalog-authority";
 import { validatePage } from "../../page-validation.service";
+import { lockMoodboard, inheritArtDirection } from "../../site-composition.service";
 import { measuredFindings } from "../../site-review.service";
 import {
   assertCoffeeAssetVersions,
@@ -130,9 +131,10 @@ export async function applyUnit(
           pilotSample,
           hasValidationErrors: validation.length > 0,
         }),
-        ...measuredFindings(capture.metrics),
+        ...measuredFindings(capture.metrics, unit.draft),
         ...baselineFindings(baseline),
-      ].slice(0, 11);
+      ].sort((a, b) => Number(b.severity === "error") - Number(a.severity === "error") ||
+        Number(b.code === "repetition") - Number(a.code === "repetition")).slice(0, 11);
       if (validation.length) {
         const details = validation
           .slice(0, 6)
@@ -330,6 +332,12 @@ export async function applyUnit(
             session,
           );
         }
+        // Validate the author's original contrast before applying assigned axes.
+        for (const d of parsedDesign.directions) {
+          d.page = lockMoodboard(d.page, r.inputSnapshot.genomes?.[d.key]);
+          if (d.detail && r.inputSnapshot.genomes)
+            d.detail.page = inheritArtDirection(d.detail.page, d.page.presentation);
+        }
         output = single ? { proposal: single } : parsedDesign;
       }
     } else if (r.step === "research") {
@@ -411,16 +419,7 @@ export async function applyUnit(
           | undefined;
         data = v.pageInput.parse(rawOut?.page);
       }
-      if (r.step !== "translate" && !coffee && site.designDirection && data.presentation) {
-        data.presentation = {
-          ...data.presentation,
-          visualStyle: site.designDirection.visualStyle,
-          density: site.designDirection.density,
-          ...(site.designDirection.composition
-            ? { composition: site.designDirection.composition }
-            : {}),
-        };
-      }
+      // A single-block rewrite above keeps the entire original presentation.
       // S35: same deterministic FAQ / unsupported-claim repair as proposals.
       if (!coffee && (r.step === "content" || r.step === "refine"))
         data = repairDraftPage(r, unit, data);

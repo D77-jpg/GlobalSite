@@ -449,28 +449,6 @@ export async function processSiteAgent(
               fresh.inputSnapshot.coffeeAssets ?? [],
               coffeeUsedAssets(page, fresh.inputSnapshot.facts),
             );
-          if (
-            !coffee &&
-            fresh.inputSnapshot.site.designDirection &&
-            page.presentation
-          ) {
-            const direction = fresh.inputSnapshot.site.designDirection;
-            page.presentation = {
-              ...page.presentation,
-              visualStyle:
-                (direction.visualStyle as v.PageInput["presentation"] extends infer P
-                  ? P extends { visualStyle: infer VS }
-                    ? VS
-                    : never
-                  : never) ?? page.presentation.visualStyle,
-              density:
-                (direction.density as "comfortable" | "compact" | undefined) ??
-                page.presentation.density,
-              ...(direction.composition
-                ? { composition: direction.composition }
-                : {}),
-            };
-          }
           if (!coffee) page = repairDraftPage(fresh, u, page);
           validateGeneratedComposition(fresh, page, u.node!.type);
           if (!u.afterCaptureKey) {

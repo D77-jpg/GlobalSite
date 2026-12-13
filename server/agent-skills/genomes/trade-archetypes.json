@@ -1,0 +1,477 @@
+[
+  {
+    "id": "custom-manufacturing",
+    "label": "Custom manufacturing",
+    "signals": [
+      "cnc",
+      "machining",
+      "machined",
+      "tooling",
+      "mould",
+      "mold",
+      "prototyping",
+      "sheet metal",
+      "casting",
+      "fabrication",
+      "oem",
+      "机加工",
+      "定制加工",
+      "模具",
+      "压铸",
+      "钣金"
+    ],
+    "buyerConcerns": [
+      "Drawing feasibility",
+      "Tolerance and inspection",
+      "Prototype to volume transfer"
+    ],
+    "proof": [
+      "Material traceability",
+      "Inspection plan",
+      "Approved sample record"
+    ],
+    "sections": [
+      "Process range",
+      "Tolerance matrix",
+      "Sampling path"
+    ],
+    "conversionHook": "Send a drawing with critical dimensions and batch size"
+  },
+  {
+    "id": "precision-medical",
+    "label": "Precision and medical instruments",
+    "signals": [
+      "medical",
+      "diagnostic",
+      "clinical",
+      "laboratory",
+      "microscope",
+      "analyzer",
+      "analysers",
+      "assay",
+      "metrology",
+      "optical",
+      "precision instrument",
+      "precision optics",
+      "medtech-clinical",
+      "医疗",
+      "诊断",
+      "实验室",
+      "仪器",
+      "测量"
+    ],
+    "buyerConcerns": [
+      "Measurement range",
+      "Repeatability",
+      "Approved use and market"
+    ],
+    "proof": [
+      "Calibration records",
+      "Regulatory scope",
+      "Method specifications"
+    ],
+    "sections": [
+      "Application and operator",
+      "Method comparison",
+      "Validation documents"
+    ],
+    "conversionHook": "Share the measurement task and destination market"
+  },
+  {
+    "id": "architectural-projects",
+    "label": "Architecture and contract interiors",
+    "signals": [
+      "facade",
+      "curtain wall",
+      "architecture",
+      "architectural",
+      "architectural-monolith",
+      "home-atelier",
+      "interior",
+      "furniture",
+      "windows",
+      "glazing",
+      "stone slab",
+      "lighting fixture",
+      "chair",
+      "幕墙",
+      "建筑",
+      "门窗",
+      "家居",
+      "家具",
+      "灯具"
+    ],
+    "buyerConcerns": [
+      "Project suitability",
+      "Surface consistency",
+      "Installation details"
+    ],
+    "proof": [
+      "Finish samples",
+      "Detail drawings",
+      "Test scope"
+    ],
+    "sections": [
+      "Installed context",
+      "Material palette",
+      "Specification files"
+    ],
+    "conversionHook": "Request finish samples for a named project"
+  },
+  {
+    "id": "heavy-lines",
+    "label": "Heavy machinery and production lines",
+    "signals": [
+      "machine",
+      "machinery",
+      "industrial-flagship",
+      "production line",
+      "conveyor",
+      "assembly line",
+      "packaging line",
+      "extruder",
+      "laser cutting",
+      "excavator",
+      "press brake",
+      "robot",
+      "产线",
+      "生产线",
+      "工程机械",
+      "重工",
+      "机床",
+      "挖掘机"
+    ],
+    "buyerConcerns": [
+      "Throughput under load",
+      "Site constraints",
+      "Commissioning risk"
+    ],
+    "proof": [
+      "Run conditions",
+      "Footprint drawing",
+      "Acceptance protocol"
+    ],
+    "sections": [
+      "Line overview",
+      "Station sequence",
+      "Operating envelope"
+    ],
+    "conversionHook": "Send feedstock, desired output and plant constraints"
+  },
+  {
+    "id": "consumer-channel",
+    "label": "Design-led consumer and channel hardware",
+    "signals": [
+      "consumer",
+      "consumer-flagship",
+      "electronics",
+      "headphones",
+      "audio",
+      "speaker",
+      "home appliance",
+      "wearable",
+      "earbuds",
+      "retail",
+      "housewares",
+      "pet supplies",
+      "消费电子",
+      "音响",
+      "耳机",
+      "家电",
+      "零售"
+    ],
+    "buyerConcerns": [
+      "Channel fit",
+      "Finish choices",
+      "Retail packaging"
+    ],
+    "proof": [
+      "Variant matrix",
+      "Packaging specification",
+      "Compliance scope"
+    ],
+    "sections": [
+      "Use scene",
+      "Collection comparison",
+      "Channel support"
+    ],
+    "conversionHook": "Request a distributor assortment and samples"
+  },
+  {
+    "id": "standard-components",
+    "label": "Standard parts and multi-SKU supply",
+    "signals": [
+      "standard parts",
+      "fastener",
+      "bearing",
+      "fittings",
+      "valve",
+      "pneumatic",
+      "linear guide",
+      "actuator",
+      "bolts",
+      "connector",
+      "industrial-precision",
+      "multi-sku",
+      "标准件",
+      "紧固件",
+      "轴承",
+      "阀门",
+      "接头",
+      "连接器"
+    ],
+    "buyerConcerns": [
+      "Interchangeability",
+      "Size selection",
+      "Repeat orders"
+    ],
+    "proof": [
+      "Dimension sheet",
+      "Part cross-reference",
+      "Material grade"
+    ],
+    "sections": [
+      "Family index",
+      "Selection filters",
+      "Model table"
+    ],
+    "conversionHook": "Submit part numbers and quantities for matching"
+  },
+  {
+    "id": "materials-packaging",
+    "label": "Materials, chemicals and packaging",
+    "signals": [
+      "chemical",
+      "polymer",
+      "resin",
+      "additive",
+      "adhesive",
+      "coating",
+      "packaging",
+      "pouch",
+      "carton",
+      "film",
+      "compound",
+      "ingredient",
+      "raw material",
+      "化工",
+      "树脂",
+      "原料",
+      "包装",
+      "涂料",
+      "薄膜"
+    ],
+    "buyerConcerns": [
+      "Grade fit",
+      "Batch consistency",
+      "Handling restrictions"
+    ],
+    "proof": [
+      "Technical data",
+      "Safety sheet",
+      "Lot certificate"
+    ],
+    "sections": [
+      "End use",
+      "Grade comparison",
+      "Handling and documentation"
+    ],
+    "conversionHook": "Request a trial grade with process conditions"
+  },
+  {
+    "id": "connected-systems",
+    "label": "Integrated hardware and software",
+    "signals": [
+      "iot",
+      "saas",
+      "software",
+      "embedded",
+      "edge computing",
+      "gateway",
+      "scada",
+      "smart factory",
+      "cloud platform",
+      "telemetry",
+      "connected device",
+      "automation platform",
+      "物联网",
+      "软件",
+      "软硬一体",
+      "网关",
+      "监控平台"
+    ],
+    "buyerConcerns": [
+      "Interoperability",
+      "Rollout effort",
+      "Maintenance ownership"
+    ],
+    "proof": [
+      "Protocol list",
+      "Deployment diagram",
+      "Compatibility tests"
+    ],
+    "sections": [
+      "System map",
+      "Interface coverage",
+      "Pilot plan"
+    ],
+    "conversionHook": "Describe the current stack and intended integration"
+  },
+  {
+    "id": "energy-grid",
+    "label": "Energy storage and grid equipment",
+    "signals": [
+      "energy-grid",
+      "solar",
+      "inverter",
+      "photovoltaic",
+      "battery",
+      "bess",
+      "energy storage",
+      "power grid",
+      "charging station",
+      "wind turbine",
+      "光伏",
+      "储能",
+      "电网",
+      "逆变器",
+      "电池",
+      "充电桩"
+    ],
+    "buyerConcerns": [
+      "Grid compatibility",
+      "Load profile",
+      "Lifecycle constraints"
+    ],
+    "proof": [
+      "Efficiency curve",
+      "Grid approval scope",
+      "Warranty conditions"
+    ],
+    "sections": [
+      "System scale",
+      "Power and capacity",
+      "Connection requirements"
+    ],
+    "conversionHook": "Share a load profile and grid region"
+  },
+  {
+    "id": "automotive",
+    "label": "Automotive components",
+    "signals": [
+      "automotive",
+      "auto-components",
+      "auto parts",
+      "brake",
+      "chassis",
+      "powertrain",
+      "vehicle",
+      "transmission",
+      "aftermarket",
+      "fitment",
+      "oe number",
+      "汽车",
+      "汽配",
+      "底盘",
+      "刹车",
+      "制动",
+      "变速箱"
+    ],
+    "buyerConcerns": [
+      "Vehicle fitment",
+      "OE equivalence",
+      "Traceable changes"
+    ],
+    "proof": [
+      "Fitment table",
+      "Approval documents",
+      "Validation record"
+    ],
+    "sections": [
+      "Vehicle platforms",
+      "Part lookup",
+      "Validation evidence"
+    ],
+    "conversionHook": "Send vehicle details and an OE reference"
+  },
+  {
+    "id": "technical-textiles",
+    "label": "Technical textile OEM",
+    "signals": [
+      "textile",
+      "fabric",
+      "woven",
+      "knitted",
+      "nonwoven",
+      "yarn",
+      "upholstery",
+      "garment",
+      "denier",
+      "weave",
+      "technical fiber",
+      "纺织",
+      "纱线",
+      "面料",
+      "无纺布",
+      "织物",
+      "服装"
+    ],
+    "buyerConcerns": [
+      "End use",
+      "Hand feel and finish",
+      "Repeat lot consistency"
+    ],
+    "proof": [
+      "Fiber composition",
+      "Test method",
+      "Swatch approval"
+    ],
+    "sections": [
+      "End-use collection",
+      "Construction and weight",
+      "Color and finish"
+    ],
+    "conversionHook": "Request swatches with target weight and finish"
+  },
+  {
+    "id": "food-cold-chain",
+    "label": "Foodservice and cold chain equipment",
+    "signals": [
+      "refrigeration",
+      "refrigerator",
+      "cold chain",
+      "freezer",
+      "foodservice",
+      "food processing",
+      "commercial kitchen",
+      "ice maker",
+      "espresso",
+      "coffee machine",
+      "coffee equipment",
+      "brewery",
+      "bakery",
+      "冷链",
+      "冷柜",
+      "商厨",
+      "制冷",
+      "咖啡机",
+      "食品机械"
+    ],
+    "buyerConcerns": [
+      "Service volume",
+      "Temperature control",
+      "Cleaning and utilities"
+    ],
+    "proof": [
+      "Operating range",
+      "Hygiene evidence",
+      "Installation sheet"
+    ],
+    "sections": [
+      "Service setting",
+      "Capacity matching",
+      "Cleaning and utilities"
+    ],
+    "conversionHook": "Specify peak demand, utilities and installation space"
+  }
+]

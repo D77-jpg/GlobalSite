@@ -30,6 +30,7 @@ import {
   validatePage,
   validationIdentifiers,
 } from "../../page-validation.service";
+import { matchMoodboards, type GenomePair } from "../../moodboard-genome.service";
 import { absorbUnknownUsage } from "../../usage.service";
 import {
   assertCoffeeAssetVersions,
@@ -378,6 +379,7 @@ export async function queueAgent(
         )
       : undefined;
 
+    let genomes: GenomePair | undefined;
     if (data.step === "design" && data.reuseRunId) {
       const prior = await ownRun(data.reuseRunId, session);
       ensure(
@@ -389,6 +391,7 @@ export async function queueAgent(
         "RUN_NOT_RETRYABLE",
       );
       await assertSnapshot(prior, session);
+      genomes = prior.inputSnapshot.genomes;
       let reused = 0;
       for (const unit of units) {
         const original = prior.steps.find(
@@ -518,7 +521,24 @@ export async function queueAgent(
       data.step === "design"
         ? recommendedDesignPacks(frozenSite).packs
         : presetPack ?? frozenSite.designDirection?.composition?.pack ?? null;
+    if (data.step === "design" && !coffee && !data.reuseRunId) {
+      // Use only structural counts from the research that produced this plan.
+      // No additional fetches, no other site's proposals, even within a tenant.
+      const research = frozenSite.buyerProfile?.referenceUrls?.length
+        ? await AgentRun.findOne({
+            kind: "site.agent", siteId, step: "research", status: "succeeded",
+            "inputSnapshot.site.revision": site.revision,
+            "inputSnapshot.site.planRevision": site.planRevision - 1,
+          }).sort({ _id: -1 })
+            .select("steps.referenceResearch.structure.navigation.path steps.referenceResearch.structure.sections.words steps.referenceResearch.structure.sections.images")
+            .session(session).lean<{ steps: Pick<AgentStepUnit, "referenceResearch">[] }>()
+        : null;
+      const used = (units[0]?.previousDirections ?? []).flatMap(d =>
+        d.page.presentation?.artDirection?.visualMovement ?? []);
+      genomes = matchMoodboards(frozenSite, frozenProducts, research?.steps?.[0]?.referenceResearch, used);
+    }
     const snapshot = {
+      ...(genomes ? { genomes } : {}),
       pages: frozenPages,
       skillProfile: siteSkillProfile(frozenPacks),
       site: frozenSite,
@@ -564,6 +584,7 @@ export async function queueAgent(
                 JSON.stringify({
                   site: snapshot.site,
                   skillHash: snapshot.skillProfile.hash,
+                  ...(genomes ? { genomes } : {}),
                   node: u.node ?? null,
                   ...(u.translationPageId ? { draft: u.draft, language: site.language } : {}),
                   facts: snapshot.facts,

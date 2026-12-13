@@ -1,3 +1,5 @@
+import { repetitionFindings } from "./agents/repetition-guard";
+import type { PageInput } from "../validators/sites.validator";
 import { settle } from "./usage.service";
 import { chromium } from "playwright";
 import fs from "node:fs/promises";
@@ -156,13 +158,13 @@ export async function assetImages(ids: string[]) {
 }
 
 // Measurements support a critique; they never claim subjective visual excellence.
-export function measuredFindings(metrics: any[]) {
+export function measuredFindings(metrics: any[], page?: PageInput) {
   const findings: {
     blockKey: string | null;
     code: "layout" | "repetition" | "imagery";
     severity: "warning" | "error";
     recommendation: string;
-  }[] = [];
+  }[] = page ? repetitionFindings(page) : [];
   if (metrics.some((m) => m.discoverySections > 1))
     findings.push({
       blockKey: null,

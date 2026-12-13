@@ -3,7 +3,7 @@ import { brandMarkSpecSchema } from "../svg-logo-compiler.service";
 import { ensure } from "../../errors";
 import * as v from "../../validators/sites.validator";
 import { resolveAgentPage } from "../section-design.service";
-import { compositionIssues } from "../site-composition.service";
+import { compositionIssues, inheritArtDirection, lockMoodboard } from "../site-composition.service";
 import { ROLE_DISALLOWED_BLOCKS } from "../b2b-planning.service";
 import {
   assembleCoffeeHome,
@@ -78,6 +78,9 @@ const NULLABLE_COMPOSITION_AXES = [
   "surface",
   "headerStyle",
   "radius",
+  "surfaceStyle",
+  "headerBehavior",
+  "rhythmCadence",
 ] as const;
 const NULLABLE_PRESENTATION_FIELDS = [
   "inquiryHeading",
@@ -109,6 +112,8 @@ export function normalizeNullableAxes(input: unknown, depth = 0): unknown {
   const presentation = out.presentation;
   if (isRecord(presentation)) {
     const p: Record<string, unknown> = { ...presentation };
+    // This field is derived by the server, not authored in model JSON.
+    delete p.artDirection;
     for (const k of NULLABLE_PRESENTATION_FIELDS)
       if (p[k] === null) delete p[k];
     if (isRecord(p.composition)) {
@@ -336,6 +341,8 @@ export function repairDraftPage(
     identifiers: snapshotIdentifiers(run),
     coffeeProducts: snapshotCoffeeProducts(run),
   };
+  if (run.step === "content" || run.step === "refine")
+    page = inheritArtDirection(page, site.designDirection);
   // The image pass still needs the proposed layout so it can fill its slots.
   // Validate and capture the final draft with the same layout fallback as design.
   return repairGeneratedPage(
@@ -760,6 +767,8 @@ export function prepareDesignPage(
   const node = unit.node;
   ensure(node, 409, "PLAN_INVALID");
   if (!coffee) d.page = resolveAgentPage(d.page);
+  if (!coffee && unit.pageKind === "home" && unit.directionKey)
+    d.page = lockMoodboard(d.page, run.inputSnapshot.genomes?.[unit.directionKey]);
   const pageContext = {
     type: node.type,
     productId: node.productId,
@@ -781,17 +790,8 @@ export function prepareDesignPage(
         u.pageKind === "home" &&
         u.status === "succeeded",
     );
-    const homeComp = (home?.output as { page?: v.PageInput } | null)?.page
-      ?.presentation?.composition;
-    if (homeComp) {
-      d.page = {
-        ...d.page,
-        presentation: {
-          ...d.page.presentation,
-          composition: homeComp,
-        },
-      };
-    }
+    const identity = (home?.output as { page?: v.PageInput } | null)?.page?.presentation;
+    if (identity) d.page = inheritArtDirection(d.page, identity);
   }
   if (!coffee) d.page = repairGeneratedPage(run, d.page, pageContext);
   validateGeneratedComposition(run, d.page, node.type);
