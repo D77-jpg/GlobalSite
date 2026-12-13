@@ -1,0 +1,346 @@
+[
+  {
+    "id": "nordic-white",
+    "surfaceStyle": "frameless",
+    "gridRatio": "editorial-narrow",
+    "headerBehavior": "transparent-overlay",
+    "rhythmCadence": "airy-gallery",
+    "lightingMood": "nordic-daylight",
+    "typography": "editorial",
+    "palette": "ivory",
+    "typeMood": "Quiet humanist sans, restrained display weights",
+    "colorMood": "Chalk, ash and muted moss",
+    "headers": [
+      "minimal",
+      "centered-wordmark",
+      "editorial"
+    ],
+    "heroes": [
+      "panorama",
+      "editorial",
+      "split"
+    ],
+    "signals": [
+      "daylight",
+      "sustainability",
+      "timber",
+      "nordic",
+      "自然光",
+      "北欧"
+    ],
+    "accentRange": [
+      "#56684c",
+      "#829478"
+    ]
+  },
+  {
+    "id": "danish-gallery",
+    "surfaceStyle": "frameless",
+    "gridRatio": "asymmetric-5-7",
+    "headerBehavior": "solid",
+    "rhythmCadence": "airy-gallery",
+    "lightingMood": "architectural-warm",
+    "typography": "editorial",
+    "palette": "clay",
+    "typeMood": "Editorial serif titles, short sans captions",
+    "colorMood": "Warm plaster and earthen highlights",
+    "headers": [
+      "editorial",
+      "centered-wordmark",
+      "minimal"
+    ],
+    "heroes": [
+      "dual-collage",
+      "editorial",
+      "split"
+    ],
+    "signals": [
+      "design",
+      "collection",
+      "hospitality",
+      "interior",
+      "gallery",
+      "画廊",
+      "设计"
+    ],
+    "accentRange": [
+      "#91442e",
+      "#bc7141"
+    ]
+  },
+  {
+    "id": "museum-noir",
+    "surfaceStyle": "tonal-band",
+    "gridRatio": "full-bleed",
+    "headerBehavior": "transparent-overlay",
+    "rhythmCadence": "airy-gallery",
+    "lightingMood": "cinematic-dark",
+    "typography": "luxury",
+    "palette": "obsidian",
+    "typeMood": "High-contrast display faces and spare labels",
+    "colorMood": "Ink, bone white and a narrow brass accent",
+    "headers": [
+      "centered-wordmark",
+      "minimal",
+      "editorial"
+    ],
+    "heroes": [
+      "centered-monolith",
+      "panorama",
+      "editorial"
+    ],
+    "signals": [
+      "luxury",
+      "sculptural",
+      "premium",
+      "audio",
+      "高端",
+      "奢华"
+    ],
+    "accentRange": [
+      "#b79053",
+      "#ecd7a3"
+    ]
+  },
+  {
+    "id": "swiss-grid",
+    "surfaceStyle": "hairline",
+    "gridRatio": "asymmetric-8-4",
+    "headerBehavior": "solid",
+    "rhythmCadence": "dense-engineering",
+    "lightingMood": "industrial-crisp",
+    "typography": "technical",
+    "palette": "graphite",
+    "typeMood": "Rational grotesk with tabular figures",
+    "colorMood": "Graphite lines and one signal red",
+    "headers": [
+      "utility-bar",
+      "classic",
+      "minimal"
+    ],
+    "heroes": [
+      "spec-rail",
+      "asymmetric-data",
+      "split"
+    ],
+    "signals": [
+      "precision",
+      "tolerance",
+      "measurement",
+      "technical",
+      "精密",
+      "工程"
+    ],
+    "accentRange": [
+      "#9c1c26",
+      "#d63316"
+    ]
+  },
+  {
+    "id": "silicon-clear",
+    "surfaceStyle": "soft-card",
+    "gridRatio": "asymmetric-7-5",
+    "headerBehavior": "solid",
+    "rhythmCadence": "balanced-editorial",
+    "lightingMood": "studio-minimal",
+    "typography": "geometric",
+    "palette": "cobalt",
+    "typeMood": "Geometric display sans and compact annotation",
+    "colorMood": "Cloud white with luminous cobalt",
+    "headers": [
+      "floating-glass",
+      "minimal",
+      "classic"
+    ],
+    "heroes": [
+      "split",
+      "stacked",
+      "centered-monolith"
+    ],
+    "signals": [
+      "software",
+      "cloud",
+      "integration",
+      "modern",
+      "digital",
+      "数字",
+      "科技"
+    ],
+    "accentRange": [
+      "#2144c9",
+      "#2973f5"
+    ]
+  },
+  {
+    "id": "clinical-optics",
+    "surfaceStyle": "hairline",
+    "gridRatio": "balanced",
+    "headerBehavior": "solid",
+    "rhythmCadence": "balanced-editorial",
+    "lightingMood": "clinical-bright",
+    "typography": "sans",
+    "palette": "ocean",
+    "typeMood": "Open sans counters, level hierarchy and legible units",
+    "colorMood": "Cool whites, glass and clean teal",
+    "headers": [
+      "classic",
+      "minimal",
+      "floating-glass"
+    ],
+    "heroes": [
+      "split",
+      "asymmetric-data",
+      "editorial"
+    ],
+    "signals": [
+      "medical",
+      "clinical",
+      "optics",
+      "laboratory",
+      "光学",
+      "医疗"
+    ],
+    "accentRange": [
+      "#006661",
+      "#188496"
+    ]
+  },
+  {
+    "id": "brutalist-stone",
+    "surfaceStyle": "tonal-band",
+    "gridRatio": "asymmetric-8-4",
+    "headerBehavior": "solid",
+    "rhythmCadence": "balanced-editorial",
+    "lightingMood": "nordic-daylight",
+    "typography": "geometric",
+    "palette": "graphite",
+    "typeMood": "Bold block titles and compact industrial captions",
+    "colorMood": "Raw stone greys with oxide accents",
+    "headers": [
+      "editorial",
+      "classic",
+      "utility-bar"
+    ],
+    "heroes": [
+      "panorama",
+      "stacked",
+      "centered-monolith"
+    ],
+    "signals": [
+      "architecture",
+      "structural",
+      "stone",
+      "concrete",
+      "建筑",
+      "石材"
+    ],
+    "accentRange": [
+      "#813628",
+      "#ba5739"
+    ]
+  },
+  {
+    "id": "craft-atelier",
+    "surfaceStyle": "soft-card",
+    "gridRatio": "editorial-narrow",
+    "headerBehavior": "transparent-overlay",
+    "rhythmCadence": "airy-gallery",
+    "lightingMood": "architectural-warm",
+    "typography": "luxury",
+    "palette": "forest",
+    "typeMood": "Book serif, gentle contrast and tactile captions",
+    "colorMood": "Linen, clay and deep olive",
+    "headers": [
+      "centered-wordmark",
+      "editorial",
+      "minimal"
+    ],
+    "heroes": [
+      "dual-collage",
+      "centered-monolith",
+      "editorial"
+    ],
+    "signals": [
+      "craft",
+      "material",
+      "textile",
+      "handmade",
+      "workshop",
+      "材质",
+      "手工"
+    ],
+    "accentRange": [
+      "#49512b",
+      "#84734f"
+    ]
+  },
+  {
+    "id": "industrial-flagship",
+    "surfaceStyle": "tonal-band",
+    "gridRatio": "asymmetric-7-5",
+    "headerBehavior": "transparent-overlay",
+    "rhythmCadence": "dense-engineering",
+    "lightingMood": "cinematic-dark",
+    "typography": "technical",
+    "palette": "obsidian",
+    "typeMood": "Condensed display type, neutral technical labels",
+    "colorMood": "Black steel, white and a copper signal",
+    "headers": [
+      "utility-bar",
+      "floating-glass",
+      "classic"
+    ],
+    "heroes": [
+      "asymmetric-data",
+      "split",
+      "panorama"
+    ],
+    "signals": [
+      "industrial",
+      "machinery",
+      "factory",
+      "robot",
+      "工业",
+      "机械"
+    ],
+    "accentRange": [
+      "#bf743a",
+      "#ffb065"
+    ]
+  },
+  {
+    "id": "minimal-index",
+    "surfaceStyle": "hairline",
+    "gridRatio": "sticky-split",
+    "headerBehavior": "solid",
+    "rhythmCadence": "dense-engineering",
+    "lightingMood": "studio-minimal",
+    "typography": "sans",
+    "palette": "ivory",
+    "typeMood": "Compact sans index and aligned model codes",
+    "colorMood": "Paper white, charcoal and a single cool accent",
+    "headers": [
+      "minimal",
+      "utility-bar",
+      "classic"
+    ],
+    "heroes": [
+      "spec-rail",
+      "stacked",
+      "asymmetric-data"
+    ],
+    "signals": [
+      "catalogue",
+      "wholesale",
+      "distributor",
+      "multi-sku",
+      "catalog",
+      "批发",
+      "目录"
+    ],
+    "accentRange": [
+      "#36556c",
+      "#5666ad"
+    ]
+  }
+]

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { brandMarkSpecSchema } from "../validators/brand-mark.validator";
 
 /**
  * S49-C1: Sandboxed Bespoke Creative Design & Static CSS AST Compiler.
@@ -55,6 +56,11 @@ export const creativeTokensSchema = z
   })
   .strict();
 
+export const lightingMoodSchema = z.enum([
+  "nordic-daylight", "clinical-bright", "architectural-warm",
+  "studio-minimal", "industrial-crisp", "cinematic-dark",
+]);
+
 export const creativeDesignSchema = z
   .object({
     version: z.literal("creative-v1"),
@@ -63,6 +69,8 @@ export const creativeDesignSchema = z
     tokens: creativeTokensSchema,
     bespokeCss: z.string().max(8000).default(""),
     imageMood: z.string().trim().max(280).optional(),
+    lightingMood: lightingMoodSchema.optional(),
+    brandMark: brandMarkSpecSchema.optional(),
   })
   .strict();
 

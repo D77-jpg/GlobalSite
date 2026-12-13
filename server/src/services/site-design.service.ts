@@ -132,6 +132,9 @@ export async function selectDesign(
       ...(presentation.composition
         ? { composition: presentation.composition }
         : {}),
+      ...(presentation.artDirection
+        ? { artDirection: presentation.artDirection }
+        : {}),
       ...(presentation.creative
         ? { creative: presentation.creative }
         : {}),

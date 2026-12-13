@@ -17744,6 +17744,21 @@ components:
           type: string
           format: uri
           maxLength: 240
+    SiteArtDirection:
+      type: object
+      additionalProperties: false
+      description: Private bounded identity for a selected design. Header, palette and typography are in composition, and the optional original mark and tokens in creative. Never a source of product claims.
+      required: [version, tradeArchetype, visualMovement, gridRatio, surfaceStyle, headerBehavior, rhythmCadence, lightingMood, accentHint]
+      properties:
+        version: { const: "genomes-v1" }
+        tradeArchetype: { enum: [custom-manufacturing, precision-medical, architectural-projects, heavy-lines, consumer-channel, standard-components, materials-packaging, connected-systems, energy-grid, automotive, technical-textiles, food-cold-chain] }
+        visualMovement: { enum: [nordic-white, danish-gallery, museum-noir, swiss-grid, silicon-clear, clinical-optics, brutalist-stone, craft-atelier, industrial-flagship, minimal-index] }
+        gridRatio: { enum: [balanced, asymmetric-7-5, asymmetric-5-7, asymmetric-8-4, editorial-narrow, full-bleed, sticky-split] }
+        surfaceStyle: { enum: [frameless, hairline, soft-card, tonal-band] }
+        headerBehavior: { enum: [solid, transparent-overlay] }
+        rhythmCadence: { enum: [airy-gallery, balanced-editorial, dense-engineering] }
+        lightingMood: { $ref: "#/components/schemas/LightingMood" }
+        accentHint: { type: string, pattern: "^#[0-9a-f]{6}$" }
     SiteComposition:
       type: object
       description: >-
@@ -17767,6 +17782,9 @@ components:
           enum: [light, warm, contrast]
         headerStyle:
           enum: [classic, editorial, minimal, utility-bar, centered-wordmark, floating-glass]
+        surfaceStyle: { enum: [frameless, hairline, soft-card, tonal-band] }
+        headerBehavior: { enum: [solid, transparent-overlay] }
+        rhythmCadence: { enum: [airy-gallery, balanced-editorial, dense-engineering] }
         radius:
           enum: [sharp, subtle, rounded]
         pack:
@@ -17825,6 +17843,8 @@ components:
             - spec-rail
         composition:
           $ref: "#/components/schemas/SiteComposition"
+        artDirection:
+          $ref: "#/components/schemas/SiteArtDirection"
         creative:
           $ref: "#/components/schemas/SiteCreativeDesign"
         designNotes:
@@ -17847,6 +17867,80 @@ components:
         - visualStyle
         - heroLayout
         - designNotes
+    LightingMood:
+      type: string
+      enum: [nordic-daylight, clinical-bright, architectural-warm, studio-minimal, industrial-crisp, cinematic-dark]
+    SiteBrandMark:
+      type: object
+      additionalProperties: false
+      description: Optional private geometry metadata. The ink, including strokes, must fit in [4,36] on a 40-unit square. No markup or external assets.
+      required: [concept, wordmarkCase, wordmarkTracking, primitives]
+      properties:
+        viewBox: { const: "0 0 40 40" }
+        concept: { type: string, minLength: 2, maxLength: 120, description: Private rationale only. }
+        wordmarkCase: { enum: [original, upper, title] }
+        wordmarkTracking: { enum: [tight, normal, wide] }
+        accentColor: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+        primitives:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items:
+            oneOf:
+              - type: object
+                additionalProperties: false
+                required: [type, d]
+                properties:
+                  type: { const: path }
+                  fill: { enum: [currentColor, accent, none] }
+                  stroke: { enum: [currentColor, accent, none] }
+                  strokeWidth: { type: number, minimum: 1.2, maximum: 3.6 }
+                  d: { type: string, minLength: 2, maxLength: 260, pattern: '^[MLHVCSQTAZmlhvcsqtaz0-9.,\s+-]+$' }
+              - type: object
+                additionalProperties: false
+                required: [type, cx, cy, r]
+                properties:
+                  type: { const: circle }
+                  fill: { enum: [currentColor, accent, none] }
+                  stroke: { enum: [currentColor, accent, none] }
+                  strokeWidth: { type: number, minimum: 1.2, maximum: 3.6 }
+                  cx: { type: number, minimum: 4, maximum: 36 }
+                  cy: { type: number, minimum: 4, maximum: 36 }
+                  r: { type: number, exclusiveMinimum: 0, maximum: 16 }
+              - type: object
+                additionalProperties: false
+                required: [type, x, y, width, height]
+                properties:
+                  type: { const: rect }
+                  fill: { enum: [currentColor, accent, none] }
+                  stroke: { enum: [currentColor, accent, none] }
+                  strokeWidth: { type: number, minimum: 1.2, maximum: 3.6 }
+                  x: { type: number, minimum: 4, maximum: 36 }
+                  y: { type: number, minimum: 4, maximum: 36 }
+                  width: { type: number, exclusiveMinimum: 0, maximum: 32 }
+                  height: { type: number, exclusiveMinimum: 0, maximum: 32 }
+                  rx: { type: number, minimum: 0, maximum: 16 }
+              - type: object
+                additionalProperties: false
+                required: [type, x1, y1, x2, y2]
+                properties:
+                  type: { const: line }
+                  fill: { enum: [currentColor, accent, none] }
+                  stroke: { enum: [currentColor, accent, none] }
+                  strokeWidth: { type: number, minimum: 1.2, maximum: 3.6 }
+                  x1: { type: number, minimum: 4, maximum: 36 }
+                  y1: { type: number, minimum: 4, maximum: 36 }
+                  x2: { type: number, minimum: 4, maximum: 36 }
+                  y2: { type: number, minimum: 4, maximum: 36 }
+              - type: object
+                additionalProperties: false
+                required: [type, points]
+                properties:
+                  type: { const: polygon }
+                  fill: { enum: [currentColor, accent, none] }
+                  stroke: { enum: [currentColor, accent, none] }
+                  strokeWidth: { type: number, minimum: 1.2, maximum: 3.6 }
+                  points: { type: string, minLength: 11, maxLength: 260, pattern: '^[0-9., ]+$' }
     SiteCreativeDesign:
       type: object
       description: S49-C1 Sandboxed bespoke creative design tokens and AST-compiled scoped CSS specification.
@@ -17891,6 +17985,8 @@ components:
             sectionGapPx: { type: integer, minimum: 48, maximum: 144 }
         bespokeCss: { type: string, maxLength: 8000 }
         imageMood: { type: string, maxLength: 280 }
+        lightingMood: { $ref: "#/components/schemas/LightingMood" }
+        brandMark: { $ref: "#/components/schemas/SiteBrandMark" }
     CanvasSuggestionTarget:
       type: string
       pattern: '^(headline|summary|primaryActionLabel|block:[a-z][a-z0-9-]{0,59}:(heading|body)|product:[a-f0-9]{24}:pitch)$'
@@ -18216,6 +18312,10 @@ components:
                 - spec-rail
             composition:
               $ref: "#/components/schemas/SiteComposition"
+            creative:
+              $ref: "#/components/schemas/SiteCreativeDesign"
+            artDirection:
+              $ref: "#/components/schemas/SiteArtDirection"
             density:
               enum:
                 - comfortable

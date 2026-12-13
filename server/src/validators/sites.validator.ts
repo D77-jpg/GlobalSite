@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { objectId, revision } from "./catalog.validator";
-import { creativeDesignSchema } from "../services/creative-compiler.service";
+import { creativeDesignSchema, lightingMoodSchema } from "../services/creative-compiler.service";
 export const templates = [
   { id: "adaptive", name: "Agent-composed website", industry: "adaptive" },
   { id: "machinery", name: "Machinery & equipment", industry: "machinery" },
@@ -396,6 +396,29 @@ export const block = z
     refs: z.array(factRef).max(50),
   })
   .strict();
+export const tradeArchetypeId = z.enum([
+  "custom-manufacturing", "precision-medical", "architectural-projects",
+  "heavy-lines", "consumer-channel", "standard-components", "materials-packaging",
+  "connected-systems", "energy-grid", "automotive", "technical-textiles", "food-cold-chain",
+]);
+export const visualMovementId = z.enum([
+  "nordic-white", "danish-gallery", "museum-noir", "swiss-grid", "silicon-clear",
+  "clinical-optics", "brutalist-stone", "craft-atelier", "industrial-flagship", "minimal-index",
+]);
+const surfaceStyle = z.enum(["frameless", "hairline", "soft-card", "tonal-band"]);
+const headerBehavior = z.enum(["solid", "transparent-overlay"]);
+const rhythmCadence = z.enum(["airy-gallery", "balanced-editorial", "dense-engineering"]);
+export const artDirection = z.strictObject({
+  version: z.literal("genomes-v1"),
+  tradeArchetype: tradeArchetypeId,
+  visualMovement: visualMovementId,
+  gridRatio: z.enum(["balanced", "asymmetric-7-5", "asymmetric-5-7", "asymmetric-8-4", "editorial-narrow", "full-bleed", "sticky-split"]),
+  surfaceStyle,
+  headerBehavior,
+  rhythmCadence,
+  lightingMood: lightingMoodSchema,
+  accentHint: z.string().regex(/^#[0-9a-f]{6}$/),
+});
 export const composition = z
   .object({
     version: z.literal("v1"),
@@ -414,6 +437,9 @@ export const composition = z
     navigation: z.enum(["catalogue", "capabilities", "solutions"]),
     productLayout: z.enum(["cards", "rows", "gallery"]),
     surface: z.enum(["light", "warm", "contrast"]).optional(),
+    surfaceStyle: surfaceStyle.optional(),
+    headerBehavior: headerBehavior.optional(),
+    rhythmCadence: rhythmCadence.optional(),
     headerStyle: z
       .enum([
         "classic",
@@ -451,6 +477,7 @@ export const presentation = z
     ]),
     composition: composition.optional(),
     creative: creativeDesignSchema.optional(),
+    artDirection: artDirection.optional(),
     designNotes: z.string().max(500),
     density: z.enum(["comfortable", "compact"]).optional(),
     primaryActionTarget: z

@@ -1534,11 +1534,18 @@ test("structured item claims and links cannot bypass facts or tenant asset owner
 
 test("review captures are private, metered once, and refine creates a new unapproved revision", async () => {
   const site = await planSite(await newSite());
-  const page = (
+  const original = (
     await a.client.request("POST", "/sites/" + site.id + "/pages", {
       nodeKey: "home",
     })
   ).body.data;
+  const repeated = draft("Discuss the intended application with the engineering team.");
+  repeated.blocks.push(...["process", "options"].map(key => ({ ...repeated.blocks[0], key })));
+  const saved = await a.client.request("PATCH", "/pages/" + original.id, {
+    revision: original.revision, data: repeated,
+  });
+  assert.equal(saved.status, 200);
+  const page = saved.body.data;
   const { processSiteAgent } = await import(
     "../src/services/site-agents.service"
   );
@@ -1582,6 +1589,7 @@ test("review captures are private, metered once, and refine creates a new unappr
       async (_system, input, _op, save) => {
         assert.equal((input as any).task, "review");
         assert.equal((input as any).browser.length, 3);
+        assert.ok((input as any).measuredFindings.some((f:any) => f.code === "repetition" && f.blockKey === "process"));
         const result = { output: report, tokens: 20 };
         await save(result);
         return result;
@@ -1609,6 +1617,7 @@ test("review captures are private, metered once, and refine creates a new unappr
   const run = (await a.client.request("GET", "/agent-runs/" + r.body.data.id))
     .body.data;
   assert.equal(run.steps[0].output.requiresHumanVisualReview, true);
+  assert.ok(run.steps[0].output.findings.some((f:any) => f.code === "repetition" && f.blockKey === "process"));
   const shot = "/agent-runs/" + run.id + "/screenshots/home/375";
   const shotResponse = await a.client.request("GET", shot);
   assert.equal(shotResponse.status, 200);
@@ -1646,6 +1655,7 @@ test("review captures are private, metered once, and refine creates a new unappr
           refinedTask,
           async (_s, input, _o, save) => {
             assert((input as any).review.findings.length);
+            assert.ok((input as any).review.findings.some((f:any) => f.code === "repetition" && f.blockKey === "process"));
             const result = {
               output: {
                 page: draft(
@@ -1977,7 +1987,23 @@ test("design proposals run once in Worker, stay private, select atomically and e
   let calls = 0;
   const provider = async (_s: any, _i: any, _o: any, save: any) => {
     calls++;
-    const result = { output: proposals(), tokens: 25 };
+    const output = proposals();
+    const creative = {
+      version: "creative-v1", conceptName: "Quiet forms",
+      moodSummary: "Soft shadows and narrow captions", bespokeCss: "",
+      brandMark: {
+        concept: "Folded form", wordmarkCase: "original", wordmarkTracking: "normal",
+        primitives: [{type: "circle", cx: 20, cy: 20, r: 12}],
+      },
+      tokens: {
+        bgCanvas: "#f6f7f9", bgSurface: "#ffffff", bgContrast: "#101622",
+        inkPrimary: "#0f172a", inkSecondary: "#475569", inkOnContrast: "#ffffff",
+        accent: "#0f766e", accentInk: "#ffffff", hairline: "#ccddee",
+        displayFont: "space-grotesk", bodyFont: "inter",
+      },
+    };
+    Object.assign(output.directions[0].page.presentation, { creative });
+    const result = { output, tokens: 25 };
     await save(result);
     return result;
   };
@@ -2016,6 +2042,9 @@ test("design proposals run once in Worker, stay private, select atomically and e
   const chosen = results[0].body.data;
   assert.equal(chosen.designDirection.visualStyle, "organic");
   assert.equal(chosen.designDirection.composition.typography, "editorial");
+  assert.deepEqual(chosen.designDirection.artDirection, run.inputSnapshot.genomes.primary.artDirection);
+  assert.equal(chosen.designDirection.creative.brandMark.primitives[0].r, 12);
+  assert.equal(chosen.designDirection.creative.lightingMood, chosen.designDirection.artDirection.lightingMood);
   assert.equal(
     await tenant(() =>
       m.AuditLog.countDocuments({
@@ -2052,6 +2081,8 @@ test("design proposals run once in Worker, stay private, select atomically and e
     await a.client.request("GET", "/sites/" + site.id + "/pages")
   ).body.data.items.find((p: any) => p.nodeKey === "contact");
   assert.equal(generated.presentation.visualStyle, "organic");
+  assert.deepEqual(generated.presentation.artDirection, chosen.designDirection.artDirection);
+  assert.deepEqual(generated.presentation.creative, chosen.designDirection.creative);
   assert.deepEqual(
     generated.presentation.composition,
     chosen.designDirection.composition,
@@ -2504,11 +2535,13 @@ test("business strategy pairs home/detail atomically, isolates previews and bloc
   );
   assert.equal(selected.status, 200, JSON.stringify(selected.body));
   assert.equal(selected.body.data.designDirection.detailNodeKey, "interiors");
+  assert.ok(selected.body.data.designDirection.artDirection?.visualMovement);
   const pages = (await a.client.request("GET", "/sites/" + site.id + "/pages"))
     .body.data.items;
   assert.equal(pages.length, 2);
   assert(pages.every((p: any) => p.status === "draft"));
   assert(pages.every((p: any) => p.blocks.every((b: any) => b.design)));
+  for (const p of pages) assert.deepEqual(p.presentation.artDirection, selected.body.data.designDirection.artDirection);
   assert.equal(
     (await queue(selected.body.data, "content")).body.error.code,
     "PILOT_REVIEW_REQUIRED",

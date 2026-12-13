@@ -1,3 +1,4 @@
+import type { GenomePair } from "../moodboard-genome.service";
 import type mongoose from "mongoose";
 import type { z } from "zod";
 import type { AgentResult } from "../site-agent-provider.service";
@@ -128,6 +129,8 @@ export type AgentSnapshotSite = {
   productIds: string[];
   businessBrief?: string;
   buyerProfile?: {
+    businessModel?: string;
+    buyerNeeds?: string[];
     audiences?: string[];
     primaryAction?: string;
     referenceUrls?: string[];
@@ -138,6 +141,8 @@ export type AgentSnapshotSite = {
     visualStyle?: string;
     density?: string;
     detailNodeKey?: string;
+    artDirection?: NonNullable<PageInput["presentation"]>["artDirection"];
+    heroLayout?: NonNullable<PageInput["presentation"]>["heroLayout"];
     composition?: NonNullable<PageInput["presentation"]>["composition"];
     creative?: NonNullable<PageInput["presentation"]>["creative"];
   } | null;
@@ -157,6 +162,7 @@ export type AgentSnapshotSite = {
 };
 
 export type AgentInputSnapshot = {
+  genomes?: GenomePair;
   pages: AgentSnapshotPage[];
   skillProfile?: {
     version: string;
