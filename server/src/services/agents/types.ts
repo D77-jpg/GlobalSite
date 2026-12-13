@@ -1,3 +1,4 @@
+import type { Aesthetics, ViewportMetrics } from "../creative-critique.service";
 import type mongoose from "mongoose";
 import type { z } from "zod";
 import type { AgentResult } from "../site-agent-provider.service";
@@ -62,6 +63,7 @@ export type AgentCaptureMetric = {
 };
 
 export type AgentCaptureData = {
+  guardrails?: ViewportMetrics[];
   artifactKey: string;
   metrics: AgentCaptureMetric[];
 };
@@ -192,6 +194,17 @@ export type AgentStepUnit = {
       recommendation: string;
     }>;
   };
+  polishConsent?: true;
+  polish?: {
+    reviewId: string;
+    pageId: string;
+    card?: Aesthetics;
+    keys: string[];
+    localRounds: number;
+    localDone?: boolean;
+    changed?: boolean;
+    aiRounds: number;
+  };
   beforeCapture?: AgentCaptureData;
   afterCapture?: AgentCaptureData;
   afterCaptureKey?: string;
@@ -298,6 +311,7 @@ export type ProviderCallable = (
   operationId: string,
   save: (r: AgentResult) => Promise<void>,
   images?: { label: string; data: string }[],
+  beforeSend?: () => Promise<void>,
 ) => Promise<AgentResult>;
 
 export type ReviewCapturer = (

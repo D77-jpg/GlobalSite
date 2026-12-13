@@ -1,3 +1,4 @@
+import { aestheticInput } from "../creative-critique.service";
 import { z } from "zod";
 import { ensure } from "../../errors";
 import * as v from "../../validators/sites.validator";
@@ -56,6 +57,7 @@ export const reviewOutput = z
           .strict(),
       )
       .max(12),
+    aesthetics: aestheticInput.nullable().optional(),
     // S35 stage D: optional subjective 1-5 scores. They are used only when the
     // run actually sent screenshots to a vision model (visualInput=true).
     scores: z

@@ -184,6 +184,22 @@ export async function queueAgent(
     const units: Partial<AgentStepUnit>[] = [];
     const frozenSite = siteDto(site);
     const coffeeHome = planNodes.find((n) => usesCoffeeHome(frozenSite, n));
+    const polish = data.step === "review" && data.polishConsent;
+    if (polish) {
+      ensure(!site.demoOnly && !site.demoMode, 409, "DEMO_ONLY");
+      ensure(
+        !pages.some((p) => p.nodeKey === data.pageKey && p.retiredPath),
+        409,
+        "SOURCE_CHANGED",
+      );
+      ensure(
+        !coffeeHome || coffeeHome.key !== data.pageKey,
+        409,
+        "PLAN_INVALID",
+      );
+      if (site.templateId === "adaptive" || site.plan?.strategy)
+        ensure(site.designDirection, 409, "DESIGN_REQUIRED");
+    }
 
     if (data.step === "translate") {
       ensure(!site.demoOnly, 409, "DEMO_ONLY");
@@ -256,6 +272,7 @@ export async function queueAgent(
           expectedRevision: page?.revision ?? 0,
           ...(draft ? { draft } : {}),
           ...(review ? { review, beforeCapture } : {}),
+          ...(polish ? { polishConsent: true as const } : {}),
           instructions: data.instructions ?? "",
         });
       }
@@ -617,7 +634,10 @@ export async function retryAgent(id: string, actor: string, input?: unknown) {
   let result!: AgentRunDoc;
   await mongoose.connection.transaction(async (session) => {
     const r = await ownRun(id, session);
-    if (r.step === "translate") {
+    if (
+      r.step === "translate" ||
+      r.steps.some((u) => u.polishConsent || u.polish)
+    ) {
       v.translateDraftsInput.parse(input);
       await assertSnapshot(r, session);
     }
@@ -628,6 +648,20 @@ export async function retryAgent(id: string, actor: string, input?: unknown) {
       { session },
     );
     ensure(["failed", "paused"].includes(r.status), 409, "RUN_NOT_RETRYABLE");
+    const automatic = r.steps[0];
+    // A dispatched targeted edit consumes its sole attempt even on an
+    // ambiguous delivery. Resume saved results, never dispatch a replacement.
+    if (
+      automatic?.polish &&
+      automatic.polish.aiRounds &&
+      !automatic.pendingResult
+    ) {
+      ensure(
+        r.errorCode === "AI_USAGE_UNKNOWN" && r.status === "paused",
+        409,
+        "RUN_NOT_RETRYABLE",
+      );
+    }
     // S35 acceptance fix: an explicit retry of an unknown outcome is absorbed
     // by the platform (reservation released, customer not charged, record
     // marked for reconciliation), also above the monthly automatic limit. A
@@ -645,6 +679,18 @@ export async function retryAgent(id: string, actor: string, input?: unknown) {
           session,
           { force: true },
         );
+    }
+    if (automatic?.polish?.aiRounds && !automatic.pendingResult) {
+      r.status = "failed";
+      r.active = false;
+      r.errorCode = "POLISH_LIMIT";
+      await r.save({ session });
+      await AuditLog.create(
+        [{ action: "site.polish.reconciled", actorId: actor, targetId: id }],
+        { session },
+      );
+      result = r;
+      return;
     }
     ensure(
       !(await AgentRun.exists({

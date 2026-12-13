@@ -1,3 +1,5 @@
+import { enqueuePolish } from "./polish";
+import { measuredDefects, polishPlan, scoreVisualCritique } from "../../creative-critique.service";
 import { translateCopy } from "../translation";
 import mongoose from "mongoose";
 import { z } from "zod";
@@ -59,6 +61,7 @@ export async function applyUnit(
         session,
       );
     let output: unknown = result.output;
+    let queuePolish: (() => Promise<void>) | undefined;
 
     if (r.step === "interview") {
       const d = v.interviewOutput.parse(output);
@@ -100,7 +103,11 @@ export async function applyUnit(
       );
       const report = reviewOutput.parse(output);
       const capture = unit.capture!;
-      const visualReview = !!(result.visualInput ?? unit.visualInput);
+      const visualReview =
+        result.visualInput === true &&
+        result.reviewMode === "visual" &&
+        !!report.aesthetics;
+      const card = visualReview ? scoreVisualCritique(report.aesthetics) : undefined;
       // S35 stage D: deterministic baseline; model scores only with screenshots.
       const baseline = baselineReport(
         unit.draft!,
@@ -108,8 +115,7 @@ export async function applyUnit(
         unit.node?.type ?? "home",
         { visualInput: visualReview, modelScores: report.scores ?? null },
       );
-      const { scores: _modelScores, ...reportBody } = report;
-      void _modelScores;
+      const reportBody = { summary: report.summary, findings: report.findings };
       const validation = validatePage(unit.draft!, r.inputSnapshot.facts, {
         productId: unit.node?.productId,
         productIds: site.productIds.map(String),
@@ -165,14 +171,38 @@ export async function applyUnit(
           recommendation,
         });
       }
+      const hard = card?.corrections.find((c) => c.severity === "error");
+      if (hard || measuredDefects(capture).length) {
+        reportBody.findings.unshift({
+          code: "layout",
+          severity: "error",
+          blockKey: hard?.target ?? null,
+          recommendation:
+            hard?.instruction ??
+            "Inspect the measured layout or image defects on desktop and mobile before approval.",
+        });
+        reportBody.findings = reportBody.findings.slice(0, 12);
+      }
+      const child =
+        unit.polishConsent && polishPlan(card, capture).triggered
+          ? new mongoose.Types.ObjectId()
+          : null;
+      if (child)
+        queuePolish = () =>
+          enqueuePolish(r, unit, String(current!._id), card, child, session);
       output = {
         ...reportBody,
+        ...(child ? { polishRunId: String(child) } : {}),
+        ...(card ? { aesthetics: card } : {}),
+        visualInput: visualReview,
         baseline,
         metrics: capture.metrics,
-        requiresHumanVisualReview: !(result.visualInput ?? unit.visualInput),
-        reviewMode:
-          result.reviewMode ??
-          ((result.visualInput ?? unit.visualInput) ? "visual" : "text"),
+        requiresHumanVisualReview: !visualReview,
+        reviewMode: visualReview
+          ? "visual"
+          : result.reviewMode === "structural"
+            ? "structural"
+            : "text",
         screenshots: [375, 768, 1440].map((width) => ({
           width,
           url:
@@ -480,6 +510,7 @@ export async function applyUnit(
     r.active = r.status !== "succeeded";
     r.errorCode = null;
     await r.save({ session });
+    if (queuePolish) await queuePolish();
     if (r.status === "succeeded") {
       await enqueuePipelineAdvance(
         String(r.siteId),

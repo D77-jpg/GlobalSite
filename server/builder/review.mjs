@@ -56,9 +56,13 @@ try {
     });
   });
   const metrics = [];
-  for (const width of [375, 768, 1440]) {
+  const guardrails = [];
+  for (const width of [375, 768, 1440, 390]) {
     const page = await context.newPage();
-    await page.setViewportSize({ width, height: 1000 });
+    await page.setViewportSize({
+      width,
+      height: width === 1440 ? 900 : width === 390 ? 844 : 1000,
+    });
     await page.goto("https://review.invalid" + input.pagePath, {
       waitUntil: "load",
       timeout: 15000,
@@ -142,15 +146,81 @@ try {
       };
     });
     if (m.height > 14000) throw Error("REVIEW_TOO_TALL");
+    if (width === 1440 || width === 390) {
+      guardrails.push(
+        await page.evaluate(() => {
+          const hero = document.querySelector("main .hero");
+          const cta = hero?.querySelector(".cta")?.getBoundingClientRect();
+          const quote = document.querySelector(".quote-bar");
+          const all = (selector) => [...document.querySelectorAll(selector)];
+          return {
+            label: innerWidth === 390 ? "mobile" : "desktop",
+            width: innerWidth,
+            height: innerHeight,
+            brokenImages: [...document.images].filter(
+              (img) => !img.complete || !img.naturalWidth,
+            ).length,
+            horizontalOverflowPx: Math.max(
+              0,
+              document.documentElement.scrollWidth - innerWidth,
+            ),
+            heroHeightPx: hero?.clientHeight ?? 0,
+            heroImgHeightPx: hero?.querySelector("img")?.clientHeight ?? 0,
+            ctaVisibleAboveFold:
+              !!cta && cta.height > 0 && cta.bottom <= innerHeight,
+            trustBarHasEllipsis: all(
+              ".trust-bar *, .flagship-trust-bar *",
+            ).some(
+              (el) =>
+                getComputedStyle(el).textOverflow === "ellipsis" &&
+                el.scrollWidth > el.clientWidth,
+            ),
+            emptyQuoteBarVisible:
+              !!quote?.clientHeight && !quote.innerText.trim(),
+            previewInvalidInFooter: !!document
+              .querySelector("footer")
+              ?.innerText.includes("preview.invalid"),
+            maxSectionPaddingPx: Math.max(
+              0,
+              ...all("main > section").flatMap((el) => {
+                const css = getComputedStyle(el);
+                return [
+                  parseFloat(css.paddingTop),
+                  parseFloat(css.paddingBottom),
+                ];
+              }),
+            ),
+            navLinkWrapped: all(".desktop-nav a").some(
+              (el) =>
+                el.clientHeight >
+                parseFloat(getComputedStyle(el).lineHeight) * 1.8,
+            ),
+          };
+        }),
+      );
+      if (width === 1440)
+        await page.screenshot({
+          path: path.join(root, "fold.jpg"),
+          type: "jpeg",
+          quality: 82,
+        });
+    }
     await page.screenshot({
       path: path.join(root, String(width) + ".jpg"),
       type: "jpeg",
       quality: 72,
+      // A horizontally overflowing element must not widen the image past
+      // the requested viewport or hide the defect from the visual reviewer.
       fullPage: true,
+      clip: { x: 0, y: 0, width, height: m.height },
     });
-    metrics.push({ width, ...m });
+    if (width !== 390) metrics.push({ width, ...m });
     await page.close();
   }
+  await fs.writeFile(
+    path.join(root, "guardrails.json"),
+    JSON.stringify(guardrails),
+  );
   await fs.writeFile(path.join(root, "report.json"), JSON.stringify(metrics));
   await context.close();
 } finally {

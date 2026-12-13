@@ -34,7 +34,10 @@ export async function captureSitePage(
       Buffer.from(files["report.json"]).toString("utf8"),
     );
     await settle("storage_bytes", "artifact:" + key, body.length);
-    return { artifactKey: key, metrics };
+    const guardrails = files["guardrails.json"]
+      ? JSON.parse(Buffer.from(files["guardrails.json"]).toString("utf8"))
+      : undefined;
+    return { artifactKey: key, metrics, guardrails };
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
   }
@@ -98,7 +101,10 @@ export async function captureSitePage(
     const files: Record<string, Uint8Array> = {
       "report.json": Buffer.from(JSON.stringify(report)),
     };
-    for (const width of [375, 768, 1440]) {
+    files["guardrails.json"] = await fs.readFile(
+      path.join(root, "guardrails.json"),
+    );
+    for (const width of [375, 768, 1440, 390, "fold"]) {
       const body = await fs.readFile(path.join(root, width + ".jpg"));
       ensure(body.length <= 8 * 1024 * 1024, 413, "ARTIFACT_TOO_LARGE");
       files[width + ".jpg"] = body;
@@ -107,7 +113,11 @@ export async function captureSitePage(
       Buffer.from(zipSync(files, { mtime: new Date("2026-01-01T00:00:00Z") })),
       key,
     );
-    return { artifactKey, metrics: report };
+    return {
+      artifactKey,
+      metrics: report,
+      guardrails: JSON.parse(Buffer.from(files["guardrails.json"]).toString()),
+    };
   } finally {
     ensure(path.dirname(root) === parent, 409, "ARTIFACT_INVALID");
     await fs.rm(root, { recursive: true, force: true });
@@ -120,20 +130,58 @@ export async function reviewScreenshot(key: string, width: number) {
   ensure(bytes, 404, "NOT_FOUND");
   return Buffer.from(bytes);
 }
-export async function reviewImages(key: string) {
-  const images = [];
-  for (const width of [375, 1440]) {
-    const body = await sharp(await reviewScreenshot(key, width))
-      .resize({ width: 900, height: 3000, fit: "inside" })
-      .jpeg({ quality: 65 })
-      .toBuffer();
-    ensure(body.length < 1024 * 1024, 413, "BODY_TOO_LARGE");
+// Limit decoded JPEG bytes as well as the encoded request. Never mislabel
+// historical 375px captures as an actual 390px mobile viewport.
+export const MAX_REVIEW_JPEG_BYTES = 640 * 1024;
+export const MAX_REVIEW_BYTES = 1600 * 1024;
+export async function prepareReviewImages(files: Record<string, Uint8Array>) {
+  const frames = [
+    ["fold.jpg", "Desktop first viewport", 1440, 900],
+    ["1440.jpg", "Desktop full page (scaled)", 1440, 3200],
+    ["390.jpg", "Mobile full page (scaled)", 390, 3200],
+  ] as const;
+  const images: { label: string; data: string }[] = [];
+  let remaining = MAX_REVIEW_BYTES;
+  for (const [file, label, width, height] of frames) {
+    const raw = files[file];
+    if (!raw || raw.length > 8 * 1024 * 1024) return [];
+    const source = sharp(raw, { limitInputPixels: 1440 * 14000 });
+    const meta = await source.metadata();
+    if (
+      meta.format !== "jpeg" ||
+      meta.width !== width ||
+      (file === "fold.jpg" && meta.height !== height)
+    )
+      return [];
+    let bytes: Buffer | undefined;
+    for (const quality of [76, 58, 40]) {
+      const body = await source
+        .clone()
+        .resize({
+          width: file === "1440.jpg" ? 960 : width,
+          height,
+          fit: "inside",
+          withoutEnlargement: true,
+        })
+        .jpeg({ quality })
+        .toBuffer();
+      if (body.length <= Math.min(MAX_REVIEW_JPEG_BYTES, remaining)) {
+        bytes = body;
+        break;
+      }
+    }
+    if (!bytes) return [];
+    remaining -= bytes.length;
     images.push({
-      label: width + "px screenshot",
-      data: "data:image/jpeg;base64," + body.toString("base64"),
+      label: width + "px " + label,
+      data: "data:image/jpeg;base64," + bytes.toString("base64"),
     });
   }
   return images;
+}
+export async function reviewImages(key: string) {
+  const files = unzipSync(await readArtifact(key));
+  return prepareReviewImages(files);
 }
 
 export async function assetImages(ids: string[]) {
