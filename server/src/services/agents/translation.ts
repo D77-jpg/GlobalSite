@@ -67,7 +67,7 @@ function quantities(text: string) {
   );
 }
 
-function protectedPattern(run: AgentRunDoc) {
+export function protectedPattern(run: AgentRunDoc) {
   const skus = run.inputSnapshot.products
     .flatMap((p) => (p.sku?.trim() ? [p.sku.trim()] : []))
     .sort((a, b) => b.length - a.length)

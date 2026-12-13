@@ -89,6 +89,49 @@ const isModelName = (value: unknown): value is string =>
 const isTemperature = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 2;
 
+// A dedicated review endpoint must never receive the main key by accident.
+// Unlike the text model, a complete standalone vision connection is sufficient.
+export function platformReviewProvider(
+  env: NodeJS.ProcessEnv,
+): ResolvedTextProvider | null {
+  const main = platformAiConfig(env).text;
+  const name = env.PLATFORM_AI_VISION_MODEL?.trim();
+  const base = env.PLATFORM_AI_VISION_BASE_URL?.trim() || main?.baseUrl;
+  const secret = env.PLATFORM_AI_VISION_API_KEY?.trim();
+  if (!isModelName(name) || !base || base.length > 500 || !URL.canParse(base))
+    return null;
+  const url = new URL(base);
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash
+  )
+    return null;
+  const key =
+    secret ||
+    (main && new URL(main.baseUrl).origin === url.origin ? main.apiKey : "");
+  if (!key || key.length > 4096 || /[\r\n]/.test(key)) return null;
+  return {
+    managed: true,
+    baseUrl: base.replace(/\/+$/, ""),
+    modelName: name,
+    visionModelName: name,
+    supportsVision: true,
+    outputMode: main?.outputMode ?? "json_object",
+    taskModels: {},
+    temperatureByTask: {},
+    apiKey: () => key,
+  };
+}
+
+export async function resolveReviewProvider(
+  env: NodeJS.ProcessEnv = process.env,
+) {
+  return platformReviewProvider(env) ?? resolveTextProvider(env);
+}
+
 /** Text/vision service for the current organization, or null when unconfigured. */
 export async function resolveTextProvider(
   env: NodeJS.ProcessEnv = process.env,
@@ -98,13 +141,19 @@ export async function resolveTextProvider(
   if (source === "platform") {
     const p = platformAiConfig(env).text!;
     const key = p.apiKey;
+    // Keep standalone review credentials out of other tasks.
+    const vision =
+      env.PLATFORM_AI_VISION_BASE_URL?.trim() ||
+      env.PLATFORM_AI_VISION_API_KEY?.trim()
+        ? ""
+        : p.visionModel;
     return {
       managed: true,
       baseUrl: p.baseUrl,
       modelName: p.model,
-      visionModelName: p.visionModel,
+      visionModelName: vision,
       // The platform operator enables image input by configuring a vision model.
-      supportsVision: !!p.visionModel,
+      supportsVision: !!vision,
       outputMode: p.outputMode,
       // S50 Step 1: Optional tiered model routing — keep research/design/review/refine
       // on flagship PLATFORM_AI_MODEL while routing standard subpages & single-block

@@ -630,6 +630,7 @@ export const agentInput = z
     ]),
     consent: z.literal(true),
     reuseRunId: objectId.optional(),
+    polishConsent: z.literal(true).optional(),
     pageKey: key.optional(),
     pageKeys: z.array(key).min(1).max(20).optional(),
     pageId: objectId.optional(),
@@ -637,6 +638,7 @@ export const agentInput = z
     instructions: z.string().trim().max(1000).optional(),
   })
   .strict()
+  .refine((x) => !x.polishConsent || (x.step === "review" && !!x.pageKey && !x.pageKeys))
   .refine((x) => !x.reuseRunId || x.step === "design")
   .refine((x) => !x.pageKeys || (x.step === "review" && !x.pageKey))
   .refine((x) => x.step !== "rewrite" || (!!x.pageId && !!x.blockKey))

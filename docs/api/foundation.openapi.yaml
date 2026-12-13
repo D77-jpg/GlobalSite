@@ -6937,7 +6937,8 @@ paths:
         the open reservation of the unknown operation is released and marked
         absorbed for platform reconciliation, so the organization is not
         charged. A step with a saved result settles its known usage instead.
-        Translation retries require fresh explicit consent for the remaining frozen drafts.
+        Translation and S65-E polish retries require fresh explicit consent. A sent
+        automatic polish call is never resubmitted. Known results may resume locally.
       requestBody:
         required: false
         content:
@@ -18092,7 +18093,21 @@ components:
       additionalProperties: false
     SiteAgentInput:
       type: object
+      allOf:
+        - if: { required: [polishConsent] }
+          then:
+            required: [pageKey]
+            properties:
+              step: { const: review }
+            not: { required: [pageKeys] }
       properties:
+        polishConsent:
+          const: true
+          description: >-
+            S65-E separate consent for a single-page review only. On a score below 82
+            or a hard defect the worker may queue a separate refine run on the frozen
+            revision (at most two local passes and one metered targeted edit, followed
+            by screenshots). No image generation or approval. Not included in pipeline consent.
         reuseRunId:
           type: string
           pattern: ^[a-f0-9]{24}$
@@ -19145,6 +19160,36 @@ components:
         - pageBriefs
       additionalProperties: false
 
+    SiteVisualCritique:
+      type: object
+      additionalProperties: false
+      required: [scores, total, corrections]
+      properties:
+        total: { type: integer, minimum: 0, maximum: 100, description: Rounded mean computed by the server }
+        scores:
+          type: object
+          additionalProperties: false
+          required: [brand, hero, typography, surfaces, imagery, mobile]
+          properties:
+            brand: { type: integer, minimum: 0, maximum: 100 }
+            hero: { type: integer, minimum: 0, maximum: 100 }
+            typography: { type: integer, minimum: 0, maximum: 100 }
+            surfaces: { type: integer, minimum: 0, maximum: 100 }
+            imagery: { type: integer, minimum: 0, maximum: 100 }
+            mobile: { type: integer, minimum: 0, maximum: 100 }
+        corrections:
+          type: array
+          maxItems: 6
+          items:
+            type: object
+            additionalProperties: false
+            required: [dimension, target, action, severity, instruction]
+            properties:
+              dimension: { enum: [brand, hero, typography, surfaces, imagery, mobile] }
+              target: { type: [string, "null"], maxLength: 60 }
+              action: { enum: [spacing, framing, contrast, overflow, copy, block, manual] }
+              severity: { enum: [warning, error] }
+              instruction: { type: string, minLength: 1, maxLength: 360 }
     SiteReviewReport:
       type: object
       properties:
@@ -19214,6 +19259,43 @@ components:
               blankSections:
                 type: integer
                 minimum: 0
+              images: { type: integer, minimum: 0 }
+              conceptImages: { type: integer, minimum: 0 }
+              discoverySections: { type: integer, minimum: 0 }
+              repeatedHeadings: { type: array, items: { type: string } }
+              navigation:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [label, href]
+                  properties:
+                    label: { type: string }
+                    href: { type: [string, "null"] }
+              sections:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [id, height, words, images, broken, concepts, frame, media]
+                  properties:
+                    id: { type: string }
+                    height: { type: integer, minimum: 0 }
+                    words: { type: integer, minimum: 0 }
+                    images: { type: integer, minimum: 0 }
+                    broken: { type: integer, minimum: 0 }
+                    concepts: { type: integer, minimum: 0 }
+                    frame: { type: [string, "null"] }
+                    media:
+                      type: array
+                      items:
+                        type: object
+                        additionalProperties: false
+                        required: [naturalRatio, displayRatio, fit]
+                        properties:
+                          naturalRatio: { type: number, minimum: 0 }
+                          displayRatio: { type: number, minimum: 0 }
+                          fit: { type: string }
             required:
               - width
               - overflow
@@ -19225,6 +19307,15 @@ components:
             additionalProperties: false
         requiresHumanVisualReview:
           type: boolean
+        visualInput:
+          type: boolean
+          description: True only on validated multimodal success. Absent on historical reports.
+        aesthetics:
+          $ref: '#/components/schemas/SiteVisualCritique'
+        polishRunId:
+          type: string
+          pattern: ^[a-f0-9]{24}$
+          description: Optional child refine run. Its output reports localRounds, aiRounds and remainingHardDefects under polish. A changed draft requires fresh review.
         reviewMode:
           enum:
             - structural
