@@ -126,6 +126,7 @@ function ensureMinContrast(
 
 export function enforceAccessibleTokens(
   raw: CreativeTokens,
+  preserveLegacy = false,
 ): { tokens: CreativeTokens; adjustments: string[] } {
   const adjustments: string[] = [];
   const next = { ...raw };
@@ -178,6 +179,14 @@ export function enforceAccessibleTokens(
     adjustments.push("accentInk adjusted for WCAG AA on accent");
   }
 
+  // The preferred muted swatches can both miss 4.5 on mid-tone backgrounds.
+  // One of absolute black or white always reaches AA, even at the crossover.
+  if (!preserveLegacy) {
+    for (const [fg,bg] of [
+      ["inkPrimary","bgCanvas"], ["inkSecondary","bgCanvas"],
+      ["inkOnContrast","bgContrast"], ["accentInk","accent"],
+    ] as const) next[fg] = readableInk(next[fg], next[bg]);
+  }
   return { tokens: next, adjustments };
 }
 
@@ -363,7 +372,7 @@ function stripCssComments(css: string): string {
 
 function parseDeclarationsBlock(
   body: string,
-  stats: { kept: number; dropped: number },
+  stats: { kept: number; dropped: number; preserveLegacy: boolean },
 ): string[] {
   const out: string[] = [];
   for (const chunk of body.split(";")) {
@@ -378,7 +387,15 @@ function parseDeclarationsBlock(
       trimmed.slice(0, colon),
       trimmed.slice(colon + 1),
     );
-    if (clean) {
+    // The layout layer owns these variables and all buyer-facing copy.
+    // Bespoke CSS cannot override AA pairs, raise the type scale, inject
+    // unreferenced claims via generated content or raise rule priority.
+    const reserved = !stats.preserveLegacy && clean && (
+      /^--(?:s65-|sheet(?:-|:)|tracks:)/.test(clean) ||
+      (clean.startsWith("content:") && clean !== "content: none") ||
+      /!\s*important/i.test(clean)
+    );
+    if (clean && !reserved) {
       out.push(clean);
       stats.kept++;
     } else {
@@ -391,7 +408,7 @@ function parseDeclarationsBlock(
 function parseRuleList(
   input: string,
   allowMedia: boolean,
-  stats: { rules: number; kept: number; dropped: number; warnings: string[] },
+  stats: { rules: number; kept: number; dropped: number; warnings: string[]; preserveLegacy: boolean },
 ): string[] {
   const rules: string[] = [];
   let i = 0;
@@ -643,12 +660,14 @@ function mobileSafetyTailCss(): string {
  */
 export function compileCreativeDesign(
   input: unknown,
+  preserveLegacy = false,
 ): CompiledCreativeResult | null {
   const parsed = creativeDesignSchema.safeParse(input);
   if (!parsed.success) return null;
 
-  const { tokens, adjustments } = enforceAccessibleTokens(parsed.data.tokens);
+  const { tokens, adjustments } = enforceAccessibleTokens(parsed.data.tokens, preserveLegacy);
   const stats = {
+    preserveLegacy,
     rules: 0,
     kept: 0,
     dropped: 0,
@@ -658,7 +677,7 @@ export function compileCreativeDesign(
   const cleaned = stripCssComments(parsed.data.bespokeCss ?? "");
   const compiledRules = parseRuleList(cleaned, true, stats);
   const css = [
-    `/* GlobalSite Creative Compiler v1 — ${parsed.data.conceptName.replace(/\*\//g, "")} */`,
+    preserveLegacy ? `/* GlobalSite Creative Compiler v1 — ${parsed.data.conceptName.replace(/\*\//g, "")} */` : "/* GlobalSite Creative Compiler v1 */",
     baseCreativeBridgeCss(tokens),
     ...compiledRules,
     mobileSafetyTailCss(),
@@ -675,4 +694,63 @@ export function compileCreativeDesign(
     declarationsKept: stats.kept,
     declarationsDropped: stats.dropped,
   };
+}
+
+function readableInk(preferred: string, background: string) {
+  return ensureMinContrast(preferred, background, 4.5, "#ffffff", "#000000")
+    .hex;
+}
+
+// Only constants, verified hex values and bounded typography reach the sheet.
+// Scope the variables per palette and cadence so pages can share site.css.
+export function compileEditorialLayout(
+  cadence: unknown,
+  brandColor: unknown,
+  creative: CreativeDesign | null,
+) {
+  const rhythm =
+    cadence === "airy-gallery" || cadence === "dense-engineering"
+      ? cadence
+      : "balanced-editorial";
+  const [home, inner, section, gap, weight, leading, tracking] = {
+    "airy-gallery": [3.6, 2.85, 2.6, 8, 500, 1.08, -0.035],
+    "balanced-editorial": [3.4, 2.7, 2.25, 6, 600, 1.12, -0.028],
+    "dense-engineering": [3, 2.45, 1.875, 4, 700, 1.16, -0.018],
+  }[rhythm];
+  const spec = creativeTokensSchema.safeParse(creative?.tokens);
+  const t = spec.success ? enforceAccessibleTokens(spec.data).tokens : null;
+  const brand =
+    typeof brandColor === "string" && /^#[0-9a-f]{6}$/i.test(brandColor)
+      ? brandColor
+      : "#49694c";
+  const canvas = t?.bgCanvas ?? "#ffffff";
+  const ink = t?.inkPrimary ?? "#18242c";
+  const surface = t?.bgSurface ?? "#f3f5f6";
+  const contrast = t?.bgContrast ?? "#19292f";
+  const vars = {
+    brand,
+    "s65-canvas": canvas,
+    "s65-ink": ink,
+    "s65-muted": t?.inkSecondary ?? "#46555f",
+    "s65-surface": surface,
+    "s65-on-surface": readableInk(ink, surface),
+    "s65-contrast": contrast,
+    "s65-on-contrast": t?.inkOnContrast ?? "#f7fafb",
+    "s65-accent": t?.accent ?? brand,
+    "s65-on-accent": t?.accentInk ?? readableInk("#ffffff", brand),
+    "s65-title-home": "clamp(2rem, 1.35rem + 2.8vw, " + home + "rem)",
+    "s65-title-inner": "clamp(1.8rem, 1.2rem + 2.2vw, " + inner + "rem)",
+    "s65-heading": "clamp(1.55rem, 1.1rem + 1.7vw, " + section + "rem)",
+    "s65-gap": "clamp(2rem, " + gap + "vw, " + gap + "rem)",
+    "s65-weight": weight,
+    "s65-leading": leading,
+    "s65-tracking": tracking + "em",
+  };
+  const declarations = Object.entries(vars)
+    .map(([key, value]) => "--" + key + ":" + value + ";")
+    .join("");
+  const scope =
+    "s65-" +
+    createHash("sha256").update(declarations).digest("hex").slice(0, 16);
+  return { scope, rhythm, css: "body.s65." + scope + "{" + declarations + "}" };
 }

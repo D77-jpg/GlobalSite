@@ -7980,6 +7980,7 @@ paths:
                     properties:
                       html: { type: string }
                       hash: { type: string }
+                      creativeHash: { type: string, pattern: '^[a-f0-9]{16}$' }
                       issues:
                         type: array
                         items: { $ref: "#/components/schemas/SiteIssue" }
@@ -8112,9 +8113,14 @@ paths:
           schema:
             type: string
             pattern: ^[a-f0-9]{24}$
+        - name: v
+          in: query
+          required: false
+          description: Optional compiled stylesheet digest, including a short-lived unsaved layout preview.
+          schema: { type: string, pattern: '^[a-f0-9]{16}$' }
       responses:
         "200":
-          description: Scoped CSS stylesheet compiled from presentation.creative
+          description: Scoped creative CSS and the S65-A layout sheet for enabled storefronts
           content:
             text/css:
               schema: { type: string }
@@ -17623,6 +17629,10 @@ components:
         - detail
       additionalProperties: false
     SiteBlockInput:
+      description: >-
+        Capability tabs require named items, editorial features allow at most three points,
+        and engineering diagrams require table rows or item nodes. Only plain text is accepted
+        for these blocks. Published claims require current confirmed fact references.
       type: object
       properties:
         design:
@@ -17659,6 +17669,9 @@ components:
             - material-swatches
             - spec-matrix
             - trust-dossier
+            - capability-tabs
+            - editorial-feature
+            - engineering-diagram
         heading:
           type: string
           maxLength: 160
@@ -17767,6 +17780,9 @@ components:
           enum: [light, warm, contrast]
         headerStyle:
           enum: [classic, editorial, minimal, utility-bar, centered-wordmark, floating-glass]
+        headerBehavior: { enum: [solid, transparent-overlay] }
+        rhythmCadence: { enum: [airy-gallery, balanced-editorial, dense-engineering] }
+        surfaceStyle: { $ref: "#/components/schemas/SiteSurfaceStyle" }
         radius:
           enum: [sharp, subtle, rounded]
         pack:
@@ -19221,6 +19237,9 @@ components:
             maxItems: 8,
             items: { type: string, minLength: 1, maxLength: 240 },
           }
+    SiteSurfaceStyle:
+      type: string
+      enum: [frameless, hairline, soft-card, tonal-band]
     SiteSectionDesign:
       type: object
       description: Bounded per-section layout intent, with no generated CSS, script or remote assets. Optional legacy field.
@@ -19237,6 +19256,9 @@ components:
         fit: { enum: [contain, cover] }
         focus: { enum: [center, top, left, right] }
         density: { enum: [compact, comfortable] }
+        surfaceStyle: { $ref: "#/components/schemas/SiteSurfaceStyle" }
+        gridRatio: { enum: [balanced, asymmetric-7-5, asymmetric-5-7, asymmetric-8-4, editorial-narrow, full-bleed, sticky-split] }
+        mediaTreatment: { enum: [bleed, inset, editorial-caption, studio-clean] }
     SitePairedProposal:
       type: object
       description: New design outputs attach a representative detail draft to each existing home direction. Selection atomically saves both as unapproved drafts, checking both page revisions. Legacy home-only directions remain readable.

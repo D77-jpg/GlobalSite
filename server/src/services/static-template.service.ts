@@ -1,7 +1,9 @@
-import { sectionClasses } from "./section-design.service";
+import { createHash } from "node:crypto";
+import { sectionClasses, needsEditorialLayout } from "./section-design.service";
 import { composition as compositionSchema } from "../validators/sites.validator";
 import {
   creativeDesignSchema,
+  compileEditorialLayout,
   type CreativeDesign,
 } from "./creative-compiler.service";
 import { getStorefrontCopy } from "./storefront-i18n.service";
@@ -226,6 +228,48 @@ export function pageCreative(
   const parsed = creativeDesignSchema.safeParse(candidate);
   return parsed.success ? parsed.data : null;
 }
+export function pageLayout(s: Snapshot, p: SnapshotPage) {
+  // Existing preset/pack precedence stays unchanged. Only the new controls
+  // can override the site defaults on a saved page or an unsaved draft.
+  const base = pageComposition(s, p);
+  const home = compositionSchema.safeParse(
+    s.pages.find((v) => v.path === "/")?.presentation?.composition,
+  ).data;
+  const page = compositionSchema.safeParse(p.presentation?.composition).data;
+  const composition = {
+    pack: base?.pack,
+    surfaceStyle:
+      page?.surfaceStyle ?? home?.surfaceStyle ?? base?.surfaceStyle,
+    headerBehavior:
+      page?.headerBehavior ?? home?.headerBehavior ?? base?.headerBehavior,
+    rhythmCadence:
+      page?.rhythmCadence ?? home?.rhythmCadence ?? base?.rhythmCadence,
+  };
+  if (!needsEditorialLayout(composition, p.blocks)) return null;
+  const layout = compileEditorialLayout(
+    composition.rhythmCadence,
+    s.site.brandColor,
+    pageCreative(s, p),
+  );
+  return {
+    css: layout.css,
+    // Pack-only pages need typography but no unused editorial grids or media.
+    extended: needsEditorialLayout({ ...composition, pack: undefined }, p.blocks),
+    classes:
+      " s65 " +
+      layout.scope +
+      (p.path === "/" ? " s65-home" : " s65-inner") +
+      " rhythm-" +
+      layout.rhythm +
+      (composition?.surfaceStyle
+        ? " surface-" + composition.surfaceStyle
+        : "") +
+      (composition?.headerBehavior
+        ? " header-" + composition.headerBehavior
+        : ""),
+  };
+}
+
 const json = (o: unknown) => JSON.stringify(o).replace(/</g, "\\u003c");
 
 function image(
@@ -707,7 +751,7 @@ function flagshipComparisonMatrix(
 export function renderStaticPage(
   s: Snapshot,
   p: SnapshotPage,
-  options?: StaticRenderOptions,
+  options?: StaticRenderOptions & { structuredData?: (file: string, data: string) => void },
 ) {
   const copy = getStorefrontCopy(s.site.language);
   const canonical = new URL(
@@ -1588,6 +1632,15 @@ export function renderStaticPage(
     .filter(Boolean)
     .join(" · ");
   const creative = pageCreative(s, p);
+  const editorial = pageLayout(s, p);
+  const structuredData = () => {
+    if (privateDemo) return "";
+    const data = json(schema);
+    if (!editorial) return '<script type="application/ld+json">' + data + '</script>';
+    const file = "schema-" + createHash("sha256").update(data).digest("hex").slice(0,24) + ".jsonld";
+    options?.structuredData?.(file, data);
+    return '<link rel="alternate" type="application/ld+json" href="/assets/' + file + '">';
+  };
   const compositionClasses =
     (composition
       ? " composed-site type-" +
@@ -1600,7 +1653,7 @@ export function renderStaticPage(
         (composition.headerStyle ? " header-" + composition.headerStyle : "") +
         (composition.radius ? " radius-" + composition.radius : "") +
         (composition.pack ? " pack-" + composition.pack : "")
-      : "") + (creative ? " creative-site" : "");
+      : "") + (creative ? " creative-site" : "") + (editorial?.classes ?? "");
   const fontPreload = composition
     ? composition.pack === "precision"
       ? '<link rel="preload" href="/assets/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>'
@@ -1728,11 +1781,10 @@ export function renderStaticPage(
     (logoAsset
       ? '<link rel="icon" href="' + e(logoAsset.path) + '">'
       : '<link rel="icon" href="/favicon.svg" type="image/svg+xml">') +
-    fontPreload +
-    '<link rel="stylesheet" href="/assets/site.css"><script src="/assets/inquiry.js" defer></script><style>:root{--brand:' +
-    brandColor +
-    '}</style>' +
-    (privateDemo ? "" : '<script type="application/ld+json">' + json(schema) + '</script>') +
+    (editorial && s.site.language === "ar" ? "" : fontPreload) +
+    '<link rel="stylesheet" href="/assets/site.css"><script src="/assets/inquiry.js" defer></script>' +
+    (editorial ? "" : '<style>:root{--brand:' + brandColor + '}</style>') +
+    structuredData() +
     '</head><body' +
     (seo.ga4MeasurementId
       ? ' data-ga4-id="' + e(seo.ga4MeasurementId) + '"'

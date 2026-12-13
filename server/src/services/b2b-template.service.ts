@@ -1,4 +1,4 @@
-import { sectionClasses } from "./section-design.service";
+import { sectionClasses, isEditorialBlock } from "./section-design.service";
 import { getStorefrontCopy } from "./storefront-i18n.service";
 import { intactSentences } from "./copy-integrity";
 import { isCoffeeStorefront, storefrontPresets, themeFor } from "./storefront-presets";
@@ -583,12 +583,214 @@ export function productCards(
   );
 }
 
+// SVG geometry is derived entirely from the row count. No model paths, scales,
+// interpolated measurements or executable markup. Long notes stay fluid in HTML.
+function engineeringDiagram(b: SnapshotBlock, rtl: boolean) {
+  const columns = b.table?.columns ?? [];
+  const nodes = [
+    ...(b.table?.rows ?? []).map(([title, ...row]) => ({
+      title,
+      body: row
+        .map((value, i) =>
+          row.length > 1 ? columns[i + 1] + " · " + value : value,
+        )
+        .join(" / "),
+    })),
+    ...(b.items ?? []),
+  ];
+  if (!nodes.length) return "";
+  const x = rtl ? 302 : 18;
+  const textX = rtl ? 275 : 45;
+  // Never shorten an identifier or a measurement inside the illustration.
+  // Oversized values are typeset in the fluid legend below the diagram.
+  const fits = (text: string) =>
+    Array.from(text).reduce(
+      (width, char) => width + (/[a-z0-9 .,:/-]/.test(char) ? 9 : 15),
+      0,
+    ) <= 250;
+  const lines = nodes.map(({ title, body }, i) => {
+    const y = 30 + i * 68;
+    const label = (text: string, y: number, kind: string) =>
+      '<text class="diagram-' +
+      kind +
+      '" x="' +
+      textX +
+      '" y="' +
+      y +
+      '">' +
+      (fits(text) ? e(text) : "…") +
+      "</text>";
+    return (
+      "<g>" +
+      (i
+        ? '<line x1="' +
+          x +
+          '" x2="' +
+          x +
+          '" y1="' +
+          (y - 60) +
+          '" y2="' +
+          (y - 8) +
+          '"/>'
+        : "") +
+      '<circle cx="' +
+      x +
+      '" cy="' +
+      y +
+      '" r="8"/>' +
+      '<circle class="diagram-center" cx="' +
+      x +
+      '" cy="' +
+      y +
+      '" r="3"/>' +
+      label(title, y - 2, "label") +
+      label(body, y + 18, "value") +
+      "</g>"
+    );
+  });
+  const legend = nodes
+    .map(
+      ({ title, body }) =>
+        "<div" +
+        (fits(title) && fits(body) ? ' class="diagram-sr"' : "") +
+        "><dt>" +
+        e(title) +
+        "</dt><dd>" +
+        e(body) +
+        "</dd></div>",
+    )
+    .join("");
+  return (
+    '<figure class="s65-diagram">' +
+    (columns.length
+      ? "<figcaption>" + columns.map(e).join(" · ") + "</figcaption>"
+      : "") +
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 ' +
+    nodes.length * 68 +
+    '" role="img" aria-label="' +
+    e(b.heading) +
+    '">' +
+    lines.join("") +
+    "</svg>" +
+    '<dl class="diagram-legend">' +
+    legend +
+    "</dl></figure>"
+  );
+}
+
+function renderEditorialBlock(
+  s: Snapshot,
+  b: SnapshotBlock,
+  options?: StaticRenderOptions,
+) {
+  const items = b.items ?? [];
+  const field = (name: "heading" | "body" | "image") =>
+    canvasField(options, `block:${b.key}:${name}`);
+  const media = (source: SnapshotBlock | SnapshotBlockItem) => {
+    const id = source.assetId;
+    const asset = id && s.assets[id];
+    if (!id || !asset || !/^\/(?!\/)/.test(asset.path)) return "";
+    const caption =
+      b.design?.mediaTreatment === "editorial-caption" && source.alt
+        ? "<figcaption>" + e(source.alt) + "</figcaption>"
+        : "";
+    return (
+      '<figure class="s65-media"><img loading="lazy" src="' +
+      e(asset.path) +
+      '" alt="' +
+      e(source.alt) +
+      '" width="' +
+      e(asset.width) +
+      '" height="' +
+      e(asset.height) +
+      '"' +
+      (source === b ? field("image") : "") +
+      ">" +
+      conceptNote(s, id) +
+      caption +
+      "</figure>"
+    );
+  };
+  const title = (item: SnapshotBlockItem) =>
+    item.href && /^(?:\/(?!\/)(?!.*\.\.)[\w/#.-]*|#[\w-]+)$/.test(item.href)
+      ? '<a href="' + e(item.href) + '">' + e(item.title) + "</a>"
+      : e(item.title);
+  const intro =
+    '<div class="s65-copy"><h2' +
+    field("heading") +
+    ">" +
+    e(b.heading) +
+    "</h2>" +
+    (b.body ? "<p" + field("body") + ">" + e(b.body) + "</p>" : "");
+  let content = "";
+  if (b.type === "capability-tabs") {
+    if (!items.length) return "";
+    content =
+      intro +
+      media(b) +
+      '</div><div class="s65-panels">' +
+      items
+        .map(
+          (item, i) =>
+            "<details" +
+            (i ? "" : " open") +
+            "><summary>" +
+            e(item.title) +
+            '</summary><div class="s65-panel"><p>' +
+            e(item.body) +
+            "</p>" +
+            media(item) +
+            (item.href ? title(item) : "") +
+            "</div></details>",
+        )
+        .join("") +
+      "</div>";
+  } else if (b.type === "editorial-feature") {
+    content =
+      intro +
+      (items.length
+        ? '<ul class="s65-points">' +
+          items
+            .map(
+              (item) =>
+                "<li>" +
+                media(item) +
+                "<strong>" +
+                title(item) +
+                "</strong><p>" +
+                e(item.body) +
+                "</p></li>",
+            )
+            .join("") +
+          "</ul>"
+        : "") +
+      "</div>" +
+      media(b);
+  } else {
+    const diagram = engineeringDiagram(b, s.site.language === "ar");
+    if (!diagram) return "";
+    content = intro + media(b) + items.map(media).join("") + "</div>" + diagram;
+  }
+  const id = canvasBlockId(options, b.key) || ' id="block-' + e(b.key) + '"';
+  return (
+    '<section class="b2b-section s65-section block-' +
+    e(b.type) +
+    sectionClasses(b.design) +
+    '"' +
+    id +
+    ">" +
+    content +
+    "</section>"
+  );
+}
+
 export function renderB2BBlock(
   s: Snapshot,
   p: SnapshotPage | undefined,
   b: SnapshotBlock,
   options?: StaticRenderOptions,
 ): string | null {
+  if (isEditorialBlock(b.type)) return renderEditorialBlock(s, b, options);
   if (["text", "image", "specs", "faq"].includes(b.type)) return null;
   const copy = getStorefrontCopy(s.site.language);
   if (b.type === "product-grid")

@@ -16,6 +16,7 @@ import {
   renderStaticPage,
   pageComposition,
   pageCreative,
+  pageLayout,
   e,
   type Snapshot,
 } from "./static-template.service";
@@ -204,10 +205,15 @@ export async function buildStatic(
             '<meta name="robots" content="noindex,nofollow"></head>',
           )
         : html;
+    const schemas = new Map<string, string>();
     const pages = snapshot.pages.map((p) => ({
       slug: p.path === "/" ? undefined : p.path.replace(/^\/|\/$/g, ""),
-      html: renderStaticPage(snapshot, p),
+      html: renderStaticPage(snapshot, p, {
+        structuredData: (file, data) => schemas.set(file, data),
+      }),
     }));
+    for (const [file, data] of schemas)
+      await fs.writeFile(path.join(root, "public/assets", file), data);
     pages.push({
       slug: privacyPath(snapshot).replace(/^\//, ""),
       html: noIndex(renderPrivacy(snapshot)),
@@ -273,6 +279,16 @@ export async function buildStatic(
     const mobileCss = activePacks.length
       ? "\n" + compactCss(await fs.readFile(path.join(builder, "pack-mobile.css"), "utf8"))
       : "";
+    const layouts = snapshot.pages.map((p) => pageLayout(snapshot, p));
+    const layoutCss = new Set(layouts.flatMap((v) => v ? [v.css] : []));
+    let editorialCss = "";
+    if (layoutCss.size) {
+      const sheet = await fs.readFile(path.join(builder, "editorial-v2.css"), "utf8");
+      const active = layouts.some((layout) => layout?.extended)
+        ? sheet
+        : sheet.split("/* S65-A: optional layout rules */")[0];
+      editorialCss = "\n" + [...layoutCss, compactCss(active)].join("\n");
+    }
     const cssBundle =
       compactCss(await fs.readFile(path.join(builder, "site.css"), "utf8")) +
       "\n" +
@@ -301,10 +317,10 @@ export async function buildStatic(
         // a site or page defines a creative spec (byte-identical when unset).
         const seen = new Set<string>();
         const parts: string[] = [];
-        for (const p of snapshot.pages) {
+        for (const [i, p] of snapshot.pages.entries()) {
           const creative = pageCreative(snapshot, p);
           if (!creative) continue;
-          const compiled = compileCreativeDesign(creative);
+          const compiled = compileCreativeDesign(creative, !layouts[i]);
           if (compiled && !seen.has(compiled.hash)) {
             seen.add(compiled.hash);
             parts.push(compactCss(compiled.css));
@@ -312,7 +328,7 @@ export async function buildStatic(
         }
         return parts.length ? "\n" + parts.join("\n") : "";
       })() +
-      mobileCss;
+      mobileCss + editorialCss;
     await fs.writeFile(path.join(root, "public/assets/site.css"), cssBundle);
     const copy404 = getStorefrontCopy(snapshot.site.language);
     await fs.writeFile(

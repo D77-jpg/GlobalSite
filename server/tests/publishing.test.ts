@@ -1351,3 +1351,187 @@ test("S64 shares enforce locked version, tenant routing, origin, revocation, exp
   assert.equal(denied.status, 409);
   assert.equal(denied.body.error.code, "DEMO_ONLY");
 });
+
+test("S65-A HTTP freezes layout and item refs, isolates assets and rechecks revisions", async () => {
+  const site = await prepared();
+  const page = (await a.client.request("GET", "/sites/" + site.id + "/pages"))
+    .body.data.items[0];
+  const path = "/pages/" + page.id;
+  const fact = await tenant(() =>
+    m.FactSheet.create({
+      subjectType: "organization",
+      type: "company.capabilities",
+      value: "Precision machining",
+      status: "confirmed",
+      revision: 1,
+      source: { kind: "manual", quote: "Synthetic fixture" },
+    }),
+  );
+  const refs = [{ factId: String(fact._id), revision: 1 }];
+  const design = {
+    purpose: "process",
+    frame: "split",
+    ratio: "landscape",
+    fit: "cover",
+    focus: "center",
+    density: "comfortable",
+    surfaceStyle: "hairline",
+    gridRatio: "asymmetric-5-7",
+    mediaTreatment: "editorial-caption",
+  };
+  const item = {
+    title: "Machining",
+    body: "Precision machining",
+    href: null,
+    assetId: null,
+    alt: "",
+    refs,
+  };
+  const editorial = {
+    ...block("Precision machining"),
+    key: "feature",
+    type: "editorial-feature",
+    heading: "Precision machining",
+    items: [item],
+    refs,
+    design,
+  };
+  const data = { ...draft(text), blocks: [block(text), editorial] };
+  const sharp = (await import("sharp")).default;
+  const bytes = await sharp({
+    create: { width: 40, height: 40, channels: 3, background: "#445566" },
+  })
+    .png()
+    .toBuffer();
+  const upload = await b.client.upload(
+    "/assets",
+    bytes,
+    "fixture.png",
+    "image/png",
+  );
+  assert.equal(upload.status, 201);
+  const foreign = { assetId: upload.body.data.id, alt: "Machining" };
+  for (const other of [
+    { ...editorial, ...foreign },
+    { ...editorial, items: [{ ...item, ...foreign }] },
+  ]) {
+    const denied = await a.client.request("PATCH", path, {
+      revision: page.revision,
+      data: { ...data, blocks: [other] },
+    });
+    assert.equal(denied.status, 404);
+  }
+  const save = async (revision: number, input: unknown) => {
+    const r = await a.client.request("PATCH", path, { revision, data: input });
+    assert.equal(r.status, 200, JSON.stringify(r.body.error));
+    return r.body.data;
+  };
+  const first = await save(page.revision, data);
+  assert.deepEqual(first.issues, []);
+  const approval = await a.client.request("POST", path + "/approve", {
+    revision: first.revision,
+  });
+  assert.equal(approval.status, 200, JSON.stringify(approval.body.error));
+  const approved = (await a.client.request("GET", path)).body.data;
+  assert.equal(approved.status, "approved");
+  design.gridRatio = "sticky-split";
+  const changed = await save(approved.revision, data);
+  assert.notEqual(changed.hash, approved.hash);
+  assert.equal(changed.status, "draft");
+  const presentation = {
+    navigationLabel: "Home",
+    headline: "Precision machining",
+    summary: "Explore our machining processes.",
+    primaryActionLabel: "Contact us",
+    primaryActionTarget: "inquiry",
+    visualStyle: "industrial",
+    heroLayout: "split",
+    designNotes: "",
+    composition: {
+      version: "v1",
+      typography: "technical",
+      palette: "graphite",
+      navigation: "capabilities",
+      productLayout: "rows",
+      headerBehavior: "transparent-overlay",
+      rhythmCadence: "dense-engineering",
+      surfaceStyle: "tonal-band",
+    },
+  };
+  const next = { ...data, presentation };
+  const draftPreview = await a.client.request(
+    "POST",
+    path + "/preview-draft",
+    next,
+  );
+  assert.equal(draftPreview.status, 200);
+  assert.match(
+    draftPreview.body.data.html,
+    /rhythm-dense-engineering surface-tonal-band header-transparent-overlay/,
+  );
+  const draftPath =
+    path + "/creative.css?v=" + draftPreview.body.data.creativeHash;
+  const draftCss = await a.client.make("GET", draftPath);
+  assert.equal(draftCss.status, 200);
+  assert(
+    draftCss.text.includes(
+      draftPreview.body.data.html.match(/s65-[a-f0-9]{16}/)[0],
+    ),
+  );
+  assert.equal((await b.client.make("GET", draftPath)).status, 404);
+  assert.equal(
+    (await a.client.request("GET", path)).body.data.hash,
+    changed.hash,
+  );
+  const saved = await save(changed.revision, next);
+  assert.notEqual(saved.hash, changed.hash);
+  const preview = (await a.client.request("GET", path + "/canvas-preview")).body
+    .data;
+  assert.match(preview.html, /data-canvas-field="block:feature:heading"/);
+  assert.match(preview.html, /grid-sticky-split/);
+  assert.doesNotMatch(preview.html, /<script|<style|\sstyle=/i);
+  assert.match(preview.creativeHash, /^[a-f0-9]{16}$/);
+  assert(
+    preview.html.includes(path + "/creative.css?v=" + preview.creativeHash),
+  );
+  const sheet = await a.client.make("GET", path + "/creative.css");
+  assert.equal(sheet.status, 200);
+  assert.match(sheet.text, /grid-sticky-split/);
+  assert(sheet.text.includes(preview.html.match(/s65-[a-f0-9]{16}/)[0]));
+  assert.equal(
+    (await b.client.make("GET", path + "/creative.css")).status,
+    404,
+  );
+  const withoutItemRef = await save(saved.revision, {
+    ...data,
+    blocks: [block(text), { ...editorial, items: [{ ...item, refs: [] }] }],
+  });
+  assert.notEqual(withoutItemRef.hash, changed.hash);
+  assert(
+    withoutItemRef.issues.some(
+      (v: any) =>
+        v.field === "blocks.feature.items.0" && v.code === "UNSOURCED_DETAIL",
+    ),
+  );
+  const restored = await save(withoutItemRef.revision, data);
+  assert.equal(
+    (
+      await a.client.request("POST", path + "/approve", {
+        revision: restored.revision,
+      })
+    ).status,
+    200,
+  );
+  await tenant(() =>
+    m.FactSheet.updateOne({ _id: fact._id }, { $inc: { revision: 1 } }),
+  );
+  const stale = (await a.client.request("GET", path)).body.data;
+  assert.equal(stale.status, "blocked");
+  assert(
+    stale.issues.some(
+      (v: any) =>
+        v.code === "FACT_REFERENCE_STALE" &&
+        v.field === "blocks.feature.items.0",
+    ),
+  );
+});
