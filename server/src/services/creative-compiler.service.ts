@@ -534,6 +534,27 @@ function baseCreativeBridgeCss(tokens: CreativeTokens): string {
   const mono = FONT_STACKS[tokens.monoFont];
   const isLightCanvas = relativeLuminance(tokens.bgCanvas) > 0.45;
   const keepUppercaseHeadings = tokens.displayFont === "barlow-condensed";
+  const surfaceInk = ensureMinContrast(
+    tokens.inkPrimary,
+    tokens.bgSurface,
+    4.5,
+    "#f8fafc",
+    "#0f1419",
+  ).hex;
+  const surfaceMuted = ensureMinContrast(
+    tokens.inkSecondary,
+    tokens.bgSurface,
+    4.5,
+    "#cbd5e1",
+    "#3f4854",
+  ).hex;
+  const footerInk = ensureMinContrast(
+    tokens.inkOnContrast,
+    tokens.bgContrast,
+    4.5,
+    "#f8fafc",
+    "#0f1419",
+  ).hex;
 
   const lines = [
     `body.composed-site.b2b-site.creative-site, body.composed-site.creative-site, .creative-site {`,
@@ -640,7 +661,22 @@ function baseCreativeBridgeCss(tokens: CreativeTokens): string {
       `body.composed-site.b2b-site.creative-site main > section.hero { background: var(--cr-contrast); color: var(--cr-ink-contrast); }`,
       `body.composed-site.b2b-site.creative-site main > section.hero :is(h1, h2, h3, .hero-lead, p) { color: var(--cr-ink-contrast); }`,
     );
+  } else {
+    lines.push(
+      `body.composed-site.b2b-site.creative-site main > section:not(.hero) { color: ${surfaceInk}; }`,
+      `body.composed-site.b2b-site.creative-site main > section:not(.hero) :is(h2, h3, h4, .section-head h2, .section-head a, .product-card, .product-card h3, .product-card a, .text-link) { color: ${surfaceInk}; }`,
+      `body.composed-site.b2b-site.creative-site main > section:not(.hero) :is(.section-lead, .product-card p, .product-category) { color: ${surfaceMuted}; }`,
+      `body.composed-site.b2b-site.creative-site .product-card { background: var(--cr-surface); border-color: var(--cr-hairline); color: ${surfaceInk}; }`,
+    );
   }
+
+  lines.push(
+    `body.composed-site.b2b-site.creative-site .quote-add { background: transparent; color: ${surfaceInk}; border: 1px solid var(--cr-hairline); }`,
+    `body.composed-site.b2b-site.creative-site .quote-add:hover, body.composed-site.b2b-site.creative-site .quote-add[aria-pressed="true"] { background: var(--cr-accent); color: var(--cr-accent-ink); border-color: var(--cr-accent); }`,
+    `body.composed-site.b2b-site.creative-site footer { background: var(--cr-contrast); color: ${footerInk}; --at-paper: ${footerInk}; --pp-cream: ${footerInk}; --mn-stone: ${footerInk}; }`,
+    `body.composed-site.b2b-site.creative-site footer :is(a, button, strong, p, h3, .brand-wordmark) { color: ${footerInk}; }`,
+    `body.composed-site.b2b-site.creative-site footer .brand-wordmark :is(.wordmark-mark, text, tspan) { fill: currentColor; }`,
+  );
 
   return lines.join("\n");
 }

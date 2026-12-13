@@ -1695,11 +1695,11 @@ export function renderStaticPage(
     .filter(Boolean)
     .join(" · ");
   const creative = pageCreative(s, p);
-  const editorial = pageLayout(s, p);
+  const layoutSpec = pageLayout(s, p);
   const structuredData = () => {
     if (privateDemo) return "";
     const data = json(schema);
-    if (!editorial) return '<script type="application/ld+json">' + data + '</script>';
+    if (!layoutSpec) return '<script type="application/ld+json">' + data + '</script>';
     const file = "schema-" + createHash("sha256").update(data).digest("hex").slice(0,24) + ".jsonld";
     options?.structuredData?.(file, data);
     return '<link rel="alternate" type="application/ld+json" href="/assets/' + file + '">';
@@ -1716,7 +1716,7 @@ export function renderStaticPage(
         (composition.headerStyle ? " header-" + composition.headerStyle : "") +
         (composition.radius ? " radius-" + composition.radius : "") +
         (composition.pack ? " pack-" + composition.pack : "")
-      : "") + (creative ? " creative-site" : "") + (editorial?.classes ?? "");
+      : "") + (creative ? " creative-site" : "") + (layoutSpec?.classes ?? "");
   // The condensed Latin face cannot render the non-Latin headings covered by
   // pack-precision's fallback rules. Let CSS request it for mixed text only.
   const deferCondensed = composition?.pack === "precision" &&
@@ -1849,7 +1849,7 @@ export function renderStaticPage(
     (logoAsset
       ? '<link rel="icon" href="' + e(logoAsset.path) + '">'
       : '<link rel="icon" href="/favicon.svg" type="image/svg+xml">') +
-    (deferCondensed || (editorial && s.site.language === "ar") ? "" : fontPreload) +
+    (deferCondensed || (layoutSpec && s.site.language === "ar") ? "" : fontPreload) +
     '<link rel="stylesheet" href="/assets/site.css">' +
     (enhanced
       ? '<link rel="stylesheet" href="/assets/editorial-v2.css">' +
@@ -1857,8 +1857,8 @@ export function renderStaticPage(
           ? '<script src="/assets/inquiry.js" defer></script><script defer src="/assets/storefront-interact.js"></script>'
           : "")
       : '<script src="/assets/inquiry.js" defer></script>' +
-        (editorial ? "" : '<style>' + storefrontBrand(s) + '</style>')) +
-    (enhanced && !interactive && !editorial ? "" : structuredData()) +
+        (layoutSpec ? "" : '<style>' + storefrontBrand(s) + '</style>')) +
+    (enhanced && !interactive && !layoutSpec ? "" : structuredData()) +
     '</head><body' +
     (seo.ga4MeasurementId
       ? ' data-ga4-id="' + e(seo.ga4MeasurementId) + '"'

@@ -481,7 +481,7 @@ test("S65-A Astro emits external CSS and structured data with no inline style or
     assert.match(html, path === "index.html" ? /s65-home/ : /s65-inner/);
     assert.doesNotMatch(
       html,
-      /<style\b|\sstyle\s*=|<script(?! src="\/assets\/inquiry\.js" defer><\/script>)|\son\w+=/i,
+      /<style\b|\sstyle\s*=|<script(?! (?:src="\/assets\/inquiry\.js" defer|defer src="\/assets\/storefront-interact\.js")><\/script>)|\son\w+=/i,
     );
     const schema = html.match(
       /href="\/(assets\/schema-[a-f0-9]+\.jsonld)"/,

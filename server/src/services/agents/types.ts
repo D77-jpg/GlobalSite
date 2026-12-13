@@ -145,7 +145,6 @@ export type AgentSnapshotSite = {
     density?: string;
     detailNodeKey?: string;
     artDirection?: NonNullable<PageInput["presentation"]>["artDirection"];
-    heroLayout?: NonNullable<PageInput["presentation"]>["heroLayout"];
     composition?: NonNullable<PageInput["presentation"]>["composition"];
     creative?: NonNullable<PageInput["presentation"]>["creative"];
   } | null;
