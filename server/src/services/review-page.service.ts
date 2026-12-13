@@ -44,8 +44,13 @@ export function reviewPage(files: Files, pages: SnapshotPage[], index: number) {
     ensure(data && (remaining -= data.length) >= 0, 404, "NOT_FOUND");
     return "data:" + mime + ";base64," + Buffer.from(data).toString("base64");
   }
-  const css = Buffer.from(style)
-    .toString()
+  // Read only the builder's fixed stylesheet. Never resolve URLs from the HTML.
+  const markup = Buffer.from(source).toString();
+  const editorial = markup.includes('href="/assets/editorial-v2.css"')
+    ? files["assets/editorial-v2.css"]
+    : undefined;
+  const css = (Buffer.from(style).toString() +
+    (editorial ? "\n" + Buffer.from(editorial).toString() : ""))
     .replace(/url\(([^)]*)\)/gi, (_, value: string) => {
       const name = value.trim().replace(/^["']|["']$/g, "");
       if (!/^\/assets\/fonts\/[\w.-]+\.(?:woff2|ttf)$/.test(name))
@@ -59,7 +64,6 @@ export function reviewPage(files: Files, pages: SnapshotPage[], index: number) {
   ensure(!/@import|\/api\//i.test(css), 404, "NOT_FOUND");
   // The builder emits this one scoped override after site.css. Never forward
   // arbitrary inline styles, even when rendering a verified artifact.
-  const markup = Buffer.from(source).toString();
   const brand = /<style>:root\{--brand:(#[0-9a-f]{6})\}<\/style>/i.exec(
     markup,
   )?.[1];

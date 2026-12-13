@@ -4,6 +4,7 @@ import precision from "../../server/builder/pack-precision.css?url";
 import atelier from "../../server/builder/pack-atelier.css?url";
 import monolith from "../../server/builder/pack-monolith.css?url";
 import flagship from "../../server/builder/pack-flagship.css?url";
+import editorial from "../../server/builder/editorial-v2.css?url";
 import packMobile from "../../server/builder/pack-mobile.css?url";
 import storefrontPresets from "../../server/builder/storefront-presets.css?url";
 // S35: scoped "Illustrative" image labels and the private demo-content banner.
@@ -17,6 +18,7 @@ export function trustedPreview(
   options?: { hideScrollbar?: boolean; creativeCssUrl?: string | null },
 ) {
   const clean = html
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
     .replace(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi, "");
   const safeCreativeUrl =
@@ -49,6 +51,9 @@ export function trustedPreview(
         : "") +
       (/<body\b[^>]*\bclass="[^"]*\bpack-(?:precision|atelier|monolith|flagship)\b/.test(clean)
         ? '"><link rel="stylesheet" href="' + packMobile
+        : "") +
+      (/<body\b[^>]*\bclass="[^"]*\bsf-site\b/.test(clean)
+        ? '"><link rel="stylesheet" href="' + editorial
         : "") +
       (options?.hideScrollbar
         ? '"><link rel="stylesheet" href="' + previewMobile

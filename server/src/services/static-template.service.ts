@@ -1,4 +1,12 @@
 import { createHash } from "node:crypto";
+import { z } from "zod";
+import {
+  confirmedTerms,
+  productPdf,
+  productSections,
+  editorialSections,
+  productGallery,
+} from "./storefront-inner.service";
 import { sectionClasses, needsEditorialLayout } from "./section-design.service";
 import { composition as compositionSchema } from "../validators/sites.validator";
 import {
@@ -18,6 +26,7 @@ import {
   ctaTarget,
   pageTitles,
   publicTable,
+  publicModelRows,
   specNote,
   pendingDetail,
   redundantSpecKeys,
@@ -201,12 +210,103 @@ export type Snapshot = {
 
 export const templateVersion = "b2b-site-v8";
 
+// S65-D reads the existing pack or an explicitly opted-in S65 snapshot.
+// Keep compatibility local to the renderer; no new authoring/API surface.
+const storefrontComposition = compositionSchema.extend({
+  headerBehavior: z.enum(["solid", "transparent-overlay"]).optional(),
+  surfaceStyle: z
+    .enum(["frameless", "hairline", "soft-card", "tonal-band"])
+    .optional(),
+  rhythmCadence: z
+    .enum(["airy-gallery", "balanced-editorial", "dense-engineering"])
+    .optional(),
+});
+export function storefrontMode(s: Snapshot, p: SnapshotPage) {
+  const c = pageComposition(s, p);
+  if (!c) return false;
+  // A legacy pack by itself opts in only the four inner-page families.
+  // Headers explicitly requesting an overlay also enhance their home page.
+  return Boolean(
+    c.headerBehavior ||
+      c.surfaceStyle ||
+      c.rhythmCadence ||
+      (c.pack &&
+        (c.headerStyle === "floating-glass" ||
+          [
+            "category",
+            "product",
+            "customization",
+            "factory",
+            "about",
+            "certifications",
+          ].includes(p.type))),
+  );
+}
+// The application/ld+json data block is inert. Executable code is external only.
+// Retain the existing consent-controlled integrations when explicitly configured.
+function storefrontPolicy(s: Snapshot) {
+  const seo = s.settings.seoAnalytics;
+  const scripts = ["'self'"];
+  const connections = ["'self'"];
+  const pixels = ["'self'", "data:"];
+  const challenge = "https://challenges.cloudflare.com";
+  if (s.inquiry?.enabled) {
+    scripts.push(challenge);
+    if (s.inquiry.gatewayUrl && URL.canParse(s.inquiry.gatewayUrl)) {
+      const gateway = new URL(s.inquiry.gatewayUrl);
+      if (/^https?:$/.test(gateway.protocol)) connections.push(gateway.origin);
+    }
+  }
+  if (seo?.ga4MeasurementId || seo?.gtmContainerId) {
+    scripts.push("https://www.googletagmanager.com");
+    connections.push(
+      "https://*.google-analytics.com",
+      "https://*.analytics.google.com",
+      "https://www.googletagmanager.com",
+    );
+    pixels.push(
+      "https://*.google-analytics.com",
+      "https://www.googletagmanager.com",
+    );
+  }
+  if (seo?.metaPixelId) {
+    scripts.push("https://connect.facebook.net");
+    connections.push("https://www.facebook.com");
+    pixels.push("https://www.facebook.com");
+  }
+  const policy = [
+    "default-src 'none'",
+    "script-src " + scripts.join(" "),
+    "style-src 'self'",
+    "font-src 'self'",
+    "img-src " + pixels.join(" "),
+    "connect-src " + connections.join(" "),
+    "frame-src " + (s.inquiry?.enabled ? challenge : "'none'"),
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ];
+  return (
+    '<meta http-equiv="Content-Security-Policy" content="' +
+    policy.join("; ") +
+    '">'
+  );
+}
+export function storefrontBrand(s: Snapshot) {
+  const color = s.site.brandColor;
+  return (
+    ":root{--brand:" +
+    (color && /^#[0-9a-f]{6}$/i.test(color) ? color : "#49694c") +
+    "}"
+  );
+}
+
 // S35: same composition resolution as renderStaticPage, exported so the builder and
 // private preview only bundle an optional rendering pack when a page actually uses it.
 export function pageComposition(s: Snapshot, p?: SnapshotPage | null) {
   const home = s.pages.find((v) => v.path === "/");
   const theme = themeFor(s.site);
-  const parsed = compositionSchema.safeParse(
+  const parsed = storefrontComposition.safeParse(
     (theme ? storefrontPresets[theme] : undefined) ??
       s.site.designDirection?.composition ??
       home?.presentation?.composition ??
@@ -348,6 +448,8 @@ function heroFallback(s: Snapshot, p: SnapshotPage): { assetId: string; alt: str
   // 2. This page's product.
   const own = p.productId ? mainImage(p.productId) : null;
   if (own) return own;
+  // Never present a sibling model or site-wide campaign as a product photo.
+  if (p.type === "product" && storefrontMode(s, p)) return null;
   // 3. Products in this category: child product pages by path or plan parent.
   const node = s.site.plan?.nodes?.find((n) => n.path === p.path);
   const prefix = String(p.path ?? "").replace(/\/$/, "") + "/";
@@ -905,6 +1007,15 @@ export function renderStaticPage(
   const theme = themeFor(s.site);
   const coffee = isCoffeeStorefront(s.site);
   const privateDemo = !!s.site.demoOnly;
+  const enhanced = storefrontMode(s, p);
+  const detail = enhanced && p.type === "product";
+  const category = enhanced && p.type === "category";
+  const editorial =
+    enhanced &&
+    ["factory", "customization", "about", "certifications"].includes(p.type);
+  if (enhanced) options = { ...options, storefront: true };
+  const interactive =
+    enhanced && !privateDemo && !options?.canvas && !options?.preview;
   const cleanTitle = (v: SnapshotPage) => String(v.title).split(/[|—–]/)[0].trim();
   const label = (v: SnapshotPage) =>
     v.presentation?.navigationLabel ??
@@ -1067,12 +1178,12 @@ export function renderStaticPage(
         : (catalog?.path ?? "/");
   const about = s.pages.find((v) => v.type === "about");
   const grid =
-    ["/", catalog?.path].includes(p.path) &&
+    (category || ["/", catalog?.path].includes(p.path)) &&
     products.length &&
     !p.blocks.some(
       (b) =>
         b.type === "product-grid" ||
-        ((composition || s.site.plan?.strategy) && b.type === "category-grid"),
+        (!category && (composition || s.site.plan?.strategy) && b.type === "category-grid"),
     ) &&
     !(
       p.path === "/" &&
@@ -1083,8 +1194,8 @@ export function renderStaticPage(
           b.type === "features" && (b.items ?? []).some((item) => !!item.href),
       )
     )
-      ? s.site.buyerProfile
-        ? productCards(s, p)
+      ? s.site.buyerProfile || category
+        ? productCards(s, p, undefined, options)
         : '<section class="collection section" id="collection"><div class="section-heading"><div><p class="section-kicker">' +
           e(copy.collectionKicker) +
           "</p><h2>" +
@@ -1259,7 +1370,20 @@ export function renderStaticPage(
       )
         r.html = "";
   }
-  const blocksHtml = rendered.map((r: { html: string }) => r.html).join("");
+  const termsSummary = detail ? confirmedTerms(s, p) : "";
+  const sheet = detail ? productPdf(s, p) : "";
+  const blocksHtml = detail
+    ? productSections(
+        s,
+        rendered,
+        rendered.some((r) => r.block.type === "downloads" && r.html)
+          ? ""
+          : sheet,
+        termsSummary,
+      )
+    : editorial
+      ? editorialSections(s, p, rendered)
+      : rendered.map((r) => r.html).join("");
   // S35 B2: the selected (uploaded or generated) logo, else a deterministic
   // SVG wordmark of the exact site name instead of the former initial letter.
   const markStyle =
@@ -1301,13 +1425,15 @@ export function renderStaticPage(
   const flagship = composition?.pack === "flagship";
   // S39c Flagship V3: PDP above-the-fold confirmed quick-specs & studio gallery thumbs.
   const pdpSpecBlock =
-    flagship && p.type === "product"
+    detail
       ? p.blocks.find(
-          (b) => b.type === "specs" && b.table && publicTable(b.table, titles).rows.length > 0,
+          (b) =>
+            (b.type === "specs" || b.type === "spec-matrix") &&
+            b.table && publicModelRows(b, titles).length > 0,
         )
       : undefined;
   const pdpQuickRows = pdpSpecBlock
-    ? publicTable(pdpSpecBlock.table, titles).rows.slice(0, 4)
+    ? publicModelRows(pdpSpecBlock, titles).slice(0, 4)
     : [];
   const pdpQuickSpecs = pdpQuickRows.length
     ? '<dl class="pdp-hero-specs">' +
@@ -1323,69 +1449,12 @@ export function renderStaticPage(
         .join("") +
       "</dl>"
     : "";
-  const pdpDownloadBlock =
-    flagship && p.type === "product"
-      ? p.blocks.find(
-          (b) =>
-            b.type === "downloads" &&
-            (b.items ?? []).some((i) => i.assetId && s.assets[i.assetId]?.path.endsWith(".pdf")),
-        )
-      : undefined;
   const heroPrimaryAsset = firstImage?.assetId
     ? { assetId: firstImage.assetId, alt: firstImage.alt ?? heading }
     : fallbackVisual;
-  const pdpThumbList =
-    flagship && p.type === "product" && heroPrimaryAsset && s.assets[heroPrimaryAsset.assetId]
-      ? [
-          heroPrimaryAsset,
-          ...p.blocks
-            .filter((b) => b.type === "gallery")
-            .flatMap((b) => b.items ?? [])
-            .filter(
-              (i): i is SnapshotBlockItem & { assetId: string } =>
-                !!i.assetId &&
-                !!s.assets[i.assetId] &&
-                !s.assets[i.assetId].path.endsWith(".pdf") &&
-                i.assetId !== heroPrimaryAsset.assetId,
-            )
-            .map((i) => ({ assetId: i.assetId, alt: i.alt || i.title || heading })),
-        ]
-          .filter(
-            (item, idx, arr) =>
-              arr.findIndex((other) => other.assetId === item.assetId) === idx,
-          )
-          .slice(0, 4)
-      : [];
-  const pdpThumbsHtml =
-    pdpThumbList.length >= 2
-      ? '<div class="pdp-thumbs" role="group" aria-label="' +
-        e(copy.inspectImage) +
-        '">' +
-        pdpThumbList
-          .map(
-            (item, idx) => {
-              const asset = s.assets[item.assetId];
-              const thumbSrc = asset.responsive?.[0]?.path ?? asset.path;
-              return (
-                '<button type="button" class="pdp-thumb" data-pdp-thumb data-src="' +
-                e(asset.path) +
-                '" data-alt="' +
-                e(item.alt) +
-                '" aria-pressed="' +
-                (idx === 0 ? "true" : "false") +
-                '" aria-label="' +
-                e(item.alt) +
-                '"><img src="' +
-                e(thumbSrc) +
-                '" alt="' +
-                e(item.alt || heading) +
-                '" width="160" height="100" fetchpriority="low" loading="lazy" decoding="async"></button>'
-              );
-            },
-          )
-          .join("") +
-        "</div>"
-      : "";
+  const gallery = detail
+    ? productGallery(s, p, heroPrimaryAsset, heading, options, conceptNote)
+    : "";
   // S51 Step 2: Modular Hero Genome extras — strictly derived from existing
   // verified page blocks & assets (never invents metrics or images).
   const genomeKpis =
@@ -1466,12 +1535,13 @@ export function renderStaticPage(
       ? " hero-long"
       : "") +
     (flagship && p.type === "category" ? " flagship-catalog-header" : "") +
+    (detail ? " sf-product" : category ? " sf-range" : editorial ? " sf-story" : "") +
     (showHeroVisual && firstImage
       ? " has-visual" + sectionClasses(firstImage.design)
       : showHeroVisual && fallbackVisual
         ? " has-visual"
         : "") +
-    '"><div class="hero-copy">' +
+    '">' + gallery + (detail ? '<div class="hero-copy sf-decision">' : '<div class="hero-copy">') +
     (composition
       ? '<p class="hero-eyebrow">' +
         e(p.type === "home" ? s.site.name : label(p)) +
@@ -1486,13 +1556,14 @@ export function renderStaticPage(
     ">" +
     e(lead) +
     "</p>" +
-    pdpQuickSpecs +
+    pdpQuickSpecs + termsSummary +
     '<div class="hero-actions"><a class="cta" href="' +
     e(
-      presentation.primaryActionTarget === "inquiry"
+      detail || presentation.primaryActionTarget === "inquiry"
         ? "#inquiry"
         : presentation.primaryActionTarget === "catalogue"
           ? (privateDemo ? catalogueRoot?.path ?? "#collection" : "/catalogue.html")
+          : category && products.length ? "#collection"
           : p.type === "home" || p.type === "category"
             ? collectionHref
             : "#inquiry",
@@ -1501,25 +1572,14 @@ export function renderStaticPage(
     canvasField(options, "primaryActionLabel") +
     ">" +
     e(
+      detail && presentation.primaryActionTarget === "catalogue" ? copy.requestQuote :
       presentation.primaryActionLabel ??
         (p.type === "home" || p.type === "category"
           ? copy.exploreCollection
           : copy.requestDetails),
     ) +
     "</a>" +
-    (flagship && p.type === "product" && pdpDownloadBlock
-      ? '<a class="secondary-link" href="#block-' +
-        e(pdpDownloadBlock.key) +
-        '">' +
-        e(copy.downloadDocument) +
-        "</a>"
-      : flagship && p.type === "product" && pdpSpecBlock
-        ? '<a class="secondary-link" href="#block-' +
-          e(pdpSpecBlock.key) +
-          '">' +
-          e(copy.specifications) +
-          "</a>"
-        : s.site.buyerProfile &&
+    (detail ? sheet : s.site.buyerProfile &&
             p.type === "home" &&
             catalog &&
             presentation.primaryActionTarget === "inquiry"
@@ -1542,9 +1602,9 @@ export function renderStaticPage(
               "</a>"
             : "") +
     "</div>" +
-    (layout === "asymmetric-data" ? genomeKpiHtml : "") +
+    (detail ? brandDock(s,p,true) : layout === "asymmetric-data" ? genomeKpiHtml : "") +
     "</div>" +
-    (showHeroVisual && firstImage && firstImage.assetId
+    (detail ? "" : showHeroVisual && firstImage && firstImage.assetId
       ? '<figure class="hero-visual"' +
         canvasBlockId(options, firstImage.key) +
         ">" +
@@ -1556,7 +1616,6 @@ export function renderStaticPage(
             image(s, collageSecondaryAsset.assetId, collageSecondaryAsset.alt, true) +
             "</div>"
           : "") +
-        pdpThumbsHtml +
         "</figure>"
       : showHeroVisual && fallbackVisual
         ? '<figure class="hero-visual">' +
@@ -1568,10 +1627,9 @@ export function renderStaticPage(
               image(s, collageSecondaryAsset.assetId, collageSecondaryAsset.alt, true) +
               "</div>"
             : "") +
-          pdpThumbsHtml +
-          "</figure>"
+            "</figure>"
         : "") +
-    (layout === "spec-rail" && genomeKpiHtml
+    (!detail && layout === "spec-rail" && genomeKpiHtml
       ? '<aside class="hero-spec-rail" aria-label="' +
         e(copy.specifications) +
         '">' +
@@ -1579,10 +1637,6 @@ export function renderStaticPage(
         "</aside>"
       : "") +
     "</section>";
-  const brandColor =
-    s.site.brandColor && /^#[0-9a-f]{6}$/i.test(s.site.brandColor)
-      ? s.site.brandColor
-      : "#49694c";
   const seo = s.settings?.seoAnalytics ?? {};
   const customOg =
     seo.ogImageAssetId && s.assets[seo.ogImageAssetId]
@@ -1663,6 +1717,10 @@ export function renderStaticPage(
         (composition.radius ? " radius-" + composition.radius : "") +
         (composition.pack ? " pack-" + composition.pack : "")
       : "") + (creative ? " creative-site" : "") + (editorial?.classes ?? "");
+  // The condensed Latin face cannot render the non-Latin headings covered by
+  // pack-precision's fallback rules. Let CSS request it for mixed text only.
+  const deferCondensed = composition?.pack === "precision" &&
+    /^(?:ar|zh|ja)(?:-|$)/i.test(copy.lang);
   const fontPreload = composition
     ? composition.pack === "precision"
       ? '<link rel="preload" href="/assets/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>'
@@ -1755,6 +1813,7 @@ export function renderStaticPage(
     '" dir="' +
     e(copy.dir) +
     '"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+    (interactive ? storefrontPolicy(s) : "") +
     (privateDemo ? '<meta name="robots" content="noindex,nofollow">' : '') + '<title>' +
     e(p.title) +
     '</title><meta name="description" content="' +
@@ -1790,10 +1849,16 @@ export function renderStaticPage(
     (logoAsset
       ? '<link rel="icon" href="' + e(logoAsset.path) + '">'
       : '<link rel="icon" href="/favicon.svg" type="image/svg+xml">') +
-    (editorial && s.site.language === "ar" ? "" : fontPreload) +
-    '<link rel="stylesheet" href="/assets/site.css"><script src="/assets/inquiry.js" defer></script>' +
-    (editorial ? "" : '<style>:root{--brand:' + brandColor + '}</style>') +
-    structuredData() +
+    (deferCondensed || (editorial && s.site.language === "ar") ? "" : fontPreload) +
+    '<link rel="stylesheet" href="/assets/site.css">' +
+    (enhanced
+      ? '<link rel="stylesheet" href="/assets/editorial-v2.css">' +
+        (interactive
+          ? '<script src="/assets/inquiry.js" defer></script><script defer src="/assets/storefront-interact.js"></script>'
+          : "")
+      : '<script src="/assets/inquiry.js" defer></script>' +
+        (editorial ? "" : '<style>' + storefrontBrand(s) + '</style>')) +
+    (enhanced && !interactive && !editorial ? "" : structuredData()) +
     '</head><body' +
     (seo.ga4MeasurementId
       ? ' data-ga4-id="' + e(seo.ga4MeasurementId) + '"'
@@ -1823,6 +1888,14 @@ export function renderStaticPage(
         )
       : "") +
     compositionClasses +
+    (enhanced
+      ? " sf-site" +
+        (composition?.headerBehavior === "transparent-overlay" ||
+        (!composition?.headerBehavior && composition?.headerStyle === "floating-glass")
+          ? " sf-overlay"
+          : "") +
+        (composition?.surfaceStyle === "hairline" ? " sf-hairline" : "")
+      : "") +
     (theme ? " storefront-themed storefront-" + theme : "") +
     (coffee ? " coffee-storefront" : "") +
     " style-" +
@@ -1868,15 +1941,15 @@ export function renderStaticPage(
       : "") +
     hero +
     (flagship && p.type === "home" ? flagshipTrustBar(s) : "") +
-    (s.site.buyerProfile && p.type === "product" ? productGuide(s, p) : "") +
+    (!detail && s.site.buyerProfile && p.type === "product" ? productGuide(s, p) : "") +
     grid +
     blocksHtml +
     (flagship && p.type === "home" ? flagshipComparisonMatrix(s, p, copy) : "") +
-    productDatasheetHtml +
+    (detail ? "" : productDatasheetHtml) +
     detailRequest +
     inquiryHtml +
     quoteBar(s, p) +
-    brandDock(s, p) +
+    (detail ? "" : brandDock(s, p)) +
     lightbox +
     "</main>" +
     (flagship

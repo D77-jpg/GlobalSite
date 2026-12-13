@@ -15,6 +15,8 @@ import { compileFaviconSvg } from "./svg-logo-compiler.service";
 import {
   renderStaticPage,
   pageComposition,
+  storefrontMode,
+  storefrontBrand,
   pageCreative,
   pageLayout,
   siteBrandMark,
@@ -207,10 +209,13 @@ export async function buildStatic(
           )
         : html;
     const schemas = new Map<string, string>();
+    const enhanced = snapshot.pages.some((p) => storefrontMode(snapshot, p));
+    const interactions = enhanced && mode === "release" && !reviewOnly;
     const pages = snapshot.pages.map((p) => ({
       slug: p.path === "/" ? undefined : p.path.replace(/^\/|\/$/g, ""),
       html: renderStaticPage(snapshot, p, {
         structuredData: (file, data) => schemas.set(file, data),
+        ...(enhanced && !interactions ? { preview: true } : {}),
       }),
     }));
     for (const [file, data] of schemas)
@@ -283,11 +288,14 @@ export async function buildStatic(
     const layouts = snapshot.pages.map((p) => pageLayout(snapshot, p));
     const layoutCss = new Set(layouts.flatMap((v) => v ? [v.css] : []));
     let editorialCss = "";
+    const fullEditorial = await fs.readFile(path.join(builder, "editorial-v2.css"), "utf8");
+    const [s65aSheet, s65dSheet = ""] = fullEditorial.split(
+      "/* S65-D: flagship inner pages & interactive controls */",
+    );
     if (layoutCss.size) {
-      const sheet = await fs.readFile(path.join(builder, "editorial-v2.css"), "utf8");
       const active = layouts.some((layout) => layout?.extended)
-        ? sheet
-        : sheet.split("/* S65-A: optional layout rules */")[0];
+        ? s65aSheet
+        : s65aSheet.split("/* S65-A: optional layout rules */")[0];
       editorialCss = "\n" + [...layoutCss, compactCss(active)].join("\n");
     }
     const cssBundle =
@@ -330,6 +338,13 @@ export async function buildStatic(
         return parts.length ? "\n" + parts.join("\n") : "";
       })() +
       mobileCss + editorialCss;
+    // Do not add inner-page CSS to the render-blocking bundle of the home page.
+    if (enhanced) {
+      await fs.writeFile(
+        path.join(root, "public/assets/editorial-v2.css"),
+        compactCss(s65dSheet || fullEditorial) + "\n" + storefrontBrand(snapshot),
+      );
+    }
     await fs.writeFile(path.join(root, "public/assets/site.css"), cssBundle);
     const copy404 = getStorefrontCopy(snapshot.site.language);
     await fs.writeFile(
@@ -421,6 +436,7 @@ export async function buildStatic(
           "--require",
           path.join(builder, "no-network.cjs"),
           path.join(builder, "run.mjs"),
+          ...(interactions ? ["--storefront-interact"] : []),
         ],
         {
           cwd: root,
