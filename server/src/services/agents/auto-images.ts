@@ -9,7 +9,7 @@
 // failure skips the slot with a fixed event code; the run never fails because
 // of illustrations. Existing images are never replaced.
 import mongoose from "mongoose";
-import { AgentRun, Asset } from "../../models";
+import { AgentRun, Asset, Site } from "../../models";
 import { AppError } from "../../errors";
 import * as v from "../../validators/sites.validator";
 import { sha } from "../catalog.service";
@@ -25,7 +25,10 @@ import {
   validateGeneratedComposition,
 } from "./validation";
 import { runBounded } from "./outline";
-import type { AgentRunDoc, AgentStepUnit, AgentTaskDoc } from "./types";
+import type {
+  AgentInputSnapshot, AgentRunDoc, AgentSnapshotFact, AgentSnapshotProduct,
+  AgentStepUnit, AgentTaskDoc,
+} from "./types";
 
 export type ImageSlot = {
   key: string;
@@ -73,6 +76,135 @@ const heroDesign: NonNullable<v.PageInput["blocks"][number]["design"]> = {
   focus: "center",
   density: "comfortable",
 };
+
+const visualFields =
+  /^(?:product\.)?(?:material|appearance|shape|finish|surface|colou?r|dimensions?|size|proportions?|components?|features?|spec(?:ification)?s?)(?:[._-][a-z0-9]+)*$/i;
+
+function visualText(raw: string) {
+  if (
+    /@|https?:|[<>{}]|(?:ignore|instruction|prompt|watermark|password|contact|email|tel:|phone|忽略|指令|电话|联系|邮箱)/i.test(
+      raw,
+    )
+  )
+    return "";
+  return clip(raw.replace(/[^\p{L}\p{N} .,+×%°/()-]/gu, " "), 96);
+}
+
+/** Only the category and confirmed, same-product visual facts may describe the
+ * object. The opaque identity distinguishes even two products in one category. */
+export function buildVisualAnchor(
+  product: AgentSnapshotProduct,
+  facts: AgentSnapshotFact[],
+) {
+  const details = new Set<string>();
+  for (const f of facts) {
+    if (
+      f.subjectType !== "product" ||
+      f.subjectId !== product.id ||
+      f.status !== "confirmed" ||
+      f.demoOnly ||
+      f.source?.kind === "demo-fixture" ||
+      !visualFields.test(f.type)
+    )
+      continue;
+    const value = visualText(f.value + (f.unit ? " " + f.unit : ""));
+    if (value) details.add(f.type.replace(/^product\./, "") + ": " + value);
+  }
+  return [
+    "Product visual anchor " +
+      sha(product.id).slice(0, 12) +
+      " (reference only, never print).",
+    "Category: " + (visualText(product.category ?? "") || "unspecified") + ".",
+    ...[...details]
+      .sort()
+      .slice(0, 8)
+      .map((detail) => detail + "."),
+    "Keep the same silhouette, material, surface finish, color distribution, proportions and component placement in every view. Show only supported features. Do not invent details.",
+  ].join(" ");
+}
+
+export function productForSlot(
+  snapshot: AgentInputSnapshot,
+  unit: AgentStepUnit,
+  page: v.PageInput,
+  slot: ImageSlot,
+) {
+  const { site, products } = snapshot;
+  const nodes = site.plan?.nodes ?? [];
+  const block = page.blocks.find((b) => b.key === slot.blockKey);
+  const item = slot.itemIndex === null ? null : block?.items?.[slot.itemIndex];
+  const linked =
+    item?.href &&
+    nodes.find((n) => n.type === "product" && n.path === item.href);
+  if (linked && linked.productId)
+    return products.find((p) => p.id === linked.productId);
+  // A gallery/application item can cite a specific product without linking it.
+  const refs = item?.refs ?? block?.refs ?? [];
+  const ids = new Set(
+    snapshot.facts
+      .filter(
+        (f) =>
+          f.subjectType === "product" &&
+          f.subjectId &&
+          f.status === "confirmed" &&
+          !f.demoOnly &&
+          refs.some(
+            (ref) => ref.factId === f.id && ref.revision === f.revision,
+          ),
+      )
+      .map((f) => f.subjectId),
+  );
+  if (ids.size)
+    return ids.size === 1 ? products.find((p) => ids.has(p.id)) : undefined;
+  if (unit.node?.productId)
+    return products.find((p) => p.id === unit.node?.productId);
+  if (unit.node?.type !== "home" && unit.node?.type !== "category")
+    return undefined;
+  if (products.length === 1) return products[0];
+  if (unit.node?.type === "home" && slot.kind === "hero") {
+    const first = nodes.find((n) => n.type === "product" && n.productId);
+    return products.find(
+      (p) => p.id === (first?.productId ?? site.productIds[0]),
+    );
+  }
+  return undefined;
+}
+
+// Auto-illustration alone never authorizes sending a customer photograph.
+async function referencePhotos({ site, products }: AgentInputSnapshot) {
+  const references = new Map<string, string>();
+  if (!site.autoImages || !site.autoRestyle || site.demoOnly || site.demoMode)
+    return references;
+  const ids = products.flatMap((p) => p.assetIds ?? []);
+  if (
+    !ids.length ||
+    !(await Site.exists({
+      _id: site.id,
+      autoImages: true,
+      autoRestyle: true,
+      demoOnly: { $ne: true },
+      demoMode: { $ne: true },
+    }))
+  )
+    return references;
+  const photos = await Asset.find({
+    _id: { $in: ids },
+    status: "ready",
+    kind: "image",
+    mime: /^image\/(png|jpeg|webp)$/,
+    generatedConcept: { $ne: true },
+    originKey: { $exists: false },
+    crmImportKey: { $exists: false },
+  })
+    .select("_id")
+    .lean();
+  const allowed = new Set(photos.map((a) => String(a._id)));
+  for (const product of products) {
+    const id = product.assetIds?.find((id) => allowed.has(id));
+    if (id) references.set(product.id, id);
+  }
+  return references;
+}
 
 /** Plans missing-image slots in priority order; never targets existing images. */
 export function planImageSlots(
@@ -336,14 +468,7 @@ export async function fillUnitImages(
     ? run.inputSnapshot.products.find((x) => x.id === unit.node?.productId)
     : undefined;
   const heroSubjectHint = nodeProduct
-    ? [
-        "dedicated product photography of",
-        nodeProduct.name,
-        nodeProduct.material ? "built with " + nodeProduct.material : "",
-        nodeProduct.description ? nodeProduct.description.slice(0, 160) : "",
-      ]
-        .filter(Boolean)
-        .join(" — ")
+    ? "dedicated product photography of " + nodeProduct.name
     : unit.node.type === "certifications"
       ? "quality inspection laboratory, calibration bench and precision measurement instrumentation"
       : unit.node.type === "customization"
@@ -378,9 +503,22 @@ export async function fillUnitImages(
     site.skillId ??
     site.designDirection?.composition?.pack ??
     page.presentation?.composition?.pack;
-  const artDirectionNote =
-    page.presentation?.creative?.imageMood ??
-    site.designDirection?.creative?.imageMood;
+  const proposal =
+    unit.pageKind === "detail"
+      ? run.steps.find(
+          (step) =>
+            step.pageKind === "home" &&
+            step.directionKey === unit.directionKey &&
+            step.status === "succeeded",
+        )
+      : undefined;
+  const home = (proposal?.output as { page?: v.PageInput } | undefined)?.page?.presentation;
+  const creative = page.presentation?.creative ?? home?.creative ?? site.designDirection?.creative;
+  const artDirectionNote = creative?.imageMood;
+  const lightingMood = creative?.lightingMood ?? site.designDirection?.creative?.lightingMood;
+  const heroLayout = page.presentation?.heroLayout ?? home?.heroLayout ?? site.designDirection?.heroLayout;
+  const references = await referencePhotos(run.inputSnapshot);
+  const anchors = new Map<string, string>();
   const assets: Record<string, string> = { ...(unit.generatedImages ?? {}) };
   const events: string[] = [...(unit.imageEvents ?? [])];
   let stop = false;
@@ -418,7 +556,12 @@ export async function fillUnitImages(
     }
   };
   // 1. Resolve already-persisted or originKey-reusable assets first without calling provider.
-  const pendingSlots: Array<{ slot: ImageSlot; originKey: string }> = [];
+  const pendingSlots: Array<{
+    slot: ImageSlot;
+    originKey: string;
+    visualAnchor?: string;
+    referenceId?: string;
+  }> = [];
   let reusedAny = false;
   for (const slot of slots) {
     if (assets[slot.key]) {
@@ -426,8 +569,13 @@ export async function fillUnitImages(
         continue;
       delete assets[slot.key];
     }
+    const product = productForSlot(run.inputSnapshot, unit, page, slot);
+    if (product && !anchors.has(product.id))
+      anchors.set(product.id, buildVisualAnchor(product, run.inputSnapshot.facts));
+    const visualAnchor = product && anchors.get(product.id);
+    const referenceId = product && references.get(product.id);
     const originKey =
-      "auto-image:" +
+      (referenceId ? "restage:auto:" : "auto-image:") +
       sha(
         JSON.stringify({
           site: site.id,
@@ -436,13 +584,17 @@ export async function fillUnitImages(
           palette: palette ?? null,
           skillId: activeSkillId ?? null,
           artDirectionNote: artDirectionNote ?? null,
+          lightingMood,
+          heroLayout,
+          visualAnchor,
+          referenceId,
           subject: slot.subject,
         }),
       ).slice(0, 48);
     const reused = await Asset.findOne({
       originKey,
       status: "ready",
-      generatedConcept: true,
+      generatedConcept: referenceId ? { $ne: true } : true,
     })
       .select("_id")
       .lean();
@@ -450,7 +602,7 @@ export async function fillUnitImages(
       assets[slot.key] = String(reused._id);
       reusedAny = true;
     } else {
-      pendingSlots.push({ slot, originKey });
+      pendingSlots.push({ slot, originKey, visualAnchor, referenceId });
     }
   }
   if (reusedAny) await persistAssets();
@@ -464,19 +616,27 @@ export async function fillUnitImages(
     await runBounded(
       batch,
       concurrency,
-      async ({ slot, originKey }) => {
+      async ({ slot, originKey, visualAnchor, referenceId }) => {
         if (stop) return;
         try {
           const generated = await generate(
             {
               subject: slot.subject,
               composition: slot.composition,
+              lightingMood,
+              heroLayout,
+              visualAnchor,
               ...(palette ? { palette } : {}),
               ...(activeSkillId ? { skillId: activeSkillId } : {}),
               ...(artDirectionNote ? { artDirectionNote } : {}),
             },
-            "auto:" + String(run._id) + ":" + originKey.slice(11, 43),
-            { originKey },
+            "auto:" + String(run._id) + ":" + originKey.split(":").at(-1)!.slice(0, 32),
+            {
+              originKey,
+              ...(referenceId && site.autoRestyle ? {
+                reference: { assetId: referenceId, actorId: String(run.actorId), consent: site.autoRestyle },
+              } : {}),
+            },
           );
           assets[slot.key] = generated.id;
           batchChanged = true;

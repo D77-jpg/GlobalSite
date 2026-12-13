@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { brandMarkSpecSchema } from "./svg-logo-compiler.service";
 
 /**
  * S49-C1: Sandboxed Bespoke Creative Design & Static CSS AST Compiler.
@@ -55,6 +56,12 @@ export const creativeTokensSchema = z
   })
   .strict();
 
+export const lightingMoodSchema = z.enum([
+  "nordic-daylight", "clinical-bright", "architectural-warm",
+  "studio-minimal", "industrial-crisp", "cinematic-dark",
+]);
+export type LightingMood = z.infer<typeof lightingMoodSchema>;
+
 export const creativeDesignSchema = z
   .object({
     version: z.literal("creative-v1"),
@@ -63,6 +70,8 @@ export const creativeDesignSchema = z
     tokens: creativeTokensSchema,
     bespokeCss: z.string().max(8000).default(""),
     imageMood: z.string().trim().max(280).optional(),
+    lightingMood: lightingMoodSchema.optional(),
+    brandMark: brandMarkSpecSchema.optional(),
   })
   .strict();
 
@@ -653,6 +662,30 @@ function mobileSafetyTailCss(): string {
   ].join("\n");
 }
 
+// Some packs use a canvas token as the ink for their masthead or footer.
+// A dark creative canvas would otherwise produce dark ink on dark stone.
+// Keep these overrides local to the corresponding brand surfaces.
+function brandInkCss(tokens: CreativeTokens) {
+  const ink = (preferred: string, background: string) =>
+    ensureMinContrast(preferred, background, 4.5, "#ffffff", "#000000").hex;
+  const lightCanvas = relativeLuminance(tokens.bgCanvas) > 0.45;
+  const precisionInk = ink(tokens.bgCanvas, "#1d1b1a"); // 96% dark over white
+  const footerInk = ink(tokens.bgCanvas, tokens.bgContrast);
+  return [
+    ".creative-site .brand-wordmark tspan { fill: currentColor; text-transform: none; font-size: 20px; }",
+    `.creative-site.pack-precision :is(.site-header, footer) { --pp-cream: ${precisionInk}; }`,
+    `.creative-site.pack-atelier footer { --at-paper: ${footerInk}; }`,
+    `.creative-site.pack-monolith footer { --mn-stone: ${footerInk}; }`,
+    `.creative-site.pack-flagship:not(.page-home) .site-header { --fl-ink: ${ink(tokens.inkPrimary, "#f5f5f5")}; }`,
+    ...(lightCanvas
+      ? [`body.composed-site.b2b-site.creative-site .site-header .brand { color: ${ink(tokens.inkPrimary, tokens.bgSurface)}; }`]
+      : [
+          `.creative-site.pack-atelier .site-header { --at-espresso: ${ink(tokens.bgContrast, "#ebe8e3")}; }`,
+          `.creative-site.pack-monolith .site-header { --mn-slate: ${ink(tokens.bgContrast, "#ebebe9")}; }`,
+        ]),
+  ];
+}
+
 /**
  * Compiles an AI-authored bespoke CreativeDesign spec into a deterministic,
  * WCAG-verified, strictly scoped, XSS-free CSS stylesheet suitable for static
@@ -681,6 +714,7 @@ export function compileCreativeDesign(
     baseCreativeBridgeCss(tokens),
     ...compiledRules,
     mobileSafetyTailCss(),
+    ...(parsed.data.brandMark ? brandInkCss(tokens) : []),
   ].join("\n");
 
   const hash = createHash("sha256").update(css).digest("hex").slice(0, 16);

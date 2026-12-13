@@ -58,6 +58,7 @@ export function siteDto(s: any) {
     ...(s.skillId ? { skillId: s.skillId } : {}),
     ...(s.storefrontRecipe ? { storefrontRecipe: s.storefrontRecipe } : {}),
     ...(s.autoImages ? { autoImages: true } : {}),
+    ...(s.autoImages && s.autoRestyle ? { autoRestyle: true } : {}),
     ...(s.isLocaleClone ? { isLocaleClone: true } : {}),
     ...(s.localeGroupId ? { localeGroupId: String(s.localeGroupId) } : {}),
     name: s.name,
@@ -414,6 +415,9 @@ export async function setSiteOptions(
         $set: {
           ...(d.demoMode !== undefined ? { demoMode: d.demoMode } : {}),
           ...(d.autoImages !== undefined ? { autoImages: d.autoImages } : {}),
+          ...(d.autoImages === false || d.autoRestyle !== undefined
+            ? { autoRestyle: d.autoRestyle === true }
+            : {}),
         },
         $inc: { lockVersion: 1 },
       },

@@ -28,7 +28,7 @@ import {
   canvasField,
   type StaticRenderOptions,
 } from "./canvas-render";
-import { wordmarkSvg } from "./brand-mark.service";
+import { compileBrandWordmarkSvg } from "./svg-logo-compiler.service";
 import { isCoffeeStorefront, storefrontPresets, themeFor } from "./storefront-presets";
 import {
   renderInquiry,
@@ -213,6 +213,14 @@ export function pageComposition(s: Snapshot, p?: SnapshotPage | null) {
       p?.presentation?.composition,
   );
   return parsed.success ? parsed.data : null;
+}
+
+// A site has one mark and one favicon, including when inner pages carry
+// their own creative palettes. Explicitly selected image assets always win.
+export function siteBrandMark(s: Snapshot) {
+  if (s.site.logoId) return undefined;
+  return s.site.designDirection?.creative?.brandMark ??
+    s.pages.find((page) => page.path === "/")?.presentation?.creative?.brandMark;
 }
 
 export function pageCreative(
@@ -1265,6 +1273,7 @@ export function renderStaticPage(
             composition?.typography === "luxury"
           ? "atelier"
           : "default";
+  const brandMark = siteBrandMark(s);
   const wideLockup =
     !!logoAsset &&
     logoAsset.width > 0 &&
@@ -1281,7 +1290,7 @@ export function renderStaticPage(
         ">" +
         e(s.site.name) +
         "</span>"
-      : wordmarkSvg(s.site.name, { style: markStyle })) +
+      : compileBrandWordmarkSvg(s.site.name, brandMark, { style: markStyle })) +
     "</a>";
   const heading = presentation.headline ?? cleanTitle(p);
   // S35 acceptance fix: never show a lead sentence whose figures were cut out.
@@ -1896,7 +1905,7 @@ export function renderStaticPage(
             '<footer class="flagship-footer"><div class="footer-grid"><div class="footer-brand"><span class="footer-logo">' +
             (logoAsset && s.site.logoId
               ? image(s, s.site.logoId, s.site.name + " logo", false, false)
-              : wordmarkSvg(s.site.name, { decorative: true, style: markStyle })) +
+              : compileBrandWordmarkSvg(s.site.name, brandMark, { decorative: true, style: markStyle })) +
             "</span>" +
             (home?.presentation?.summary
               ? '<p class="footer-statement">' + e(cardSummary(home)) + "</p>"
@@ -1952,7 +1961,7 @@ export function renderStaticPage(
       : '<footer><div class="footer-brand"><span class="footer-logo">' +
         (logoAsset && s.site.logoId
           ? image(s, s.site.logoId, s.site.name + " logo", false, false)
-          : wordmarkSvg(s.site.name, { decorative: true, style: markStyle })) +
+          : compileBrandWordmarkSvg(s.site.name, brandMark, { decorative: true, style: markStyle })) +
         "</span><strong" +
         (wideLockup ? ' class="sr-only"' : "") +
         ">" +

@@ -156,9 +156,11 @@ export const siteOptionsInput = z
     revision,
     demoMode: z.boolean().optional(),
     autoImages: z.boolean().optional(),
+    autoRestyle: z.boolean().optional(),
   })
   .strict()
-  .refine((x) => x.demoMode !== undefined || x.autoImages !== undefined);
+  .refine((x) => x.demoMode !== undefined || x.autoImages !== undefined || x.autoRestyle !== undefined)
+  .refine((x) => !x.autoRestyle || x.autoImages === true);
 // S35 B2: private logo brief (never rendered on the public site).
 export const logoDesign = z
   .object({

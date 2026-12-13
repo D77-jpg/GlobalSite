@@ -136,6 +136,7 @@ export type AgentSnapshotSite = {
     key?: string;
     label?: string;
     visualStyle?: string;
+    heroLayout?: NonNullable<PageInput["presentation"]>["heroLayout"];
     density?: string;
     detailNodeKey?: string;
     composition?: NonNullable<PageInput["presentation"]>["composition"];
@@ -153,6 +154,7 @@ export type AgentSnapshotSite = {
   demoOnly?: boolean;
   /** S35 stage B: AI illustration fill for missing images (opt-in). */
   autoImages?: boolean;
+  autoRestyle?: boolean;
   logoId?: string | null;
 };
 

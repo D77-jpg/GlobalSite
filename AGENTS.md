@@ -19,7 +19,7 @@
 - 查询必须在 AsyncLocalStorage 上下文内执行，不得把未执行的 Mongoose Query 带出上下文。任务只在专用 scheduler 上下文领取，执行时恢复指定组织；所有完成/续租必须含 `owner` + `fencingToken`。
 - api 与 worker 使用同一主密钥、独立数据库；builder/发布是独立任务；CRM 调用只在独立 `crm.*` Worker 任务执行。
 - `SitePipeline`（S45）必须独立于 `AgentRun` 持久化，绝不占用 `AgentRun.active`；子任务终态与用户确认在同一事务写入确定性 `site.pipeline.advance` Outbox Task，并由 30s 只读 Reconciler 兜底；推进前复查 `authorizeActor` 与 `assertSiteEditable`。父编排不直接计费，全部用量沿用子任务原 `operationId`。
-- “开始建站”的一次同意存 `consentScope`，仅覆盖本次快照与页数上限的 `research → design（含可选自动 Logo）→ 试点 review → content → 整站 review`；扩页超上限、途中新开生图、换语种/产品、配额或未知用量暂停后恢复均需重新同意；构建与上线在第 4 步单独确认，不含 `refine`/`rewrite`。
+- “开始建站”的一次同意存 `consentScope`，仅覆盖本次快照与页数上限的 `research → design（含可选原创矢量标志）→ 试点 review → content → 整站 review`；扩页超上限、途中新开生图或授权实拍换景、换语种/产品、配额或未知用量暂停后恢复均需重新同意；构建与上线在第 4 步单独确认，不含 `refine`/`rewrite`。
 - 样稿两拍锁死：`design` 后用只读 `previewDesign` 对比两方向 → 选定后 `selectDesign` 落 2 页并自动跑试点 2 页 `review` 截图 → `admin` 在同一界面一键完成试点确认与两页批准 → 自动续跑余页 `content` 与整站 `review`。不得绕过 `409 PILOT_REVIEW_REQUIRED`。
 
 ## 2. 安全与交付
@@ -68,6 +68,7 @@
 | S63 生成站移动端 | `docs/design/S63-生成站移动端浏览与回归.md` | 移动端样式只作用于启用风格包的 B2B 站点，保留无包站输出。375px 下检查首访隐私栏与主按钮、局部宽表滚动及长 FAQ 首项。维持预览禁脚本与 768/1440 布局。 |
 | S64 版本分享（T5） | `docs/design/S64-限时版本分享与评审意见.md` | 仅管理员分享已就绪、非私有演示的冻结版本。独立 `runShareLookup` 只能按摘要读取组织路由，随后恢复租户、复查有效期与撤销。评审页 noindex、无后台接口、无会话授权。意见按冻结页索引绑定并加密，转指令必须重新同意，不自动执行或审批。 |
 | S65-A 声明式版式 | `docs/design/S65-顶级独立站原创引擎升级方案.md` | 仅风格包或显式 v2 布局启用新样式。旧站 HTML 与 site.css 按原始字节验收。工程图仅由服务端按表格或条目生成，公开数据须有当前已确认事实。版式和内容变更撤回审批。外置样式和结构化数据，保持私有预览禁脚本。 |
+| S65-B 矢量品牌与商业摄影 | `docs/design/S65-B-矢量品牌与商业摄影.md` | 用户选定 Logo 优先。品牌图形只接受 1–6 个经过边界和描边检查的几何图元，非法输入回退原字标。设计阶段不自动排队位图 Logo。产品配图锚定同款已确认事实，自动换景另需 `autoRestyle` 授权。 |
 
 ## 4. 品牌、设计与渲染
 

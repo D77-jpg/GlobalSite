@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { brandMarkSpecSchema } from "../svg-logo-compiler.service";
 import { ensure } from "../../errors";
 import * as v from "../../validators/sites.validator";
 import { resolveAgentPage } from "../section-design.service";
@@ -118,6 +119,30 @@ export function normalizeNullableAxes(input: unknown, depth = 0): unknown {
     if (isRecord(p.creative)) {
       const cr: Record<string, unknown> = { ...p.creative };
       if (cr.imageMood === null) delete cr.imageMood;
+      if (cr.lightingMood === null) delete cr.lightingMood;
+      // Discard only an unusable optional mark from model output. API writes
+      // still use the strict schema and fail validation on unknown markup.
+      if (cr.brandMark !== undefined) {
+        const mark = cr.brandMark;
+        if (isRecord(mark)) {
+          for (const key of ["viewBox", "accentColor"])
+            if (mark[key] === null) delete mark[key];
+          if (Array.isArray(mark.primitives)) {
+            mark.primitives = mark.primitives.map((raw) => {
+              if (!isRecord(raw)) return raw;
+              const primitive = { ...raw };
+              for (const key of ["fill", "stroke", "strokeWidth"])
+                if (primitive[key] === null) delete primitive[key];
+              if (primitive.type === "rect" && primitive.rx === null)
+                delete primitive.rx;
+              return primitive;
+            });
+          }
+        }
+        const parsed = brandMarkSpecSchema.safeParse(mark);
+        if (parsed.success) cr.brandMark = parsed.data;
+        else delete cr.brandMark;
+      }
       if (cr.bespokeCss === null) cr.bespokeCss = "";
       p.creative = cr;
     }

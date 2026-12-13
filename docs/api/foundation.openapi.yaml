@@ -2424,10 +2424,15 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               required: [ subject, composition ]
               properties:
                 subject: { type: string, minLength: 3, maxLength: 600 }
                 composition: { type: string, enum: [ campaign, still-life, detail, logo ] }
+                lightingMood: { $ref: "#/components/schemas/LightingMood" }
+                heroLayout: { enum: [split, stacked, editorial, panorama, asymmetric-data, centered-monolith, dual-collage, spec-rail] }
+                skillId: { type: string, maxLength: 64 }
+                artDirectionNote: { type: string, maxLength: 280 }
                 palette: { type: string, enum: [ obsidian, ivory, clay, graphite, cobalt, forest, ocean, violet, brand ] }
       responses:
         "201":
@@ -5690,7 +5695,8 @@ paths:
         S35 admin switches. demoMode lets previews and Agent snapshots cite ai-suggested candidate
         facts (all number/year/certification/wording checks still run); demo data can never be
         approved, built or published (DEMO_FACTS_UNCONFIRMED / SITE_NOT_READY / VERSION_FACTS_CHANGED).
-        autoImages opts the site into AI illustration of missing images (billed per image). Does not
+        autoImages opts the site into AI illustration of missing images (billed per image).
+        autoRestyle separately authorizes product-photo restaging within this budget. Does not
         bump the site revision; rejected while an Agent run is active (STEP_BUSY).
       security:
         - cookieAuth: []
@@ -17863,6 +17869,80 @@ components:
         - visualStyle
         - heroLayout
         - designNotes
+    LightingMood:
+      type: string
+      enum: [nordic-daylight, clinical-bright, architectural-warm, studio-minimal, industrial-crisp, cinematic-dark]
+    SiteBrandMark:
+      type: object
+      additionalProperties: false
+      description: Private design input. Only validated geometry and the actual site name are rendered. The ink, including strokes, must fit in [4,36] on a 40-unit square.
+      required: [concept, wordmarkCase, wordmarkTracking, primitives]
+      properties:
+        viewBox: { const: "0 0 40 40" }
+        concept: { type: string, minLength: 2, maxLength: 120, description: Private rationale only. }
+        wordmarkCase: { enum: [original, upper, title] }
+        wordmarkTracking: { enum: [tight, normal, wide] }
+        accentColor: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+        primitives:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items:
+            oneOf:
+              - type: object
+                additionalProperties: false
+                required: [type, d]
+                properties:
+                  type: { const: path }
+                  fill: { enum: [currentColor, accent, none] }
+                  stroke: { enum: [currentColor, accent, none] }
+                  strokeWidth: { type: number, minimum: 1.2, maximum: 3.6 }
+                  d: { type: string, minLength: 2, maxLength: 260, pattern: '^[MLHVCSQTAZmlhvcsqtaz0-9.,\s+-]+$' }
+              - type: object
+                additionalProperties: false
+                required: [type, cx, cy, r]
+                properties:
+                  type: { const: circle }
+                  fill: { enum: [currentColor, accent, none] }
+                  stroke: { enum: [currentColor, accent, none] }
+                  strokeWidth: { type: number, minimum: 1.2, maximum: 3.6 }
+                  cx: { type: number, minimum: 4, maximum: 36 }
+                  cy: { type: number, minimum: 4, maximum: 36 }
+                  r: { type: number, exclusiveMinimum: 0, maximum: 16 }
+              - type: object
+                additionalProperties: false
+                required: [type, x, y, width, height]
+                properties:
+                  type: { const: rect }
+                  fill: { enum: [currentColor, accent, none] }
+                  stroke: { enum: [currentColor, accent, none] }
+                  strokeWidth: { type: number, minimum: 1.2, maximum: 3.6 }
+                  x: { type: number, minimum: 4, maximum: 36 }
+                  y: { type: number, minimum: 4, maximum: 36 }
+                  width: { type: number, exclusiveMinimum: 0, maximum: 32 }
+                  height: { type: number, exclusiveMinimum: 0, maximum: 32 }
+                  rx: { type: number, minimum: 0, maximum: 16 }
+              - type: object
+                additionalProperties: false
+                required: [type, x1, y1, x2, y2]
+                properties:
+                  type: { const: line }
+                  fill: { enum: [currentColor, accent, none] }
+                  stroke: { enum: [currentColor, accent, none] }
+                  strokeWidth: { type: number, minimum: 1.2, maximum: 3.6 }
+                  x1: { type: number, minimum: 4, maximum: 36 }
+                  y1: { type: number, minimum: 4, maximum: 36 }
+                  x2: { type: number, minimum: 4, maximum: 36 }
+                  y2: { type: number, minimum: 4, maximum: 36 }
+              - type: object
+                additionalProperties: false
+                required: [type, points]
+                properties:
+                  type: { const: polygon }
+                  fill: { enum: [currentColor, accent, none] }
+                  stroke: { enum: [currentColor, accent, none] }
+                  strokeWidth: { type: number, minimum: 1.2, maximum: 3.6 }
+                  points: { type: string, minLength: 11, maxLength: 260, pattern: '^[0-9., ]+$' }
     SiteCreativeDesign:
       type: object
       description: S49-C1 Sandboxed bespoke creative design tokens and AST-compiled scoped CSS specification.
@@ -17907,6 +17987,8 @@ components:
             sectionGapPx: { type: integer, minimum: 48, maximum: 144 }
         bespokeCss: { type: string, maxLength: 8000 }
         imageMood: { type: string, maxLength: 280 }
+        brandMark: { $ref: "#/components/schemas/SiteBrandMark" }
+        lightingMood: { $ref: "#/components/schemas/LightingMood" }
     CanvasSuggestionTarget:
       type: string
       pattern: '^(headline|summary|primaryActionLabel|block:[a-z][a-z0-9-]{0,59}:(heading|body)|product:[a-f0-9]{24}:pitch)$'
@@ -18232,6 +18314,8 @@ components:
                 - spec-rail
             composition:
               $ref: "#/components/schemas/SiteComposition"
+            creative:
+              $ref: "#/components/schemas/SiteCreativeDesign"
             density:
               enum:
                 - comfortable
@@ -18249,6 +18333,9 @@ components:
         autoImages:
           type: boolean
           description: S35 AI illustration opt-in; omitted when off.
+        autoRestyle:
+          type: boolean
+          description: Explicit permission to send selected product photos to the image service for automatic restaging. Off by default.
         storefrontTheme:
           $ref: '#/components/schemas/StorefrontTheme'
         skillId:
@@ -18293,6 +18380,13 @@ components:
           type: boolean
         autoImages:
           type: boolean
+        autoRestyle:
+          type: boolean
+          description: Only enable together with autoImages. Turning off autoImages also revokes automatic restaging.
+      dependentSchemas:
+        autoRestyle:
+          if: { properties: { autoRestyle: { const: true } } }
+          then: { required: [autoImages], properties: { autoImages: { const: true } } }
     FactSuggestionInput:
       type: object
       additionalProperties: false
@@ -19311,6 +19405,7 @@ components:
         language: { type: string }
         productIdsHash: { type: string }
         autoImages: { type: boolean }
+        autoRestyle: { type: boolean }
         demoMode: { type: boolean }
         siteRevision: { type: integer, minimum: 1 }
         covers:

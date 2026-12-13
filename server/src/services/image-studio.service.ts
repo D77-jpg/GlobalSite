@@ -1,5 +1,7 @@
 import sharp from "sharp";
 import { z } from "zod";
+import { lightingMoodSchema, type LightingMood } from "./creative-compiler.service";
+import { presentation } from "../validators/sites.validator";
 import { AgentAiProvider, Asset, Product } from "../models";
 import { tenantContext } from "../models/tenant-context";
 import { encrypt } from "./credential-crypto";
@@ -31,7 +33,7 @@ export const imageProviderInput = z
 
 const shots = {
   campaign:
-    "Wide 16:9 editorial campaign photograph. Place the hero product or industrial assembly strictly in the right third of the frame. Leave the left 45% as calm, clean dark architectural negative space for left-aligned headline typography.",
+    "Wide 16:9 editorial campaign photograph.",
   "still-life":
     "Clean industrial design studio product photograph. Full product silhouette centered with generous margin on a seamless matte warm-alabaster / light architectural stone backdrop, crisp directional studio key light, soft realistic contact shadow, razor-sharp metallic and material finish, zero moody dark shadows.",
   detail:
@@ -40,7 +42,7 @@ const shots = {
 };
 const paletteAtmosphere: Record<string, string> = {
   obsidian:
-    "Moody dark architectural chiaroscuro lighting, honed black stone or brushed dark steel environment, subtle specular highlights, deep dark left negative space, zero pure-white studio background.",
+    "Moody dark architectural chiaroscuro lighting, honed black stone or brushed dark steel environment, subtle specular highlights, zero pure-white studio background.",
   ivory:
     "Warm gallery daylight, honed travertine limestone or alabaster surfaces, soft architectural shadows, refined editorial warmth.",
   clay: "Warm Mediterranean sunlight, terracotta and textured plaster backdrop, natural tactile warmth.",
@@ -77,31 +79,88 @@ function skillLensPrompt(
   return parts.join(" ");
 }
 
-// S49-1 + S49-C1: 3-lens art direction powered by Skill art_direction.json +
-// bespoke per-brand creative.imageMood while preserving strict lens separation
-// (dark campaign vs clean still-life vs natural-daylight documentary).
-export function buildImagePrompt(input: z.infer<typeof imageBrief>): string {
-  const applyPaletteMood =
-    input.composition === "campaign" &&
-    input.palette &&
-    paletteAtmosphere[input.palette];
-  const lensCue = skillLensPrompt(input.skillId, input.composition);
-  const bespokeMood =
-    input.composition === "campaign" && input.artDirectionNote
-      ? input.artDirectionNote.trim()
-      : "";
+const lighting: Record<LightingMood, string> = {
+  "nordic-daylight":
+    "Soft Nordic window daylight, airy pale plaster and ash wood, high-key neutral light with feathered shadows.",
+  "clinical-bright":
+    "Bright clinical optical lab, cool diffused white light, matte aluminum surroundings, precise glare-free edges.",
+  "architectural-warm":
+    "Warm gallery sunlight across travertine and microcement, gentle architectural shadow gradients.",
+  "studio-minimal":
+    "Minimal seamless white to light grey studio, crisp contour light, fine contact shadow, no props.",
+  "industrial-crisp":
+    "Crisp precision engineering space, cool brushed steel surroundings, controlled high-contrast reflections.",
+  "cinematic-dark":
+    "Cinematic low-key chiaroscuro, sculptural rim light on dark basalt and deep brushed steel surroundings.",
+};
+type HeroLayout = z.infer<typeof presentation.shape.heroLayout>;
+const framing: Record<HeroLayout, string> = {
+  split:
+    "Place the subject to the right with quiet open space on the left, evenly lit to match the scene.",
+  stacked:
+    "Balance a full-width subject along the lower half with generous clear space above.",
+  editorial:
+    "Wide environmental portrait in architectural context, natural perspective and breathing room around the subject.",
+  panorama:
+    "Panoramic establishing view, long horizontal sight lines, subjects clear of both outer edges.",
+  "asymmetric-data":
+    "Offset the subject to the right, leave an uncluttered field on the lower left for the layout.",
+  "centered-monolith":
+    "Centered sculptural composition, frontal symmetry and equal clear space on both sides.",
+  "dual-collage":
+    "Single coherent scene with two depth planes and a clear silhouette suitable for a paired crop.",
+  "spec-rail":
+    "Keep the subject left of center and the right edge quiet for the specification rail.",
+};
+type ImageRequest = z.infer<typeof imageBrief> & { visualAnchor?: string };
+
+// The anchor comes only from the frozen product snapshot, never the public request.
+function photoDirection(input: ImageRequest) {
+  const campaign = input.composition === "campaign";
+  const layout = input.heroLayout;
+  const mood =
+    input.lightingMood ??
+    (campaign && layout === "editorial" ? "nordic-daylight" : undefined);
+  const legacyDark =
+    campaign && !mood && !layout && input.palette === "obsidian";
+  const shot =
+    mood && input.composition === "still-life"
+      ? "Still-life studio product portrait, full silhouette centered with generous margin and realistic contact shadows."
+      : mood && input.composition === "detail"
+        ? "Close documentary detail photograph in real use, tactile finish in sharp focus."
+        : shots[input.composition];
   return [
-    shots[input.composition],
-    lensCue,
-    applyPaletteMood ? paletteAtmosphere[input.palette!] : "",
-    bespokeMood,
+    shot,
+    campaign &&
+      (legacyDark
+        ? "Product in the right third, left 45% calm dark negative space."
+        : framing[layout ?? "split"]),
+    // Older skill lenses bundle framing and illumination. They must not override
+    // an explicit lighting or layout choice.
+    !mood &&
+      (!campaign || legacyDark) &&
+      skillLensPrompt(input.skillId, input.composition),
+    mood
+      ? lighting[mood]
+      : campaign && input.palette && paletteAtmosphere[input.palette],
+    campaign && !mood && !layout && input.artDirectionNote?.trim(),
     input.subject,
-    input.composition === "logo"
-      ? "Original logo concept. No photorealistic people, no watermark, badges or certification marks; no text other than the exact brand name given."
-      : "Original illustrative brand imagery. Strictly zero text, zero letters, zero digits, zero labels, zero brand logos, zero screen readouts or engraved markings on machines or packaging; clean unbranded surfaces only.",
+    input.visualAnchor,
+    "Strictly zero text, zero letters, zero digits, zero labels, zero brand logos, zero screen readouts or engraved markings on machines or packaging. No watermarks, fake certification marks, badges or garbled typography.",
   ]
     .filter(Boolean)
     .join(" ");
+}
+
+export function buildImagePrompt(input: ImageRequest): string {
+  if (input.composition === "logo") {
+    return [
+      shots.logo,
+      input.subject,
+      "Original logo concept. No photorealistic people, no watermark, badges or certification marks; no text other than the exact brand name given.",
+    ].join(" ");
+  }
+  return "Original illustrative brand imagery. " + photoDirection(input);
 }
 
 export const imageBrief = z
@@ -122,6 +181,8 @@ export const imageBrief = z
       ])
       .optional(),
     skillId: z.string().trim().max(64).optional(),
+    lightingMood: lightingMoodSchema.optional(),
+    heroLayout: presentation.shape.heroLayout.optional(),
     artDirectionNote: z.string().trim().max(280).optional(),
   })
   .strict();
@@ -303,10 +364,23 @@ export async function decodeGeneratedImage(
 }
 
 export async function generateImage(
-  input: z.infer<typeof imageBrief>,
+  input: ImageRequest,
   key: string,
-  options: { originKey?: string; fileLabel?: string } = {},
+  options: {
+    originKey?: string;
+    fileLabel?: string;
+    reference?: { assetId: string; actorId: string; consent: true };
+  } = {},
 ) {
+  if (options.reference && input.composition !== "logo") {
+    const ref = options.reference;
+    return studioRestageImage(ref.assetId, {
+      consent: ref.consent,
+      scenePreset: "custom",
+      customScene: "the product-specific campaign set",
+      aspect: input.composition === "campaign" ? "16:9" : "1:1",
+    }, key, ref.actorId, aiFetch, { brief: input, originKey: options.originKey });
+  }
   // S36: platform image service or (non-production / ALLOW_ORG_AI_KEYS) the
   // organization's own; billing below stays on the organization's plan.
   const p = await resolveImageProvider();
@@ -474,6 +548,7 @@ export async function studioRestageImage(
   key: string,
   userId: string,
   fetchFn: typeof aiFetch = aiFetch,
+  automatic?: { brief: ImageRequest; originKey?: string },
 ) {
   const input = studioRestageInput.parse(rawInput);
   const { asset: sourceAsset, body: rawBytes } = await readAsset(sourceAssetId);
@@ -494,7 +569,7 @@ export async function studioRestageImage(
     /\/+$/,
     "",
   );
-  const operation = "restage:" + key;
+  const operation = (automatic ? "image:" : "restage:") + key;
   ensure(await reserve("images", 1, operation), 409, "IMAGE_ALREADY_SUBMITTED");
 
   const sourcePng = await sharp(rawBytes)
@@ -503,7 +578,12 @@ export async function studioRestageImage(
     .png()
     .toBuffer();
 
-  const prompt = buildStudioRestagePrompt(input);
+  const prompt = automatic
+    ? [
+        "Preserve the EXACT physical product from the input photograph, its silhouette, materials, finish, geometry and proportions. Change only the setting and lighting. No invented parts.",
+        photoDirection(automatic.brief),
+      ].join(" ")
+    : buildStudioRestagePrompt(input);
   const model = imageModel.parse(p.modelName || defaultModel);
   const size = input.aspect === "1:1" ? "1024x1024" : "1536x1024";
   const preferChat =
@@ -603,7 +683,7 @@ export async function studioRestageImage(
   );
   await Asset.updateOne(
     { _id: restaged._id },
-    { $set: { originKey: `restage:${sourceAssetId}:${input.scenePreset}` } },
+    { $set: { originKey: automatic?.originKey ?? `restage:${sourceAssetId}:${input.scenePreset}` } },
   ).catch(() => undefined);
 
   let attachedProductId: string | null = null;
