@@ -30,7 +30,6 @@ import {
   validatePage,
   validationIdentifiers,
 } from "../../page-validation.service";
-import { queueAutoLogo } from "../../site-media.service";
 import { absorbUnknownUsage } from "../../usage.service";
 import {
   assertCoffeeAssetVersions,
@@ -606,9 +605,6 @@ export async function queueAgent(
       [{ action: "site.agent.queued", actorId, targetId: String(result._id) }],
       { session },
     );
-    // S35 B2: one automatic logo run for opted-in sites without a logo.
-    if (data.step === "design" && !coffee)
-      await queueAutoLogo(site, actorId, session);
   });
   return agentDto(result);
 }

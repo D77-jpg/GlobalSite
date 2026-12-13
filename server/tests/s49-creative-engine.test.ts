@@ -22,7 +22,7 @@ import {
 import { renderStaticPage, type Snapshot } from "../src/services/static-template.service";
 import { skillBlueprintDirective } from "../src/services/site-skill-profile";
 import { reconcileImageFindings } from "../src/services/agents/quality-baseline";
-import { assertResponse } from "./contract";
+import { assertRequest, assertResponse } from "./contract";
 
 const origin = "http://127.0.0.1:5188";
 let buildImagePrompt: typeof import("../src/services/image-studio.service").buildImagePrompt;
@@ -465,7 +465,7 @@ test("S49-C1 HTTP strict-CSP stylesheet endpoint: GET /pages/:id/creative.css se
   const homePage = createdPage.body.data;
   assert.ok(homePage?.id);
 
-  await owner.client.json("PATCH", `/pages/${homePage.id}`, 200, {
+  const update = {
     revision: homePage.revision,
     data: {
       title: "Creative Flow Co",
@@ -481,6 +481,13 @@ test("S49-C1 HTTP strict-CSP stylesheet endpoint: GET /pages/:id/creative.css se
         creative: {
           version: "creative-v1",
           conceptName: "Nordic Slate Lab",
+          lightingMood: "nordic-daylight",
+          brandMark: {
+            concept: "Private triangular aperture",
+            wordmarkCase: "original",
+            wordmarkTracking: "normal",
+            primitives: [{ type: "path", d: "M6 32L20 6L34 32Z" }],
+          },
           moodSummary: "Crisp slate surfaces and generous architectural margins.",
           tokens: {
             bgCanvas: "#f6f7f9",
@@ -526,9 +533,17 @@ test("S49-C1 HTTP strict-CSP stylesheet endpoint: GET /pages/:id/creative.css se
         },
       ],
     },
-  });
-
+  };
+  const endpoint = "/pages/" + homePage.id;
+  const injected = structuredClone(update);
+  injected.data.presentation.creative.brandMark.primitives[0].d += '" onload="alert(1)';
+  const invalid = await owner.client.make("PATCH", endpoint).send(injected);
+  assert.equal(invalid.status, 400);
+  assertRequest("PATCH", endpoint, update);
+  await owner.client.json("PATCH", endpoint, 200, update);
   const previewRes = await owner.client.json("GET", `/pages/${homePage.id}/preview`, 200);
+  assert.match(previewRes.body.data.html, /M6 32L20 6L34 32Z/);
+  assert.doesNotMatch(previewRes.body.data.html, /Private triangular aperture/);
   assert.match(previewRes.body.data.creativeHash, /^[a-f0-9]{16}$/);
   assert.ok(previewRes.body.data.html.includes("creative-site"));
 

@@ -11,11 +11,12 @@ import { Parser } from "htmlparser2";
 import { config } from "../config";
 import { ensure, AppError } from "../errors";
 import { readAsset } from "./storage.service";
-import { faviconSvg } from "./brand-mark.service";
+import { compileFaviconSvg } from "./svg-logo-compiler.service";
 import {
   renderStaticPage,
   pageComposition,
   pageCreative,
+  siteBrandMark,
   e,
   type Snapshot,
 } from "./static-template.service";
@@ -226,7 +227,7 @@ export async function buildStatic(
     // S35 B2: deterministic favicon used when no logo asset is selected.
     await fs.writeFile(
       path.join(root, "public/favicon.svg"),
-      faviconSvg(snapshot.site.brandColor),
+      compileFaviconSvg(siteBrandMark(snapshot), snapshot.site.brandColor),
     );
     await fs.writeFile(path.join(root, "data.json"), JSON.stringify(pages));
     await fs.writeFile(

@@ -146,3 +146,6 @@ export function faviconSvg(color?: string) {
     '"/><path d="M9 8V24M22 8L13 16L22 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="square"/><circle cx="23" cy="9" r="2.4" fill="#c83226"/></svg>'
   );
 }
+
+// Shared by the bounded S65-B mark compiler. Keep legacy escaping and sizing identical.
+export { clean as cleanBrandName, esc as escapeBrandText };

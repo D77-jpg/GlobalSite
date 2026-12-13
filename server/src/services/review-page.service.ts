@@ -10,13 +10,13 @@ const tags = new Set(
     "body header nav main section article footer aside address div span p h1 h2 h3 h4 h5 h6 " +
     "strong em small b i sup sub br hr mark a ul ol li dl dt dd figure figcaption picture img " +
     "table caption colgroup col thead tbody tfoot tr th td details summary blockquote time " +
-    "svg g path line polyline polygon rect circle text"
+    "svg g path line polyline polygon rect circle text tspan"
   ).split(" "),
 );
 const attributes = new Set(
   (
     "class dir lang alt width height loading scope colspan rowspan role aria-label aria-hidden " +
-    "viewbox d x y x1 y1 x2 y2 cx cy r points stroke-width text-anchor"
+    "viewbox d x y x1 y1 x2 y2 cx cy r rx points stroke-width text-anchor"
   ).split(" "),
 );
 const escape = (s: string) =>
@@ -87,8 +87,14 @@ export function reviewPage(files: Files, pages: SnapshotPage[], index: number) {
           escape(displayText(value)) +
           '"';
       } else if (
+        (name === "stroke-linecap" || name === "stroke-linejoin") && value === "round"
+      ) {
+        attrs += " " + name + '="round"';
+      } else if (name === "letter-spacing" && /^(-0\.4|0\.6|1\.8)$/.test(value)) {
+        attrs += ' letter-spacing="' + value + '"';
+      } else if (
         (name === "stroke" || name === "fill") &&
-        /^(?:none|currentColor|#[a-f0-9]{3,8})$/i.test(value)
+        /^(?:none|currentColor|#[a-f0-9]{3,8}|var\(--brand-accent, currentColor\))$/i.test(value)
       ) {
         attrs += " " + name + '="' + value + '"';
       }

@@ -291,31 +291,6 @@ export async function queueLogo(siteId: string, input: unknown, actorId: string)
   return { ...(await logoView(siteId)), runId };
 }
 
-/**
- * Design-stage hook: sites that opted into AI images and have no logo get one
- * automatic logo run (once). Skipped silently when images are not configured.
- */
-export async function queueAutoLogo(
-  site: { _id: unknown; logoId?: unknown; autoImages?: boolean; name?: string; brandColor?: string; designDirection?: unknown },
-  actorId: string,
-  session: mongoose.ClientSession,
-) {
-  if (!site.autoImages || site.logoId) return null;
-  const siteId = String(site._id);
-  if (
-    !(await imageProviderAvailable(session)) ||
-    (await AgentRun.exists({ kind: "site.logo", siteId }).session(session))
-  )
-    return null;
-  return createLogoRun(
-    siteId,
-    defaultLogoDesign(site as Parameters<typeof defaultLogoDesign>[0]),
-    2,
-    actorId,
-    session,
-  );
-}
-
 type TaskLike = Parameters<typeof fenceTask>[0] & {
   payload: { runId?: string };
 };
