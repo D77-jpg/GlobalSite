@@ -1,3 +1,5 @@
+import { z } from "zod";
+import type { AgentCaptureData, PageInput } from "./agents/types";
 import type { SkillGuardrails } from "./skill-registry.service";
 import {
   compileCreativeDesign,
@@ -27,6 +29,7 @@ export type ViewportMetrics = {
   previewInvalidInFooter: boolean;
   maxSectionPaddingPx: number;
   navLinkWrapped: boolean;
+  brokenImages?: number;
 };
 
 export type VisualCritiqueReport = {
@@ -197,4 +200,195 @@ export function buildCreativePolishPrompt(
       : "Layout geometry passed; refine typographic hierarchy and subtle surface rhythm only if needed.",
     "Preserve all confirmed facts, factRefs, and the brand's distinct creative identity. Return updated presentation.creative with safe scoped CSS (no url(), no @import, no position:fixed).",
   ].join("\n");
+}
+
+// S65-E. The model supplies six observations, never the decision to edit,
+// the budget, arbitrary CSS or a trusted total.
+const dimension = z.enum([
+  "brand",
+  "hero",
+  "typography",
+  "surfaces",
+  "imagery",
+  "mobile",
+]);
+const score = z.number().int().min(0).max(100);
+export const aestheticInput = z
+  .object({
+    scores: z
+      .object({
+        brand: score,
+        hero: score,
+        typography: score,
+        surfaces: score,
+        imagery: score,
+        mobile: score,
+      })
+      .strict(),
+    corrections: z
+      .array(
+        z
+          .object({
+            dimension,
+            target: z.string().min(1).max(60).nullable(),
+            action: z.enum([
+              "spacing",
+              "framing",
+              "contrast",
+              "overflow",
+              "copy",
+              "block",
+              "manual",
+            ]),
+            severity: z.enum(["warning", "error"]),
+            instruction: z.string().trim().min(1).max(360),
+          })
+          .strict(),
+      )
+      .max(6),
+  })
+  .strict();
+export function scoreVisualCritique(input: unknown) {
+  const parsed = aestheticInput.parse(input);
+  const total = Math.round(
+    Object.values(parsed.scores).reduce((a, b) => a + b, 0) / 6,
+  );
+  return { ...parsed, total };
+}
+export type Aesthetics = ReturnType<typeof scoreVisualCritique>;
+export const MAX_LOCAL_ROUNDS = 2;
+export const MAX_AI_ROUNDS = 1;
+
+export function measuredDefects(capture: AgentCaptureData) {
+  const defects = new Set(
+    evaluatePageGuardrails(capture.guardrails ?? []).hardFailures,
+  );
+  for (const v of capture.guardrails ?? []) {
+    if (v.horizontalOverflowPx > 0) defects.add(v.width + "_overflow");
+    if (v.brokenImages) defects.add(v.width + "_broken_images");
+  }
+  for (const m of capture.metrics) {
+    if (m.overflow) defects.add(m.width + "_overflow");
+    if (m.brokenImages) defects.add(m.width + "_broken_images");
+  }
+  return [...defects];
+}
+export function polishPlan(
+  card: Aesthetics | undefined,
+  capture: AgentCaptureData,
+) {
+  const corrections = card?.corrections ?? [];
+  const triggered =
+    (card && card.total < 82) ||
+    corrections.some((c) => c.severity === "error") ||
+    measuredDefects(capture).length > 0;
+  const targets = triggered
+    ? corrections.filter((c) => c.action === "copy" || c.action === "block")
+    : [];
+  return { triggered, targets };
+}
+
+// Pure, page-local layout pass. Do not override a shared site direction or
+// apply raw instructions to the output. Re-measure before the second pass.
+export function localPolish(
+  page: PageInput,
+  capture: AgentCaptureData,
+  card: Aesthetics | undefined,
+  round: number,
+  allowCreative = true,
+) {
+  if (!Number.isInteger(round) || round < 1 || round > MAX_LOCAL_ROUNDS)
+    return null;
+  const next = structuredClone(page);
+  const report = evaluatePageGuardrails(capture.guardrails ?? []);
+  const actions = new Set(card?.corrections.map((c) => c.action));
+  const overflow =
+    capture.metrics.some((m) => m.overflow) ||
+    report.viewports.some((v) => v.horizontalOverflowPx > 0) ||
+    report.hardFailures.some((f) => f.includes("horizontal_overflow")) ||
+    actions.has("overflow");
+  const fold =
+    actions.has("framing") ||
+    report.viewports.some((v) => v.heroHeightPx > 0 && !v.ctaVisibleAboveFold);
+  const spacing =
+    actions.has("spacing") ||
+    report.viewports.some((v) => v.maxSectionPaddingPx > 148);
+  const p = next.presentation;
+  if (round === 1 && allowCreative && p?.creative) {
+    if (overflow) report.hardFailures.push("mobile_horizontal_overflow");
+    if (fold) report.suggestions.push("Keep CTA above the fold");
+    if (spacing) report.suggestions.push("Reduce hollow whitespace");
+    const polished = autoPolishCreativeSpec(p.creative, report, round);
+    if (polished.appliedFixes.length) p.creative = polished.creative;
+  }
+  if (p && (fold || overflow)) {
+    const pictured = next.blocks.some((b) => b.type === "image" && b.assetId);
+    p.heroLayout = pictured && round === 1 ? "split" : "stacked";
+  }
+  if (spacing && p) p.density = "compact";
+  if (spacing || overflow) {
+    for (const block of next.blocks)
+      if (block.design) {
+        block.design.density = "compact";
+        if (overflow && round === 2) block.design.fit = "contain";
+      }
+  }
+  return JSON.stringify(next) === JSON.stringify(page) ? null : next;
+}
+
+export const targetedEdit = z
+  .object({
+    edits: z
+      .array(
+        z
+          .object({
+            target: z.string().min(1).max(60).nullable(),
+            field: z.enum(["headline", "summary", "heading", "body"]),
+            text: z
+              .string()
+              .trim()
+              .min(1)
+              .max(1000)
+              .regex(/^[^<>]+$/),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(6),
+  })
+  .strict();
+export function applyTargetedEdit(
+  page: PageInput,
+  card: Aesthetics,
+  raw: unknown,
+  protectedTokens: RegExp = /\d+(?:[.,]\d+)*/g,
+) {
+  const next = structuredClone(page);
+  const allowed = card.corrections.filter(
+    (c) => c.action === "copy" || c.action === "block",
+  );
+  for (const { target, field, text } of targetedEdit.parse(raw).edits) {
+    if (!allowed.some((c) => c.target === target)) return null;
+    const owner =
+      target === null
+        ? next.presentation
+        : next.blocks.find((b) => b.key === target);
+    if (
+      !owner ||
+      !(field in owner) ||
+      ["headline", "summary"].includes(field) !== (target === null)
+    )
+      return null;
+    const previous = Reflect.get(owner, field);
+    // Aesthetic edits cannot introduce, remove or renumber specifications.
+    const numbers = (s: string) => s.match(protectedTokens)?.join("|") ?? "";
+    if (
+      typeof previous !== "string" ||
+      !previous.trim() ||
+      numbers(previous) !== numbers(text)
+    )
+      return null;
+    Reflect.set(owner, field, text);
+  }
+  return next;
 }

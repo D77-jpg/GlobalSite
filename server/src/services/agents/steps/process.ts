@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { AgentRun, AuditLog, UsageRecord } from "../../../models";
+import { AgentRun, AuditLog, SitePage, UsageRecord } from "../../../models";
 import { AppError, ensure } from "../../../errors";
 import * as v from "../../../validators/sites.validator";
 import { decrypt, encrypt } from "../../credential-crypto";
@@ -21,7 +21,7 @@ import {
   reviewImages,
 } from "../../site-review.service";
 import { referenceResearch } from "../../site-reference.service";
-import { resolveTextProvider } from "../../ai-provider-resolve";
+import { resolveReviewProvider, resolveTextProvider } from "../../ai-provider-resolve";
 import {
   assertCoffeeAssetVersions,
   coffeeUsedAssets,
@@ -49,6 +49,8 @@ import { fillUnitImages } from "../auto-images";
 import { runBounded } from "../outline";
 import { selectFullReviewKeys } from "../quality-baseline";
 import { unitPrompt } from "../prompts";
+import { aestheticInput } from "../../creative-critique.service";
+import { processPolish } from "./polish";
 import { applyUnit } from "./apply-unit";
 import { enqueuePipelineAdvance } from "../../site-pipeline-outbox";
 import type {
@@ -105,6 +107,11 @@ export async function processSiteAgent(
         { session },
       );
     });
+
+    if (run.steps[0]?.polish) {
+      await processPolish(task, provider, reviewer);
+      return { status: "done" };
+    }
 
     const executeUnit = async (index: number): Promise<void> => {
       const currentRun = await withRunLock(() => ownRun(runId));
@@ -274,29 +281,36 @@ export async function processSiteAgent(
             unit.node!.path,
             unit.captureKey,
           );
-          // S36: platform or organization text service (null = unconfigured).
-          const config = await resolveTextProvider();
           await mongoose.connection.transaction(async (session) => {
             await fenceRun(task, session);
             const fresh = await ownRun(String(run._id), session);
             ensure(!fresh.cancelRequested, 409, "AGENT_CANCELLED");
             fresh.steps[index].capture = capture;
-            fresh.steps[index].visualInput = !!config?.supportsVision;
-            fresh.steps[index].reviewMode = !config
-              ? "structural"
-              : config.supportsVision
-                ? "visual"
-                : "text";
+            // Capture proves only that the browser ran. No provider receipt yet.
+            delete fresh.steps[index].visualInput;
+            delete fresh.steps[index].reviewMode;
             fresh.markModified("steps");
             await fresh.save({ session });
           });
-          unit = { ...unit, capture, visualInput: !!config?.supportsVision };
+          unit = { ...unit, capture };
         }
 
-        const prompt = unitPrompt(currentRun, unit);
-        const config = await resolveTextProvider();
+        const fullReviewKeys =
+          run.step === "review" ? selectFullReviewKeys(run.steps) : null;
+        const sampledStructural =
+          run.step === "review" &&
+          provider === callSiteAgent &&
+          !!fullReviewKeys &&
+          !fullReviewKeys.has(unit.key);
+        const config =
+          run.step === "review"
+            ? await resolveReviewProvider()
+            : await resolveTextProvider();
         const images =
-          run.step === "review" && unit.visualInput && unit.capture
+          run.step === "review" &&
+          !sampledStructural &&
+          config?.supportsVision &&
+          unit.capture
             ? await reviewImages(unit.capture.artifactKey)
             : !coffee &&
                 ["design", "content", "refine", "rewrite"].includes(run.step) &&
@@ -311,16 +325,16 @@ export async function processSiteAgent(
                 )
               : [];
 
-        const fullReviewKeys =
-          run.step === "review" ? selectFullReviewKeys(run.steps) : null;
-        const sampledStructural =
-          run.step === "review" &&
-          provider === callSiteAgent &&
-          !!fullReviewKeys &&
-          !fullReviewKeys.has(unit.key);
+        const withScreenshots = run.step === "review" && images.length === 3;
+        const prompt = unitPrompt(
+          currentRun,
+          run.step === "review"
+            ? { ...unit, visualInput: withScreenshots }
+            : unit,
+        );
         const selectedProvider: ProviderCallable =
           run.step === "review" &&
-          (!config || sampledStructural) &&
+          (!withScreenshots || sampledStructural) &&
           provider === callSiteAgent
             ? async (_system, _input, _operation, save) => {
                 const findings: Array<{
@@ -365,7 +379,7 @@ export async function processSiteAgent(
                   output: {
                     summary: sampledStructural
                       ? "Browser measurements, screenshots and structural baseline are ready (sampled sibling page; run a single-page review for full AI critique). A human must inspect screenshots."
-                      : "Browser measurements and screenshots are ready. AI is not configured; a human must inspect content, images and purchasing usefulness.",
+                      : "Browser measurements and screenshots are ready. Visual review is unavailable; a human must inspect content, images and purchasing usefulness.",
                     findings,
                   },
                   tokens: 0,
@@ -382,10 +396,43 @@ export async function processSiteAgent(
           prompt.input,
           operationId!,
           async (pending) => {
+            if (run.step === "review") {
+              const validCard = aestheticInput.safeParse(
+                pending.output?.aesthetics,
+              );
+              pending.visualInput =
+                withScreenshots &&
+                pending.visualInput === true &&
+                !pending.errorCode &&
+                validCard.success;
+              pending.reviewMode = pending.visualInput
+                ? "visual"
+                : pending.reviewMode === "structural"
+                  ? "structural"
+                  : "text";
+              // A bad or missing scorecard never creates a visual score or
+              // triggers a second metered call to fix optional annotations.
+              if (
+                !pending.visualInput &&
+                pending.output &&
+                typeof pending.output === "object"
+              ) {
+                delete pending.output.aesthetics;
+                delete pending.output.scores;
+              }
+            }
             await withRunLock(() =>
               mongoose.connection.transaction(async (session) => {
                 await fenceRun(task, session);
                 const fresh = await ownRun(runId, session);
+                if (fresh.step === "review") {
+                  ensure(
+                    fresh.steps[index].operationId === operationId &&
+                      !fresh.steps[index].pendingResult,
+                    409,
+                    "RUN_SUPERSEDED",
+                  );
+                }
                 const elapsedMs = Date.now() - start;
                 const u = {
                   ...fresh.steps[index],
@@ -419,7 +466,39 @@ export async function processSiteAgent(
             );
           },
           images,
+          run.step === "review"
+            ? () =>
+                mongoose.connection.transaction(async (session) => {
+                  await fenceRun(task, session);
+                  const active = await ownRun(runId, session);
+                  ensure(
+                    active.active &&
+                      !active.cancelRequested &&
+                      active.steps[index].operationId === operationId,
+                    409,
+                    "AGENT_CANCELLED",
+                  );
+                  await authorizeActor(String(active.actorId), session);
+                  await assertSnapshot(active, session);
+                  const page = active.steps[index];
+                  ensure(
+                    await SitePage.exists({
+                      siteId: active.siteId,
+                      nodeKey: page.key,
+                      revision: page.expectedRevision,
+                    }).session(session),
+                    409,
+                    "SOURCE_CHANGED",
+                  );
+                })
+            : undefined,
         );
+        if (run.step === "review") {
+          // Trust only the result persisted by the fenced save callback.
+          const saved = (await ownRun(runId)).steps[index].pendingResult;
+          ensure(saved, 409, "AI_OUTPUT_INVALID");
+          result = saved;
+        }
       } else {
         await settle("ai_tokens", operationId!, result.tokens);
       }
@@ -449,28 +528,6 @@ export async function processSiteAgent(
               fresh.inputSnapshot.coffeeAssets ?? [],
               coffeeUsedAssets(page, fresh.inputSnapshot.facts),
             );
-          if (
-            !coffee &&
-            fresh.inputSnapshot.site.designDirection &&
-            page.presentation
-          ) {
-            const direction = fresh.inputSnapshot.site.designDirection;
-            page.presentation = {
-              ...page.presentation,
-              visualStyle:
-                (direction.visualStyle as v.PageInput["presentation"] extends infer P
-                  ? P extends { visualStyle: infer VS }
-                    ? VS
-                    : never
-                  : never) ?? page.presentation.visualStyle,
-              density:
-                (direction.density as "comfortable" | "compact" | undefined) ??
-                page.presentation.density,
-              ...(direction.composition
-                ? { composition: direction.composition }
-                : {}),
-            };
-          }
           if (!coffee) page = repairDraftPage(fresh, u, page);
           validateGeneratedComposition(fresh, page, u.node!.type);
           if (!u.afterCaptureKey) {
@@ -600,6 +657,7 @@ export async function processSiteAgent(
         ["QUOTA_EXCEEDED", "AI_UNCONFIGURED"].includes(code) ||
         (unknown && (absorption === "limit" || !!unit?.pendingResult));
       const retry =
+        !unit?.polish &&
         !cancelled &&
         !paused &&
         [

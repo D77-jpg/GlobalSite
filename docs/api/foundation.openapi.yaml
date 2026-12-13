@@ -2424,10 +2424,15 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               required: [ subject, composition ]
               properties:
                 subject: { type: string, minLength: 3, maxLength: 600 }
                 composition: { type: string, enum: [ campaign, still-life, detail, logo ] }
+                lightingMood: { $ref: "#/components/schemas/LightingMood" }
+                heroLayout: { enum: [split, stacked, editorial, panorama, asymmetric-data, centered-monolith, dual-collage, spec-rail] }
+                skillId: { type: string, maxLength: 64 }
+                artDirectionNote: { type: string, maxLength: 280 }
                 palette: { type: string, enum: [ obsidian, ivory, clay, graphite, cobalt, forest, ocean, violet, brand ] }
       responses:
         "201":
@@ -5690,7 +5695,8 @@ paths:
         S35 admin switches. demoMode lets previews and Agent snapshots cite ai-suggested candidate
         facts (all number/year/certification/wording checks still run); demo data can never be
         approved, built or published (DEMO_FACTS_UNCONFIRMED / SITE_NOT_READY / VERSION_FACTS_CHANGED).
-        autoImages opts the site into AI illustration of missing images (billed per image). Does not
+        autoImages opts the site into AI illustration of missing images (billed per image).
+        autoRestyle separately authorizes product-photo restaging within this budget. Does not
         bump the site revision; rejected while an Agent run is active (STEP_BUSY).
       security:
         - cookieAuth: []
@@ -6931,7 +6937,8 @@ paths:
         the open reservation of the unknown operation is released and marked
         absorbed for platform reconciliation, so the organization is not
         charged. A step with a saved result settles its known usage instead.
-        Translation retries require fresh explicit consent for the remaining frozen drafts.
+        Translation and S65-E polish retries require fresh explicit consent. A sent
+        automatic polish call is never resubmitted. Known results may resume locally.
       requestBody:
         required: false
         content:
@@ -7980,6 +7987,7 @@ paths:
                     properties:
                       html: { type: string }
                       hash: { type: string }
+                      creativeHash: { type: string, pattern: '^[a-f0-9]{16}$' }
                       issues:
                         type: array
                         items: { $ref: "#/components/schemas/SiteIssue" }
@@ -8112,9 +8120,14 @@ paths:
           schema:
             type: string
             pattern: ^[a-f0-9]{24}$
+        - name: v
+          in: query
+          required: false
+          description: Optional compiled stylesheet digest, including a short-lived unsaved layout preview.
+          schema: { type: string, pattern: '^[a-f0-9]{16}$' }
       responses:
         "200":
-          description: Scoped CSS stylesheet compiled from presentation.creative
+          description: Scoped creative CSS and the S65-A layout sheet for enabled storefronts
           content:
             text/css:
               schema: { type: string }
@@ -17623,6 +17636,10 @@ components:
         - detail
       additionalProperties: false
     SiteBlockInput:
+      description: >-
+        Capability tabs require named items, editorial features allow at most three points,
+        and engineering diagrams require table rows or item nodes. Only plain text is accepted
+        for these blocks. Published claims require current confirmed fact references.
       type: object
       properties:
         design:
@@ -17659,6 +17676,9 @@ components:
             - material-swatches
             - spec-matrix
             - trust-dossier
+            - capability-tabs
+            - editorial-feature
+            - engineering-diagram
         heading:
           type: string
           maxLength: 160
@@ -17744,6 +17764,21 @@ components:
           type: string
           format: uri
           maxLength: 240
+    SiteArtDirection:
+      type: object
+      additionalProperties: false
+      description: Private bounded identity for a selected design. Header, palette and typography are in composition, and the optional original mark and tokens in creative. Never a source of product claims.
+      required: [version, tradeArchetype, visualMovement, gridRatio, surfaceStyle, headerBehavior, rhythmCadence, lightingMood, accentHint]
+      properties:
+        version: { const: "genomes-v1" }
+        tradeArchetype: { enum: [custom-manufacturing, precision-medical, architectural-projects, heavy-lines, consumer-channel, standard-components, materials-packaging, connected-systems, energy-grid, automotive, technical-textiles, food-cold-chain] }
+        visualMovement: { enum: [nordic-white, danish-gallery, museum-noir, swiss-grid, silicon-clear, clinical-optics, brutalist-stone, craft-atelier, industrial-flagship, minimal-index] }
+        gridRatio: { enum: [balanced, asymmetric-7-5, asymmetric-5-7, asymmetric-8-4, editorial-narrow, full-bleed, sticky-split] }
+        surfaceStyle: { enum: [frameless, hairline, soft-card, tonal-band] }
+        headerBehavior: { enum: [solid, transparent-overlay] }
+        rhythmCadence: { enum: [airy-gallery, balanced-editorial, dense-engineering] }
+        lightingMood: { $ref: "#/components/schemas/LightingMood" }
+        accentHint: { type: string, pattern: "^#[0-9a-f]{6}$" }
     SiteComposition:
       type: object
       description: >-
@@ -17767,6 +17802,9 @@ components:
           enum: [light, warm, contrast]
         headerStyle:
           enum: [classic, editorial, minimal, utility-bar, centered-wordmark, floating-glass]
+        headerBehavior: { enum: [solid, transparent-overlay] }
+        rhythmCadence: { enum: [airy-gallery, balanced-editorial, dense-engineering] }
+        surfaceStyle: { $ref: "#/components/schemas/SiteSurfaceStyle" }
         radius:
           enum: [sharp, subtle, rounded]
         pack:
@@ -17825,6 +17863,8 @@ components:
             - spec-rail
         composition:
           $ref: "#/components/schemas/SiteComposition"
+        artDirection:
+          $ref: "#/components/schemas/SiteArtDirection"
         creative:
           $ref: "#/components/schemas/SiteCreativeDesign"
         designNotes:
@@ -17847,6 +17887,80 @@ components:
         - visualStyle
         - heroLayout
         - designNotes
+    LightingMood:
+      type: string
+      enum: [nordic-daylight, clinical-bright, architectural-warm, studio-minimal, industrial-crisp, cinematic-dark]
+    SiteBrandMark:
+      type: object
+      additionalProperties: false
+      description: Private design input. Only validated geometry and the actual site name are rendered. The ink, including strokes, must fit in [4,36] on a 40-unit square.
+      required: [concept, wordmarkCase, wordmarkTracking, primitives]
+      properties:
+        viewBox: { const: "0 0 40 40" }
+        concept: { type: string, minLength: 2, maxLength: 120, description: Private rationale only. }
+        wordmarkCase: { enum: [original, upper, title] }
+        wordmarkTracking: { enum: [tight, normal, wide] }
+        accentColor: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+        primitives:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items:
+            oneOf:
+              - type: object
+                additionalProperties: false
+                required: [type, d]
+                properties:
+                  type: { const: path }
+                  fill: { enum: [currentColor, accent, none] }
+                  stroke: { enum: [currentColor, accent, none] }
+                  strokeWidth: { type: number, minimum: 1.2, maximum: 3.6 }
+                  d: { type: string, minLength: 2, maxLength: 260, pattern: '^[MLHVCSQTAZmlhvcsqtaz0-9.,\s+-]+$' }
+              - type: object
+                additionalProperties: false
+                required: [type, cx, cy, r]
+                properties:
+                  type: { const: circle }
+                  fill: { enum: [currentColor, accent, none] }
+                  stroke: { enum: [currentColor, accent, none] }
+                  strokeWidth: { type: number, minimum: 1.2, maximum: 3.6 }
+                  cx: { type: number, minimum: 4, maximum: 36 }
+                  cy: { type: number, minimum: 4, maximum: 36 }
+                  r: { type: number, exclusiveMinimum: 0, maximum: 16 }
+              - type: object
+                additionalProperties: false
+                required: [type, x, y, width, height]
+                properties:
+                  type: { const: rect }
+                  fill: { enum: [currentColor, accent, none] }
+                  stroke: { enum: [currentColor, accent, none] }
+                  strokeWidth: { type: number, minimum: 1.2, maximum: 3.6 }
+                  x: { type: number, minimum: 4, maximum: 36 }
+                  y: { type: number, minimum: 4, maximum: 36 }
+                  width: { type: number, exclusiveMinimum: 0, maximum: 32 }
+                  height: { type: number, exclusiveMinimum: 0, maximum: 32 }
+                  rx: { type: number, minimum: 0, maximum: 16 }
+              - type: object
+                additionalProperties: false
+                required: [type, x1, y1, x2, y2]
+                properties:
+                  type: { const: line }
+                  fill: { enum: [currentColor, accent, none] }
+                  stroke: { enum: [currentColor, accent, none] }
+                  strokeWidth: { type: number, minimum: 1.2, maximum: 3.6 }
+                  x1: { type: number, minimum: 4, maximum: 36 }
+                  y1: { type: number, minimum: 4, maximum: 36 }
+                  x2: { type: number, minimum: 4, maximum: 36 }
+                  y2: { type: number, minimum: 4, maximum: 36 }
+              - type: object
+                additionalProperties: false
+                required: [type, points]
+                properties:
+                  type: { const: polygon }
+                  fill: { enum: [currentColor, accent, none] }
+                  stroke: { enum: [currentColor, accent, none] }
+                  strokeWidth: { type: number, minimum: 1.2, maximum: 3.6 }
+                  points: { type: string, minLength: 11, maxLength: 260, pattern: '^[0-9., ]+$' }
     SiteCreativeDesign:
       type: object
       description: S49-C1 Sandboxed bespoke creative design tokens and AST-compiled scoped CSS specification.
@@ -17891,6 +18005,8 @@ components:
             sectionGapPx: { type: integer, minimum: 48, maximum: 144 }
         bespokeCss: { type: string, maxLength: 8000 }
         imageMood: { type: string, maxLength: 280 }
+        lightingMood: { $ref: "#/components/schemas/LightingMood" }
+        brandMark: { $ref: "#/components/schemas/SiteBrandMark" }
     CanvasSuggestionTarget:
       type: string
       pattern: '^(headline|summary|primaryActionLabel|block:[a-z][a-z0-9-]{0,59}:(heading|body)|product:[a-f0-9]{24}:pitch)$'
@@ -17977,7 +18093,21 @@ components:
       additionalProperties: false
     SiteAgentInput:
       type: object
+      allOf:
+        - if: { required: [polishConsent] }
+          then:
+            required: [pageKey]
+            properties:
+              step: { const: review }
+            not: { required: [pageKeys] }
       properties:
+        polishConsent:
+          const: true
+          description: >-
+            S65-E separate consent for a single-page review only. On a score below 82
+            or a hard defect the worker may queue a separate refine run on the frozen
+            revision (at most two local passes and one metered targeted edit, followed
+            by screenshots). No image generation or approval. Not included in pipeline consent.
         reuseRunId:
           type: string
           pattern: ^[a-f0-9]{24}$
@@ -18216,6 +18346,10 @@ components:
                 - spec-rail
             composition:
               $ref: "#/components/schemas/SiteComposition"
+            creative:
+              $ref: "#/components/schemas/SiteCreativeDesign"
+            artDirection:
+              $ref: "#/components/schemas/SiteArtDirection"
             density:
               enum:
                 - comfortable
@@ -18233,6 +18367,9 @@ components:
         autoImages:
           type: boolean
           description: S35 AI illustration opt-in; omitted when off.
+        autoRestyle:
+          type: boolean
+          description: Explicit permission to send selected product photos to the image service for automatic restaging. Off by default.
         storefrontTheme:
           $ref: '#/components/schemas/StorefrontTheme'
         skillId:
@@ -18277,6 +18414,13 @@ components:
           type: boolean
         autoImages:
           type: boolean
+        autoRestyle:
+          type: boolean
+          description: Only enable together with autoImages. Turning off autoImages also revokes automatic restaging.
+      dependentSchemas:
+        autoRestyle:
+          if: { properties: { autoRestyle: { const: true } } }
+          then: { required: [autoImages], properties: { autoImages: { const: true } } }
     FactSuggestionInput:
       type: object
       additionalProperties: false
@@ -19016,6 +19160,36 @@ components:
         - pageBriefs
       additionalProperties: false
 
+    SiteVisualCritique:
+      type: object
+      additionalProperties: false
+      required: [scores, total, corrections]
+      properties:
+        total: { type: integer, minimum: 0, maximum: 100, description: Rounded mean computed by the server }
+        scores:
+          type: object
+          additionalProperties: false
+          required: [brand, hero, typography, surfaces, imagery, mobile]
+          properties:
+            brand: { type: integer, minimum: 0, maximum: 100 }
+            hero: { type: integer, minimum: 0, maximum: 100 }
+            typography: { type: integer, minimum: 0, maximum: 100 }
+            surfaces: { type: integer, minimum: 0, maximum: 100 }
+            imagery: { type: integer, minimum: 0, maximum: 100 }
+            mobile: { type: integer, minimum: 0, maximum: 100 }
+        corrections:
+          type: array
+          maxItems: 6
+          items:
+            type: object
+            additionalProperties: false
+            required: [dimension, target, action, severity, instruction]
+            properties:
+              dimension: { enum: [brand, hero, typography, surfaces, imagery, mobile] }
+              target: { type: [string, "null"], maxLength: 60 }
+              action: { enum: [spacing, framing, contrast, overflow, copy, block, manual] }
+              severity: { enum: [warning, error] }
+              instruction: { type: string, minLength: 1, maxLength: 360 }
     SiteReviewReport:
       type: object
       properties:
@@ -19085,6 +19259,43 @@ components:
               blankSections:
                 type: integer
                 minimum: 0
+              images: { type: integer, minimum: 0 }
+              conceptImages: { type: integer, minimum: 0 }
+              discoverySections: { type: integer, minimum: 0 }
+              repeatedHeadings: { type: array, items: { type: string } }
+              navigation:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [label, href]
+                  properties:
+                    label: { type: string }
+                    href: { type: [string, "null"] }
+              sections:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [id, height, words, images, broken, concepts, frame, media]
+                  properties:
+                    id: { type: string }
+                    height: { type: integer, minimum: 0 }
+                    words: { type: integer, minimum: 0 }
+                    images: { type: integer, minimum: 0 }
+                    broken: { type: integer, minimum: 0 }
+                    concepts: { type: integer, minimum: 0 }
+                    frame: { type: [string, "null"] }
+                    media:
+                      type: array
+                      items:
+                        type: object
+                        additionalProperties: false
+                        required: [naturalRatio, displayRatio, fit]
+                        properties:
+                          naturalRatio: { type: number, minimum: 0 }
+                          displayRatio: { type: number, minimum: 0 }
+                          fit: { type: string }
             required:
               - width
               - overflow
@@ -19096,6 +19307,15 @@ components:
             additionalProperties: false
         requiresHumanVisualReview:
           type: boolean
+        visualInput:
+          type: boolean
+          description: True only on validated multimodal success. Absent on historical reports.
+        aesthetics:
+          $ref: '#/components/schemas/SiteVisualCritique'
+        polishRunId:
+          type: string
+          pattern: ^[a-f0-9]{24}$
+          description: Optional child refine run. Its output reports localRounds, aiRounds and remainingHardDefects under polish. A changed draft requires fresh review.
         reviewMode:
           enum:
             - structural
@@ -19221,6 +19441,9 @@ components:
             maxItems: 8,
             items: { type: string, minLength: 1, maxLength: 240 },
           }
+    SiteSurfaceStyle:
+      type: string
+      enum: [frameless, hairline, soft-card, tonal-band]
     SiteSectionDesign:
       type: object
       description: Bounded per-section layout intent, with no generated CSS, script or remote assets. Optional legacy field.
@@ -19237,6 +19460,9 @@ components:
         fit: { enum: [contain, cover] }
         focus: { enum: [center, top, left, right] }
         density: { enum: [compact, comfortable] }
+        surfaceStyle: { $ref: "#/components/schemas/SiteSurfaceStyle" }
+        gridRatio: { enum: [balanced, asymmetric-7-5, asymmetric-5-7, asymmetric-8-4, editorial-narrow, full-bleed, sticky-split] }
+        mediaTreatment: { enum: [bleed, inset, editorial-caption, studio-clean] }
     SitePairedProposal:
       type: object
       description: New design outputs attach a representative detail draft to each existing home direction. Selection atomically saves both as unapproved drafts, checking both page revisions. Legacy home-only directions remain readable.
@@ -19289,6 +19515,7 @@ components:
         language: { type: string }
         productIdsHash: { type: string }
         autoImages: { type: boolean }
+        autoRestyle: { type: boolean }
         demoMode: { type: boolean }
         siteRevision: { type: integer, minimum: 1 }
         covers:

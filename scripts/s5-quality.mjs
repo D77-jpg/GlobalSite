@@ -180,10 +180,21 @@ async function checkMobileProduct(page, origin) {
   });
   if (!checks.visible || checks.hyphenated || checks.overflow)
     throw Error("Mobile product layout regression " + JSON.stringify(checks));
+  // S65-D: inspect the actual visible panels, keeping all S63 scrolling,
+  // reduced-motion and FAQ checks on the emitted artifact.
+  const showPanel = async (element) => {
+    const id = await element.evaluate((el) => el.closest('[role="tabpanel"]')?.id);
+    if (!id) throw Error("Missing product tab panel");
+    const tab = page.locator('[role="tab"][aria-controls="' + id + '"]');
+    await tab.click();
+    if ((await tab.getAttribute("aria-selected")) !== "true" || !(await element.isVisible()))
+      throw Error("Product tab did not expose its content");
+  };
   const tables = page.locator(".table-scroll");
   if ((await tables.count()) !== 3)
     throw Error("Expected specs, comparison and matrix");
   for (const table of await tables.all()) {
+    await showPanel(table);
     const reachable = await table.evaluate((el) => {
       const css = getComputedStyle(el);
       if (
@@ -225,6 +236,7 @@ async function checkMobileProduct(page, origin) {
   await page.waitForFunction(() =>
     document.querySelector("#block-buying-faq > details[open]"),
   );
+  await showPanel(questions.first());
   await questions.first().locator("summary").click();
   if (await questions.first().evaluate((d) => d.open))
     throw Error("FAQ cannot be collapsed");

@@ -1,8 +1,10 @@
+import { aestheticInput } from "../creative-critique.service";
 import { z } from "zod";
+import { brandMarkSpecSchema } from "../svg-logo-compiler.service";
 import { ensure } from "../../errors";
 import * as v from "../../validators/sites.validator";
 import { resolveAgentPage } from "../section-design.service";
-import { compositionIssues } from "../site-composition.service";
+import { compositionIssues, inheritArtDirection, lockMoodboard } from "../site-composition.service";
 import { ROLE_DISALLOWED_BLOCKS } from "../b2b-planning.service";
 import {
   assembleCoffeeHome,
@@ -56,6 +58,7 @@ export const reviewOutput = z
           .strict(),
       )
       .max(12),
+    aesthetics: aestheticInput.nullable().optional(),
     // S35 stage D: optional subjective 1-5 scores. They are used only when the
     // run actually sent screenshots to a vision model (visualInput=true).
     scores: z
@@ -77,6 +80,9 @@ const NULLABLE_COMPOSITION_AXES = [
   "surface",
   "headerStyle",
   "radius",
+  "surfaceStyle",
+  "headerBehavior",
+  "rhythmCadence",
 ] as const;
 const NULLABLE_PRESENTATION_FIELDS = [
   "inquiryHeading",
@@ -108,6 +114,8 @@ export function normalizeNullableAxes(input: unknown, depth = 0): unknown {
   const presentation = out.presentation;
   if (isRecord(presentation)) {
     const p: Record<string, unknown> = { ...presentation };
+    // This field is derived by the server, not authored in model JSON.
+    delete p.artDirection;
     for (const k of NULLABLE_PRESENTATION_FIELDS)
       if (p[k] === null) delete p[k];
     if (isRecord(p.composition)) {
@@ -118,6 +126,30 @@ export function normalizeNullableAxes(input: unknown, depth = 0): unknown {
     if (isRecord(p.creative)) {
       const cr: Record<string, unknown> = { ...p.creative };
       if (cr.imageMood === null) delete cr.imageMood;
+      if (cr.lightingMood === null) delete cr.lightingMood;
+      // Discard only an unusable optional mark from model output. API writes
+      // still use the strict schema and fail validation on unknown markup.
+      if (cr.brandMark !== undefined) {
+        const mark = cr.brandMark;
+        if (isRecord(mark)) {
+          for (const key of ["viewBox", "accentColor"])
+            if (mark[key] === null) delete mark[key];
+          if (Array.isArray(mark.primitives)) {
+            mark.primitives = mark.primitives.map((raw) => {
+              if (!isRecord(raw)) return raw;
+              const primitive = { ...raw };
+              for (const key of ["fill", "stroke", "strokeWidth"])
+                if (primitive[key] === null) delete primitive[key];
+              if (primitive.type === "rect" && primitive.rx === null)
+                delete primitive.rx;
+              return primitive;
+            });
+          }
+        }
+        const parsed = brandMarkSpecSchema.safeParse(mark);
+        if (parsed.success) cr.brandMark = parsed.data;
+        else delete cr.brandMark;
+      }
       if (cr.bespokeCss === null) cr.bespokeCss = "";
       p.creative = cr;
     }
@@ -311,6 +343,8 @@ export function repairDraftPage(
     identifiers: snapshotIdentifiers(run),
     coffeeProducts: snapshotCoffeeProducts(run),
   };
+  if (run.step === "content" || run.step === "refine")
+    page = inheritArtDirection(page, site.designDirection);
   // The image pass still needs the proposed layout so it can fill its slots.
   // Validate and capture the final draft with the same layout fallback as design.
   return repairGeneratedPage(
@@ -735,6 +769,8 @@ export function prepareDesignPage(
   const node = unit.node;
   ensure(node, 409, "PLAN_INVALID");
   if (!coffee) d.page = resolveAgentPage(d.page);
+  if (!coffee && unit.pageKind === "home" && unit.directionKey)
+    d.page = lockMoodboard(d.page, run.inputSnapshot.genomes?.[unit.directionKey]);
   const pageContext = {
     type: node.type,
     productId: node.productId,
@@ -756,17 +792,8 @@ export function prepareDesignPage(
         u.pageKind === "home" &&
         u.status === "succeeded",
     );
-    const homeComp = (home?.output as { page?: v.PageInput } | null)?.page
-      ?.presentation?.composition;
-    if (homeComp) {
-      d.page = {
-        ...d.page,
-        presentation: {
-          ...d.page.presentation,
-          composition: homeComp,
-        },
-      };
-    }
+    const identity = (home?.output as { page?: v.PageInput } | null)?.page?.presentation;
+    if (identity) d.page = inheritArtDirection(d.page, identity);
   }
   if (!coffee) d.page = repairGeneratedPage(run, d.page, pageContext);
   validateGeneratedComposition(run, d.page, node.type);

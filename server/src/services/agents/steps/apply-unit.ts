@@ -1,3 +1,5 @@
+import { enqueuePolish } from "./polish";
+import { measuredDefects, polishPlan, scoreVisualCritique } from "../../creative-critique.service";
 import { translateCopy } from "../translation";
 import mongoose from "mongoose";
 import { z } from "zod";
@@ -8,6 +10,7 @@ import { validatePlan, writePage } from "../../sites.service";
 import { pinAssets } from "../../catalog.service";
 import { authorizeActor } from "../../catalog-authority";
 import { validatePage } from "../../page-validation.service";
+import { lockMoodboard, inheritArtDirection } from "../../site-composition.service";
 import { measuredFindings } from "../../site-review.service";
 import {
   assertCoffeeAssetVersions,
@@ -59,6 +62,7 @@ export async function applyUnit(
         session,
       );
     let output: unknown = result.output;
+    let queuePolish: (() => Promise<void>) | undefined;
 
     if (r.step === "interview") {
       const d = v.interviewOutput.parse(output);
@@ -100,7 +104,11 @@ export async function applyUnit(
       );
       const report = reviewOutput.parse(output);
       const capture = unit.capture!;
-      const visualReview = !!(result.visualInput ?? unit.visualInput);
+      const visualReview =
+        result.visualInput === true &&
+        result.reviewMode === "visual" &&
+        !!report.aesthetics;
+      const card = visualReview ? scoreVisualCritique(report.aesthetics) : undefined;
       // S35 stage D: deterministic baseline; model scores only with screenshots.
       const baseline = baselineReport(
         unit.draft!,
@@ -108,8 +116,7 @@ export async function applyUnit(
         unit.node?.type ?? "home",
         { visualInput: visualReview, modelScores: report.scores ?? null },
       );
-      const { scores: _modelScores, ...reportBody } = report;
-      void _modelScores;
+      const reportBody = { summary: report.summary, findings: report.findings };
       const validation = validatePage(unit.draft!, r.inputSnapshot.facts, {
         productId: unit.node?.productId,
         productIds: site.productIds.map(String),
@@ -130,9 +137,10 @@ export async function applyUnit(
           pilotSample,
           hasValidationErrors: validation.length > 0,
         }),
-        ...measuredFindings(capture.metrics),
+        ...measuredFindings(capture.metrics, unit.draft),
         ...baselineFindings(baseline),
-      ].slice(0, 11);
+      ].sort((a, b) => Number(b.severity === "error") - Number(a.severity === "error") ||
+        Number(b.code === "repetition") - Number(a.code === "repetition")).slice(0, 11);
       if (validation.length) {
         const details = validation
           .slice(0, 6)
@@ -165,14 +173,38 @@ export async function applyUnit(
           recommendation,
         });
       }
+      const hard = card?.corrections.find((c) => c.severity === "error");
+      if (hard || measuredDefects(capture).length) {
+        reportBody.findings.unshift({
+          code: "layout",
+          severity: "error",
+          blockKey: hard?.target ?? null,
+          recommendation:
+            hard?.instruction ??
+            "Inspect the measured layout or image defects on desktop and mobile before approval.",
+        });
+        reportBody.findings = reportBody.findings.slice(0, 12);
+      }
+      const child =
+        unit.polishConsent && polishPlan(card, capture).triggered
+          ? new mongoose.Types.ObjectId()
+          : null;
+      if (child)
+        queuePolish = () =>
+          enqueuePolish(r, unit, String(current!._id), card, child, session);
       output = {
         ...reportBody,
+        ...(child ? { polishRunId: String(child) } : {}),
+        ...(card ? { aesthetics: card } : {}),
+        visualInput: visualReview,
         baseline,
         metrics: capture.metrics,
-        requiresHumanVisualReview: !(result.visualInput ?? unit.visualInput),
-        reviewMode:
-          result.reviewMode ??
-          ((result.visualInput ?? unit.visualInput) ? "visual" : "text"),
+        requiresHumanVisualReview: !visualReview,
+        reviewMode: visualReview
+          ? "visual"
+          : result.reviewMode === "structural"
+            ? "structural"
+            : "text",
         screenshots: [375, 768, 1440].map((width) => ({
           width,
           url:
@@ -330,6 +362,12 @@ export async function applyUnit(
             session,
           );
         }
+        // Validate the author's original contrast before applying assigned axes.
+        for (const d of parsedDesign.directions) {
+          d.page = lockMoodboard(d.page, r.inputSnapshot.genomes?.[d.key]);
+          if (d.detail && r.inputSnapshot.genomes)
+            d.detail.page = inheritArtDirection(d.detail.page, d.page.presentation);
+        }
         output = single ? { proposal: single } : parsedDesign;
       }
     } else if (r.step === "research") {
@@ -411,16 +449,7 @@ export async function applyUnit(
           | undefined;
         data = v.pageInput.parse(rawOut?.page);
       }
-      if (r.step !== "translate" && !coffee && site.designDirection && data.presentation) {
-        data.presentation = {
-          ...data.presentation,
-          visualStyle: site.designDirection.visualStyle,
-          density: site.designDirection.density,
-          ...(site.designDirection.composition
-            ? { composition: site.designDirection.composition }
-            : {}),
-        };
-      }
+      // A single-block rewrite above keeps the entire original presentation.
       // S35: same deterministic FAQ / unsupported-claim repair as proposals.
       if (!coffee && (r.step === "content" || r.step === "refine"))
         data = repairDraftPage(r, unit, data);
@@ -480,6 +509,7 @@ export async function applyUnit(
     r.active = r.status !== "succeeded";
     r.errorCode = null;
     await r.save({ session });
+    if (queuePolish) await queuePolish();
     if (r.status === "succeeded") {
       await enqueuePipelineAdvance(
         String(r.siteId),

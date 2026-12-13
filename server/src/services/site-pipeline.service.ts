@@ -70,6 +70,7 @@ export interface ConsentScope {
   language: string;
   productIdsHash: string;
   autoImages: boolean;
+  autoRestyle?: boolean;
   demoMode: boolean;
   siteRevision: number;
   covers: Array<
@@ -135,6 +136,7 @@ interface SiteDocLike {
   demoMode?: boolean;
   demoOnly?: boolean;
   autoImages?: boolean;
+  autoRestyle?: boolean;
   plan?: {
     strategy?: { buyingJourney?: string } | null;
     nodes?: Array<{ key: string; type: string; path: string }>;
@@ -252,6 +254,7 @@ function buildConsentScope(
     language: site.language,
     productIdsHash: productIdsHash(site.productIds),
     autoImages: Boolean(site.autoImages),
+    ...(site.autoImages && site.autoRestyle ? { autoRestyle: true } : {}),
     demoMode: Boolean(site.demoMode),
     siteRevision: site.revision,
     covers: [...DEFAULT_COVERS],
@@ -271,7 +274,7 @@ function detectConsentDrift(
   if (site.language !== scope.language) return "SOURCE_CHANGED";
   if (productIdsHash(site.productIds) !== scope.productIdsHash)
     return "SOURCE_CHANGED";
-  if (Boolean(site.autoImages) && !scope.autoImages)
+  if (site.autoImages && (!scope.autoImages || (site.autoRestyle && !scope.autoRestyle)))
     return "AUTO_IMAGES_ENABLED";
   const nodeCount = site.plan?.nodes?.length ?? 0;
   if (nodeCount > scope.maxPages) return "PAGE_LIMIT_EXCEEDED";

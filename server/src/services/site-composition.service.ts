@@ -1,3 +1,5 @@
+import type { Moodboard } from "./moodboard-genome.service";
+import type { AgentSnapshotSite } from "./agents/types";
 import type { PageInput } from "../validators/sites.validator";
 import { pendingDetail } from "./b2b-template.service";
 
@@ -83,6 +85,43 @@ export const compositionPatterns = [
     ],
   },
 ];
+type Presentation = NonNullable<PageInput["presentation"]>;
+type Identity = NonNullable<AgentSnapshotSite["designDirection"]>;
+
+// The model supplies copy, local hierarchy and creative tokens. The design
+// snapshot owns the brand axes. Do not synthesize a pack on a legacy page.
+export function lockMoodboard(page: PageInput, board?: Moodboard): PageInput {
+  const p = page.presentation;
+  if (!board || !p?.composition) return page;
+  const { artDirection } = board;
+  const { surfaceStyle, headerBehavior, rhythmCadence, lightingMood } = artDirection;
+  return {
+    ...page,
+    presentation: {
+      ...p, artDirection: { ...artDirection },
+      heroLayout: board.heroLayout,
+      composition: { ...p.composition, headerStyle: board.headerStyle, surfaceStyle, headerBehavior, rhythmCadence },
+      ...(p.creative ? { creative: { ...p.creative, lightingMood } } : {}),
+    },
+  };
+}
+
+export function inheritArtDirection(page: PageInput, identity?: Identity | null): PageInput {
+  if (!identity || !page.presentation) return page;
+  // Keep the page's hero, heading, copy, section order, and references local.
+  // Copy the selected design as one unit so worker retries cannot mutate it.
+  const shared = structuredClone({
+    ...(identity.visualStyle ? { visualStyle: identity.visualStyle as Presentation["visualStyle"] } : {}),
+    ...(identity.density ? { density: identity.density as Presentation["density"] } : {}),
+    ...(identity.composition ? { composition: identity.composition } : {}),
+    ...(identity.artDirection ? { artDirection: identity.artDirection } : {}),
+    ...(identity.creative ? { creative: identity.creative } : {}),
+  });
+  const presentation = { ...page.presentation, ...shared };
+  if (identity.artDirection && !identity.creative) delete presentation.creative;
+  return { ...page, presentation };
+}
+
 export function compositionBrief(site: any, node?: any) {
   const type = node?.type ?? "home";
   return {
@@ -92,6 +131,9 @@ export function compositionBrief(site: any, node?: any) {
       "Choose or mix by the actual business, buyer decisions and available evidence. Do not choose by legacy templateId. Explain the choice privately. Unfamiliar industries use the same decision analysis; do not force an industry label.",
     businessStrategy: site.plan?.strategy ?? null,
     pagePurpose: type,
+    ...(site.designDirection?.artDirection
+      ? { artDirection: site.designDirection.artDirection }
+      : {}),
     buyerQuestions: node?.brief?.buyerQuestions ?? [],
     contentTargets:
       type === "home"
@@ -195,7 +237,7 @@ export function compositionIssues(page: PageInput, type: string) {
       !blocks.some(
         (b) =>
           ["product-grid", "category-grid"].includes(b.type) ||
-          (["features", "split", "bento-grid"].includes(b.type) &&
+          (["features", "split", "bento-grid", "editorial-feature", "capability-tabs"].includes(b.type) &&
             (b.items ?? []).some(
               (i) => i.href?.startsWith("/") && i.body.trim(),
             )),
@@ -213,6 +255,9 @@ export function compositionIssues(page: PageInput, type: string) {
           "application-scenarios",
           "material-swatches",
           "spec-matrix",
+          "engineering-diagram",
+          "capability-tabs",
+          "editorial-feature",
         ].includes(b.type),
       )
     )
@@ -224,6 +269,7 @@ export function compositionIssues(page: PageInput, type: string) {
           "faq",
           "compliance-strip",
           "trust-dossier",
+          "capability-tabs",
           "customization",
         ].includes(b.type),
       )
@@ -255,7 +301,7 @@ export function compositionIssues(page: PageInput, type: string) {
         add("CONTENT_IMAGE_REQUIRED", b.key);
       if (
         b.design?.frame === "gallery" &&
-        !["product-grid", "category-grid", "image"].includes(b.type) &&
+        !["product-grid", "category-grid", "image", "editorial-feature"].includes(b.type) &&
         !(b.items ?? []).some((i) => i.assetId)
       )
         add("CONTENT_IMAGE_REQUIRED", b.key);

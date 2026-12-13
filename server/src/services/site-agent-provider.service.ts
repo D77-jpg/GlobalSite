@@ -1,6 +1,6 @@
 import { parseAgentJsonDetailed } from "./agent-json.service";
 import { toStrictOpenAiJsonSchema } from "./agents/validation";
-import { requireTextProvider } from "./ai-provider-resolve";
+import { requireTextProvider, resolveReviewProvider } from "./ai-provider-resolve";
 import { aiBase, aiFetch } from "./ai-target";
 import { reserve, settle } from "./usage.service";
 import { ensure, AppError } from "../errors";
@@ -231,7 +231,9 @@ export async function callSiteAgent(
 ): Promise<AgentResult> {
   // S36: platform service when configured, otherwise the organization's own
   // provider (non-production or ALLOW_ORG_AI_KEYS). Billing stays on the org.
-  const provider = await requireTextProvider();
+  const imageReview = (input as { task?: string })?.task === "review" && images.length > 0;
+  const provider = imageReview ? await resolveReviewProvider() : await requireTextProvider();
+  ensure(provider, 409, "AI_UNCONFIGURED");
   const text = JSON.stringify(input);
   ensure(Buffer.byteLength(text) <= 120000, 409, "AGENT_INPUT_TOO_LARGE");
   const url = await aiBase(provider.baseUrl);
@@ -241,7 +243,7 @@ export async function callSiteAgent(
       | string
       | Array<
           | { type: "text"; text: string }
-          | { type: "image_url"; image_url: { url: string; detail: "low" } }
+          | { type: "image_url"; image_url: { url: string; detail: "low" | "high" } }
         >;
   }> = [
     { role: "system", content: system },
@@ -256,6 +258,7 @@ export async function callSiteAgent(
   if (provider.supportsVision && images.length) {
     ensure(
       images.length <= 4 &&
+        (!imageReview || images.reduce((sum, i) => sum + i.data.length, 0) <= 3 * 1024 * 1024) &&
         images.every(
           (i) =>
             /^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(i.data) &&
@@ -269,7 +272,7 @@ export async function callSiteAgent(
       { type: "text", text: original },
       ...images.flatMap((i) => [
         { type: "text" as const, text: i.label },
-        { type: "image_url" as const, image_url: { url: i.data, detail: "low" as const } },
+        { type: "image_url" as const, image_url: { url: i.data, detail: imageReview ? "high" as const : "low" as const } },
       ]),
     ];
   }
@@ -314,6 +317,7 @@ export async function callSiteAgent(
       : undefined;
   const rawOutputSchema = (input as { outputSchema?: unknown })?.outputSchema;
   const useStrictSchema =
+    task !== "visual-polish" &&
     provider.outputMode === "json_schema" &&
     !!rawOutputSchema &&
     typeof rawOutputSchema === "object";
@@ -453,7 +457,7 @@ export async function callSiteAgent(
       // S36: the platform model name is never stored in customer records.
       ...(provider.managed ? {} : { modelName: selectedModel }),
       ...(repaired ? { repaired: true } : {}),
-      visualInput: !!(provider.supportsVision && images.length),
+      visualInput: !!(!errorCode && provider.supportsVision && images.length),
       ...(errorCode ? { errorCode, invalidReason, responseDiagnostics } : {}),
     };
     stage = "persist";

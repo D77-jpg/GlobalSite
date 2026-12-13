@@ -2,11 +2,15 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import {
   renderStaticPage,
+  storefrontMode,
+  storefrontBrand,
   pageComposition,
+  pageLayout,
   pageCreative,
   type Snapshot,
 } from "./static-template.service";
 import { compileCreativeDesign } from "./creative-compiler.service";
+import { needsEditorialLayout } from "./section-design.service";
 import type { StaticRenderOptions } from "./canvas-render";
 import { assertSiteEditable } from "./publication-lock.service";
 import mongoose from "mongoose";
@@ -56,6 +60,7 @@ export function siteDto(s: any) {
     ...(s.skillId ? { skillId: s.skillId } : {}),
     ...(s.storefrontRecipe ? { storefrontRecipe: s.storefrontRecipe } : {}),
     ...(s.autoImages ? { autoImages: true } : {}),
+    ...(s.autoImages && s.autoRestyle ? { autoRestyle: true } : {}),
     ...(s.isLocaleClone ? { isLocaleClone: true } : {}),
     ...(s.localeGroupId ? { localeGroupId: String(s.localeGroupId) } : {}),
     name: s.name,
@@ -412,6 +417,9 @@ export async function setSiteOptions(
         $set: {
           ...(d.demoMode !== undefined ? { demoMode: d.demoMode } : {}),
           ...(d.autoImages !== undefined ? { autoImages: d.autoImages } : {}),
+          ...(d.autoImages === false || d.autoRestyle !== undefined
+            ? { autoRestyle: d.autoRestyle === true }
+            : {}),
         },
         $inc: { lockVersion: 1 },
       },
@@ -1167,6 +1175,8 @@ export async function preview(
     !site.storefrontRecipe &&
     !data.presentation?.creative &&
     !site.designDirection?.creative &&
+    !needsEditorialLayout(site.designDirection?.composition, data.blocks) &&
+    !needsEditorialLayout(data.presentation?.composition, []) &&
     !draft &&
     !options?.canvas
   )
@@ -1266,6 +1276,24 @@ export async function preview(
     assets,
     createdAt: new Date().toISOString(),
   };
+  const current = views.find((p) => p.id === id);
+  ensure(current, 409, "PAGE_PLAN_CHANGED");
+  const layout = pageLayout(snapshot, current);
+  if (layout) {
+    // The same authenticated sheet is used by the sandbox and the canvas.
+    const sheet = await editorialPreviewSheet(snapshot, current, layout.css);
+    const creativeHash = sha(sheet).slice(0, 16);
+    if (draft) rememberDraftSheet(String(site._id), id, creativeHash, sheet);
+    const html = renderStaticPage(snapshot, current, options)
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+      .replace(/<link\b[^>]*>/gi, "")
+      .replace("</head>", '<meta name="robots" content="noindex,nofollow">' +
+        '<link rel="stylesheet" href="/api/v1/pages/' + id + '/creative.css?v=' + creativeHash + '"></head>');
+    return {
+      html: await withPreviewNotes(html, site, true),
+      hash: data.hash, issues: data.issues, creativeHash,
+    };
+  }
   const css = (
     (await fs.readFile(
       path.resolve(__dirname, "../../builder/site.css"),
@@ -1277,8 +1305,6 @@ export async function preview(
       "utf8",
     ))
   ).replace(/@font-face\s*\{[^}]+\}/g, "");
-  const current = views.find((p: any) => p.id === id);
-  ensure(current, 409, "PAGE_PLAN_CHANGED");
   // S35/S37: optional scoped rendering pack, only for pages that select it.
   const activePack = pageComposition(snapshot, current)?.pack;
   const storefrontCss = site.storefrontTheme || site.storefrontRecipe
@@ -1300,17 +1326,22 @@ export async function preview(
     : "";
   const activeCreative = pageCreative(snapshot, current);
   const creativeCompiled = activeCreative
-    ? compileCreativeDesign(activeCreative)
+    ? compileCreativeDesign(activeCreative, true)
     : null;
   const creativeCss = creativeCompiled ? "\n" + creativeCompiled.css : "";
-  const html = renderStaticPage(snapshot, current, options)
+  const innerCss = storefrontMode(snapshot, current)
+    ? "\n" +
+      (await fs.readFile(path.resolve(__dirname, "../../builder/editorial-v2.css"), "utf8")) +
+      storefrontBrand(snapshot)
+    : "";
+  const html = renderStaticPage(snapshot, current, { ...options, preview: true })
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
     .replace(/<link\b[^>]*>/gi, "")
     .replace(
       "</head>",
       '<meta name="robots" content="noindex,nofollow"><style>' +
         css +
-        packCss + storefrontCss + creativeCss + mobileCss +
+        packCss + storefrontCss + creativeCss + mobileCss + innerCss +
         "</style></head>",
     );
   return {
@@ -1321,26 +1352,101 @@ export async function preview(
   };
 }
 
-export async function pageCreativeCss(id: string): Promise<string> {
+async function editorialPreviewSheet(
+  snapshot: Snapshot,
+  page: Snapshot["pages"][number],
+  layoutCss: string,
+) {
+  const pack = pageComposition(snapshot, page)?.pack;
+  const creative = pageCreative(snapshot, page);
+  const read = async (file: string) =>
+    (
+      await fs.readFile(path.resolve(__dirname, "../../builder", file), "utf8")
+    ).replace(/@font-face\s*\{[^}]+\}/g, "");
+  const parts = await Promise.all([
+    read("site.css"),
+    read("composition.css"),
+    ...(pack ? [read("pack-" + pack + ".css")] : []),
+    ...(snapshot.site.storefrontTheme || snapshot.site.storefrontRecipe
+      ? [read("storefront-presets.css")]
+      : []),
+    read("concept.css"),
+    creative ? compileCreativeDesign(creative)?.css : "",
+    ...(pack ? [read("pack-mobile.css")] : []),
+    layoutCss,
+    read("editorial-v2.css"),
+  ]);
+  return parts.join("\n");
+}
+
+// Unsaved previews must not persist a draft or fetch the saved page's palette.
+// Bound this per-process cache and only read it AFTER the tenant-scoped lookups.
+// An expired/missing key falls back to the persisted stylesheet.
+const draftSheets = new Map<string, { css: string; until: number }>();
+function rememberDraftSheet(
+  site: string,
+  page: string,
+  hash: string,
+  css: string,
+) {
+  const now = Date.now();
+  for (const [key, entry] of draftSheets)
+    if (entry.until <= now) draftSheets.delete(key);
+  if (draftSheets.size >= 24)
+    draftSheets.delete(draftSheets.keys().next().value!);
+  draftSheets.set([site, page, hash].join(":"), { css, until: now + 300_000 });
+}
+
+export async function pageCreativeCss(
+  id: string,
+  hash?: string,
+): Promise<string> {
   const page = await SitePage.findById(id).lean<any>();
   ensure(page, 404, "NOT_FOUND");
   const site = await ownSite(String(page.siteId));
+  if (hash) {
+    const draft = draftSheets.get([String(site._id), id, hash].join(":"));
+    if (draft && draft.until > Date.now()) return draft.css;
+  }
   const home = await SitePage.findOne({ siteId: site._id, path: "/" })
     .select("presentation")
     .lean<any>();
+  const current = {
+    ...page,
+    blocks: await SiteBlock.find({ pageId: id })
+      .select("type design")
+      .lean()
+      .exec(),
+  };
+  const snapshot: Snapshot = {
+    site: siteDto(site),
+    pages: [
+      current,
+      ...(home && page.path !== "/"
+        ? [{ ...home, path: "/", type: "home", blocks: [] }]
+        : []),
+    ],
+    facts: [],
+    assets: {},
+    settings: { canonicalBaseUrl: "https://preview.invalid" },
+    createdAt: "",
+  };
+  const layout = pageLayout(snapshot, current);
+  if (layout) return editorialPreviewSheet(snapshot, current, layout.css);
   const candidate =
     (page as any).presentation?.creative ??
     (site as any).designDirection?.creative ??
     (home as any)?.presentation?.creative;
   if (!candidate) return "/* no bespoke creative stylesheet */\n";
-  const compiled = compileCreativeDesign(candidate);
+  const compiled = compileCreativeDesign(candidate, true);
   return compiled ? compiled.css + "\n" : "/* invalid creative spec */\n";
 }
+
 // S35: private preview only. Demo banner when demo mode is on; the scoped
 // illustration/demo note CSS is inlined only when the page needs it.
 export const DEMO_NOTE =
   "演示内容，未经企业确认 · Demo content, not confirmed by the company";
-async function withPreviewNotes(html: string, site: any) {
+async function withPreviewNotes(html: string, site: any, external = false) {
   const demo = !!site.demoMode || !!site.demoOnly;
   if (!demo && !html.includes('class="concept-note"')) return html;
   const css = (
@@ -1349,7 +1455,7 @@ async function withPreviewNotes(html: string, site: any) {
       "utf8",
     )
   ).replace(/@font-face\s*\{[^}]+\}/g, "");
-  let out = html.replace("</head>", "<style>" + css + "</style></head>");
+  let out = external ? html : html.replace("</head>", "<style>" + css + "</style></head>");
   if (demo)
     out = out.replace(
       "</body>",

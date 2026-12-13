@@ -11,11 +11,15 @@ import { Parser } from "htmlparser2";
 import { config } from "../config";
 import { ensure, AppError } from "../errors";
 import { readAsset } from "./storage.service";
-import { faviconSvg } from "./brand-mark.service";
+import { compileFaviconSvg } from "./svg-logo-compiler.service";
 import {
   renderStaticPage,
   pageComposition,
+  storefrontMode,
+  storefrontBrand,
   pageCreative,
+  pageLayout,
+  siteBrandMark,
   e,
   type Snapshot,
 } from "./static-template.service";
@@ -204,10 +208,18 @@ export async function buildStatic(
             '<meta name="robots" content="noindex,nofollow"></head>',
           )
         : html;
+    const schemas = new Map<string, string>();
+    const enhanced = snapshot.pages.some((p) => storefrontMode(snapshot, p));
+    const interactions = enhanced && mode === "release" && !reviewOnly;
     const pages = snapshot.pages.map((p) => ({
       slug: p.path === "/" ? undefined : p.path.replace(/^\/|\/$/g, ""),
-      html: renderStaticPage(snapshot, p),
+      html: renderStaticPage(snapshot, p, {
+        structuredData: (file, data) => schemas.set(file, data),
+        ...(enhanced && !interactions ? { preview: true } : {}),
+      }),
     }));
+    for (const [file, data] of schemas)
+      await fs.writeFile(path.join(root, "public/assets", file), data);
     pages.push({
       slug: privacyPath(snapshot).replace(/^\//, ""),
       html: noIndex(renderPrivacy(snapshot)),
@@ -226,7 +238,7 @@ export async function buildStatic(
     // S35 B2: deterministic favicon used when no logo asset is selected.
     await fs.writeFile(
       path.join(root, "public/favicon.svg"),
-      faviconSvg(snapshot.site.brandColor),
+      compileFaviconSvg(siteBrandMark(snapshot), snapshot.site.brandColor),
     );
     await fs.writeFile(path.join(root, "data.json"), JSON.stringify(pages));
     await fs.writeFile(
@@ -273,6 +285,19 @@ export async function buildStatic(
     const mobileCss = activePacks.length
       ? "\n" + compactCss(await fs.readFile(path.join(builder, "pack-mobile.css"), "utf8"))
       : "";
+    const layouts = snapshot.pages.map((p) => pageLayout(snapshot, p));
+    const layoutCss = new Set(layouts.flatMap((v) => v ? [v.css] : []));
+    let editorialCss = "";
+    const fullEditorial = await fs.readFile(path.join(builder, "editorial-v2.css"), "utf8");
+    const [s65aSheet, s65dSheet = ""] = fullEditorial.split(
+      "/* S65-D: flagship inner pages & interactive controls */",
+    );
+    if (layoutCss.size) {
+      const active = layouts.some((layout) => layout?.extended)
+        ? s65aSheet
+        : s65aSheet.split("/* S65-A: optional layout rules */")[0];
+      editorialCss = "\n" + [...layoutCss, compactCss(active)].join("\n");
+    }
     const cssBundle =
       compactCss(await fs.readFile(path.join(builder, "site.css"), "utf8")) +
       "\n" +
@@ -301,10 +326,10 @@ export async function buildStatic(
         // a site or page defines a creative spec (byte-identical when unset).
         const seen = new Set<string>();
         const parts: string[] = [];
-        for (const p of snapshot.pages) {
+        for (const [i, p] of snapshot.pages.entries()) {
           const creative = pageCreative(snapshot, p);
           if (!creative) continue;
-          const compiled = compileCreativeDesign(creative);
+          const compiled = compileCreativeDesign(creative, !layouts[i]);
           if (compiled && !seen.has(compiled.hash)) {
             seen.add(compiled.hash);
             parts.push(compactCss(compiled.css));
@@ -312,7 +337,14 @@ export async function buildStatic(
         }
         return parts.length ? "\n" + parts.join("\n") : "";
       })() +
-      mobileCss;
+      mobileCss + editorialCss;
+    // Do not add inner-page CSS to the render-blocking bundle of the home page.
+    if (enhanced) {
+      await fs.writeFile(
+        path.join(root, "public/assets/editorial-v2.css"),
+        compactCss(s65dSheet || fullEditorial) + "\n" + storefrontBrand(snapshot),
+      );
+    }
     await fs.writeFile(path.join(root, "public/assets/site.css"), cssBundle);
     const copy404 = getStorefrontCopy(snapshot.site.language);
     await fs.writeFile(
@@ -404,6 +436,7 @@ export async function buildStatic(
           "--require",
           path.join(builder, "no-network.cjs"),
           path.join(builder, "run.mjs"),
+          ...(interactions ? ["--storefront-interact"] : []),
         ],
         {
           cwd: root,

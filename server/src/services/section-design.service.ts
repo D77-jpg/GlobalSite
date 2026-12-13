@@ -1,4 +1,28 @@
-import { sectionDesign } from "../validators/sites.validator";
+import { editorialTypes, sectionDesign } from "../validators/sites.validator";
+import type { SnapshotBlock } from "./static-template.service";
+
+export const isEditorialBlock = (type: string) =>
+  editorialTypes.some((candidate) => candidate === type);
+
+export function needsEditorialLayout(
+  composition: Record<string, unknown> | null | undefined,
+  blocks: SnapshotBlock[],
+) {
+  return !!(
+    composition?.pack ||
+    composition?.surfaceStyle ||
+    composition?.rhythmCadence ||
+    composition?.headerBehavior ||
+    blocks.some(
+      (b) =>
+        isEditorialBlock(b.type) ||
+        b.design?.gridRatio ||
+        b.design?.surfaceStyle ||
+        b.design?.mediaTreatment,
+    )
+  );
+}
+
 export function sectionClasses(value: unknown) {
   const parsed = sectionDesign.safeParse(value);
   if (!parsed.success) return "";
@@ -13,7 +37,10 @@ export function sectionClasses(value: unknown) {
     " focus-" +
     d.focus +
     " spacing-" +
-    d.density
+    d.density +
+    (d.surfaceStyle ? " surface-" + d.surfaceStyle : "") +
+    (d.gridRatio ? " grid-" + d.gridRatio : "") +
+    (d.mediaTreatment ? " media-tx-" + d.mediaTreatment : "")
   );
 }
 
@@ -30,7 +57,7 @@ export function resolveAgentPage(
   for (const b of page.blocks) {
     if (
       b.design?.frame === "gallery" &&
-      !["category-grid", "product-grid", "image"].includes(b.type)
+      !["category-grid", "product-grid", "image", "editorial-feature"].includes(b.type)
     )
       b.design.frame =
         b.type === "process"

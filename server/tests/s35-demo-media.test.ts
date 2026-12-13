@@ -521,3 +521,205 @@ test("image service compatibility: one downgraded retry, URL responses, billed o
   const asset = await tenant(() => m.Asset.findById(out.id));
   assert.equal(asset!.generatedConcept, true);
 });
+
+test("S65-B image HTTP mood/layout contract and explicit, tenant-bound photo consent", async () => {
+  const site = await newPlannedSite();
+  const endpoint = "/sites/" + site.id + "/options";
+  const both = { revision: site.revision, autoImages: true, autoRestyle: true };
+  assert.equal((await b.client.request("PATCH", endpoint, both)).status, 404);
+  const invalid = await a.client
+    .make("PATCH", endpoint)
+    .send({ ...both, autoImages: false });
+  assert.equal(invalid.status, 400);
+  const saved = await a.client.request("PATCH", endpoint, both);
+  assert.equal(saved.body.data.autoRestyle, true);
+  const revoked = await a.client.request("PATCH", endpoint, {
+    revision: site.revision,
+    autoImages: false,
+  });
+  assert.equal(revoked.body.data.autoRestyle, undefined);
+  const enabled = await a.client.request("PATCH", endpoint, {
+    revision: site.revision,
+    autoImages: true,
+  });
+  assert.equal(enabled.body.data.autoRestyle, undefined);
+
+  const url = "/assets/generate-image";
+  const input = {
+    subject: "Valve",
+    composition: "campaign",
+    lightingMood: "clinical-bright",
+    heroLayout: "editorial",
+  };
+  assertRequest("POST", url, input);
+  const request = (data: object) =>
+    a.client.make("POST", url).set("Idempotency-Key", randomUUID()).send(data);
+  assert.equal(
+    (await request({ ...input, visualAnchor: "untrusted" })).status,
+    400,
+  );
+  assert.equal(
+    (await request({ ...input, lightingMood: "bogus" })).status,
+    400,
+  );
+  const disconnected = await request(input);
+  assert.equal(disconnected.status, 409);
+  assert.equal(disconnected.body.error.code, "IMAGE_PROVIDER_MISSING");
+  a.client.check(disconnected, "POST", url);
+
+  await tenant(() =>
+    m.AgentAiProvider.create({
+      name: "images",
+      enabled: true,
+      secret: { fixture: true },
+    }),
+  );
+  const design = await a.client
+    .make("POST", "/sites/" + site.id + "/agent-runs")
+    .set("Idempotency-Key", randomUUID())
+    .send({ step: "design", consent: true });
+  assert.equal(design.status, 202);
+  assert.equal(
+    await tenant(() =>
+      m.AgentRun.countDocuments({ siteId: site.id, kind: "site.logo" }),
+    ),
+    0,
+  );
+});
+
+test("S65-B automatic studio uses one reference, one reservation, no illustration label or product mutation", async () => {
+  mock.method(dns, "lookup", async () => [{ address: "8.8.8.8", family: 4 }]);
+  const configured = await a.client.request("PUT", "/assets/image-provider", {
+    apiKey: "fixture-not-a-real-key",
+    baseUrl: "https://images.example.com/v1",
+    model: "test-image",
+    mode: "images",
+  });
+  assert.equal(configured.status, 200);
+  const bytes = await png();
+  const upload = await a.client.upload(
+    "/assets",
+    bytes,
+    "valve.png",
+    "image/png",
+  );
+  const source = upload.body.data.id;
+  const product = (
+    await a.client.request("POST", "/products", {
+      name: "Valve",
+      category: "Valves",
+      assetIds: [source],
+    })
+  ).body.data;
+  const site = await newPlannedSite([product.id]);
+  await a.client.request("PATCH", "/sites/" + site.id + "/options", {
+    revision: site.revision,
+    autoImages: true,
+    autoRestyle: true,
+  });
+  const queued = await a.client
+    .make("POST", "/sites/" + site.id + "/agent-runs")
+    .set("Idempotency-Key", randomUUID())
+    .send({ step: "content", consent: true });
+  assert.equal(queued.status, 202);
+  const runId = queued.body.data.id;
+  const task = await liveTask(runId, "site.agent");
+  const { fillUnitImages } = await import("../src/services/agents/auto-images");
+  const { ownRun } = await import("../src/services/agents/runtime");
+  const result = {
+    tokens: 10,
+    output: {
+      page: {
+        title: "Valves",
+        metaDescription: "Technical support for valves.",
+        refs: [],
+        blocks: [
+          {
+            key: "part",
+            type: "text",
+            heading: "Valves",
+            body: "Discuss your requirements.",
+            table: null,
+            faq: [],
+            assetId: null,
+            alt: "",
+            refs: [],
+          },
+        ],
+      },
+    },
+  };
+  const requests: { url: string; body: FormData }[] = [];
+  mock.method(
+    globalThis,
+    "fetch",
+    async (url: string, init: { body: FormData }) => {
+      requests.push({ url: String(url), body: init.body });
+      return Response.json({ data: [{ b64_json: bytes.toString("base64") }] });
+    },
+  );
+  const fill = () =>
+    tenant(async () =>
+      fillUnitImages(await ownRun(runId), 0, result, task as any),
+    );
+  await fill();
+  await fill();
+  assert.equal(requests.length, 1);
+  assert.match(requests[0].url, /\/images\/edits$/);
+  assert.ok(requests[0].body.get("image") instanceof Blob);
+  const prompt = String(requests[0].body.get("prompt"));
+  assert.match(prompt, /EXACT physical product/);
+  assert.match(prompt, /Product visual anchor/);
+  const run = await tenant(() => ownRun(runId));
+  const asset = await tenant(() =>
+    m.Asset.findById(run.steps[0].generatedImages!.hero),
+  );
+  // store() omits generatedConcept for real product photographs.
+  assert.ok(asset && asset.originKey?.startsWith("restage:auto:"));
+  assert.equal(asset.generatedConcept, undefined);
+  const { renderStaticPage } = await import(
+    "../src/services/static-template.service"
+  );
+  const page = {
+    ...result.output.page,
+    path: "/",
+    type: "home",
+    blocks: [
+      { key: "hero", type: "image", assetId: String(asset._id), alt: "Valve" },
+    ],
+  };
+  const html = renderStaticPage(
+    {
+      site,
+      pages: [page],
+      facts: [],
+      createdAt: "2026-12-13T00:00:00Z",
+      settings: { canonicalBaseUrl: "https://example.invalid" },
+      assets: {
+        [String(asset._id)]: {
+          path: "/valve.webp",
+          width: 64,
+          height: 48,
+          concept: asset.generatedConcept,
+        },
+      },
+    },
+    page,
+  );
+  assert.match(html, /valve\.webp/);
+  assert.doesNotMatch(html, /class="concept-note"/);
+  assert.equal(
+    (await tenant(() => m.Product.findById(product.id)))!.revision,
+    product.revision,
+  );
+  const usage = await tenant(() =>
+    m.UsageRecord.find({
+      metric: "images",
+      operationId: new RegExp("^image:auto:" + runId + ":"),
+    }),
+  );
+  assert.deepEqual(
+    usage.map((r) => [r.state, r.actual]),
+    [["settled", 1]],
+  );
+});

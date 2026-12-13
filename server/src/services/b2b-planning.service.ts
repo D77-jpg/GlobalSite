@@ -124,6 +124,18 @@ const ROLE_BUDGET_NOTES: Record<string, string> = {
   solution: "Solution page (3–5 blocks): focus on application-scenarios, recommended product-grid/showcase, case-study/split, and CTA.",
 };
 
+// A responsibility is conditional on evidence and the page role. This list
+// does not require all sections on every page.
+export const persuasionSlots = {
+  hero: "Lead with a single value proposition for the intended buyer.",
+  trust: "Reserve the trust strip for verified credentials with exact scope.",
+  products: "Route the buyer to the right model using distinct selection criteria.",
+  capability: "Explain a differentiating manufacturing step and its control point.",
+  applications: "Connect a different customer situation to the relevant model.",
+  specifications: "Keep full measured values, units and test conditions in one reference section.",
+  action: "Request the minimum inputs needed for the next buying decision.",
+} as const;
+
 export function pageRoleBudgetDirective(pageType: string): string {
   const note = ROLE_BUDGET_NOTES[pageType];
   if (!note) return "";

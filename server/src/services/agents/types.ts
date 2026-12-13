@@ -1,3 +1,5 @@
+import type { GenomePair } from "../moodboard-genome.service";
+import type { Aesthetics, ViewportMetrics } from "../creative-critique.service";
 import type mongoose from "mongoose";
 import type { z } from "zod";
 import type { AgentResult } from "../site-agent-provider.service";
@@ -62,6 +64,7 @@ export type AgentCaptureMetric = {
 };
 
 export type AgentCaptureData = {
+  guardrails?: ViewportMetrics[];
   artifactKey: string;
   metrics: AgentCaptureMetric[];
 };
@@ -128,6 +131,8 @@ export type AgentSnapshotSite = {
   productIds: string[];
   businessBrief?: string;
   buyerProfile?: {
+    businessModel?: string;
+    buyerNeeds?: string[];
     audiences?: string[];
     primaryAction?: string;
     referenceUrls?: string[];
@@ -136,8 +141,10 @@ export type AgentSnapshotSite = {
     key?: string;
     label?: string;
     visualStyle?: string;
+    heroLayout?: NonNullable<PageInput["presentation"]>["heroLayout"];
     density?: string;
     detailNodeKey?: string;
+    artDirection?: NonNullable<PageInput["presentation"]>["artDirection"];
     composition?: NonNullable<PageInput["presentation"]>["composition"];
     creative?: NonNullable<PageInput["presentation"]>["creative"];
   } | null;
@@ -153,10 +160,12 @@ export type AgentSnapshotSite = {
   demoOnly?: boolean;
   /** S35 stage B: AI illustration fill for missing images (opt-in). */
   autoImages?: boolean;
+  autoRestyle?: boolean;
   logoId?: string | null;
 };
 
 export type AgentInputSnapshot = {
+  genomes?: GenomePair;
   pages: AgentSnapshotPage[];
   skillProfile?: {
     version: string;
@@ -191,6 +200,17 @@ export type AgentStepUnit = {
       severity: "warning" | "error";
       recommendation: string;
     }>;
+  };
+  polishConsent?: true;
+  polish?: {
+    reviewId: string;
+    pageId: string;
+    card?: Aesthetics;
+    keys: string[];
+    localRounds: number;
+    localDone?: boolean;
+    changed?: boolean;
+    aiRounds: number;
   };
   beforeCapture?: AgentCaptureData;
   afterCapture?: AgentCaptureData;
@@ -298,6 +318,7 @@ export type ProviderCallable = (
   operationId: string,
   save: (r: AgentResult) => Promise<void>,
   images?: { label: string; data: string }[],
+  beforeSend?: () => Promise<void>,
 ) => Promise<AgentResult>;
 
 export type ReviewCapturer = (

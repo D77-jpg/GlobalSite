@@ -77,7 +77,18 @@ export async function previewDesign(
   const page = pageKind === "detail" ? choice.detail!.page : choice.page;
   const draftSite = {
     ...site.toObject(),
-    designDirection: { ...page.presentation },
+    designDirection: {
+      ...page.presentation,
+      // The paired detail preview uses the proposal's home identity too.
+      ...(choice.page.presentation?.creative?.brandMark
+        ? {
+            creative: {
+              ...(page.presentation?.creative ?? choice.page.presentation.creative),
+              brandMark: choice.page.presentation.creative.brandMark,
+            },
+          }
+        : {}),
+    },
   };
   return preview("design-preview", { site: draftSite, node, data: page });
 }
@@ -131,6 +142,9 @@ export async function selectDesign(
       rationale: choice.rationale,
       ...(presentation.composition
         ? { composition: presentation.composition }
+        : {}),
+      ...(presentation.artDirection
+        ? { artDirection: presentation.artDirection }
         : {}),
       ...(presentation.creative
         ? { creative: presentation.creative }

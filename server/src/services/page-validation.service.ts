@@ -1,5 +1,6 @@
 import { hasBrokenFragment } from "./copy-integrity";
 import { evidenceText, localizedFaqIssue } from "./localized-copy";
+import { isEditorialBlock } from "./section-design.service";
 import { compositionIssues } from "./site-composition.service";
 import type { PageInput } from "../validators/sites.validator";
 import { productSections } from "../validators/sites.validator";
@@ -414,16 +415,18 @@ export function validatePage(
     )
       issues.push({ code, field, blockKey: key, token: token.slice(0, 160) });
   };
+  const editorialKeys = new Set(data.blocks.filter((b) => isEditorialBlock(b.type)).map((b) => b.key));
   function text(
     value: string,
     refs: PageInput["refs"],
     field: string,
     key: string | null,
   ) {
+    const editorial = !!key && editorialKeys.has(key);
     const candidates: ValidationFact[] = [];
     for (const ref of refs) {
       const f = factMap.get(ref.factId);
-      if (!f || !citable(f) || f.revision !== ref.revision) {
+      if (!f || !citable(f) || f.revision !== ref.revision || (editorial && f.status !== "confirmed")) {
         add("FACT_REFERENCE_STALE", field, key, ref.factId);
         continue;
       }
@@ -437,6 +440,10 @@ export function validatePage(
       }
       candidates.push(f);
     }
+    // Even non-numeric descriptions must have a current source. Section
+    // labels and image descriptions still pass all the claim gates below.
+    if (editorial && value.trim() && !candidates.length)
+      add("UNSOURCED_DETAIL", field, key);
     for (const email of value.match(
       /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi,
     ) ?? [])
@@ -471,7 +478,7 @@ export function validatePage(
         .match(legacy ? legacyUnit : explicitUnit)?.[1]
         .toLowerCase();
       if (
-        isIdentifierCompound(
+        !editorial && isIdentifierCompound(
           sanitized,
           match.index,
           match.index + match[0].length,
@@ -480,7 +487,7 @@ export function validatePage(
       )
         continue;
       if (
-        !unit &&
+        !editorial && !unit &&
         /\d/.test(match[0]) &&
         isIdentifierFigure(
           sanitized,
@@ -571,6 +578,7 @@ export function validatePage(
       )
     )
       add("UNSOURCED_CAPACITY", field, key, "capacity");
+    return candidates;
   }
   if (context.requireComposition && !data.presentation?.composition)
     add("CONTENT_DESIGN_REQUIRED", "presentation", null);
@@ -656,12 +664,20 @@ export function validatePage(
           )
             add("UNSOURCED_DETAIL", "blocks." + b.key + ".table." + i, b.key);
     }
+    const editorial = editorialKeys.has(b.key);
+    if (editorial && b.assetId && !b.alt.trim())
+      add("IMAGE_ALT_REQUIRED", "blocks." + b.key + ".alt", b.key);
     for (const [field, value] of Object.entries({
       heading: b.heading,
       body: b.body,
       alt: b.alt,
-    }))
-      text(value, b.refs, "blocks." + b.key + "." + field, b.key);
+    })) {
+      const path = "blocks." + b.key + "." + field;
+      const candidates = text(value, b.refs, path, b.key);
+      if (editorial && field === "body" && value.trim() &&
+          !candidates.some((f) => supportsText(f.value, value, 0.6)))
+        add("UNSOURCED_DETAIL", path, b.key);
+    }
     for (const [i, item] of (b.items ?? []).entries()) {
       if (item.href && context.paths) {
         const [path, fragment] = item.href.split("#");
@@ -683,13 +699,18 @@ export function validatePage(
         )
           add("PAGE_LINK_INVALID", "blocks." + b.key + ".items." + i, b.key);
       }
-      const refs = [...b.refs, ...item.refs];
-      text(
+      // An editorial item must stand on its own evidence. A sibling or an
+      // unrelated block-level reference must never justify its claims.
+      const refs = editorial ? item.refs : [...b.refs, ...item.refs];
+      const candidates = text(
         item.title + " " + item.body + " " + item.alt,
         refs,
         "blocks." + b.key + ".items." + i,
         b.key,
       );
+      if (editorial && !candidates.some((f) =>
+        supportsText(f.value, item.title + " " + item.body, 0.6)))
+        add("UNSOURCED_DETAIL", "blocks." + b.key + ".items." + i, b.key);
       if (item.assetId && b.type !== "downloads" && !item.alt.trim())
         add("IMAGE_ALT_REQUIRED", "blocks." + b.key + ".items." + i, b.key);
       if (
@@ -757,8 +778,13 @@ export function validatePage(
     } else if (b.table)
       for (const [row, i] of [...[b.table.columns], ...b.table.rows].map(
         (r, i) => [r, i] as const,
-      ))
-        text(row.join(" "), b.refs, "blocks." + b.key + ".table." + i, b.key);
+      )) {
+        const field = "blocks." + b.key + ".table." + i;
+        const candidates = text(row.join(" "), b.refs, field, b.key);
+        if (editorial && i > 0 && !candidates.some((f) =>
+          supportsText(f.value, row.join(" "), 0.6)))
+          add("UNSOURCED_DETAIL", field, b.key);
+      }
     const answers = legacy
       ? []
       : b.faq.map((f) => ({

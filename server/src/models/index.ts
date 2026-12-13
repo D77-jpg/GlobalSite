@@ -498,6 +498,7 @@ export const Site = entity<any>(
     skillId: { type: String },
     storefrontRecipe: { type: String, enum: ["coffee-home-v1"] },
     autoImages: { type: Boolean, default: false },
+    autoRestyle: { type: Boolean, default: false },
     logoDesign: Schema.Types.Mixed,
     templateId: String,
     targetMarkets: [String],
