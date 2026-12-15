@@ -928,6 +928,24 @@ export function compileLocalFontFacesCss(
 const BESPOKE_ALLOWED_PROPERTIES = new Set<string>([
   ...ALLOWED_PROPERTIES,
   "font",
+  "-webkit-backdrop-filter",
+  "background-repeat",
+  "background-blend-mode",
+  "list-style-type",
+  "list-style-position",
+  "columns",
+  "column-count",
+  "column-rule",
+  "break-inside",
+  "text-decoration-color",
+  "text-decoration-thickness",
+  "font-feature-settings",
+  "accent-color",
+  "appearance",
+  "-webkit-appearance",
+  "scroll-snap-type",
+  "scroll-snap-align",
+  "scrollbar-width",
   "grid-template-areas",
   "grid-area",
   "place-self",
@@ -1073,7 +1091,13 @@ function sanitizeBespokeDeclaration(
     if (val.toLowerCase() !== "none") return null;
   }
   if (prop === "content") {
-    if (!/^(?:""|''|none)$/.test(val)) return null;
+    if (
+      !/^(?:""|''|none|"[-+×•·—–/|→↗↘▾▸✓\s]{0,6}"|'[-+×•·—–/|→↗↘▾▸✓\s]{0,6}')$/.test(
+        val,
+      )
+    ) {
+      return null;
+    }
   }
   if (prop === "clip-path") {
     if (

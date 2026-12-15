@@ -933,7 +933,7 @@ export function compileBespokeHtmlFragment(
 
         // Inside an inline <svg>
         if (inSvgDepth !== null) {
-          if (tag === "title" || tag === "desc") {
+          if (tag === "title" || tag === "desc" || tag === "defs") {
             dropSubtreeDepth = depth;
             return;
           }
