@@ -462,3 +462,31 @@ test("S66-A compileBespokeCss preserves 1-char custom properties and safe font s
   assert.match(res.css, /font:\s*500 clamp\(32px,4vw,56px\)\/\.98 var\(--d\)/);
   assert.doesNotMatch(res.css, /EvilRemoteFont/);
 });
+
+test("S66-A page-validation does not hijack bullet-separated duration clauses into MOQ group", () => {
+  const fMoq = "65f000000000000000000061";
+  const fLead = "65f000000000000000000062";
+  const issues = validatePage(
+    {
+      title: "Solterra Cannery",
+      metaDescription: "Export canned produce.",
+      refs: [
+        { factId: fMoq, revision: 2 },
+        { factId: fLead, revision: 2 },
+      ],
+      blocks: [],
+      bespokeSource: {
+        version: "bespoke-v1",
+        html: `<section data-section-id="hero"><h1>Solterra</h1><p><span>MOQ 1 x 20ft FCL</span> · <span>18–25 days after artwork sign-off</span></p></section>`,
+        css: ".hero { padding: 2rem; }",
+        sections: [{ id: "hero", label: "Hero", editableKeys: [] }],
+      },
+    },
+    [
+      { _id: fMoq, status: "confirmed", revision: 2, subjectType: "organization", type: "company.moq", value: "1", unit: "20ft FCL" },
+      { _id: fLead, status: "confirmed", revision: 2, subjectType: "organization", type: "company.leadTime", value: "18–25", unit: "days after artwork sign-off" },
+    ],
+    { type: "home", productIds: [], brandName: "Solterra Cannery", language: "en" },
+  );
+  assert.equal(issues.length, 0);
+});
