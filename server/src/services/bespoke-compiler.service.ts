@@ -853,6 +853,10 @@ export function compileBespokeHtmlFragment(
 
         // Inside an inline <svg>
         if (inSvgDepth !== null) {
+          if (tag === "title" || tag === "desc") {
+            dropSubtreeDepth = depth;
+            return;
+          }
           if (!ALLOWED_SVG_CHILDREN.has(tag)) {
             svgFailed = true;
             errors.push({ code: "SVG_INVALID", detail: `Disallowed SVG tag <${tag}>` });
