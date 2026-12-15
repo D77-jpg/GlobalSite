@@ -907,6 +907,7 @@ export function compileBespokeHtmlFragment(
   };
 
   const out: string[] = [];
+  const emittedIds = new Set<string>();
   let depth = 0;
   let dropSubtreeDepth: number | null = null;
   let inquiryMountDepth: number | null = null;
@@ -1028,12 +1029,23 @@ export function compileBespokeHtmlFragment(
             sid && /^[a-z][a-z0-9_-]{0,63}$/i.test(sid)
               ? ` data-section-id="${esc(sid)}"`
               : "";
+          const rawId = attribs.id?.trim();
+          const resolvedId =
+            rawId && /^[a-zA-Z][a-zA-Z0-9_-]{0,79}$/.test(rawId)
+              ? rawId
+              : sid && /^[a-zA-Z][a-zA-Z0-9_-]{0,79}$/.test(sid)
+                ? sid
+                : "inquiry";
+          const idAttr = !emittedIds.has(resolvedId)
+            ? ` id="${esc(resolvedId)}"`
+            : "";
+          if (idAttr) emittedIds.add(resolvedId);
           const cls =
             attribs.class && /^[a-zA-Z0-9_\s-]{1,120}$/.test(attribs.class.trim())
               ? ` ${esc(attribs.class.trim())}`
               : "";
           out.push(
-            `<div class="gs-inquiry-shell${cls}" data-gs-inquiry-mount${sectionAttr}>` +
+            `<div class="gs-inquiry-shell${cls}" data-gs-inquiry-mount${sectionAttr}${idAttr}>` +
               (ctx.inquiryHtml ?? renderInquiry(ctx.snapshot, ctx.page)) +
               "</div>",
           );
@@ -1191,8 +1203,10 @@ export function compileBespokeHtmlFragment(
             continue;
           }
           if (k === "id") {
-            if (/^[a-zA-Z][a-zA-Z0-9_-]{0,79}$/.test(v.trim())) {
-              safeAttrs.push(`id="${esc(v.trim())}"`);
+            const cleanId = v.trim();
+            if (/^[a-zA-Z][a-zA-Z0-9_-]{0,79}$/.test(cleanId)) {
+              emittedIds.add(cleanId);
+              safeAttrs.push(`id="${esc(cleanId)}"`);
             }
             continue;
           }
@@ -1208,6 +1222,13 @@ export function compileBespokeHtmlFragment(
         if (tag === "img" && !attribs.src) {
           errors.push({ code: "ASSET_NOT_FOUND", detail: "<img> missing asset:// src" });
           return;
+        }
+        if (!attribs.id && attribs["data-section-id"]) {
+          const sid = attribs["data-section-id"].trim();
+          if (/^[a-zA-Z][a-zA-Z0-9_-]{0,79}$/.test(sid) && !emittedIds.has(sid)) {
+            emittedIds.add(sid);
+            safeAttrs.push(`id="${esc(sid)}"`);
+          }
         }
         if (tag === "button" && !attribs.type) safeAttrs.push('type="button"');
         if (tag === "img" && !attribs.decoding) safeAttrs.push('decoding="async"');
