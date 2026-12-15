@@ -307,10 +307,11 @@ export async function callSiteAgent(
     outputSchema?: unknown;
   };
   const task = taskInput?.task;
-  const { longTask, maxTokens } = resolveTaskExecutionProfile(
+  const { longTask, maxTokens: baseMaxTokens } = resolveTaskExecutionProfile(
     task,
     Boolean(taskInput?.site?.buyerProfile),
   );
+  const maxTokens = bespokeEnvelope ? Math.max(baseMaxTokens, 49152) : baseMaxTokens;
   // UTF-8 bytes bound message tokens; max_tokens already counts output tokens,
   // including reasoning. Add envelope headroom instead of multiplying tokens by bytes.
   const budget =

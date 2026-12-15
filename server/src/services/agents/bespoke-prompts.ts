@@ -139,7 +139,7 @@ export function bespokeUnitPrompt(
       ? ` (example: <span data-fact-ref="${sampleFact.id}:${sampleFact.revision}">{{fact:${sampleFact.id}}}</span>)`
       : "") +
     `. Tag pure decorative step markers like 01/02/03 with data-gs-decorative-index.\n` +
-    `SECURITY (STRICTLY ENFORCED): Zero <script>, zero <iframe>, zero <style>, zero style="...", zero on* attributes, zero javascript:, zero url(...) or @import in CSS, zero external http(s):// image URLs. Keep HTML concise (~120-260 lines) and CSS crisp (~90-180 lines) so output never truncates.\n` +
+    `SECURITY (STRICTLY ENFORCED): Zero <script>, zero <iframe>, zero <style>, zero style="...", zero on* attributes, zero javascript:, zero url(...) or @import in CSS, zero external http(s):// image URLs. CONCISENESS: Keep BRAND_CSS <= 90 lines, PAGE_HTML <= 150 lines, PAGE_CSS <= 90 lines (total response under 10,000 characters, zero verbose CSS comments) so output completes cleanly without truncation.\n` +
     (isDesignHome
       ? `${directionHint}\nOutput ALL required envelope markers on their own lines (no extra commentary outside markers):\n` +
         `<<<TITLE>>>\n<<<META_DESCRIPTION>>>\n<<<DESIGN_MANIFESTO>>>\n<<<LIGHTING_MOOD>>> (one of: nordic-daylight | clinical-bright | architectural-warm | studio-minimal | industrial-crisp | cinematic-dark)\n` +
@@ -264,7 +264,10 @@ export function parseBespokeAgentOutput(
     sections: refs.sections.slice(0, 24),
   });
 
-  // Resolve bound fact refs from snapshot facts for `{{fact:id}}` slots
+  // Resolve bound fact refs from snapshot facts for `{{fact:id}}` slots AND
+  // automatically bind eligible confirmed facts whose exact values/tokens are
+  // literally quoted in the page text (mirrors S36 completeFactRefs without
+  // ever inventing claims or weakening unverified number gates).
   const factRevMap = new Map(
     run.inputSnapshot.facts.map((f) => [String(f.id), Number(f.revision ?? 1)]),
   );
@@ -279,6 +282,45 @@ export function parseBespokeAgentOutput(
     .trim()
     .slice(0, 100);
   const metaDescription = (env.metaDescription || title).trim().slice(0, 200);
+
+  const plainCorpus = [
+    title,
+    metaDescription,
+    pageHtml.replace(/<[^>]+>/g, " "),
+  ]
+    .join(" ")
+    .toLowerCase();
+  const eligibleProductIds = new Set(
+    (run.inputSnapshot.site.productIds ?? []).map(String),
+  );
+  for (const f of run.inputSnapshot.facts) {
+    const citable =
+      f.status === "confirmed" ||
+      (!!run.inputSnapshot.site.demoMode && f.status === "candidate");
+    if (!citable) continue;
+    if (f.subjectType === "product") {
+      if (!f.subjectId || !eligibleProductIds.has(String(f.subjectId))) continue;
+      if (unit.node?.productId && String(f.subjectId) !== String(unit.node.productId)) {
+        continue;
+      }
+    }
+    const rawVal = String(f.value ?? "").trim().toLowerCase();
+    if (!rawVal) continue;
+    const nums = rawVal.match(/\d+(?:[.,]\d+)*/g) ?? [];
+    const tokens = rawVal
+      .split(/[,;/]+/)
+      .map((t) => t.trim())
+      .filter((t) => t.length >= 3);
+    const matched =
+      plainCorpus.includes(rawVal) ||
+      tokens.some((tok) => plainCorpus.includes(tok)) ||
+      (nums.length > 0 &&
+        nums.some((n) => new RegExp(`(?<!\\d)${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\d)`).test(plainCorpus)));
+    if (matched) {
+      const rev = Number(f.revision ?? 1);
+      allRefs.set(`${f.id}:${rev}`, { factId: String(f.id), revision: rev });
+    }
+  }
 
   const page: v.PageInput = {
     title,
