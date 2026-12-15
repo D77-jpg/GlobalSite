@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { existsSync, readdirSync } from "node:fs";
+import path from "node:path";
 import { z } from "zod";
 import { brandMarkSpecSchema } from "./svg-logo-compiler.service";
 
@@ -823,4 +825,375 @@ export function compileEditorialLayout(
     "s65-" +
     createHash("sha256").update(declarations).digest("hex").slice(0, 16);
   return { scope, rhythm, css: "body.s65." + scope + "{" + declarations + "}" };
+}
+
+// ── S66-A: Bespoke CSS AST Compiler & Self-Hosted OFL Font Registry ─────────
+
+export type LocalFontFace = {
+  family: string;
+  weight: number;
+  style: "normal" | "italic";
+  file: string;
+};
+
+const KNOWN_FONT_FILE_MAP: Array<{
+  prefix: string;
+  family: string;
+  fallback: string;
+}> = [
+  { prefix: "inter-", family: "Inter", fallback: "system-ui, -apple-system, sans-serif" },
+  { prefix: "plus-jakarta-sans-", family: "Plus Jakarta Sans", fallback: '"Inter", system-ui, sans-serif' },
+  { prefix: "space-grotesk-", family: "Space Grotesk", fallback: '"Inter", system-ui, sans-serif' },
+  { prefix: "barlow-condensed-", family: "Barlow Condensed", fallback: '"Barlow", system-ui, sans-serif' },
+  { prefix: "barlow-", family: "Barlow", fallback: '"Inter", system-ui, sans-serif' },
+  { prefix: "cormorant-garamond-", family: "Cormorant Garamond", fallback: '"Source Serif 4", Georgia, serif' },
+  { prefix: "source-serif-4-", family: "Source Serif 4", fallback: "Georgia, serif" },
+  { prefix: "jetbrains-mono-", family: "JetBrains Mono", fallback: "ui-monospace, SFMono-Regular, monospace" },
+];
+
+const EXTRA_OFL_FALLBACKS: Record<string, string> = {
+  serif: "Georgia, serif",
+  mono: "ui-monospace, SFMono-Regular, monospace",
+  sans: '"Inter", system-ui, -apple-system, sans-serif',
+};
+
+function titleCaseFontName(slug: string): string {
+  return slug
+    .split("-")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+/**
+ * Discovers self-hosted SIL OFL / Apache-2.0 `.woff2` fonts in `server/builder/fonts/`
+ * so bespoke sites can automatically use all locally shipped typefaces with zero external CDN.
+ */
+export function discoverLocalFontStacks(
+  fontsDir: string = path.resolve(__dirname, "../../builder/fonts"),
+): {
+  stacks: Record<string, string>;
+  faces: LocalFontFace[];
+  families: Set<string>;
+} {
+  const stacks: Record<string, string> = {};
+  const faces: LocalFontFace[] = [];
+  const families = new Set<string>([
+    "system-ui",
+    "-apple-system",
+    "sans-serif",
+    "serif",
+    "monospace",
+    "ui-monospace",
+    "Georgia",
+  ]);
+  if (!existsSync(fontsDir)) return { stacks, faces, families };
+  for (const file of readdirSync(fontsDir).sort()) {
+    if (!file.endsWith(".woff2")) continue;
+    const match = file.match(/^([a-z0-9-]+?)-(\d{3})(-italic)?\.woff2$/i);
+    if (!match) continue;
+    const [, rawBase, weightStr, italicFlag] = match;
+    const weight = Number(weightStr);
+    const style: "normal" | "italic" = italicFlag ? "italic" : "normal";
+    const known = KNOWN_FONT_FILE_MAP.find((k) => file.toLowerCase().startsWith(k.prefix));
+    const family = known ? known.family : titleCaseFontName(rawBase);
+    const key = rawBase.toLowerCase();
+    const fallback = known
+      ? known.fallback
+      : /serif|garamond|playfair|fraunces|bodoni|newsreader|instrument-serif/i.test(rawBase)
+        ? EXTRA_OFL_FALLBACKS.serif
+        : /mono|code/i.test(rawBase)
+          ? EXTRA_OFL_FALLBACKS.mono
+          : EXTRA_OFL_FALLBACKS.sans;
+    stacks[key] = `"${family}", ${fallback}`;
+    families.add(family.toLowerCase());
+    faces.push({ family, weight, style, file });
+  }
+  return { stacks, faces, families };
+}
+
+export function compileLocalFontFacesCss(
+  fontsDir: string = path.resolve(__dirname, "../../builder/fonts"),
+  basePath = "/assets/fonts",
+): string {
+  const { faces } = discoverLocalFontStacks(fontsDir);
+  return faces
+    .map(
+      (f) =>
+        `@font-face{font-family:"${f.family}";font-style:${f.style};font-weight:${f.weight};font-display:swap;src:url("${basePath}/${f.file}") format("woff2");}`,
+    )
+    .join("\n");
+}
+
+const BESPOKE_ALLOWED_PROPERTIES = new Set<string>([
+  ...ALLOWED_PROPERTIES,
+  "grid-template-areas",
+  "grid-area",
+  "place-self",
+  "inset-block",
+  "inset-block-start",
+  "inset-block-end",
+  "inset-inline",
+  "inset-inline-start",
+  "inset-inline-end",
+  "padding-block-start",
+  "padding-block-end",
+  "padding-inline-start",
+  "padding-inline-end",
+  "margin-block-start",
+  "margin-block-end",
+  "margin-inline-start",
+  "margin-inline-end",
+  "border-block",
+  "border-block-start",
+  "border-block-end",
+  "border-inline",
+  "border-inline-start",
+  "border-inline-end",
+  "border-collapse",
+  "border-spacing",
+  "table-layout",
+  "vertical-align",
+  "container-type",
+  "container-name",
+  "scroll-margin-top",
+  "scroll-behavior",
+  "overscroll-behavior",
+  "overscroll-behavior-inline",
+  "font-variant-numeric",
+  "overflow-wrap",
+  "hyphens",
+  "text-overflow",
+  "pointer-events",
+  "user-select",
+  "visibility",
+  "isolation",
+  "will-change",
+  "background-clip",
+  "fill",
+  "stroke",
+  "stroke-width",
+  "stroke-dasharray",
+  "stroke-linecap",
+  "stroke-linejoin",
+]);
+
+const BESPOKE_AT_RULE_RE =
+  /^@(?:media|container)(?:\s+[a-z0-9_-]+)?\s*(?:screen\s+and\s+)?\(\s*(?:(?:min|max)-(?:width|inline-size)\s*:\s*\d{2,4}(?:\.\d+)?(?:px|rem)|prefers-reduced-motion\s*:\s*(?:reduce|no-preference))\s*\)(?:\s+and\s+\(\s*(?:(?:min|max)-(?:width|inline-size)\s*:\s*\d{2,4}(?:\.\d+)?(?:px|rem)|prefers-reduced-motion\s*:\s*(?:reduce|no-preference))\s*\))?$/i;
+
+function sanitizeBespokeSelectorList(
+  rawSelector: string,
+  scopeClass: string,
+): string | null {
+  const parts = rawSelector
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (!parts.length || parts.length > 12) return null;
+
+  const scoped: string[] = [];
+  for (const part of parts) {
+    if (part.length > 180) return null;
+    if (!SAFE_SELECTOR_PART_RE.test(part)) return null;
+    if (FORBIDDEN_SELECTOR_RE.test(part)) return null;
+    if (part === ":root") {
+      scoped.push(scopeClass);
+    } else if (
+      part === "body" ||
+      part.startsWith("body.") ||
+      part.startsWith("body ") ||
+      part.startsWith("body:")
+    ) {
+      scoped.push(`${scopeClass}${part.slice(4)}`);
+    } else if (part.startsWith(scopeClass)) {
+      scoped.push(part);
+    } else {
+      scoped.push(`${scopeClass} ${part}`);
+    }
+  }
+  return scoped.join(", ");
+}
+
+function sanitizeBespokeFontFamily(
+  val: string,
+  allowedFamilies: ReadonlySet<string>,
+): boolean {
+  if (/^var\(--[a-z][a-z0-9-]{1,40}(?:,\s*[^()]+)?\)$/.test(val)) return true;
+  const parts = val
+    .split(",")
+    .map((p) => p.trim().replace(/^['"]|['"]$/g, "").toLowerCase())
+    .filter(Boolean);
+  if (!parts.length || parts.length > 6) return false;
+  return parts.every((p) => allowedFamilies.has(p));
+}
+
+function sanitizeBespokeDeclaration(
+  propRaw: string,
+  valRaw: string,
+  selector: string,
+  allowedFamilies: ReadonlySet<string>,
+): string | null {
+  const prop = propRaw.trim().toLowerCase();
+  const val = valRaw.trim().replace(/\s*!important\s*$/i, "");
+  if (!prop || !val || val.length > 480) return null;
+  if (FORBIDDEN_VALUE_RE.test(val)) return null;
+
+  if (prop.startsWith("--") && /^--[a-z][a-z0-9-]{1,44}$/.test(prop)) {
+    if (/^--(?:s65-|sheet(?:-|:)|tracks:)/.test(prop)) return null;
+    return `${prop}: ${val}`;
+  }
+  if (!BESPOKE_ALLOWED_PROPERTIES.has(prop)) return null;
+
+  if (prop === "position") {
+    const allowsFixed =
+      /(?:header|nav|dialog|drawer|lightbox|modal|overlay)/i.test(selector);
+    const ok = allowsFixed
+      ? /^(?:static|relative|sticky|absolute|fixed)$/.test(val)
+      : /^(?:static|relative|sticky|absolute)$/.test(val);
+    if (!ok) return null;
+  }
+  if (prop === "z-index") {
+    const n = Number(val);
+    if (!Number.isInteger(n) || n < -1 || n > 60) return null;
+  }
+  if (prop === "font-family") {
+    if (!sanitizeBespokeFontFamily(val, allowedFamilies)) return null;
+  }
+  if (prop === "hyphens") {
+    if (val.toLowerCase() !== "none") return null;
+  }
+  if (prop === "content") {
+    if (!/^(?:""|''|none)$/.test(val)) return null;
+  }
+  if (prop === "clip-path") {
+    if (
+      !/^(?:none|(?:inset|polygon|circle|ellipse)\([0-9a-zA-Z%,.\s+-]+\))$/.test(
+        val,
+      )
+    ) {
+      return null;
+    }
+  }
+  return `${prop}: ${val}`;
+}
+
+export type CompiledBespokeCssResult = {
+  css: string;
+  hash: string;
+  warnings: string[];
+  rulesKept: number;
+  declarationsKept: number;
+  declarationsDropped: number;
+};
+
+/**
+ * S66-A: Compiles AI-authored bespoke brand/page CSS through a strict CSS AST
+ * allowlist, scoping every selector under `.bespoke-site`, rejecting `url()`,
+ * `@import`, `expression()`, inline-script vectors, and non-local fonts.
+ */
+export function compileBespokeCss(
+  rawCss: string,
+  options: { scopeClass?: string; fontsDir?: string } = {},
+): CompiledBespokeCssResult {
+  const scopeClass = options.scopeClass ?? ".bespoke-site";
+  const { families } = discoverLocalFontStacks(options.fontsDir);
+  const stats = {
+    rules: 0,
+    kept: 0,
+    dropped: 0,
+    warnings: [] as string[],
+  };
+  const cleaned = stripCssComments(String(rawCss ?? ""));
+
+  const parseRules = (input: string, allowAtRule: boolean): string[] => {
+    const out: string[] = [];
+    let i = 0;
+    const len = input.length;
+    while (i < len) {
+      while (i < len && /\s/.test(input[i])) i++;
+      if (i >= len) break;
+      const open = input.indexOf("{", i);
+      const semi = input.indexOf(";", i);
+      if (semi !== -1 && (open === -1 || semi < open)) {
+        const stmt = input.slice(i, semi).trim();
+        if (stmt) stats.warnings.push(`Blocked statement: ${stmt.slice(0, 48)}`);
+        i = semi + 1;
+        continue;
+      }
+      if (open === -1) break;
+      const prelude = input.slice(i, open).trim();
+      let depth = 1;
+      let j = open + 1;
+      while (j < len && depth > 0) {
+        if (input[j] === "{") depth++;
+        else if (input[j] === "}") depth--;
+        j++;
+      }
+      if (depth !== 0) {
+        stats.warnings.push("Unclosed CSS block ignored");
+        break;
+      }
+      const inner = input.slice(open + 1, j - 1);
+      i = j;
+      if (!prelude) continue;
+
+      if (prelude.startsWith("@")) {
+        if (allowAtRule && BESPOKE_AT_RULE_RE.test(prelude)) {
+          const nested = parseRules(inner, false);
+          if (nested.length) {
+            out.push(`${prelude} {\n${nested.map((r) => "  " + r).join("\n")}\n}`);
+          }
+        } else {
+          stats.warnings.push(`Blocked at-rule: ${prelude.slice(0, 48)}`);
+        }
+        continue;
+      }
+
+      const safeSelector = sanitizeBespokeSelectorList(prelude, scopeClass);
+      if (!safeSelector) {
+        stats.warnings.push(`Blocked unsafe selector: ${prelude.slice(0, 48)}`);
+        continue;
+      }
+      const decls: string[] = [];
+      for (const chunk of inner.split(";")) {
+        const trimmed = chunk.trim();
+        if (!trimmed) continue;
+        const colon = trimmed.indexOf(":");
+        if (colon <= 0) {
+          stats.dropped++;
+          continue;
+        }
+        const decl = sanitizeBespokeDeclaration(
+          trimmed.slice(0, colon),
+          trimmed.slice(colon + 1),
+          safeSelector,
+          families,
+        );
+        if (decl) {
+          decls.push(decl);
+          stats.kept++;
+        } else {
+          stats.dropped++;
+          stats.warnings.push(`Dropped declaration: ${trimmed.slice(0, 48)}`);
+        }
+      }
+      if (decls.length) {
+        stats.rules++;
+        out.push(`${safeSelector} { ${decls.join("; ")}; }`);
+      }
+    }
+    return out;
+  };
+
+  const compiled = parseRules(cleaned, true);
+  const css = compiled.join("\n");
+  const hash = createHash("sha256").update(css).digest("hex").slice(0, 16);
+  return {
+    css,
+    hash,
+    warnings: stats.warnings,
+    rulesKept: stats.rules,
+    declarationsKept: stats.kept,
+    declarationsDropped: stats.dropped,
+  };
 }

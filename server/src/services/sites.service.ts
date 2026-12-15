@@ -9,6 +9,10 @@ import {
   pageCreative,
   type Snapshot,
 } from "./static-template.service";
+import {
+  compileBespokePage,
+  extractBespokeReferences,
+} from "./bespoke-compiler.service";
 import { compileCreativeDesign } from "./creative-compiler.service";
 import { needsEditorialLayout } from "./section-design.service";
 import type { StaticRenderOptions } from "./canvas-render";
@@ -49,6 +53,13 @@ export function siteDto(s: any) {
   return {
     id: String(s._id),
     revision: s.revision,
+    ...(s.renderMode === "bespoke" ? { renderMode: "bespoke" as const } : {}),
+    ...(Array.isArray(s.styleReferenceAssetIds) && s.styleReferenceAssetIds.length
+      ? { styleReferenceAssetIds: s.styleReferenceAssetIds.map(String) }
+      : {}),
+    ...(s.bespokeDesignSystem
+      ? { bespokeDesignSystem: s.bespokeDesignSystem }
+      : {}),
     ...(s.buyerProfile ? { buyerProfile: s.buyerProfile } : {}),
     ...(s.brandChannels ? { brandChannels: s.brandChannels } : {}),
     ...(s.designDirection ? { designDirection: s.designDirection } : {}),
@@ -98,6 +109,18 @@ export async function saveSite(
     );
     ensure(org, 404, "NOT_FOUND");
     if (data.logoId) await pinAssets([data.logoId], session);
+    if (data.styleReferenceAssetIds?.length) {
+      await pinAssets(data.styleReferenceAssetIds, session);
+      ensure(
+        (await Asset.countDocuments({
+          _id: { $in: data.styleReferenceAssetIds },
+          status: "ready",
+          mime: /^image\//,
+        }).session(session)) === data.styleReferenceAssetIds.length,
+        400,
+        "FILE_INVALID",
+      );
+    }
     ensure(
       (await Product.countDocuments({
         _id: { $in: data.productIds },
@@ -469,6 +492,7 @@ export async function pageData(
     title: page.title,
     metaDescription: page.metaDescription ?? "",
     ...(page.presentation ? { presentation: page.presentation } : {}),
+    ...(page.bespokeSource ? { bespokeSource: page.bespokeSource } : {}),
     refs: page.refs ?? [],
     blocks: blocks.map(blockDto),
   };
@@ -481,23 +505,31 @@ export async function pageView(
 ) {
   site ??= await ownSite(String(page.siteId), session);
   const data = await pageData(page, session),
+    bespokeRefs = data.bespokeSource
+      ? extractBespokeReferences(data.bespokeSource.html)
+      : null,
     hash = sha(
       JSON.stringify({
         data,
         path: page.path,
         siteRevision: site.revision,
         planHash: site.confirmedPlanHash ?? null,
+        ...(site.renderMode === "bespoke"
+          ? { bespokeDesignSystem: site.bespokeDesignSystem ?? null }
+          : {}),
       }),
     ),
     refIds = [
       ...new Set(
         [
-          ...data.refs,
+          ...data.refs.map((r) => r.factId),
           ...data.blocks.flatMap((b) => [
-            ...b.refs,
-            ...(b.items ?? []).flatMap((i) => i.refs),
+            ...b.refs.map((r) => r.factId),
+            ...(b.items ?? []).flatMap((i) => i.refs.map((r) => r.factId)),
           ]),
-        ].map((r) => r.factId),
+          ...(bespokeRefs?.factRefs.map((r) => r.factId) ?? []),
+          ...(bespokeRefs?.factSlotIds ?? []),
+        ],
       ),
     ],
     facts = await FactSheet.find({ _id: { $in: refIds } }).session(
@@ -584,11 +616,12 @@ export async function pageView(
       token: "",
     });
   const assets = [
-    ...new Set(
-      data.blocks
+    ...new Set([
+      ...data.blocks
         .flatMap((b) => [b.assetId, ...(b.items ?? []).map((i) => i.assetId)])
         .filter((id): id is string => !!id),
-    ),
+      ...(bespokeRefs?.assetIds ?? []),
+    ]),
   ];
   if (
     (await Asset.countDocuments({
@@ -707,16 +740,19 @@ export async function writePage(
 ) {
   await assertSiteEditable(String(site._id), session);
   const data = v.pageInput.parse(dataInput);
+  const bespokeRefs = data.bespokeSource
+    ? extractBespokeReferences(data.bespokeSource.html)
+    : null;
   const refIds = [
-    ...new Set(
-      [
-        ...data.refs,
-        ...data.blocks.flatMap((b) => [
-          ...b.refs,
-          ...(b.items ?? []).flatMap((i) => i.refs),
-        ]),
-      ].map((r) => r.factId),
-    ),
+    ...new Set([
+      ...data.refs.map((r) => r.factId),
+      ...data.blocks.flatMap((b) => [
+        ...b.refs.map((r) => r.factId),
+        ...(b.items ?? []).flatMap((i) => i.refs.map((r) => r.factId)),
+      ]),
+      ...(bespokeRefs?.factRefs.map((r) => r.factId) ?? []),
+      ...(bespokeRefs?.factSlotIds ?? []),
+    ]),
   ];
   ensure(
     (await FactSheet.countDocuments({ _id: { $in: refIds } }).session(
@@ -726,11 +762,28 @@ export async function writePage(
     "NOT_FOUND",
   );
   await pinAssets(
-    data.blocks
-      .flatMap((b) => [b.assetId, ...(b.items ?? []).map((i) => i.assetId)])
-      .filter((id): id is string => !!id),
+    [
+      ...data.blocks
+        .flatMap((b) => [b.assetId, ...(b.items ?? []).map((i) => i.assetId)])
+        .filter((id): id is string => !!id),
+      ...(bespokeRefs?.assetIds ?? []),
+    ],
     session,
   );
+  if (bespokeRefs?.assetIds.length) {
+    const pdfSet = new Set(bespokeRefs.pdfAssetIds);
+    for (const aid of bespokeRefs.assetIds) {
+      ensure(
+        await Asset.exists({
+          _id: aid,
+          status: "ready",
+          mime: pdfSet.has(aid) ? "application/pdf" : /^image\//,
+        }).session(session),
+        400,
+        "FILE_INVALID",
+      );
+    }
+  }
   for (const b of data.blocks) {
     if (b.assetId)
       ensure(
@@ -793,6 +846,7 @@ export async function writePage(
           title: data.title,
           metaDescription: data.metaDescription,
           presentation: data.presentation ?? null,
+          ...(data.bespokeSource ? { bespokeSource: data.bespokeSource } : {}),
           refs: data.refs,
           path: node.path,
           type: node.type,
@@ -802,6 +856,7 @@ export async function writePage(
         },
         $inc: { revision: 1 },
         $unset: {
+          ...(!data.bespokeSource ? { bespokeSource: 1 } : {}),
           retiredPath: 1,
           approvedHash: 1,
           reviewedBy: 1,
@@ -824,6 +879,7 @@ export async function writePage(
           title: data.title,
           metaDescription: data.metaDescription,
           presentation: data.presentation ?? null,
+          ...(data.bespokeSource ? { bespokeSource: data.bespokeSource } : {}),
           refs: data.refs,
           originRunId: runId,
         },
@@ -1239,11 +1295,24 @@ export async function preview(
         });
     }
   }
+  const bespokePreviewAssetIds =
+    site.renderMode === "bespoke"
+      ? [
+          ...extractBespokeReferences(site.bespokeDesignSystem?.headerHtml ?? "").assetIds,
+          ...extractBespokeReferences(site.bespokeDesignSystem?.footerHtml ?? "").assetIds,
+          ...views.flatMap((p: any) =>
+            p.bespokeSource
+              ? extractBespokeReferences(p.bespokeSource.html).assetIds
+              : [],
+          ),
+        ]
+      : [];
   const ids = [
     ...new Set(
       [
         site.logoId,
         ...rows.products.flatMap((p: any) => p.assetIds),
+        ...bespokePreviewAssetIds,
         ...views.flatMap((p: any) =>
           p.blocks.flatMap((b: any) => [
             b.assetId,
@@ -1278,6 +1347,34 @@ export async function preview(
   };
   const current = views.find((p) => p.id === id);
   ensure(current, 409, "PAGE_PLAN_CHANGED");
+  if (site.renderMode === "bespoke" && current.bespokeSource) {
+    const compiled = compileBespokePage(snapshot, current, {
+      ...options,
+      preview: true,
+      includeFontFaces: false,
+    });
+    const sheet = [compiled.brandCss, compiled.pageCss].filter(Boolean).join("\n");
+    const creativeHash = sha(sheet).slice(0, 16);
+    if (draft) rememberDraftSheet(String(site._id), id, creativeHash, sheet);
+    const html = compiled.html
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+      .replace(/<link\b[^>]*>/gi, "")
+      .replace(
+        "</head>",
+        '<meta name="robots" content="noindex,nofollow">' +
+          '<link rel="stylesheet" href="/api/v1/pages/' +
+          id +
+          "/creative.css?v=" +
+          creativeHash +
+          '"></head>',
+      );
+    return {
+      html: await withPreviewNotes(html, site, true),
+      hash: data.hash,
+      issues: data.issues,
+      creativeHash,
+    };
+  }
   const layout = pageLayout(snapshot, current);
   if (layout) {
     // The same authenticated sheet is used by the sandbox and the canvas.
@@ -1431,6 +1528,13 @@ export async function pageCreativeCss(
     settings: { canonicalBaseUrl: "https://preview.invalid" },
     createdAt: "",
   };
+  if (site.renderMode === "bespoke" && page.bespokeSource) {
+    const compiled = compileBespokePage(snapshot, current, {
+      preview: true,
+      includeFontFaces: false,
+    });
+    return [compiled.brandCss, compiled.pageCss].filter(Boolean).join("\n") + "\n";
+  }
   const layout = pageLayout(snapshot, current);
   if (layout) return editorialPreviewSheet(snapshot, current, layout.css);
   const candidate =

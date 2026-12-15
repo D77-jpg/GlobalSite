@@ -1,4 +1,8 @@
 import { hasBrokenFragment } from "./copy-integrity";
+import {
+  compileBespokeHtmlFragment,
+  extractBespokeValidationSegments,
+} from "./bespoke-compiler.service";
 import { evidenceText, localizedFaqIssue } from "./localized-copy";
 import { isEditorialBlock } from "./section-design.service";
 import { compositionIssues } from "./site-composition.service";
@@ -843,7 +847,97 @@ export function validatePage(
     if (b.type === "specs" && !b.table)
       add("SPEC_TABLE_REQUIRED", "blocks." + b.key, b.key);
   }
-  if (context.type === "product")
+  if (data.bespokeSource) {
+    const citableMap = new Map<
+      string,
+      { revision: number; value?: unknown; unit?: unknown }
+    >();
+    for (const [fid, f] of factMap) {
+      if (citable(f)) {
+        citableMap.set(fid.toLowerCase(), {
+          revision: f.revision ?? 1,
+          value: f.value,
+          unit: f.unit,
+        });
+      }
+    }
+    const segments = extractBespokeValidationSegments(
+      data.bespokeSource.html,
+      citableMap,
+    );
+    for (const seg of segments) {
+      for (const missingId of seg.missingFactSlotIds) {
+        add(
+          "FACT_REFERENCE_STALE",
+          "bespoke." + seg.sectionId,
+          seg.sectionId,
+          missingId,
+        );
+      }
+      if (seg.text) {
+        text(
+          seg.text,
+          [...data.refs, ...seg.refs],
+          "bespoke." + seg.sectionId,
+          seg.sectionId,
+        );
+      }
+      if (context.paths) {
+        for (const p of seg.internalPaths) {
+          if (
+            p !== "/" &&
+            p !== "/catalogue.html" &&
+            p !== "/privacy-policy" &&
+            !context.paths.includes(p)
+          ) {
+            add("LINK_PATH_UNKNOWN", "bespoke." + seg.sectionId, seg.sectionId, p);
+          }
+        }
+      }
+    }
+    // Security AST audit: reject disallowed tags, inline styles, event attrs, external URLs, bad SVGs.
+    const auditSnapshot = {
+      site: { name: context.brandName ?? "Site" },
+      pages: [],
+      products: [],
+      facts: [...citableMap.entries()].map(([id, f]) => ({
+        id,
+        type: "",
+        value: f.value,
+        unit: f.unit,
+        revision: f.revision,
+      })),
+      settings: { canonicalBaseUrl: "https://preview.invalid" },
+      assets: Object.fromEntries(
+        segments
+          .flatMap((s) => s.assetIds)
+          .map((aid) => [aid, { path: "/assets/" + aid, width: 100, height: 100 }]),
+      ),
+      createdAt: "",
+    };
+    const sec = compileBespokeHtmlFragment(data.bespokeSource.html, {
+      snapshot: auditSnapshot,
+      page: { path: "/", type: context.type, title: data.title, blocks: [] },
+      inquiryHtml: "",
+      conceptCaptionLabel: "Illustrative visual",
+    });
+    for (const err of sec.errors) {
+      if (
+        [
+          "DISALLOWED_TAG",
+          "DISALLOWED_ATTR",
+          "INLINE_STYLE_FORBIDDEN",
+          "EXTERNAL_URL_FORBIDDEN",
+          "UNSAFE_HREF",
+          "SVG_INVALID",
+          "SVG_LIMIT_EXCEEDED",
+        ].includes(err.code)
+      ) {
+        add("BESPOKE_SECURITY_VIOLATION", "bespoke.html", null, `${err.code}: ${err.detail}`);
+      }
+    }
+  }
+  if (context.type === "product" && !data.bespokeSource)
     for (const key of context.requiredProductSections ?? productSections)
       if (
         !data.blocks.some(
@@ -851,7 +945,7 @@ export function validatePage(
         )
       )
         add("PRODUCT_SECTION_REQUIRED", "blocks." + key, key, key);
-  return [...issues, ...compositionIssues(data, context.type)];
+  return [...issues, ...(data.bespokeSource ? [] : compositionIssues(data, context.type))];
 }
 export function escapeHtml(value: unknown) {
   return String(value ?? "").replace(

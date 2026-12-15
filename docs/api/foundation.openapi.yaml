@@ -17515,6 +17515,19 @@ components:
     SiteInput:
       type: object
       properties:
+        renderMode:
+          type: string
+          enum: [structured, bespoke]
+        styleReferenceAssetIds:
+          type: array
+          maxItems: 3
+          description: Private style moodboard image asset IDs (never bundled into public builds).
+          items:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+        bespokeDesignSystem:
+          nullable: true
+          $ref: "#/components/schemas/BespokeDesignSystem"
         name:
           type: string
           minLength: 1
@@ -17904,7 +17917,7 @@ components:
         primitives:
           type: array
           minItems: 1
-          maxItems: 6
+          maxItems: 12
           items:
             oneOf:
               - type: object
@@ -18038,6 +18051,46 @@ components:
                   items: { $ref: "#/components/schemas/SiteFactRef" }
                   maxItems: 12
             errorCode: { type: string, pattern: '^[A-Z0-9_]{1,64}$' }
+    BespokeSectionMeta:
+      type: object
+      additionalProperties: false
+      required: [id, label]
+      properties:
+        id: { type: string, pattern: "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$" }
+        label: { type: string, minLength: 1, maxLength: 80 }
+        editableKeys:
+          type: array
+          maxItems: 40
+          items: { type: string, minLength: 1, maxLength: 100 }
+        factRefs:
+          type: array
+          maxItems: 50
+          items: { $ref: "#/components/schemas/SiteFactRef" }
+    BespokeDesignSystem:
+      type: object
+      additionalProperties: false
+      required: [version, designManifesto]
+      properties:
+        version: { const: "bespoke-v1" }
+        designManifesto: { type: string, minLength: 8, maxLength: 2000 }
+        brandCss: { type: string, maxLength: 24000 }
+        headerHtml: { type: string, maxLength: 12000 }
+        footerHtml: { type: string, maxLength: 12000 }
+        brandMark: { $ref: "#/components/schemas/SiteBrandMark" }
+        compiledHash: { type: string, maxLength: 64 }
+    BespokeSource:
+      type: object
+      additionalProperties: false
+      required: [version, html]
+      properties:
+        version: { const: "bespoke-v1" }
+        html: { type: string, minLength: 1, maxLength: 64000 }
+        css: { type: string, maxLength: 24000 }
+        sections:
+          type: array
+          maxItems: 24
+          items: { $ref: "#/components/schemas/BespokeSectionMeta" }
+        compiledHash: { type: string, maxLength: 64 }
     SitePageInput:
       type: object
       properties:
@@ -18050,6 +18103,8 @@ components:
           maxLength: 200
         presentation:
           $ref: "#/components/schemas/SitePresentation"
+        bespokeSource:
+          $ref: "#/components/schemas/BespokeSource"
         refs:
           type: array
           items:
@@ -18214,6 +18269,17 @@ components:
         revision:
           type: integer
           minimum: 1
+        renderMode:
+          type: string
+          enum: [structured, bespoke]
+        styleReferenceAssetIds:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+        bespokeDesignSystem:
+          $ref: "#/components/schemas/BespokeDesignSystem"
         name:
           type: string
           minLength: 1

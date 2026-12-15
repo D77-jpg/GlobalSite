@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { objectId, revision } from "./catalog.validator";
+import {
+  bespokeDesignSystemSchema,
+  bespokeSourceSchema,
+} from "../services/bespoke-compiler.service";
 import { creativeDesignSchema, lightingMoodSchema } from "../services/creative-compiler.service";
 export const templates = [
   { id: "adaptive", name: "Agent-composed website", industry: "adaptive" },
@@ -117,8 +121,12 @@ export const brandChannels = z
     ]).optional(),
   })
   .strict();
+export const renderMode = z.enum(["structured", "bespoke"]);
 export const siteInput = z
   .object({
+    renderMode: renderMode.optional(),
+    styleReferenceAssetIds: z.array(objectId).max(3).optional(),
+    bespokeDesignSystem: bespokeDesignSystemSchema.nullable().optional(),
     buyerProfile: buyerProfile.optional(),
     brandChannels: brandChannels.optional(),
     businessBrief: z.string().trim().max(2000).optional(),
@@ -137,7 +145,13 @@ export const siteInput = z
     status: z.enum(["draft", "archived"]).default("draft"),
   })
   .strict()
-  .refine((x) => new Set(x.productIds).size === x.productIds.length);
+  .refine(
+    (x) =>
+      new Set(x.productIds).size === x.productIds.length &&
+      (!x.styleReferenceAssetIds ||
+        new Set(x.styleReferenceAssetIds).size ===
+          x.styleReferenceAssetIds.length),
+  );
 export const sitePatch = z.object({ revision, data: siteInput }).strict();
 export const storefrontTheme = z.enum([
   "precision-industrial",
@@ -546,11 +560,16 @@ export const pageInput = z
     title: z.string().trim().min(1).max(100),
     metaDescription: z.string().max(200),
     presentation: presentation.optional(),
+    bespokeSource: bespokeSourceSchema.optional(),
     refs: z.array(factRef).max(50),
-    blocks: z.array(block).min(1).max(32),
+    blocks: z.array(block).max(32),
   })
   .strict()
-  .refine((x) => new Set(x.blocks.map((b) => b.key)).size === x.blocks.length);
+  .refine(
+    (x) =>
+      (x.blocks.length >= 1 || !!x.bespokeSource) &&
+      new Set(x.blocks.map((b) => b.key)).size === x.blocks.length,
+  );
 export const designDirection = z
   .object({
     key: z.enum(["primary", "alternate"]),
