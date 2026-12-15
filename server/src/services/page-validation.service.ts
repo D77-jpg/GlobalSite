@@ -285,21 +285,25 @@ export function localClause(text: string, start: number, end: number) {
     before.lastIndexOf(","),
     before.lastIndexOf(";"),
     before.lastIndexOf(":"),
+    before.lastIndexOf("|"),
+    before.lastIndexOf("·"),
+    before.lastIndexOf("•"),
     before.lastIndexOf("\n"),
   );
   let left = leftSplit + 1;
-  const conjBefore = [...before.slice(left).matchAll(/\s+(?:and|or|with|plus)\s+/gi)];
+  const conjBefore = [...before.slice(left).matchAll(/\s+(?:and|or|with|plus|[—–])\s+/gi)];
   if (conjBefore.length) {
     const last = conjBefore[conjBefore.length - 1];
     left += (last.index ?? 0) + last[0].length;
   }
-  const rightPunct = after.search(/[.!?,;:\n]/);
+  const rightPunct = after.search(/[.!?,;:|·•\n]/);
   let right = rightPunct < 0 ? after.length : rightPunct;
-  const conjAfter = after.slice(0, right).search(/\s+(?:and|or|with|plus)\s+/i);
+  const conjAfter = after.slice(0, right).search(/\s+(?:and|or|with|plus|[—–])\s+/i);
   if (conjAfter >= 0) right = conjAfter;
   return text.slice(left, end + right).trim();
 }
 const PHYSICAL_UNIT = /^(?:mm|cm|kg|ml|kw|sqm|%)$/i;
+const DURATION_CLAUSE_RE = /\b(?:days?|weeks?|hours?)\b/i;
 /** Fact group a figure in this sentence/section must match ("" = any group). */
 export function numberGroup(
   sentence: string,
@@ -318,11 +322,19 @@ export function numberGroup(
   if (!legacy && clause) {
     const local = group(clause, false);
     if (local) return local;
-    // Physical measurement units (mm, kg, kw, ...) are never hijacked by
-    // unrelated MOQ/lead-time/capacity words elsewhere in the same sentence.
+    // Physical measurement units (mm, kg, kw, ...) and duration clauses (days, weeks)
+    // are never hijacked by unrelated MOQ/capacity/founded words elsewhere in the sentence.
     if (unit && PHYSICAL_UNIT.test(unit)) return "";
     const all = sentenceGroups(sentence, false);
-    if (all.length === 1) return all[0];
+    if (all.length === 1) {
+      if (
+        DURATION_CLAUSE_RE.test(clause) &&
+        (all[0] === "moq" || all[0] === "capacity" || all[0] === "founded")
+      ) {
+        return "";
+      }
+      return all[0];
+    }
     return "";
   }
   return group(sentence, legacy);
