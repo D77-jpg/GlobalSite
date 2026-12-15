@@ -38,6 +38,149 @@ export function isBespokeRun(run: AgentRunDoc): boolean {
  * Dynamic page count guidance: lean 1–3 product sites produce a tight, ultra-high-density
  * 5–7 page flagship storefront rather than padding 14 thin pages.
  */
+function sanitizeBespokeNode(node: AgentStepUnit["node"]) {
+  if (!node) return null;
+  const brief = node.brief
+    ? {
+        purpose: node.brief.purpose,
+        buyerQuestions: node.brief.buyerQuestions,
+        requiredFactTypes: node.brief.requiredFactTypes,
+      }
+    : undefined;
+  return {
+    key: node.key,
+    path: node.path,
+    title: node.title,
+    type: node.type,
+    parentKey: node.parentKey ?? null,
+    productId: node.productId ?? null,
+    ...(brief ? { brief } : {}),
+  };
+}
+
+function bespokeRoleChoreography(
+  node: AgentStepUnit["node"],
+  directionKey?: string | null,
+): { roleArchetype: string; forbiddenPatterns: string[]; acts: string[] } {
+  const t = (node?.type ?? "page").toLowerCase();
+  const p = (node?.path ?? "").toLowerCase();
+  const k = (node?.key ?? "").toLowerCase();
+
+  if (t === "home" || p === "/") {
+    if (directionKey === "alternate") {
+      return {
+        roleArchetype: "Swiss Architectural Gallery Masthead + Tactile Bento Mosaic + Dark Engineering Theater",
+        forbiddenPatterns: [
+          "NEVER build 6-7 consecutive 1px wireframe boxes on one monotonous flat background",
+          "NEVER copy the primary direction's full-bleed hero — use an asymmetric Bento mosaic opening instead",
+        ],
+        acts: [
+          "Act 1 (Gallery Masthead + Asymmetric Bento Mosaic): Bold architectural masthead above a multi-span Bento grid combining a wide 16:10 hero plate, live verified KPI tile, and tactile product preview tile.",
+          "Act 2 (Asymmetric Product Lookbook): Offset magazine showcase cards with soft elevation, hover lift, and direct specification links.",
+          "Act 3 (Dark Contrast Engineering Cutaway + Interactive data-gs-tabs): Full-bleed dark surface with a custom geometric inline <svg viewBox=\"0 0 480 240\"> technical schematic (g/path/rect/circle/line/polygon ONLY, zero <text> inside <svg>, HTML legend beside it) + data-gs-tabs format switcher.",
+          "Act 4 (Qualification Track & Elevated RFQ Studio): Numbered steps (data-gs-decorative-index) leading into <div data-gs-inquiry-mount=\"true\"></div>.",
+        ],
+      };
+    }
+    return {
+      roleArchetype: "Cinematic Full-Bleed Atmospheric Stage + Magazine Lookbook + Dark Technical Cutaway Theater",
+      forbiddenPatterns: [
+        "STRICTLY FORBIDDEN: Do NOT use a plain 50/50 left-text/right-photo flat split box for the Home Hero!",
+        "STRICTLY FORBIDDEN: Do NOT stack 6-7 monotonous 1px solid wireframe boxes on one flat beige/white background!",
+      ],
+      acts: [
+        "Act 1 (Full-Bleed Cinematic Stage, 84svh): Full-bleed hero photograph (position:absolute; inset:0; width:100%; height:100%; object-fit:cover) under a rich directional dark gradient scrim (linear-gradient(108deg, rgba(16,13,11,.86) 0%, rgba(16,13,11,.54) 48%, rgba(16,13,11,.14) 100%)), luminous light headline & tactile CTAs anchored bottom-left, plus a floating glass/architectural verified-facts ribbon along the bottom edge.",
+        "Act 2 (Sculptural Editorial Manifesto): Generous gallery negative space — oversized editorial pull-quote (max-width: 24ch, zero borders) paired with concise B2B sourcing positioning.",
+        "Act 3 (Asymmetric Magazine Lookbook): NOT 3 equal spreadsheet boxes! Lead with 1 wide flagship horizontal editorial plate (1.15fr 0.85fr, aspect-ratio 16/10, tactile hover elevation) followed by a staggered 2-up companion showcase below (aspect-ratio 4/3) with crisp spec pills.",
+        "Act 4 (Dark-Mode Technical Cutaway & Inline <svg> Engineering Theater + Live data-gs-tabs): Full-bleed deep-contrast dark band featuring a custom geometric inline <svg viewBox=\"0 0 480 240\" aria-hidden=\"true\"> technical cutaway/packaging schematic (12-28 geometric primitives using ONLY g/path/rect/circle/ellipse/line/polyline/polygon, ZERO <text> inside <svg> — pair with clean HTML callout chips) alongside interactive <div data-gs-tabs> switching buyer programmes/pack formats.",
+        "Act 5 (Stepwise Qualification Choreography & Elevated RFQ Desk): Architectural 01-04 track (data-gs-decorative-index) flowing into an elevated contrast quotation studio housing <div data-gs-inquiry-mount=\"true\"></div>.",
+      ],
+    };
+  }
+
+  if (t === "category" || p === "/products" || k === "products") {
+    return {
+      roleArchetype: "Interactive Visual Catalog & Container Specification Matrix (Zero Marketing Hero)",
+      forbiddenPatterns: [
+        "STRICTLY FORBIDDEN: Do NOT open the Catalog page with a 50/50 split marketing hero!",
+      ],
+      acts: [
+        "Act 1 (Compact Architectural Index Bar + Live Filter Toolbar): Wrap the catalog in <section data-gs-filter-group> with a compact title, live item counter (<span data-gs-filter-count>), and interactive filter pills (<button data-gs-filter-btn=\"all\">All</button> plus category/format tags).",
+        "Act 2 (Filterable Product Gallery): Tactile product cards (<article data-gs-filter-item=\"tag\">) with aspect-ratio 4/3 studio plates, key confirmed specs, and direct detail links.",
+        "Act 3 (Master Side-by-Side Technical Comparison Table + Inline <svg> Container Loading Diagram): Clean engineering <table> comparing formats/drained weights/MOQs paired with a geometric inline <svg> FCL pallet/consolidation diagram + RFQ mount.",
+      ],
+    };
+  }
+
+  if (t === "product") {
+    return {
+      roleArchetype: "2-Column Industrial Product Studio & Interactive Format Configurator",
+      forbiddenPatterns: [
+        "STRICTLY FORBIDDEN: Do NOT use a generic landing-page marketing hero! Open as an authentic industrial product specification studio.",
+      ],
+      acts: [
+        "Act 1 (Breadcrumb + 2-Column Product Studio): Left column holds a framed 4/3 studio product plate + a geometric inline <svg viewBox=\"0 0 420 180\" aria-hidden=\"true\"> can/package geometry schematic (shapes only, HTML dimension/lining legend beside it); right column holds SKU badge, h1, commercial quick-facts card (MOQ, Lead Time, Material), interactive <div data-gs-tabs> switching Retail vs Foodservice vs Private-Label pack formats, and primary RFQ CTA.",
+        "Act 2 (Engineering Specification Matrix & Quality Dossier): Structured technical parameter table, lining/sterilization notes, cross-links to sibling SKUs, and <div data-gs-inquiry-mount=\"true\"></div>.",
+      ],
+    };
+  }
+
+  if (t === "faq" || p.includes("faq") || k.includes("faq")) {
+    return {
+      roleArchetype: "Pure Swiss Typographic Accordion Dossier (Zero Hero Photo)",
+      forbiddenPatterns: [
+        "STRICTLY FORBIDDEN: ZERO <img> hero photos on the FAQ page! Never paste a 50/50 split photo banner on FAQ!",
+      ],
+      acts: [
+        "Act 1 (Pure Typographic Swiss Masthead): Crisp editorial title, procurement lead paragraph, and quick anchor pills on a clean typographic grid.",
+        "Act 2 (2-Column Sticky Directory + Interactive <div data-gs-accordion> Drawers): Left 280px column holds topic jump links & a compact verified commercial terms card; right column holds grouped <details><summary>...</summary>...</details> accordion drawers inside <div data-gs-accordion> with custom CSS +/- indicators.",
+        "Act 3 (Compact Direct Quotation Strip): Clean closing conversion bar with <div data-gs-inquiry-mount=\"true\"></div>.",
+      ],
+    };
+  }
+
+  if (t === "certifications" || p.includes("qualit") || p.includes("cert")) {
+    return {
+      roleArchetype: "Dark Laboratory Audit Dossier & Inspection Gate Schematic",
+      forbiddenPatterns: ["Do NOT repeat a light 50/50 split hero — open with a deep-contrast dark dossier masthead!"],
+      acts: [
+        "Act 1 (Deep-Contrast Dark Dossier Masthead): Dark espresso/slate architectural header with audit scope summary and clickable dossier index.",
+        "Act 2 (Scheme & Lining Evidence Grid + Inline <svg> Inspection Gate Diagram): Structured compliance cards + geometric inline <svg> multi-stage quality/retort gate schematic (shapes only + HTML legend) + vendor onboarding RFQ mount.",
+      ],
+    };
+  }
+
+  if (t === "contact" || p.includes("contact") || p.includes("quote")) {
+    return {
+      roleArchetype: "Direct 2-Column Export & Sensory Sample Desk (Zero Marketing Hero)",
+      forbiddenPatterns: ["STRICTLY FORBIDDEN: No filler 50/50 photo hero above the contact desk — open directly into the 2-column RFQ & Sample workspace!"],
+      acts: [
+        "Act 1 (2-Column Procurement & Sample Desk): Left column presents verified export desk email/address, sensory sample kit dispatch terms, and container quotation checklist; right column houses an elevated contrast architectural card containing <div data-gs-inquiry-mount=\"true\"></div>.",
+      ],
+    };
+  }
+
+  if (p.includes("private-label") || p.includes("oem") || k.includes("oem") || k.includes("private")) {
+    return {
+      roleArchetype: "Private-Label Packaging Studio & Interactive Format Configurator",
+      forbiddenPatterns: ["Avoid plain static boxes — include interactive data-gs-tabs and an inline <svg> packaging/label schematic!"],
+      acts: [
+        "Act 1 (Editorial Studio Opener): Asymmetric editorial introduction to private-label & mixed-SKU consolidation.",
+        "Act 2 (Interactive Packaging & Label Configurator): <div data-gs-tabs> switching label/can/carton options paired with a geometric inline <svg> label-wrap & palletization schematic.",
+        "Act 3 (Artwork-to-Vessel Milestone Track & RFQ Studio): 01-04 timeline (data-gs-decorative-index) + <div data-gs-inquiry-mount=\"true\"></div>.",
+      ],
+    };
+  }
+
+  return {
+    roleArchetype: "Editorial Monograph Essay & Facility Capacity Ledger",
+    forbiddenPatterns: ["Do NOT repeat the homepage hero — open as a magazine monograph with oversized pull-quote & panoramic 16:9 plate!"],
+    acts: [
+      "Act 1 (Monograph Masthead + Panoramic 16:9 Plate): Editorial narrative header followed by a wide 16:9 atmospheric facility/origin plate with technical caption.",
+      "Act 2 (Dark Contrast Capacity & Founding Ledger + Staggered Story Grid + RFQ Desk): Contrast metrics band, staggered origin/process story, and <div data-gs-inquiry-mount=\"true\"></div>.",
+    ],
+  };
+}
 export function bespokePageBudget(
   productCount: number,
   confirmedFactCount: number,
@@ -138,6 +281,7 @@ export function bespokeUnitPrompt(
   const sampleFact = s.facts.find((f) => f.status === "confirmed");
   const sampleAsset = availableAssets[0] ?? "660000000000000000000001";
   const allowedPaths = (site.plan?.nodes ?? []).map((n) => n.path);
+  const choreography = bespokeRoleChoreography(unit.node, unit.directionKey);
 
   const system =
     `${rules}\n\n` +
@@ -145,21 +289,26 @@ export function bespokeUnitPrompt(
     `Available local self-hosted font families (use ONLY these or generic sans-serif/serif/monospace fallbacks): ${availableFonts.join(", ")}.\n` +
     `Allowed internal <a href="..."> paths (use ONLY these exact paths or #section-id anchors): ${allowedPaths.join(", ") || "/"}.\n` +
     `Allowed image asset IDs (use ONLY src="asset://<id>" from this exact list): ${availableAssets.join(", ") || "(none — omit <img> if empty)"}.\n` +
+    `ART-DIRECTOR SPATIAL CHOREOGRAPHY FOR THIS PAGE (${choreography.roleArchetype}):\n` +
+    choreography.forbiddenPatterns.map((fp) => `- ${fp}`).join("\n") +
+    "\n" +
+    choreography.acts.map((act) => `- ${act}`).join("\n") +
+    "\n" +
     `FACT GROUNDING (STRICTLY ENFORCED): NEVER invent any numeric figure, weight, percentage, year, certification, MOQ, capacity, or lead time. CRITICAL: input.products[].description/specs/moq/leadTime are UNCONFIRMED background notes — NEVER copy ANY number, hour count, weight, ratio, or dimension from input.products unless that EXACT figure also appears in input.facts (status=confirmed)! Also NEVER write unconfirmed spelled-out English number words ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "hundred", "thousand") anywhere in prose, headings, or img alt text (use qualitative words like "single", "core", "dedicated", "selected", "multiple", "several" instead) unless that exact number exists in input.facts (status=confirmed)! You may write the exact confirmed values from input.facts verbatim in clean prose (the compiler automatically binds verified facts) OR use {{fact:<exact-24-hex-id>}} copied character-for-character from input.facts[].id` +
     (sampleFact
       ? ` (example: "${sampleFact.value}${sampleFact.unit ? " " + sampleFact.unit : ""}" or {{fact:${sampleFact.id}}})`
       : "") +
     `. NEVER alter a single character of a 24-hex fact ID or asset ID. Tag pure decorative step markers like 01/02/03 with data-gs-decorative-index.\n` +
-    `SECURITY & ALLOWED TAGS (STRICTLY ENFORCED): Zero <script>, zero <iframe>, zero <style>, zero <form>, zero <input>, zero <textarea>, zero <select>, zero <label>, zero style="...", zero on* attributes, zero javascript:, zero url(...) or @import in CSS, zero external http(s):// image URLs. For the inquiry/RFQ form, output ONLY an empty <div data-gs-inquiry-mount="true"></div> — NEVER author <form>/<input>/<textarea>/<label> tags yourself, the compiler injects the live inquiry form automatically. CONCISENESS: Keep BRAND_CSS <= 90 lines, PAGE_HTML <= 150 lines, PAGE_CSS <= 90 lines (total response under 10,000 characters, zero verbose CSS comments) so output completes cleanly without truncation.\n` +
+    `SECURITY & CRAFT BUDGET (STRICTLY ENFORCED): Zero <script>, zero <iframe>, zero <style>, zero <form>, zero <input>, zero <textarea>, zero <select>, zero <label>, zero style="...", zero on* attributes, zero javascript:, zero url(...) or @import in CSS, zero external http(s):// image URLs. For the inquiry/RFQ form, output ONLY an empty <div data-gs-inquiry-mount="true"></div> — NEVER author <form>/<input>/<textarea>/<label> tags yourself. For inline <svg viewBox="..."> schematics, use ONLY <g>, <path>, <rect>, <circle>, <ellipse>, <line>, <polyline>, <polygon> (<= 32 shapes, ZERO <text> inside <svg>). CRAFT BUDGET: Author rich, tactile, high-taste CSS (hover transitions, elevation, dark/light theater contrast, custom SVG schematics, and data-gs-* interactions) within BRAND_CSS <= 150 lines, PAGE_HTML <= 240 lines, PAGE_CSS <= 165 lines (total response under 22,000 characters, zero verbose CSS comments).\n` +
     (isDesignHome
       ? `${directionHint}\nOutput ALL required envelope markers on their own lines (no extra commentary outside markers):\n` +
         `<<<TITLE>>>\n<<<META_DESCRIPTION>>>\n<<<DESIGN_MANIFESTO>>>\n<<<LIGHTING_MOOD>>> (one of: nordic-daylight | clinical-bright | architectural-warm | studio-minimal | industrial-crisp | cinematic-dark)\n` +
         (site.logoId
           ? ""
           : `<<<BRAND_MARK_JSON>>> (JSON with viewBox:"0 0 40 40", concept, wordmarkCase:"upper"|"original", wordmarkTracking:"tight"|"normal"|"wide", primitives:[1-12 geometric shapes inside [4,36] using path/circle/rect/line/polygon/polyline])\n`) +
-        `<<<BRAND_CSS>>> (define :root variables, body background/color/font, AND locked site-wide h1/h2/h3/eyebrow typography using ONLY listed font weights — split-hero h1 <= 56px, h2 <= 40px, h3 <= 24px — plus header & footer styles; NEVER set html { scroll-behavior: smooth })\n<<<HEADER_HTML>>> (include <a href="/">{{brand-mark}}</a> and nav links from siteMap)\n<<<FOOTER_HTML>>>\n<<<PAGE_HTML>>> (semantic <section data-section-id="..."> blocks, <img src="asset://${sampleAsset}" alt="...">, data-editable="..." slots, and <div data-gs-inquiry-mount="true"></div>)\n<<<PAGE_CSS>>> (page layout CSS + @media (max-width: 820px) responsive rules; use balanced aspect-ratio 4/3 or 3/2 on all photo frames, NEVER grid-row: span 2 stretched portrait strips)`
-      : `Inherit the approved site design system (brandCss, headerHtml, footerHtml, designManifesto) without repeating <header>/<footer> markup. CRITICAL: Do NOT override global h1/h2/h3 font-family, font-weight, or jump heading sizes away from brandCss — keep identical typography across all pages, and give every photo container a balanced aspect-ratio (4/3, 3/2, or 16/10) so images are never cropped into narrow vertical strips. ` +
-        `Output ONLY these 4 markers on their own lines:\n<<<TITLE>>>\n<<<META_DESCRIPTION>>>\n<<<PAGE_HTML>>> (semantic <section data-section-id="..."> blocks, data-editable slots, asset://<id> images, {{fact:<id>}} citations)\n<<<PAGE_CSS>>> (page layout CSS + @media (max-width: 820px) responsive rules)`) +
+        `<<<BRAND_CSS>>> (define :root variables, body background/color/font, AND locked site-wide h1/h2/h3/eyebrow typography using ONLY listed font weights — hero h1 <= 60px, h2 <= 42px, h3 <= 26px — plus header & footer styles; NEVER set html { scroll-behavior: smooth })\n<<<HEADER_HTML>>> (include <a href="/">{{brand-mark}}</a> and nav links from siteMap)\n<<<FOOTER_HTML>>>\n<<<PAGE_HTML>>> (follow the exact Act-by-Act Spatial Choreography above with semantic <section data-section-id="..."> blocks, <img src="asset://${sampleAsset}" alt="...">, custom inline <svg> schematic, live data-gs-* interaction, data-editable="..." slots, and <div data-gs-inquiry-mount="true"></div>)\n<<<PAGE_CSS>>> (rich layout, dark/light contrast, hover states + @media (max-width: 820px) responsive rules; balanced aspect-ratio 16/10 or 4/3 on photo frames)`
+      : `Inherit the approved site design system (brandCss, headerHtml, footerHtml, designManifesto) without repeating <header>/<footer> markup. CRITICAL: Follow the exact Act-by-Act Spatial Choreography above so this page role has its own unmistakable opening architecture (do NOT copy a generic 50/50 split hero!), while keeping identical h1/h2/h3 font-family, weight, and scale from brandCss. ` +
+        `Output ONLY these 4 markers on their own lines:\n<<<TITLE>>>\n<<<META_DESCRIPTION>>>\n<<<PAGE_HTML>>> (semantic <section data-section-id="..."> blocks following this role's spatial choreography, data-editable slots, asset://<id> images where appropriate, {{fact:<id>}} citations)\n<<<PAGE_CSS>>> (page layout CSS + @media (max-width: 820px) responsive rules)`) +
     (unit.validationFeedback?.length
       ? `\n\nPREVIOUS ATTEMPT FAILED COMPILER/FACT CHECKS — FIX EVERY ISSUE STRICTLY (output ALL required <<<MARKER>>> sections on their own lines, and remove or replace any listed offendingToken with confirmed facts or qualitative wording):\n${JSON.stringify(unit.validationFeedback.slice(0, 12))}`
       : "");
@@ -173,7 +322,8 @@ export function bespokeUnitPrompt(
       language: lang,
       directionKey: unit.directionKey ?? null,
       pageKind: unit.pageKind ?? null,
-      node: unit.node ?? null,
+      node: sanitizeBespokeNode(unit.node),
+      spatialChoreography: choreography,
       site: {
         name: site.name,
         language: lang,

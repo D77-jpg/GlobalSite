@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { z } from "zod";
 import {
   bespokePageBudget,
+  bespokeUnitPrompt,
   isBespokeRun,
   loadBespokeDesignRules,
   parseBespokeAgentOutput,
@@ -443,4 +444,69 @@ test("S66-B: image prompt keeps strict zero-text guardrail while allowing abstra
   });
   assert.ok(prompt.includes("Strictly zero text, zero letters, zero digits"));
   assert.ok(prompt.includes("Abstract non-textual luminous waveform"));
+});
+
+test("S66.1: bespokeUnitPrompt strips legacy structured brief.sections and assigns distinct spatialChoreography per page role", () => {
+  const run = makeBespokeRun({ step: "design" });
+  const makeUnit = (
+    node: Record<string, unknown>,
+    directionKey?: "primary" | "alternate",
+  ): AgentStepUnit => ({
+    key: String(node.key),
+    node: {
+      key: String(node.key),
+      path: String(node.path),
+      title: String(node.title),
+      type: String(node.type) as any,
+      brief: {
+        purpose: "Test role",
+        buyerQuestions: ["Q1?"],
+        requiredFactTypes: ["company.moq"],
+        sections: ["split", "product-grid", "metrics"],
+      },
+    } as any,
+    directionKey,
+    pageKind: node.type === "home" ? "home" : "detail",
+    status: "pending",
+    attempts: 1,
+    output: null,
+    tokens: 0,
+    elapsedMs: 0,
+    errorCode: null,
+    history: [],
+  });
+
+  const homePrimary = bespokeUnitPrompt(
+    run,
+    makeUnit({ key: "home", path: "/", title: "Home", type: "home" }, "primary"),
+  );
+  const homeAlt = bespokeUnitPrompt(
+    run,
+    makeUnit({ key: "home", path: "/", title: "Home", type: "home" }, "alternate"),
+  );
+  const catalog = bespokeUnitPrompt(
+    { ...run, step: "content" } as any,
+    makeUnit({ key: "products", path: "/products", title: "Catalog", type: "category" }),
+  );
+  const product = bespokeUnitPrompt(
+    { ...run, step: "content" } as any,
+    makeUnit({ key: "p1", path: "/products/p1", title: "Product", type: "product" }),
+  );
+  const faq = bespokeUnitPrompt(
+    { ...run, step: "content" } as any,
+    makeUnit({ key: "faq", path: "/faq", title: "FAQ", type: "faq" }),
+  );
+
+  // Legacy structured sections must never leak into bespoke input
+  assert.equal((homePrimary.input.node as any)?.brief?.sections, undefined);
+
+  const archetypes = new Set([
+    (homePrimary.input.spatialChoreography as any).roleArchetype,
+    (homeAlt.input.spatialChoreography as any).roleArchetype,
+    (catalog.input.spatialChoreography as any).roleArchetype,
+    (product.input.spatialChoreography as any).roleArchetype,
+    (faq.input.spatialChoreography as any).roleArchetype,
+  ]);
+  assert.equal(archetypes.size, 5, "Expected 5 distinct spatial archetypes across roles");
+  assert.match(faq.system, /ZERO <img> hero photos on the FAQ page/);
 });
