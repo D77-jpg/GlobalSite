@@ -343,10 +343,96 @@ Aluminum bench specs.
     (err: unknown) => {
       assert.ok(err instanceof z.ZodError);
       const fb = validationFeedback(err);
-      assert.ok(fb.some((i) => i.qualityCode === "CONTENT_UNSOURCED_NUMBER"));
+      assert.ok(
+        fb.some(
+          (i) =>
+            i.qualityCode === "CONTENT_UNSOURCED_NUMBER" &&
+            i.offendingToken === "999",
+        ),
+      );
       return true;
     },
   );
+});
+
+test("S66-B: sibling KPI cards without periods and unit-embedded numbers validate cleanly without cross-card bleed", () => {
+  const run = makeBespokeRun({ step: "content" });
+  run.inputSnapshot.facts = [
+    {
+      id: "660000000000000000000021",
+      subjectType: "company",
+      type: "company.founded",
+      value: "2008",
+      unit: "",
+      status: "confirmed",
+      revision: 2,
+    },
+    {
+      id: "660000000000000000000022",
+      subjectType: "company",
+      type: "company.capacity",
+      value: "42,000 MT",
+      unit: "",
+      status: "confirmed",
+      revision: 2,
+    },
+    {
+      id: "660000000000000000000023",
+      subjectType: "product",
+      subjectId: run.inputSnapshot.site.productIds[0],
+      type: "product.moq",
+      value: "1",
+      unit: "20ft FCL",
+      status: "confirmed",
+      revision: 2,
+    },
+    {
+      id: "660000000000000000000024",
+      subjectType: "company",
+      type: "company.leadTime",
+      value: "18–25",
+      unit: "days",
+      status: "confirmed",
+      revision: 2,
+    },
+  ];
+  const detailUnit: AgentStepUnit = {
+    key: "nk-bench",
+    node: run.inputSnapshot.site.plan!.nodes[1],
+    status: "pending",
+    attempts: 1,
+    output: null,
+    tokens: 0,
+    elapsedMs: 0,
+    errorCode: null,
+    history: [],
+  };
+  const kpiEnvelope = `
+<<<TITLE>>>
+NK-Bench Specifications
+<<<META_DESCRIPTION>>>
+Confirmed export terms for NK-Bench.
+<<<PAGE_HTML>>>
+<section data-section-id="kpis">
+  <h2>Export Overview</h2>
+  <dl>
+    <div><dt>Founded</dt><dd>2008</dd></div>
+    <div><dt>Annual Capacity</dt><dd>42,000 MT</dd></div>
+    <div><dt>MOQ</dt><dd>1 x 20ft FCL</dd></div>
+    <div><dt>Lead Time</dt><dd>18–25 days</dd></div>
+  </dl>
+  <table>
+    <tr><th>MOQ</th><td>1 x 20ft FCL</td></tr>
+    <tr><th>Lead Time</th><td>18–25 days</td></tr>
+  </table>
+</section>
+<<<PAGE_CSS>>>
+.kpis { padding: 2rem; }
+`;
+  const page = prepareBespokeContentPage(run, detailUnit, {
+    rawEnvelope: kpiEnvelope,
+  });
+  assert.ok(page.refs.length >= 4);
 });
 
 test("S66-B: image prompt keeps strict zero-text guardrail while allowing abstract luminous display glow", () => {

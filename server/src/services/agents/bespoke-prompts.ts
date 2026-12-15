@@ -134,7 +134,7 @@ export function bespokeUnitPrompt(
     `Available local self-hosted font families (use ONLY these or generic sans-serif/serif/monospace fallbacks): ${availableFonts.join(", ")}.\n` +
     `Allowed internal <a href="..."> paths (use ONLY these exact paths or #section-id anchors): ${allowedPaths.join(", ") || "/"}.\n` +
     `Allowed image asset IDs (use ONLY src="asset://<id>" from this exact list): ${availableAssets.join(", ") || "(none — omit <img> if empty)"}.\n` +
-    `FACT GROUNDING (STRICTLY ENFORCED): NEVER invent any numeric figure, weight, percentage, year, certification, MOQ, capacity, or lead time. CRITICAL: input.products[].description/specs/moq/leadTime are UNCONFIRMED background notes — NEVER copy ANY number, hour count, weight, ratio, or dimension from input.products unless that EXACT figure also appears in input.facts (status=confirmed)! If a detail is not in input.facts, describe it qualitatively without digits. You may write the exact confirmed values from input.facts verbatim in clean prose (the compiler automatically binds verified facts) OR use {{fact:<exact-24-hex-id>}} copied character-for-character from input.facts[].id` +
+    `FACT GROUNDING (STRICTLY ENFORCED): NEVER invent any numeric figure, weight, percentage, year, certification, MOQ, capacity, or lead time. CRITICAL: input.products[].description/specs/moq/leadTime are UNCONFIRMED background notes — NEVER copy ANY number, hour count, weight, ratio, or dimension from input.products unless that EXACT figure also appears in input.facts (status=confirmed)! Also NEVER write unconfirmed spelled-out English number words ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "hundred", "thousand") anywhere in prose, headings, or img alt text (use qualitative words like "single", "core", "dedicated", "selected", "multiple", "several" instead) unless that exact number exists in input.facts (status=confirmed)! You may write the exact confirmed values from input.facts verbatim in clean prose (the compiler automatically binds verified facts) OR use {{fact:<exact-24-hex-id>}} copied character-for-character from input.facts[].id` +
     (sampleFact
       ? ` (example: "${sampleFact.value}${sampleFact.unit ? " " + sampleFact.unit : ""}" or {{fact:${sampleFact.id}}})`
       : "") +
@@ -327,6 +327,7 @@ export function parseBespokeAgentOutput(
   ]
     .join(" ")
     .toLowerCase();
+  const plainNoComma = plainCorpus.replace(/(\d),(?=\d{3}\b)/g, "$1");
   const eligibleProductIds = new Set(
     (run.inputSnapshot.site.productIds ?? []).map(String),
   );
@@ -341,18 +342,28 @@ export function parseBespokeAgentOutput(
         continue;
       }
     }
-    const rawVal = String(f.value ?? "").trim().toLowerCase();
-    if (!rawVal) continue;
-    const nums = rawVal.match(/\d+(?:[.,]\d+)*/g) ?? [];
+    const valOnly = String(f.value ?? "").trim().toLowerCase();
+    if (!valOnly) continue;
+    const rawVal = `${valOnly} ${String(f.unit ?? "").trim().toLowerCase()}`.trim();
+    const nums = [
+      ...new Set(
+        (rawVal.match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replace(/,/g, "")),
+      ),
+    ];
     const tokens = rawVal
       .split(/[,;/]+/)
       .map((t) => t.trim())
       .filter((t) => t.length >= 3);
     const matched =
+      plainCorpus.includes(valOnly) ||
       plainCorpus.includes(rawVal) ||
       tokens.some((tok) => plainCorpus.includes(tok)) ||
       (nums.length > 0 &&
-        nums.some((n) => new RegExp(`(?<!\\d)${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\d)`).test(plainCorpus)));
+        nums.some((n) =>
+          new RegExp(`(?<!\\d)${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\d)`).test(
+            plainNoComma,
+          ),
+        ));
     if (matched) {
       const rev = Number(f.revision ?? 1);
       allRefs.set(`${f.id}:${rev}`, { factId: String(f.id), revision: rev });

@@ -648,8 +648,12 @@ export function validationFeedback(error: unknown): AgentValidationFeedback[] {
     "topic",
     "inquiry",
     "lead",
+    "bespoke",
+    "compiler",
   ]);
-  // Only validator field names and limits, never model values/messages.
+  const SAFE_OFFENDING_TOKEN_RE =
+    /^(?:\d+(?:[.,]\d+){0,2}|[A-Za-z]{2,12}(?:[ -]?\d{2,5}(?::\d{4})?)?)$/;
+  // Only validator field names, limits, and strictly bounded numeric/cert tokens — never model prose.
   return error.issues.slice(0, 12).map((issue) => {
     const customParams =
       issue.code === "custom"
@@ -659,6 +663,18 @@ export function validationFeedback(error: unknown): AgentValidationFeedback[] {
       customParams &&
       /^(CONTENT|BESPOKE)_[A-Z0-9_]+$/.test(String(customParams.qualityCode ?? ""))
         ? String(customParams.qualityCode)
+        : undefined;
+    const rawToken =
+      customParams && typeof customParams.token === "string"
+        ? customParams.token.trim()
+        : "";
+    const offendingToken =
+      (qualityCode === "CONTENT_UNSOURCED_NUMBER" ||
+        qualityCode === "CONTENT_UNSOURCED_CERTIFICATION") &&
+      rawToken.length > 0 &&
+      rawToken.length <= 20 &&
+      SAFE_OFFENDING_TOKEN_RE.test(rawToken)
+        ? rawToken
         : undefined;
     const maximum =
       "maximum" in issue && typeof issue.maximum === "number"
@@ -680,6 +696,7 @@ export function validationFeedback(error: unknown): AgentValidationFeedback[] {
         .join("."),
       code: issue.code,
       ...(qualityCode ? { qualityCode } : {}),
+      ...(offendingToken ? { offendingToken } : {}),
       ...(maximum !== undefined ? { maximum } : {}),
       ...(minimum !== undefined ? { minimum } : {}),
     };
@@ -805,7 +822,10 @@ export function prepareBespokeContentPage(
         code: "custom" as const,
         path: ["bespoke", ...i.field.split(".")],
         message: "Draft validation requirement",
-        params: { qualityCode: "CONTENT_" + i.code },
+        params: {
+          qualityCode: "CONTENT_" + i.code,
+          ...(i.token ? { token: i.token } : {}),
+        },
       })),
     );
   }
