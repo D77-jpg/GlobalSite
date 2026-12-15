@@ -728,6 +728,13 @@ export function createApp() {
     res.type("text/plain").send(metrics()),
   );
   app.use("/api", (_req, _res, next) => next(new AppError(404, "NOT_FOUND")));
+  const builderFonts = path.resolve(__dirname, "../builder/fonts");
+  if (fs.existsSync(builderFonts)) {
+    app.use(
+      "/assets/fonts",
+      express.static(builderFonts, { immutable: true, maxAge: "7d" }),
+    );
+  }
   const web = path.resolve(__dirname, "../../web/dist");
   if (fs.existsSync(web)) {
     app.use(express.static(web));

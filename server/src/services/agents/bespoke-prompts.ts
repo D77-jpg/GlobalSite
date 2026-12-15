@@ -68,8 +68,19 @@ export function bespokeUnitPrompt(
   const s = run.inputSnapshot;
   const site = s.site;
   const lang = site.language || "en";
-  const { stacks } = discoverLocalFontStacks();
-  const availableFonts = Object.keys(stacks);
+  const { faces } = discoverLocalFontStacks();
+  const weightsByFamily = new Map<string, Set<number>>();
+  for (const f of faces) {
+    let set = weightsByFamily.get(f.family);
+    if (!set) {
+      set = new Set<number>();
+      weightsByFamily.set(f.family, set);
+    }
+    set.add(f.weight);
+  }
+  const availableFonts = [...weightsByFamily.entries()].map(
+    ([fam, ws]) => `${fam} (weights: ${[...ws].sort((a, b) => a - b).join(", ")})`,
+  );
   const rules = loadBespokeDesignRules();
 
   if (run.step === "research") {
@@ -146,8 +157,8 @@ export function bespokeUnitPrompt(
         (site.logoId
           ? ""
           : `<<<BRAND_MARK_JSON>>> (JSON with viewBox:"0 0 40 40", concept, wordmarkCase:"upper"|"original", wordmarkTracking:"tight"|"normal"|"wide", primitives:[1-12 geometric shapes inside [4,36] using path/circle/rect/line/polygon/polyline])\n`) +
-        `<<<BRAND_CSS>>> (define :root variables, body background/color/font, header & footer styles)\n<<<HEADER_HTML>>> (include <a href="/">{{brand-mark}}</a> and nav links from siteMap)\n<<<FOOTER_HTML>>>\n<<<PAGE_HTML>>> (semantic <section data-section-id="..."> blocks, <img src="asset://${sampleAsset}" alt="...">, data-editable="..." slots, and <div data-gs-inquiry-mount="true"></div>)\n<<<PAGE_CSS>>> (page layout CSS + @media (max-width: 820px) responsive rules)`
-      : `Inherit the approved site design system (brandCss, headerHtml, footerHtml, designManifesto) without repeating <header>/<footer> markup. ` +
+        `<<<BRAND_CSS>>> (define :root variables, body background/color/font, AND locked site-wide h1/h2/h3/eyebrow typography using ONLY listed font weights — split-hero h1 <= 56px, h2 <= 40px, h3 <= 24px — plus header & footer styles; NEVER set html { scroll-behavior: smooth })\n<<<HEADER_HTML>>> (include <a href="/">{{brand-mark}}</a> and nav links from siteMap)\n<<<FOOTER_HTML>>>\n<<<PAGE_HTML>>> (semantic <section data-section-id="..."> blocks, <img src="asset://${sampleAsset}" alt="...">, data-editable="..." slots, and <div data-gs-inquiry-mount="true"></div>)\n<<<PAGE_CSS>>> (page layout CSS + @media (max-width: 820px) responsive rules; use balanced aspect-ratio 4/3 or 3/2 on all photo frames, NEVER grid-row: span 2 stretched portrait strips)`
+      : `Inherit the approved site design system (brandCss, headerHtml, footerHtml, designManifesto) without repeating <header>/<footer> markup. CRITICAL: Do NOT override global h1/h2/h3 font-family, font-weight, or jump heading sizes away from brandCss — keep identical typography across all pages, and give every photo container a balanced aspect-ratio (4/3, 3/2, or 16/10) so images are never cropped into narrow vertical strips. ` +
         `Output ONLY these 4 markers on their own lines:\n<<<TITLE>>>\n<<<META_DESCRIPTION>>>\n<<<PAGE_HTML>>> (semantic <section data-section-id="..."> blocks, data-editable slots, asset://<id> images, {{fact:<id>}} citations)\n<<<PAGE_CSS>>> (page layout CSS + @media (max-width: 820px) responsive rules)`) +
     (unit.validationFeedback?.length
       ? `\n\nPREVIOUS ATTEMPT FAILED COMPILER/FACT CHECKS — FIX EVERY ISSUE STRICTLY (output ALL required <<<MARKER>>> sections on their own lines, and remove or replace any listed offendingToken with confirmed facts or qualitative wording):\n${JSON.stringify(unit.validationFeedback.slice(0, 12))}`
