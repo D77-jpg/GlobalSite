@@ -33,8 +33,45 @@ const normalize = (s: string) =>
     .toLowerCase()
     .replace(/,/g, "")
     .replace(/[\s:-]+/g, "");
+const words: Record<string, string> = {
+  one: "1",
+  two: "2",
+  three: "3",
+  four: "4",
+  five: "5",
+  six: "6",
+  seven: "7",
+  eight: "8",
+  nine: "9",
+  ten: "10",
+  hundred: "100",
+  thousand: "1000",
+  million: "1000000",
+  zero: "0",
+  eleven: "11",
+  twelve: "12",
+  thirteen: "13",
+  fourteen: "14",
+  fifteen: "15",
+  sixteen: "16",
+  seventeen: "17",
+  eighteen: "18",
+  nineteen: "19",
+  twenty: "20",
+  thirty: "30",
+  forty: "40",
+  fifty: "50",
+  sixty: "60",
+  seventy: "70",
+  eighty: "80",
+  ninety: "90",
+};
+const NUMBER_OR_WORD_PATTERN =
+  "\\d+(?:[.,]\\d+)*|\\b(?:" + Object.keys(words).join("|") + ")\\b";
 const numbers = (s: string) =>
-  s.match(/\d+(?:[.,]\d+)*/g)?.map((x) => x.replace(/,/g, "")) ?? [];
+  s
+    .match(new RegExp(NUMBER_OR_WORD_PATTERN, "gi"))
+    ?.map((x) => words[x.toLowerCase()] ?? x.replace(/,/g, "")) ?? [];
 /** Units read after a figure; a cited fact must carry the same unit. */
 export const NUMBER_UNIT =
   "kg|mm|cm|ml|tons?|tonnes?|units?|pieces?|pcs|days?|weeks?|years?|hours?|percent|kw|sqm|%";
@@ -202,39 +239,6 @@ const jaccard = (a: ReadonlySet<string>, b: ReadonlySet<string>) => {
   for (const w of a) if (b.has(w)) shared++;
   const union = a.size + b.size - shared;
   return union ? shared / union : 0;
-};
-const words: Record<string, string> = {
-  one: "1",
-  two: "2",
-  three: "3",
-  four: "4",
-  five: "5",
-  six: "6",
-  seven: "7",
-  eight: "8",
-  nine: "9",
-  ten: "10",
-  hundred: "100",
-  thousand: "1000",
-  million: "1000000",
-  zero: "0",
-  eleven: "11",
-  twelve: "12",
-  thirteen: "13",
-  fourteen: "14",
-  fifteen: "15",
-  sixteen: "16",
-  seventeen: "17",
-  eighteen: "18",
-  nineteen: "19",
-  twenty: "20",
-  thirty: "30",
-  forty: "40",
-  fifty: "50",
-  sixty: "60",
-  seventy: "70",
-  eighty: "80",
-  ninety: "90",
 };
 function group(text: string, legacy: boolean) {
   return /\b(capacity|annual output|production output|produce)\b/i.test(text)

@@ -391,3 +391,59 @@ test("S66-A parseBespokeEnvelope tolerates CRLF, Markdown-wrapped markers, and i
   );
   assert.equal(parsed.pageCss, ".hero { padding: 2rem; }");
 });
+
+test("S66-A page-validation matches spelled-out number words verbatim from confirmed facts while rejecting unsourced ones", () => {
+  const factZeroId = "65f000000000000000000055";
+  const facts = [
+    {
+      _id: factZeroId,
+      status: "confirmed",
+      revision: 2,
+      subjectType: "organization",
+      type: "company.specs",
+      value: "340g EOE, zero added sugar, 36-month shelf life",
+      unit: "",
+    },
+  ];
+  const baseContext = {
+    type: "home",
+    productIds: [],
+    brandName: "Solterra Cannery",
+    language: "en",
+  };
+  const okIssues = validatePage(
+    {
+      title: "Solterra Cannery",
+      metaDescription: "Vacuum-packed sweet corn with zero added sugar.",
+      refs: [{ factId: factZeroId, revision: 2 }],
+      blocks: [],
+      bespokeSource: {
+        version: "bespoke-v1",
+        html: `<section data-section-id="hero"><h1>Sweet Corn</h1><p>Packed with {{fact:${factZeroId}}} for retail buyers.</p></section>`,
+        css: ".hero { padding: 2rem; }",
+        sections: [{ id: "hero", label: "Hero", editableKeys: [] }],
+      },
+    },
+    facts,
+    baseContext,
+  );
+  assert.equal(okIssues.length, 0);
+
+  const badIssues = validatePage(
+    {
+      title: "Solterra Cannery",
+      metaDescription: "Clean export cannery.",
+      refs: [],
+      blocks: [],
+      bespokeSource: {
+        version: "bespoke-v1",
+        html: `<section data-section-id="hero"><h1>Sweet Corn</h1><p>Shipped with zero defects guaranteed.</p></section>`,
+        css: ".hero { padding: 2rem; }",
+        sections: [{ id: "hero", label: "Hero", editableKeys: [] }],
+      },
+    },
+    [],
+    baseContext,
+  );
+  assert.ok(badIssues.some((i) => i.code === "UNSOURCED_NUMBER" && i.token === "zero"));
+});
