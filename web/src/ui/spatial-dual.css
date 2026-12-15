@@ -1907,9 +1907,9 @@
 }
 
 .sp-node-iframe.is-hero {
-  width: 1280px;
-  height: 800px;
-  transform: scale(0.36);
+  width: 1440px;
+  height: 900px;
+  transform: scale(0.3195);
   transform-origin: 0 0;
 }
 
@@ -2027,7 +2027,7 @@
 .sp-sub-preview-box {
   position: relative;
   width: 236px;
-  height: 118px;
+  height: 148px;
   max-width: 100%;
   border-radius: 9px;
   overflow: hidden;
@@ -2036,9 +2036,9 @@
 }
 
 .sp-node-iframe.is-sub {
-  width: 1280px;
-  height: 640px;
-  transform: scale(0.185);
+  width: 1440px;
+  height: 900px;
+  transform: scale(0.1639);
   transform-origin: 0 0;
 }
 
