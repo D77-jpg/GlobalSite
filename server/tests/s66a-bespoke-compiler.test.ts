@@ -490,3 +490,30 @@ test("S66-A page-validation does not hijack bullet-separated duration clauses in
   );
   assert.equal(issues.length, 0);
 });
+
+test("S66.1c: parseBespokeEnvelope splits mid-line markers and {{brand-mark}} emits 40x40 icon when sibling brand text exists", () => {
+  const inlineMarkers =
+    "<<<TITLE>>>\nCanned Vegetable & Fruit Range<<<META_DESCRIPTION>>>\nCompare every Solterra packing programme.\n<<<PAGE_HTML>>>\n<section data-section-id=\"hero\"><h1>Range</h1></section>\n<<<PAGE_CSS>>>\n.hero{padding:2rem}";
+  const env = parseBespokeEnvelope(inlineMarkers);
+  assert.equal(env.title, "Canned Vegetable & Fruit Range");
+  assert.equal(env.metaDescription, "Compare every Solterra packing programme.");
+
+  const frag = compileBespokeHtmlFragment(
+    '<header><a class="brand" href="/">{{brand-mark}}<span class="brand-word">Solterra</span></a></header>',
+    {
+      snapshot: {
+        site: { name: "Solterra Cannery" },
+        pages: [],
+        products: [],
+        facts: [],
+        settings: { canonicalBaseUrl: "https://preview.invalid" },
+        assets: {},
+        createdAt: "",
+      },
+      page: { path: "/", type: "home", title: "Home", blocks: [] },
+      conceptCaptionLabel: "Illustrative visual",
+    },
+  );
+  assert.match(frag.html, /class="brand-icon"[^>]*viewBox="0 0 40 40"/);
+  assert.doesNotMatch(frag.html, /<text\b/);
+});
