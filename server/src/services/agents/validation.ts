@@ -892,7 +892,10 @@ export function prepareDesignPage(
           code: "custom" as const,
           path: ["bespoke", ...i.field.split(".")],
           message: "Draft validation requirement",
-          params: { qualityCode: "CONTENT_" + i.code },
+          params: {
+            qualityCode: "CONTENT_" + i.code,
+            ...(i.token ? { token: i.token } : {}),
+          },
         })),
       );
     }
