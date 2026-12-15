@@ -1363,8 +1363,11 @@ const BESPOKE_BASE_RESET_CSS = [
   "body.bespoke-site .gs-inquiry-shell :is(input,textarea){width:100%;padding:10px 12px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);border-radius:4px;font:inherit;color:inherit;background:transparent}",
   "body.bespoke-site .gs-inquiry-shell button[type=submit]{padding:12px 24px;border:0;border-radius:4px;font:inherit;font-weight:600;cursor:pointer;background:var(--gs-accent,#11161c);color:var(--gs-accent-ink,#ffffff)}",
   "body.bespoke-site .gs-honeypot{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}",
-  "body.bespoke-site .gs-cookie{position:fixed;inset:auto 16px 16px;z-index:55;max-width:560px;margin-inline:auto;padding:16px 20px;border-radius:8px;background:#11161c;color:#f8fafc;border:1px solid rgba(255,255,255,0.14);box-shadow:0 16px 40px rgba(0,0,0,0.32)}",
-  "body.bespoke-site .gs-cookie button{padding:8px 14px;border-radius:4px;border:1px solid rgba(255,255,255,0.28);background:transparent;color:#f8fafc;cursor:pointer;font:inherit;font-size:13px}",
+  "body.bespoke-site .gs-cookie{position:fixed;inset:auto 16px 16px;z-index:55;max-width:520px;margin-inline:auto;padding:16px 20px;border-radius:8px;background:#11161c;color:#f8fafc;border:1px solid rgba(255,255,255,0.14);box-shadow:0 16px 40px rgba(0,0,0,0.32);font:400 13px/1.5 system-ui,-apple-system,sans-serif}",
+  "body.bespoke-site .gs-cookie :is(h2,h3,strong){margin:0 0 6px;font:600 15px/1.3 system-ui,-apple-system,sans-serif;color:#f8fafc;letter-spacing:0;text-transform:none}",
+  "body.bespoke-site .gs-cookie p{margin:0 0 12px;font:400 13px/1.5 system-ui,-apple-system,sans-serif;color:rgba(248,250,252,0.82)}",
+  "body.bespoke-site .gs-cookie .actions{display:flex;flex-wrap:wrap;gap:8px}",
+  "body.bespoke-site .gs-cookie button{padding:7px 14px;border-radius:6px;border:1px solid rgba(255,255,255,0.28);background:transparent;color:#f8fafc;cursor:pointer;font:500 12px/1.2 system-ui,-apple-system,sans-serif}",
   "@media (prefers-reduced-motion:reduce){body.bespoke-site *{scroll-behavior:auto!important;transition-duration:0.01ms!important}}",
 ].join("\n");
 

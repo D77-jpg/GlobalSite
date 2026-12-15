@@ -927,6 +927,7 @@ export function compileLocalFontFacesCss(
 
 const BESPOKE_ALLOWED_PROPERTIES = new Set<string>([
   ...ALLOWED_PROPERTIES,
+  "font",
   "grid-template-areas",
   "grid-area",
   "place-self",
@@ -1014,11 +1015,14 @@ function sanitizeBespokeSelectorList(
   return scoped.join(", ");
 }
 
+const BESPOKE_FONT_SHORTHAND_RE =
+  /^(?:(?:italic|oblique|normal|small-caps|bold|bolder|lighter|[1-9]00)\s+){0,3}(?:clamp\([0-9a-zA-Z%.,\s+-]+\)|\d*\.?\d+(?:px|rem|em|vw|vh|%|pt))(?:\/(?:\d*\.?\d+(?:px|rem|em|%)?|normal))?\s+(.+)$/i;
+
 function sanitizeBespokeFontFamily(
   val: string,
   allowedFamilies: ReadonlySet<string>,
 ): boolean {
-  if (/^var\(--[a-z][a-z0-9-]{1,40}(?:,\s*[^()]+)?\)$/.test(val)) return true;
+  if (/^var\(--[a-z][a-z0-9-]{0,44}(?:,\s*[^()]+)?\)$/.test(val)) return true;
   const parts = val
     .split(",")
     .map((p) => p.trim().replace(/^['"]|['"]$/g, "").toLowerCase())
@@ -1038,7 +1042,7 @@ function sanitizeBespokeDeclaration(
   if (!prop || !val || val.length > 480) return null;
   if (FORBIDDEN_VALUE_RE.test(val)) return null;
 
-  if (prop.startsWith("--") && /^--[a-z][a-z0-9-]{1,44}$/.test(prop)) {
+  if (prop.startsWith("--") && /^--[a-z][a-z0-9-]{0,44}$/.test(prop)) {
     if (/^--(?:s65-|sheet(?:-|:)|tracks:)/.test(prop)) return null;
     return `${prop}: ${val}`;
   }
@@ -1058,6 +1062,12 @@ function sanitizeBespokeDeclaration(
   }
   if (prop === "font-family") {
     if (!sanitizeBespokeFontFamily(val, allowedFamilies)) return null;
+  }
+  if (prop === "font") {
+    const m = val.match(BESPOKE_FONT_SHORTHAND_RE);
+    if (!m || !sanitizeBespokeFontFamily(m[1].trim(), allowedFamilies)) {
+      return null;
+    }
   }
   if (prop === "hyphens") {
     if (val.toLowerCase() !== "none") return null;
