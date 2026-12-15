@@ -106,7 +106,10 @@ const ENVELOPE_TAG_MAP: Record<string, keyof Omit<ParsedBespokeEnvelope, "rawSec
   HEADER_HTML: "headerHtml",
   FOOTER_HTML: "footerHtml",
   PAGE_HTML: "pageHtml",
+  HTML: "pageHtml",
   PAGE_CSS: "pageCss",
+  CSS: "pageCss",
+  STYLES: "pageCss",
   SECTIONS_JSON: "sectionsJson",
   BRAND_MARK_JSON: "brandMarkJson",
   LIGHTING_MOOD: "lightingMood",
@@ -1044,9 +1047,14 @@ export function compileBespokeHtmlFragment(
             attribs.class && /^[a-zA-Z0-9_\s-]{1,120}$/.test(attribs.class.trim())
               ? ` ${esc(attribs.class.trim())}`
               : "";
+          const rawInquiryHtml =
+            ctx.inquiryHtml ?? renderInquiry(ctx.snapshot, ctx.page);
+          const dedupedInquiryHtml = emittedIds.has("inquiry")
+            ? rawInquiryHtml.replace(/\sid="inquiry"/, "")
+            : (emittedIds.add("inquiry"), rawInquiryHtml);
           out.push(
             `<div class="gs-inquiry-shell${cls}" data-gs-inquiry-mount${sectionAttr}${idAttr}>` +
-              (ctx.inquiryHtml ?? renderInquiry(ctx.snapshot, ctx.page)) +
+              dedupedInquiryHtml +
               "</div>",
           );
           if (!isVoid) inquiryMountDepth = depth;
@@ -1356,12 +1364,25 @@ const BESPOKE_BASE_RESET_CSS = [
   "body.bespoke-site .brand-wordmark{display:inline-block;height:32px;width:auto;max-width:220px;vertical-align:middle}",
   "body.bespoke-site .brand-wordmark text,body.bespoke-site .brand-wordmark tspan{fill:currentColor;font-family:var(--gs-font-display,'Plus Jakarta Sans',system-ui,sans-serif);font-size:20px;font-weight:600}",
   "body.bespoke-site .gs-concept-caption{display:block;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;opacity:0.62;margin-top:6px}",
-  "body.bespoke-site .gs-inquiry-shell{max-width:1120px;margin:0 auto;padding:clamp(32px,5vw,64px) clamp(16px,4vw,40px)}",
+  "body.bespoke-site .gs-inquiry-shell{width:100%}",
+  "body.bespoke-site main>.gs-inquiry-shell{max-width:1120px;margin:0 auto;padding:clamp(32px,5vw,64px) clamp(16px,4vw,40px)}",
+  "body.bespoke-site .gs-inquiry-shell .section{padding:0;margin:0;border:0;background:transparent}",
+  "body.bespoke-site .gs-inquiry-shell .inquiry>h2{margin:0 0 8px;font-size:clamp(22px,2.1vw,30px);line-height:1.18;color:inherit}",
+  "body.bespoke-site .gs-inquiry-shell .inquiry>p{margin:0 0 18px;font-size:14.5px;line-height:1.6;opacity:0.8}",
+  "body.bespoke-site .gs-inquiry-shell details.inquiry-preview>summary{cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border:1px solid color-mix(in srgb,currentColor 32%,transparent);border-radius:3px;font-size:12px;font-weight:500;letter-spacing:0.12em;text-transform:uppercase}",
+  "body.bespoke-site .gs-inquiry-shell details.inquiry-preview[open]>summary{margin-bottom:18px}",
   "body.bespoke-site .gs-inquiry-shell form{display:grid;gap:14px}",
-  "body.bespoke-site .gs-inquiry-shell .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}",
-  "body.bespoke-site .gs-inquiry-shell label{display:grid;gap:6px;font-size:14px}",
-  "body.bespoke-site .gs-inquiry-shell :is(input,textarea){width:100%;padding:10px 12px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);border-radius:4px;font:inherit;color:inherit;background:transparent}",
-  "body.bespoke-site .gs-inquiry-shell button[type=submit]{padding:12px 24px;border:0;border-radius:4px;font:inherit;font-weight:600;cursor:pointer;background:var(--gs-accent,#11161c);color:var(--gs-accent-ink,#ffffff)}",
+  "body.bespoke-site .gs-inquiry-shell fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:14px}",
+  "body.bespoke-site .gs-inquiry-shell legend{padding:0;margin-bottom:6px;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;opacity:0.68}",
+  "body.bespoke-site .gs-inquiry-shell .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}",
+  "body.bespoke-site .gs-inquiry-shell label{display:grid;gap:6px;font-size:13.5px}",
+  "body.bespoke-site .gs-inquiry-shell :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select){width:100%;padding:10px 12px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);border-radius:3px;font:inherit;font-size:14.5px;color:inherit;background:color-mix(in srgb,currentColor 4%,transparent)}",
+  "body.bespoke-site .gs-inquiry-shell input[type=file]{font:inherit;font-size:13px;color:inherit}",
+  "body.bespoke-site .gs-inquiry-shell .product-choices{display:flex;flex-wrap:wrap;gap:8px 16px;padding-top:4px}",
+  "body.bespoke-site .gs-inquiry-shell :is(.product-choices label,label.consent-line){display:inline-flex;align-items:flex-start;gap:8px;font-size:13.5px;line-height:1.45;cursor:pointer}",
+  "body.bespoke-site .gs-inquiry-shell input[type=checkbox]{width:16px;height:16px;margin:2px 0 0;flex:none}",
+  "body.bespoke-site .gs-inquiry-shell .form-hint{margin:0;font-size:12.5px;opacity:0.68}",
+  "body.bespoke-site .gs-inquiry-shell button[type=submit]{padding:12px 24px;border:1px solid color-mix(in srgb,currentColor 28%,transparent);border-radius:3px;font:inherit;font-size:12.5px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer;background:var(--gs-accent,var(--gs-site-accent,#9a3412));color:var(--gs-accent-ink,var(--gs-site-accent-ink,#ffffff))}",
   "body.bespoke-site .gs-honeypot{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}",
   "body.bespoke-site .gs-cookie{position:fixed;inset:auto 16px 16px;z-index:55;max-width:520px;margin-inline:auto;padding:16px 20px;border-radius:8px;background:#11161c;color:#f8fafc;border:1px solid rgba(255,255,255,0.14);box-shadow:0 16px 40px rgba(0,0,0,0.32);font:400 13px/1.5 system-ui,-apple-system,sans-serif}",
   "body.bespoke-site .gs-cookie :is(h2,h3,strong){margin:0 0 6px;font:600 15px/1.3 system-ui,-apple-system,sans-serif;color:#f8fafc;letter-spacing:0;text-transform:none}",
@@ -1453,8 +1474,17 @@ export function compileBespokePage(
     source?.css ?? "",
   );
 
+  const rawBrandHex = String(snapshot.site.brandColor ?? "").trim();
+  const safeBrandHex = /^#[0-9a-fA-F]{6}$/.test(rawBrandHex) ? rawBrandHex : "#11161c";
+  const rC = parseInt(safeBrandHex.slice(1, 3), 16) / 255;
+  const gC = parseInt(safeBrandHex.slice(3, 5), 16) / 255;
+  const bC = parseInt(safeBrandHex.slice(5, 7), 16) / 255;
+  const toLin = (v: number) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const lum = 0.2126 * toLin(rC) + 0.7152 * toLin(gC) + 0.0722 * toLin(bC);
+  const accentInk = lum > 0.34 ? "#11161c" : "#ffffff";
+  const siteBrandVars = `:where(:root){--gs-site-accent:${safeBrandHex};--gs-site-accent-ink:${accentInk}}`;
   const fontFaces = options.includeFontFaces !== false ? compileLocalFontFacesCss() : "";
-  const fullBrandCss = [fontFaces, BESPOKE_BASE_RESET_CSS, brandCompiled.css]
+  const fullBrandCss = [fontFaces, siteBrandVars, BESPOKE_BASE_RESET_CSS, brandCompiled.css]
     .filter(Boolean)
     .join("\n");
   const brandCssHash = createHash("sha256")

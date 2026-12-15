@@ -241,7 +241,7 @@ const jaccard = (a: ReadonlySet<string>, b: ReadonlySet<string>) => {
   return union ? shared / union : 0;
 };
 function group(text: string, legacy: boolean) {
-  return /\b(capacity|annual output|production output|produce)\b/i.test(text)
+  return /\b(capacity|annual output|production output)\b|\bproduce\s+\d/i.test(text)
     ? "capacity"
     : /\b(founded|established|since|founding)\b/i.test(text)
       ? "founded"
@@ -260,7 +260,7 @@ function group(text: string, legacy: boolean) {
 }
 function sentenceGroups(text: string, legacy: boolean): string[] {
   const found: string[] = [];
-  if (/\b(capacity|annual output|production output|produce)\b/i.test(text))
+  if (/\b(capacity|annual output|production output)\b|\bproduce\s+\d/i.test(text))
     found.push("capacity");
   if (/\b(founded|established|since|founding)\b/i.test(text))
     found.push("founded");
@@ -302,8 +302,25 @@ export function localClause(text: string, start: number, end: number) {
   if (conjAfter >= 0) right = conjAfter;
   return text.slice(left, end + right).trim();
 }
-const PHYSICAL_UNIT = /^(?:mm|cm|kg|ml|kw|sqm|%)$/i;
+const PHYSICAL_UNIT = /^(?:mm|cm|kg|ml|kw|sqm|tons?|tonnes?|%)$/i;
+const PHYSICAL_CLAUSE_RE = /\b(?:metric\s+tons?|tonnes?|kg|mm|cm|ml|kw|sqm)\b/i;
+const IMMEDIATE_PHYSICAL_AFTER_RE =
+  /^\s*(?:metric\s+tons?|tonnes?|tons?|kg|mm|cm|ml|kw|sqm)\b/i;
+const IMMEDIATE_FOUNDED_BEFORE_RE =
+  /(?:\bfounded(?:\s+in)?|\bestablished(?:\s+in)?|\bsince)\s+$/i;
+const STANDARD_TOKEN_SPAN_RE =
+  /\b(?:ISO|IATF|IEC|ASTM|DIN|EN)[ -]?\d{3,5}(?::\d{4})?\b/gi;
+const STANDARD_CLAUSE_RE = /\b(?:ISO|IATF|IEC|ASTM|DIN|EN)[ -]?\d{3,5}\b/i;
+const YEAR_CLAUSE_RE = /(?:\(\s*|\bin\s+)(?:19|20)\d{2}\b/i;
 const DURATION_CLAUSE_RE = /\b(?:days?|weeks?|hours?)\b/i;
+function isInsideStandardCode(text: string, start: number, end: number): boolean {
+  for (const m of text.matchAll(STANDARD_TOKEN_SPAN_RE)) {
+    const mStart = m.index ?? 0;
+    const mEnd = mStart + m[0].length;
+    if (start >= mStart && end <= mEnd) return true;
+  }
+  return false;
+}
 /** Fact group a figure in this sentence/section must match ("" = any group). */
 export function numberGroup(
   sentence: string,
@@ -311,6 +328,9 @@ export function numberGroup(
   legacy = false,
   clause?: string,
   unit?: string,
+  immediateBefore?: string,
+  immediateAfter?: string,
+  inStandardCode?: boolean,
 ) {
   if (blockKey === "samples") return legacy ? "lead" : "samples";
   if (blockKey === "moq") {
@@ -319,14 +339,26 @@ export function numberGroup(
       return "lead";
     return "moq";
   }
+  if (!legacy) {
+    if (inStandardCode) return "";
+    if (immediateBefore && IMMEDIATE_FOUNDED_BEFORE_RE.test(immediateBefore)) {
+      return "founded";
+    }
+    if (
+      (unit && PHYSICAL_UNIT.test(unit)) ||
+      (immediateAfter && IMMEDIATE_PHYSICAL_AFTER_RE.test(immediateAfter))
+    ) {
+      return "";
+    }
+  }
   if (!legacy && clause) {
     const local = group(clause, false);
     if (local) return local;
-    // Physical measurement units (mm, kg, kw, ...) and duration clauses (days, weeks)
-    // are never hijacked by unrelated MOQ/capacity/founded words elsewhere in the sentence.
-    if (unit && PHYSICAL_UNIT.test(unit)) return "";
+    if (STANDARD_CLAUSE_RE.test(clause)) return "";
     const all = sentenceGroups(sentence, false);
     if (all.length === 1) {
+      if (PHYSICAL_CLAUSE_RE.test(clause) && all[0] !== "capacity") return "";
+      if (YEAR_CLAUSE_RE.test(clause) && all[0] !== "founded") return "";
       if (
         DURATION_CLAUSE_RE.test(clause) &&
         (all[0] === "moq" || all[0] === "capacity" || all[0] === "founded")
@@ -518,11 +550,35 @@ export function validatePage(
       )
         continue;
       const token = words[match[0].toLowerCase()] ?? match[0].replace(/,/g, ""),
-        start = Math.max(0, sanitized.lastIndexOf(".", match.index) + 1),
-        end = sanitized.indexOf(".", match.index + match[0].length),
-        sentence = sanitized.slice(start, end < 0 ? undefined : end),
+        beforeSeg = sanitized.slice(0, match.index),
+        afterSeg = sanitized.slice(match.index + match[0].length),
+        start = Math.max(
+          0,
+          beforeSeg.lastIndexOf(".") + 1,
+          beforeSeg.lastIndexOf("!") + 1,
+          beforeSeg.lastIndexOf("?") + 1,
+          beforeSeg.lastIndexOf(";") + 1,
+          beforeSeg.lastIndexOf("|") + 1,
+          beforeSeg.lastIndexOf("·") + 1,
+          beforeSeg.lastIndexOf("•") + 1,
+          beforeSeg.lastIndexOf("\n") + 1,
+        ),
+        relEnd = afterSeg.search(/[.!?;|·•\n]/),
+        sentence = sanitized.slice(
+          start,
+          relEnd < 0 ? undefined : match.index + match[0].length + relEnd,
+        ),
         clause = localClause(sanitized, match.index, match.index + match[0].length),
-        g = numberGroup(sentence, key, legacy, clause, unit);
+        g = numberGroup(
+          sentence,
+          key,
+          legacy,
+          clause,
+          unit,
+          beforeSeg.slice(-32),
+          afterSeg.slice(0, 32),
+          isInsideStandardCode(sanitized, match.index, match.index + match[0].length),
+        );
       const supported = candidates.some(
         (f) =>
           matchesGroup(f, g) &&

@@ -510,3 +510,94 @@ test("S66.1: bespokeUnitPrompt strips legacy structured brief.sections and assig
   assert.equal(archetypes.size, 5, "Expected 5 distinct spatial archetypes across roles");
   assert.match(faq.system, /ZERO <img> hero photos on the FAQ page/);
 });
+
+test("S66.1b: multi-clause metaDescription (year + metric tons + ISO 22000 + sample dispatch) passes and missing PAGE_CSS fails BESPOKE_MISSING_PAGE_CSS", () => {
+  const baseRun = makeBespokeRun({ step: "content" });
+  const run: AgentRunDoc = {
+    ...baseRun,
+    inputSnapshot: {
+      ...baseRun.inputSnapshot,
+      facts: [
+        ...baseRun.inputSnapshot.facts,
+        {
+          id: "f40000000000000000000010",
+          subjectType: "organization",
+          subjectId: null,
+          type: "company.founded",
+          value: "2008",
+          unit: null,
+          status: "confirmed",
+          revision: 1,
+        },
+        {
+          id: "f40000000000000000000011",
+          subjectType: "organization",
+          subjectId: null,
+          type: "company.capacity",
+          value: "42,000",
+          unit: "metric tons / year",
+          status: "confirmed",
+          revision: 1,
+        },
+        {
+          id: "f40000000000000000000012",
+          subjectType: "organization",
+          subjectId: null,
+          type: "company.certifications",
+          value: "BRCGS Food Safety Grade AA, IFS Food, HACCP, ISO 22000:2018",
+          unit: null,
+          status: "confirmed",
+          revision: 1,
+        },
+      ],
+    },
+  } as any;
+
+  const aboutUnit: AgentStepUnit = {
+    key: "about",
+    node: {
+      key: "about",
+      path: "/about",
+      title: "About Solterra",
+      type: "about",
+    } as any,
+    status: "pending",
+    attempts: 1,
+    output: null,
+    tokens: 0,
+    elapsedMs: 0,
+    errorCode: null,
+    history: [],
+  };
+
+  const validEnvelope = `
+<<<TITLE>>>
+About NordKlang | Rizhao Production Profile
+<<<META_DESCRIPTION>>>
+Founded in 2008 in Rizhao, NordKlang packs canned produce at 42,000 metric tons / year production scale under BRCGS Food Safety Grade AA and ISO 22000:2018, with export sample kits available.
+<<<PAGE_HTML>>>
+<section data-section-id="about-opener">
+  <h1>Production Profile</h1>
+  <p>Operating in Rizhao since 2008 as a canned produce supplier at 42,000 metric tons / year production scale under ISO 22000:2018.</p>
+</section>
+<<<PAGE_CSS>>>
+.about-opener { padding: 4rem 2rem; }
+`;
+  const page = prepareBespokeContentPage(run, aboutUnit, { rawEnvelope: validEnvelope });
+  assert.ok(page.bespokeSource?.css.includes(".about-opener"));
+
+  const missingCssEnvelope = `
+<<<TITLE>>>
+About NordKlang
+<<<META_DESCRIPTION>>>
+Export profile.
+<<<PAGE_HTML>>>
+<section data-section-id="about-opener"><h1>Profile</h1></section>
+`;
+  assert.throws(
+    () => prepareBespokeContentPage(run, aboutUnit, { rawEnvelope: missingCssEnvelope }),
+    (err: any) =>
+      Array.isArray(err?.issues) &&
+      err.issues.some((i: any) => i.params?.qualityCode === "BESPOKE_MISSING_PAGE_CSS"),
+  );
+});
