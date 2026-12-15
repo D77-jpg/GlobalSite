@@ -1351,7 +1351,7 @@ export async function preview(
     const compiled = compileBespokePage(snapshot, current, {
       ...options,
       preview: true,
-      includeFontFaces: false,
+      includeFontFaces: true,
     });
     const sheet = [compiled.brandCss, compiled.pageCss].filter(Boolean).join("\n");
     const creativeHash = sha(sheet).slice(0, 16);
@@ -1531,7 +1531,7 @@ export async function pageCreativeCss(
   if (site.renderMode === "bespoke" && page.bespokeSource) {
     const compiled = compileBespokePage(snapshot, current, {
       preview: true,
-      includeFontFaces: false,
+      includeFontFaces: true,
     });
     return [compiled.brandCss, compiled.pageCss].filter(Boolean).join("\n") + "\n";
   }
