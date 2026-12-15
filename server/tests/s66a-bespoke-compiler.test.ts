@@ -447,3 +447,18 @@ test("S66-A page-validation matches spelled-out number words verbatim from confi
   );
   assert.ok(badIssues.some((i) => i.code === "UNSOURCED_NUMBER" && i.token === "zero"));
 });
+
+test("S66-A compileBespokeCss preserves 1-char custom properties and safe font shorthands while blocking remote fonts", () => {
+  const res = compileBespokeCss(`
+    :root { --p: #f4efe6; --i: #211915; --d: "Cormorant Garamond", Georgia, serif; --c: "JetBrains Mono", monospace; }
+    body { background: var(--p); color: var(--i); font: 16px/1.55 var(--d); }
+    .hero h1 { font: 500 clamp(32px,4vw,56px)/.98 var(--d); }
+    .label { font: 10px/1 var(--c); }
+    .bad { font: 16px/1.5 "EvilRemoteFont"; }
+  `);
+  assert.match(res.css, /--p:\s*#f4efe6/);
+  assert.match(res.css, /--d:\s*"Cormorant Garamond"/);
+  assert.match(res.css, /font:\s*16px\/1\.55 var\(--d\)/);
+  assert.match(res.css, /font:\s*500 clamp\(32px,4vw,56px\)\/\.98 var\(--d\)/);
+  assert.doesNotMatch(res.css, /EvilRemoteFont/);
+});
