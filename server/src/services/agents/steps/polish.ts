@@ -32,6 +32,13 @@ import {
 } from "../validation";
 import { protectedPattern } from "../translation";
 import { unitPrompt } from "../prompts";
+import {
+  applyBespokeSectionPatches,
+  localBespokePolish,
+  selectBespokePatchTargets,
+  shouldRollbackBespokePatch,
+} from "../bespoke-patch.service";
+import type { Snapshot } from "../../static-template.service";
 import type {
   AgentCaptureData,
   AgentRunDoc,
@@ -268,13 +275,15 @@ export async function processPolish(
     const before = u.afterCapture ?? u.beforeCapture!;
     // A shared creative stylesheet affects other pages. On a multi-page
     // snapshot only patch the local hero and block layout.
-    const candidate = localPolish(
-      u.draft!,
-      before,
-      state.card,
-      state.localRounds + 1,
-      run.inputSnapshot.pages.length === 1,
-    );
+    const candidate = u.draft?.bespokeSource
+      ? localBespokePolish(u.draft, before, state.localRounds + 1)
+      : localPolish(
+          u.draft!,
+          before,
+          state.card,
+          state.localRounds + 1,
+          run.inputSnapshot.pages.length === 1,
+        );
     if (!candidate) break;
     const page = validate(run, u, candidate);
     await guarded(task, async (_r, unit) => {
@@ -304,12 +313,22 @@ export async function processPolish(
   let run = await ownRun(id);
   let u = run.steps[0];
   const state = u.polish!;
+  const isBespokeDraft = Boolean(u.draft?.bespokeSource);
+  const bespokeTargets = isBespokeDraft
+    ? selectBespokePatchTargets(
+        u.draft!,
+        state.card,
+        u.afterCapture ?? u.beforeCapture,
+      )
+    : [];
   const targets = polishPlan(state.card, u.beforeCapture!).targets;
-  const needsAI = targets.some((c) =>
-    c.target === null
-      ? !!u.draft?.presentation
-      : u.draft?.blocks.some((b) => b.key === c.target),
-  );
+  const needsAI = isBespokeDraft
+    ? bespokeTargets.length > 0
+    : targets.some((c) =>
+        c.target === null
+          ? !!u.draft?.presentation
+          : u.draft?.blocks.some((b) => b.key === c.target),
+      );
   if (needsAI && !u.pendingResult) {
     const operationId = "site:" + id + ":polish:1";
     const previous = await UsageRecord.findOne({
@@ -388,32 +407,95 @@ export async function processPolish(
   let page = u.draft!;
   let after = u.afterCapture ?? u.beforeCapture!;
   let changed = !!u.polish!.changed;
+  let rolledBack = false;
   if (needsAI) {
     ensure(
       u.pendingResult && !u.pendingResult.errorCode,
       502,
       "AI_OUTPUT_INVALID",
     );
-    const edited = applyTargetedEdit(
-      page,
-      state.card!,
-      u.pendingResult.output,
-      protectedPattern(run),
-    );
-    ensure(edited, 502, "AI_OUTPUT_INVALID");
-    const candidate = validate(run, u, edited);
-    await guarded(task);
-    const shot = await capture(
-      run,
-      u,
-      candidate,
-      state.keys[MAX_LOCAL_ROUNDS],
-      reviewer,
-    );
-    ensure(safeChange(after, shot), 409, "QUALITY_BLOCKED");
-    changed ||= JSON.stringify(page) !== JSON.stringify(candidate);
-    page = candidate;
-    after = shot;
+    if (isBespokeDraft) {
+      const snapAssets: Snapshot["assets"] = {};
+      for (const aId of run.inputSnapshot.products.flatMap((p) => p.assetIds ?? [])) {
+        if (aId) snapAssets[aId] = { path: "/assets/" + aId, width: 1200, height: 800 };
+      }
+      const drySnap: Snapshot = {
+        site: run.inputSnapshot.site,
+        pages: run.inputSnapshot.pages,
+        products: [],
+        facts: run.inputSnapshot.facts.map((f) => ({
+          id: f.id,
+          type: f.type,
+          value: f.value,
+          unit: f.unit,
+          status: f.status,
+          revision: f.revision,
+        })),
+        settings: { canonicalBaseUrl: "https://review.invalid" },
+        assets: snapAssets,
+        createdAt: run.createdAt.toISOString(),
+      };
+      const outcome = applyBespokeSectionPatches(
+        page,
+        u.pendingResult.output,
+        bespokeTargets,
+        drySnap,
+        run.inputSnapshot.facts,
+        {
+          productId: u.node!.productId,
+          productIds: run.inputSnapshot.site.productIds,
+          type: u.node!.type,
+          brandName: run.inputSnapshot.site.name,
+          language: run.inputSnapshot.site.language,
+          requiredProductSections:
+            run.inputSnapshot.site.plan?.strategy?.productSections,
+          paths: run.inputSnapshot.site.plan?.nodes.map((n) => n.path),
+          identifiers: snapshotIdentifiers(run),
+          coffeeProducts: snapshotCoffeeProducts(run),
+        },
+      );
+      if (outcome.ok) {
+        const candidate = validate(run, u, outcome.page);
+        await guarded(task);
+        const shot = await capture(
+          run,
+          u,
+          candidate,
+          state.keys[MAX_LOCAL_ROUNDS],
+          reviewer,
+        );
+        if (shouldRollbackBespokePatch(after, shot)) {
+          rolledBack = true;
+        } else {
+          changed ||= JSON.stringify(page) !== JSON.stringify(candidate);
+          page = candidate;
+          after = shot;
+        }
+      } else {
+        rolledBack = true;
+      }
+    } else {
+      const edited = applyTargetedEdit(
+        page,
+        state.card!,
+        u.pendingResult.output,
+        protectedPattern(run),
+      );
+      ensure(edited, 502, "AI_OUTPUT_INVALID");
+      const candidate = validate(run, u, edited);
+      await guarded(task);
+      const shot = await capture(
+        run,
+        u,
+        candidate,
+        state.keys[MAX_LOCAL_ROUNDS],
+        reviewer,
+      );
+      ensure(safeChange(after, shot), 409, "QUALITY_BLOCKED");
+      changed ||= JSON.stringify(page) !== JSON.stringify(candidate);
+      page = candidate;
+      after = shot;
+    }
   }
   await guarded(task, async (r, unit, session) => {
     if (unit.pendingResult)
@@ -443,6 +525,7 @@ export async function processPolish(
         localRounds: unit.polish!.localRounds,
         aiRounds: unit.polish!.aiRounds,
         changed,
+        ...(rolledBack ? { rolledBack: true } : {}),
         remainingHardDefects: measuredDefects(after),
       },
       comparison: (["before", "after"] as const).map((phase) => ({

@@ -1,6 +1,10 @@
 import { targetedEdit, polishPlan } from "../creative-critique.service";
 import { translationPrompt } from "./translation";
 import { bespokeUnitPrompt, isBespokeRun } from "./bespoke-prompts";
+import {
+  buildBespokePatchPrompt,
+  selectBespokePatchTargets,
+} from "./bespoke-patch.service";
 import { z } from "zod";
 import * as v from "../../validators/sites.validator";
 import { getStorefrontCopy } from "../storefront-i18n.service";
@@ -75,6 +79,20 @@ function modelSchema(schema: unknown, keepCreative: boolean): unknown {
 
 export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
   if (unit.polish) {
+    if (unit.draft?.bespokeSource) {
+      const targetIds = selectBespokePatchTargets(
+        unit.draft,
+        unit.polish.card,
+        unit.beforeCapture,
+      );
+      return buildBespokePatchPrompt(
+        run,
+        unit,
+        targetIds,
+        unit.polish.card,
+        unit.beforeCapture,
+      );
+    }
     const targets = polishPlan(unit.polish.card, unit.beforeCapture!).targets;
     return {
       system:
