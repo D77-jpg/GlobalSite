@@ -1,5 +1,6 @@
 import { targetedEdit, polishPlan } from "../creative-critique.service";
 import { translationPrompt } from "./translation";
+import { bespokeUnitPrompt, isBespokeRun } from "./bespoke-prompts";
 import { z } from "zod";
 import * as v from "../../validators/sites.validator";
 import { getStorefrontCopy } from "../storefront-i18n.service";
@@ -93,6 +94,12 @@ export function unitPrompt(run: AgentRunDoc, unit: AgentStepUnit) {
   }
   if (run.step === "translate") return translationPrompt(run, unit);
   if (isCoffeeUnit(run, unit)) return coffeeHomePrompt(run, unit);
+  if (
+    isBespokeRun(run) &&
+    ["research", "design", "content", "refine"].includes(run.step)
+  ) {
+    return bespokeUnitPrompt(run, unit);
+  }
   const s = run.inputSnapshot;
   const site = s.site;
 

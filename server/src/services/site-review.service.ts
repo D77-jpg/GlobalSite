@@ -186,19 +186,24 @@ export async function reviewImages(key: string) {
   return prepareReviewImages(files);
 }
 
-export async function assetImages(ids: string[]) {
+export async function assetImages(
+  ids: string[],
+  options: { limit?: number; labelPrefix?: string } = {},
+) {
+  const limit = options.limit ?? 4;
   const images = [];
-  for (const id of [...new Set(ids)].slice(0, 4)) {
+  for (const id of [...new Set(ids)].slice(0, limit)) {
     const asset = await readAsset(id, "thumb");
     const body = await sharp(asset.body)
       .resize({ width: 480, height: 480, fit: "inside" })
       .jpeg({ quality: 65 })
       .toBuffer();
     images.push({
-      label:
-        "Selected product asset " +
-        id +
-        "; illustration is not business evidence",
+      label: options.labelPrefix
+        ? `${options.labelPrefix} (${id})`
+        : "Selected product asset " +
+          id +
+          "; illustration is not business evidence",
       data: "data:image/jpeg;base64," + body.toString("base64"),
     });
   }

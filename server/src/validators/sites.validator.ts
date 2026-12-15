@@ -576,6 +576,7 @@ export const designDirection = z
     label: z.string().trim().min(1).max(80),
     rationale: z.string().trim().min(1).max(500),
     page: pageInput.refine((p) => !!p.presentation),
+    bespokeDesignSystem: bespokeDesignSystemSchema.optional(),
     detail: z
       .object({
         nodeKey: key,
@@ -590,6 +591,7 @@ export const designPageOutput = z
     label: z.string().min(1).max(80),
     rationale: z.string().min(1).max(500),
     page: pageInput.refine((p) => !!p.presentation),
+    bespokeDesignSystem: bespokeDesignSystemSchema.optional(),
   })
   .strict();
 export const directionOutput = z.object({ proposal: designDirection }).strict();
@@ -601,6 +603,14 @@ export const designOutput = z
   .refine((d) => new Set(d.directions.map((v) => v.key)).size === 2)
   .refine((d) => {
     const [a, b] = d.directions.map((v) => v.page);
+    if (a.bespokeSource && b.bespokeSource) {
+      return (
+        a.bespokeSource.html !== b.bespokeSource.html ||
+        a.bespokeSource.css !== b.bespokeSource.css ||
+        d.directions[0].bespokeDesignSystem?.brandCss !==
+          d.directions[1].bespokeDesignSystem?.brandCss
+      );
+    }
     return (
       JSON.stringify([
         a.presentation?.visualStyle,

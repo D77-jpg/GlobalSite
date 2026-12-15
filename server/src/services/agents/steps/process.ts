@@ -39,12 +39,14 @@ import {
   extractFailedBlockKeys,
   isCoffeeUnit,
   normalizeNullableAxes,
+  prepareBespokeContentPage,
   prepareCoffeePage,
   prepareDesignPage,
   repairDraftPage,
   validateGeneratedComposition,
   validationFeedback,
 } from "../validation";
+import { isBespokeRun } from "../bespoke-prompts";
 import { fillUnitImages } from "../auto-images";
 import { runBounded } from "../outline";
 import { selectFullReviewKeys } from "../quality-baseline";
@@ -302,28 +304,62 @@ export async function processSiteAgent(
           provider === callSiteAgent &&
           !!fullReviewKeys &&
           !fullReviewKeys.has(unit.key);
-        const config =
+        const bespoke = isBespokeRun(run);
+        const textConfig =
           run.step === "review"
             ? await resolveReviewProvider()
             : await resolveTextProvider();
-        const images =
+        const designVisionConfig =
+          bespoke && run.step === "design" && !textConfig?.supportsVision
+            ? await resolveReviewProvider()
+            : textConfig;
+        const config =
+          bespoke && run.step === "design" && designVisionConfig?.supportsVision
+            ? designVisionConfig
+            : textConfig;
+        let images: { label: string; data: string }[] = [];
+        if (
           run.step === "review" &&
           !sampledStructural &&
           config?.supportsVision &&
           unit.capture
-            ? await reviewImages(unit.capture.artifactKey)
-            : !coffee &&
-                ["design", "content", "refine", "rewrite"].includes(run.step) &&
-                config?.supportsVision
-              ? await assetImages(
-                  run.inputSnapshot.products
-                    .filter(
-                      (p) =>
-                        !unit.node?.productId || p.id === unit.node.productId,
-                    )
-                    .flatMap((p) => p.assetIds ?? []),
-                )
-              : [];
+        ) {
+          images = await reviewImages(unit.capture.artifactKey);
+        } else if (
+          bespoke &&
+          run.step === "design" &&
+          config?.supportsVision
+        ) {
+          const styleRefIds = run.inputSnapshot.site.styleReferenceAssetIds ?? [];
+          const prodAssetIds = run.inputSnapshot.products
+            .filter(
+              (p) => !unit.node?.productId || p.id === unit.node.productId,
+            )
+            .flatMap((p) => p.assetIds ?? []);
+          const styleImgs = styleRefIds.length
+            ? await assetImages(styleRefIds, {
+                limit: 3,
+                labelPrefix:
+                  "Private aesthetic/layout style reference (NEVER copy text, logos, or embed this image; use ONLY for mood, spacing, and typography inspiration)",
+              })
+            : [];
+          const prodImgs = prodAssetIds.length
+            ? await assetImages(prodAssetIds, { limit: 3 })
+            : [];
+          images = [...styleImgs, ...prodImgs];
+        } else if (
+          !coffee &&
+          ["design", "content", "refine", "rewrite"].includes(run.step) &&
+          config?.supportsVision
+        ) {
+          images = await assetImages(
+            run.inputSnapshot.products
+              .filter(
+                (p) => !unit.node?.productId || p.id === unit.node.productId,
+              )
+              .flatMap((p) => p.assetIds ?? []),
+          );
+        }
 
         const withScreenshots = run.step === "review" && images.length === 3;
         const prompt = unitPrompt(
@@ -503,9 +539,15 @@ export async function processSiteAgent(
         await settle("ai_tokens", operationId!, result.tokens);
       }
 
-      // Recipe home units only select frozen photos/illustrations. Other pages
+      // Recipe home units only select frozen photos/illustrations. Bespoke units
+      // reference real/generated assets via asset://<id> directly. Other pages
       // retain S35's opt-in generated image fill with its existing billing.
-      if (!result.errorCode && !coffee && run.step !== "translate") {
+      if (
+        !result.errorCode &&
+        !coffee &&
+        !isBespokeRun(currentRun) &&
+        run.step !== "translate"
+      ) {
         const current = await ownRun(runId);
         result = await fillUnitImages(current, index, result, task);
       }
@@ -514,21 +556,25 @@ export async function processSiteAgent(
         const fresh = await ownRun(String(run._id));
         let u = fresh.steps[index];
         if (!u.afterCapture) {
-          const outObj = coffee
-            ? null
-            : (normalizeNullableAxes(result.output) as
-                | { page?: unknown }
-                | null
-                | undefined);
-          let page = coffee
-            ? prepareCoffeePage(fresh, u, result.output)
-            : v.pageInput.parse(outObj?.page);
+          const bespokeFresh = isBespokeRun(fresh);
+          const outObj =
+            coffee || bespokeFresh
+              ? null
+              : (normalizeNullableAxes(result.output) as
+                  | { page?: unknown }
+                  | null
+                  | undefined);
+          let page = bespokeFresh
+            ? prepareBespokeContentPage(fresh, u, result.output)
+            : coffee
+              ? prepareCoffeePage(fresh, u, result.output)
+              : v.pageInput.parse(outObj?.page);
           if (coffee)
             await assertCoffeeAssetVersions(
               fresh.inputSnapshot.coffeeAssets ?? [],
               coffeeUsedAssets(page, fresh.inputSnapshot.facts),
             );
-          if (!coffee) page = repairDraftPage(fresh, u, page);
+          if (!coffee && !bespokeFresh) page = repairDraftPage(fresh, u, page);
           validateGeneratedComposition(fresh, page, u.node!.type);
           if (!u.afterCaptureKey) {
             const key = randomUUID();

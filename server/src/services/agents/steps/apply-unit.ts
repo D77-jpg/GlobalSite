@@ -24,6 +24,7 @@ import {
   countDirectionDifferences,
   isCoffeeUnit,
   normalizeNullableAxes,
+  prepareBespokeContentPage,
   prepareCoffeePage,
   prepareDesignPage,
   repairDraftPage,
@@ -32,6 +33,8 @@ import {
   snapshotIdentifiers,
   validateGeneratedComposition,
 } from "../validation";
+import { isBespokeRun } from "../bespoke-prompts";
+import { extractBespokeReferences } from "../../bespoke-compiler.service";
 import {
   baselineFindings,
   baselineReport,
@@ -220,13 +223,19 @@ export async function applyUnit(
       if (unit.pageKind) {
         const d = prepareDesignPage(r, unit, output);
         if (coffee) await checkCoffeeAssets(d.page);
+        const bespokeAssetIds = d.page.bespokeSource
+          ? extractBespokeReferences(d.page.bespokeSource.html).assetIds
+          : [];
         await pinAssets(
-          d.page.blocks
-            .flatMap((b) => [
-              b.assetId,
-              ...(b.items ?? []).map((i) => i.assetId),
-            ])
-            .filter(Boolean) as string[],
+          [
+            ...d.page.blocks
+              .flatMap((b) => [
+                b.assetId,
+                ...(b.items ?? []).map((i) => i.assetId),
+              ])
+              .filter(Boolean),
+            ...bespokeAssetIds,
+          ] as string[],
           session,
         );
         output = d;
@@ -423,9 +432,16 @@ export async function applyUnit(
       output = d;
     } else {
       let data: v.PageInput;
+      const bespoke = isBespokeRun(r);
       if (r.step === "translate") {
         await assertTranslationDraft(r, unit, session);
         data = translateCopy(r, unit, output);
+      } else if (bespoke && (r.step === "content" || r.step === "refine")) {
+        data = prepareBespokeContentPage(r, unit, output);
+        const bespokeAssetIds = data.bespokeSource
+          ? extractBespokeReferences(data.bespokeSource.html).assetIds
+          : [];
+        if (bespokeAssetIds.length) await pinAssets(bespokeAssetIds, session);
       } else if (coffee) {
         data = prepareCoffeePage(r, unit, output);
         await checkCoffeeAssets(data);
@@ -451,7 +467,7 @@ export async function applyUnit(
       }
       // A single-block rewrite above keeps the entire original presentation.
       // S35: same deterministic FAQ / unsupported-claim repair as proposals.
-      if (!coffee && (r.step === "content" || r.step === "refine"))
+      if (!coffee && !bespoke && (r.step === "content" || r.step === "refine"))
         data = repairDraftPage(r, unit, data);
       if (r.step !== "rewrite" && r.step !== "translate")
         validateGeneratedComposition(r, data, unit.node!.type);

@@ -77,6 +77,9 @@ export async function previewDesign(
   const page = pageKind === "detail" ? choice.detail!.page : choice.page;
   const draftSite = {
     ...site.toObject(),
+    ...(choice.bespokeDesignSystem
+      ? { bespokeDesignSystem: choice.bespokeDesignSystem }
+      : {}),
     designDirection: {
       ...page.presentation,
       // The paired detail preview uses the proposal's home identity too.
@@ -150,6 +153,9 @@ export async function selectDesign(
         ? { creative: presentation.creative }
         : {}),
     };
+    if (choice.bespokeDesignSystem) {
+      site.bespokeDesignSystem = choice.bespokeDesignSystem;
+    }
     site.revision += 1;
     site.lockVersion += 1;
     await site.save({ session });

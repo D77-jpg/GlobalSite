@@ -26,6 +26,7 @@ import {
   stripAppendedFactValues,
 } from "./claim-repair";
 import { completeFactRefs } from "./ref-completion";
+import { isBespokeRun, parseBespokeAgentOutput } from "./bespoke-prompts";
 import type {
   AgentRunDoc,
   AgentStepUnit,
@@ -578,6 +579,11 @@ export function validationFeedback(error: unknown): AgentValidationFeedback[] {
     "page",
     "block",
     "blocks",
+    "bespokeSource",
+    "bespoke",
+    "compiler",
+    "html",
+    "css",
     "metaDescription",
     "refs",
     "factId",
@@ -651,7 +657,7 @@ export function validationFeedback(error: unknown): AgentValidationFeedback[] {
         : undefined;
     const qualityCode =
       customParams &&
-      /^CONTENT_[A-Z_]+$/.test(String(customParams.qualityCode ?? ""))
+      /^(CONTENT|BESPOKE)_[A-Z0-9_]+$/.test(String(customParams.qualityCode ?? ""))
         ? String(customParams.qualityCode)
         : undefined;
     const maximum =
@@ -685,6 +691,7 @@ export function validateGeneratedComposition(
   page: v.PageInput,
   type: string,
 ): void {
+  if (page.bespokeSource) return;
   // Frozen legacy runs keep their former contract. New B2B runs cannot silently
   // fall back to the old one-screen template or mark thin output as complete.
   if (
@@ -748,11 +755,155 @@ export function countDirectionDifferences(
   return diff;
 }
 
+export function prepareBespokeContentPage(
+  run: AgentRunDoc,
+  unit: AgentStepUnit,
+  input: unknown,
+): v.PageInput {
+  const site = run.inputSnapshot.site;
+  const node = unit.node;
+  ensure(node, 409, "PLAN_INVALID");
+  let page: v.PageInput;
+  if (
+    typeof input === "string" ||
+    (input &&
+      typeof input === "object" &&
+      typeof (input as { rawEnvelope?: unknown }).rawEnvelope === "string")
+  ) {
+    const parsed = parseBespokeAgentOutput(input, run, unit);
+    if (parsed.compilerErrors.length) {
+      throw new z.ZodError(
+        parsed.compilerErrors.map((e) => ({
+          code: "custom" as const,
+          path: ["bespoke", "compiler"],
+          message: e.detail.slice(0, 200),
+          params: { qualityCode: "BESPOKE_" + e.code },
+        })),
+      );
+    }
+    page = parsed.page;
+  } else {
+    const rawOut = input as { page?: unknown } | null | undefined;
+    page = v.pageInput.parse(rawOut?.page ?? input);
+  }
+  const pageContext = {
+    type: node.type,
+    productId: node.productId,
+    productIds: site.productIds,
+    requiredProductSections: site.plan?.strategy?.productSections,
+    paths: (site.plan?.nodes ?? []).map((n) => n.path),
+    brandName: site.name,
+    language: site.language,
+    allowDemoFacts: !!site.demoMode,
+    identifiers: snapshotIdentifiers(run),
+    coffeeProducts: snapshotCoffeeProducts(run),
+  };
+  const issues = validatePage(page, run.inputSnapshot.facts, pageContext);
+  if (issues.length) {
+    throw new z.ZodError(
+      issues.map((i) => ({
+        code: "custom" as const,
+        path: ["bespoke", ...i.field.split(".")],
+        message: "Draft validation requirement",
+        params: { qualityCode: "CONTENT_" + i.code },
+      })),
+    );
+  }
+  return page;
+}
+
 export function prepareDesignPage(
   run: AgentRunDoc,
   unit: AgentStepUnit,
   input: unknown,
 ) {
+  if (isBespokeRun(run)) {
+    const site = run.inputSnapshot.site;
+    const node = unit.node;
+    ensure(node, 409, "PLAN_INVALID");
+    let d: z.infer<typeof v.designPageOutput>;
+    if (
+      typeof input === "string" ||
+      (input &&
+        typeof input === "object" &&
+        typeof (input as { rawEnvelope?: unknown }).rawEnvelope === "string")
+    ) {
+      const parsed = parseBespokeAgentOutput(input, run, unit);
+      if (parsed.compilerErrors.length) {
+        throw new z.ZodError(
+          parsed.compilerErrors.map((e) => ({
+            code: "custom" as const,
+            path: ["bespoke", "compiler"],
+            message: e.detail.slice(0, 200),
+            params: { qualityCode: "BESPOKE_" + e.code },
+          })),
+        );
+      }
+      if (unit.pageKind === "home") {
+        ensure(parsed.bespokeDesignSystem, 502, "AI_OUTPUT_INVALID");
+      }
+      d = v.designPageOutput.parse({
+        label: parsed.label ?? "Bespoke Direction",
+        rationale: parsed.rationale ?? parsed.page.title,
+        page: parsed.page,
+        ...(parsed.bespokeDesignSystem
+          ? { bespokeDesignSystem: parsed.bespokeDesignSystem }
+          : {}),
+      });
+    } else {
+      d = v.designPageOutput.parse(input);
+    }
+    const pageContext = {
+      type: node.type,
+      productId: node.productId,
+      productIds: site.productIds,
+      requiredProductSections: site.plan?.strategy?.productSections,
+      paths: (site.plan?.nodes ?? []).map((n) => n.path),
+      brandName: site.name,
+      language: site.language,
+      allowDemoFacts: !!site.demoMode,
+      identifiers: snapshotIdentifiers(run),
+      coffeeProducts: snapshotCoffeeProducts(run),
+    };
+    const issues = validatePage(d.page, run.inputSnapshot.facts, pageContext);
+    if (issues.length) {
+      throw new z.ZodError(
+        issues.map((i) => ({
+          code: "custom" as const,
+          path: ["bespoke", ...i.field.split(".")],
+          message: "Draft validation requirement",
+          params: { qualityCode: "CONTENT_" + i.code },
+        })),
+      );
+    }
+    if (unit.directionKey === "alternate" && unit.pageKind === "home") {
+      const primaryStep = run.steps.find(
+        (u) => u.directionKey === "primary" && u.pageKind === "home",
+      );
+      const primaryOut = primaryStep?.output as
+        | { page?: v.PageInput; bespokeDesignSystem?: { brandCss?: string } }
+        | null
+        | undefined;
+      if (
+        primaryOut?.page?.bespokeSource &&
+        d.page.bespokeSource &&
+        primaryOut.page.bespokeSource.html === d.page.bespokeSource.html &&
+        primaryOut.page.bespokeSource.css === d.page.bespokeSource.css &&
+        primaryOut.bespokeDesignSystem?.brandCss ===
+          d.bespokeDesignSystem?.brandCss
+      ) {
+        throw new z.ZodError([
+          {
+            code: "custom",
+            path: ["bespoke"],
+            message: "Distinct bespoke layout required",
+            params: { qualityCode: "CONTENT_DIRECTIONS_REQUIRED" },
+          },
+        ]);
+      }
+    }
+    return d;
+  }
   const coffee = isCoffeeUnit(run, unit);
   const d = coffee
     ? v.designPageOutput.parse({

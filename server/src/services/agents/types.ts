@@ -1,5 +1,6 @@
 import type { GenomePair } from "../moodboard-genome.service";
 import type { Aesthetics, ViewportMetrics } from "../creative-critique.service";
+import type { BespokeDesignSystem } from "../bespoke-compiler.service";
 import type mongoose from "mongoose";
 import type { z } from "zod";
 import type { AgentResult } from "../site-agent-provider.service";
@@ -162,6 +163,9 @@ export type AgentSnapshotSite = {
   autoImages?: boolean;
   autoRestyle?: boolean;
   logoId?: string | null;
+  renderMode?: "structured" | "bespoke";
+  styleReferenceAssetIds?: string[];
+  bespokeDesignSystem?: BespokeDesignSystem | null;
 };
 
 export type AgentInputSnapshot = {
@@ -226,6 +230,7 @@ export type AgentStepUnit = {
     label: string;
     rationale: string;
     page: PageInput;
+    bespokeDesignSystem?: BespokeDesignSystem;
   };
   reusedFromRunId?: string;
   candidateCipher?: unknown;
@@ -235,6 +240,7 @@ export type AgentStepUnit = {
     label: string;
     rationale: string;
     page: PageInput;
+    bespokeDesignSystem?: BespokeDesignSystem;
   };
   /** S35 stage B: slot key -> generated concept asset id, persisted before use. */
   generatedImages?: Record<string, string>;
