@@ -1,4 +1,5 @@
 import { procurementCoverage } from "./b2b-planning.service";
+import { extractBespokeReferences } from "./bespoke-compiler.service";
 import {
   inquiryBuildConfig,
   previewGrant,
@@ -431,16 +432,22 @@ async function inspect(id: string, session?: mongoose.ClientSession) {
     if (titles.has(title)) add("TITLE_DUPLICATE", p);
     titles.add(title);
     if (!p.metaDescription.trim()) add("DESCRIPTION_MISSING", p, true);
-    const text = p.blocks
-      .map((b: any) =>
-        [
-          b.body,
-          ...(b.items ?? []).map((i: any) => i.title + " " + i.body),
-          ...(b.faq ?? []).map((q: any) => q.answer),
-          ...(b.table?.rows ?? []).flat(),
-        ].join(" "),
-      )
-      .join(" ");
+    const text = p.bespokeSource?.html
+      ? String(p.bespokeSource.html)
+          .replace(/<svg\b[\s\S]*?<\/svg>/gi, " ")
+          .replace(/<[^>]+>/g, " ")
+          .replace(/\{\{\s*fact:[a-f0-9]{24}\s*\}\}/gi, " fact ")
+          .replace(/\{\{[^}]+\}\}/g, " ")
+      : p.blocks
+          .map((b: any) =>
+            [
+              b.body,
+              ...(b.items ?? []).map((i: any) => i.title + " " + i.body),
+              ...(b.faq ?? []).map((q: any) => q.answer),
+              ...(b.table?.rows ?? []).flat(),
+            ].join(" "),
+          )
+          .join(" ");
     if (text.trim().split(/\s+/).filter(Boolean).length < 60)
       add("CONTENT_TOO_SHORT", p);
   }
@@ -513,9 +520,18 @@ async function snapshot(
   const r = await inspect(id, session);
   ensure(!r.issues.length, 409, "SITE_NOT_READY");
   await Site.updateOne({ _id: id }, { $inc: { lockVersion: 1 } }, { session });
+  const bespokeSlotFactIds = [
+    ...extractBespokeReferences(r.site.bespokeDesignSystem?.headerHtml ?? "").factSlotIds,
+    ...extractBespokeReferences(r.site.bespokeDesignSystem?.footerHtml ?? "").factSlotIds,
+    ...r.pages.flatMap((p) =>
+      p.bespokeSource?.html
+        ? extractBespokeReferences(String(p.bespokeSource.html)).factSlotIds
+        : [],
+    ),
+  ];
   const ids = [
-    ...new Set(
-      r.pages.flatMap((p) =>
+    ...new Set([
+      ...r.pages.flatMap((p) =>
         [
           ...p.refs,
           ...p.blocks.flatMap((b: any) => [
@@ -524,7 +540,8 @@ async function snapshot(
           ]),
         ].map((v: any) => v.factId),
       ),
-    ),
+      ...bespokeSlotFactIds,
+    ]),
   ];
   const facts = await FactSheet.find({
     _id: { $in: ids },
@@ -561,6 +578,8 @@ async function snapshot(
           revision: f.revision,
           type: f.type,
           value: f.value,
+          ...(f.unit ? { unit: f.unit } : {}),
+          status: f.status,
           subjectType: f.subjectType,
           subjectId: f.subjectId ? String(f.subjectId) : null,
         })),
