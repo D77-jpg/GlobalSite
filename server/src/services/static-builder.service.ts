@@ -23,6 +23,10 @@ import {
   e,
   type Snapshot,
 } from "./static-template.service";
+import {
+  compileBespokePage,
+  extractBespokeReferences,
+} from "./bespoke-compiler.service";
 import { compileCreativeDesign } from "./creative-compiler.service";
 import { buildLlmsTxt } from "./geo-growth.service";
 export type Files = Record<string, Uint8Array>;
@@ -105,11 +109,25 @@ export async function buildStatic(
       "junction",
     );
     // Immutable source data is the only variable input. No user-provided Astro/JS is compiled.
+    // Note: styleReferenceAssetIds are private design-time cues and NEVER bundled into public sites.
+    const bespokeAssetIds =
+      snapshot.site.renderMode === "bespoke"
+        ? [
+            ...extractBespokeReferences(snapshot.site.bespokeDesignSystem?.headerHtml ?? "").assetIds,
+            ...extractBespokeReferences(snapshot.site.bespokeDesignSystem?.footerHtml ?? "").assetIds,
+            ...snapshot.pages.flatMap((p) =>
+              p.bespokeSource
+                ? extractBespokeReferences(p.bespokeSource.html).assetIds
+                : [],
+            ),
+          ]
+        : [];
     const images = new Set<string>(
       [
         snapshot.site.logoId,
         snapshot.settings?.seoAnalytics?.ogImageAssetId,
         ...(snapshot.products ?? []).flatMap((p) => p.assetIds.slice(0, 2)),
+        ...bespokeAssetIds,
         ...snapshot.pages.flatMap((p) => [
           ...p.blocks.filter((b) => !!b.assetId).map((b) => b.assetId),
           ...p.blocks.flatMap((b) => (b.items ?? []).map((i) => i.assetId)),
@@ -209,17 +227,45 @@ export async function buildStatic(
           )
         : html;
     const schemas = new Map<string, string>();
+    const bespokeCssFiles = new Map<string, string>();
+    const isBespokeSite =
+      snapshot.site.renderMode === "bespoke" &&
+      snapshot.pages.some((p) => !!p.bespokeSource);
     const enhanced = snapshot.pages.some((p) => storefrontMode(snapshot, p));
-    const interactions = enhanced && mode === "release" && !reviewOnly;
-    const pages = snapshot.pages.map((p) => ({
-      slug: p.path === "/" ? undefined : p.path.replace(/^\/|\/$/g, ""),
-      html: renderStaticPage(snapshot, p, {
-        structuredData: (file, data) => schemas.set(file, data),
-        ...(enhanced && !interactions ? { preview: true } : {}),
-      }),
-    }));
+    const interactions = (enhanced || isBespokeSite) && mode === "release" && !reviewOnly;
+    const pages = snapshot.pages.map((p) => {
+      if (snapshot.site.renderMode === "bespoke" && p.bespokeSource) {
+        const compiled = compileBespokePage(snapshot, p, {
+          structuredData: (file, data) => schemas.set(file, data),
+          ...(interactions ? {} : { preview: true }),
+        });
+        bespokeCssFiles.set("bespoke-brand.css", compiled.brandCss);
+        if (compiled.pageCss) {
+          bespokeCssFiles.set(`bespoke-page-${compiled.pageCssHash}.css`, compiled.pageCss);
+        }
+        return {
+          slug: p.path === "/" ? undefined : p.path.replace(/^\/|\/$/g, ""),
+          html: compiled.html,
+        };
+      }
+      return {
+        slug: p.path === "/" ? undefined : p.path.replace(/^\/|\/$/g, ""),
+        html: renderStaticPage(snapshot, p, {
+          structuredData: (file, data) => schemas.set(file, data),
+          ...(enhanced && !interactions ? { preview: true } : {}),
+        }),
+      };
+    });
     for (const [file, data] of schemas)
       await fs.writeFile(path.join(root, "public/assets", file), data);
+    for (const [file, css] of bespokeCssFiles)
+      await fs.writeFile(path.join(root, "public/assets", file), css);
+    if (isBespokeSite && interactions) {
+      await fs.copyFile(
+        path.join(builder, "storefront-interact.js"),
+        path.join(root, "public/assets/storefront-interact.js"),
+      );
+    }
     pages.push({
       slug: privacyPath(snapshot).replace(/^\//, ""),
       html: noIndex(renderPrivacy(snapshot)),

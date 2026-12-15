@@ -271,3 +271,288 @@
     });
   }
 })();
+
+// S66-D: Zero-tracking declarative interaction kit for bespoke storefronts (`body.bespoke-site`).
+// Strict CSP safe: DOM-only createElement/textContent, zero dynamic execution, zero browser storage or network I/O.
+(() => {
+  const root = document.querySelector("body.bespoke-site");
+  if (!root) return;
+  const all = (parent, selector) =>
+    Array.from(parent.querySelectorAll(selector));
+  const listen = (node, action) => node.addEventListener("click", action);
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  // Safe Preview Play-Mode guard: keep UI interactions live, block form posts & external jumps.
+  if (root.dataset.gsPreviewPlay === "1") {
+    root.addEventListener("submit", (event) => event.preventDefault());
+    root.addEventListener("click", (event) => {
+      const a = event.target?.closest?.("a[href]");
+      if (!a) return;
+      const href = (a.getAttribute("href") || "").trim();
+      if (/^(mailto:|tel:|https?:\/\/)/i.test(href)) event.preventDefault();
+    });
+  }
+
+  // 1. Sticky / Overlay transparent header scroll state
+  for (const header of all(root, '[data-gs-header="overlay"]')) {
+    const syncScroll = () =>
+      header.classList.toggle("is-scrolled", window.scrollY > 32);
+    syncScroll();
+    window.addEventListener("scroll", syncScroll, { passive: true });
+  }
+
+  // 2. ARIA Tabs (`data-gs-tabs`, `data-gs-tab="<key>"`, `data-gs-panel="<key>"`)
+  for (const group of all(root, "[data-gs-tabs]")) {
+    const tabs = all(group, "[data-gs-tab]");
+    const panels = all(group, "[data-gs-panel]");
+    if (!tabs.length || !panels.length) continue;
+    const activate = (key) => {
+      tabs.forEach((tab, idx) => {
+        const active = (tab.getAttribute("data-gs-tab") || String(idx)) === key;
+        tab.setAttribute("role", "tab");
+        tab.setAttribute("aria-selected", String(active));
+        tab.tabIndex = active ? 0 : -1;
+        tab.classList.toggle("is-active", active);
+      });
+      panels.forEach((panel, idx) => {
+        const active =
+          (panel.getAttribute("data-gs-panel") || String(idx)) === key;
+        panel.setAttribute("role", "tabpanel");
+        panel.hidden = !active;
+        panel.classList.toggle("is-active", active);
+      });
+    };
+    tabs.forEach((tab, i) => {
+      const key = tab.getAttribute("data-gs-tab") || String(i);
+      listen(tab, (event) => {
+        event.preventDefault();
+        activate(key);
+      });
+      tab.addEventListener("keydown", (event) => {
+        const step = root.closest("[dir]")?.dir === "rtl" ? -1 : 1;
+        const nextIdx = {
+          ArrowLeft: i - step,
+          ArrowRight: i + step,
+          Home: 0,
+          End: tabs.length - 1,
+        }[event.key];
+        if (typeof nextIdx !== "number") return;
+        event.preventDefault();
+        const j = (nextIdx + tabs.length) % tabs.length;
+        const targetKey = tabs[j].getAttribute("data-gs-tab") || String(j);
+        activate(targetKey);
+        tabs[j].focus();
+      });
+    });
+    activate(tabs[0].getAttribute("data-gs-tab") || "0");
+  }
+
+  // 3. Accordion (`data-gs-accordion` container with `data-gs-accordion-trigger` / `data-gs-accordion-panel` or exclusive `<details>`)
+  for (const acc of all(root, "[data-gs-accordion]")) {
+    const triggers = all(acc, "[data-gs-accordion-trigger]");
+    const panels = all(acc, "[data-gs-accordion-panel]");
+    if (triggers.length && triggers.length === panels.length) {
+      triggers.forEach((btn, idx) => {
+        const expanded = btn.getAttribute("aria-expanded") === "true";
+        panels[idx].hidden = !expanded;
+        listen(btn, () => {
+          const next = btn.getAttribute("aria-expanded") !== "true";
+          btn.setAttribute("aria-expanded", String(next));
+          panels[idx].hidden = !next;
+        });
+      });
+    } else {
+      const detailsList = all(acc, "details");
+      detailsList.forEach((item) => {
+        item.addEventListener("toggle", () => {
+          if (!item.open) return;
+          for (const other of detailsList) {
+            if (other !== item && other.open) other.open = false;
+          }
+        });
+      });
+    }
+  }
+
+  // 4. Instant Filter Group (`data-gs-filter-group`, `data-gs-filter-btn="<tag>"`, `data-gs-filter-item="<tags>"`)
+  for (const group of all(root, "[data-gs-filter-group]")) {
+    const buttons = all(group, "[data-gs-filter-btn]");
+    const items = all(group, "[data-gs-filter-item]");
+    const counter = group.querySelector("[data-gs-filter-count]");
+    if (!buttons.length || !items.length) continue;
+    const applyFilter = (tag) => {
+      const norm = (tag || "all").trim().toLowerCase();
+      let shown = 0;
+      for (const item of items) {
+        const raw = (item.getAttribute("data-gs-filter-item") || "")
+          .toLowerCase()
+          .split(/[\s,|]+/)
+          .filter(Boolean);
+        const match = norm === "all" || norm === "" || raw.includes(norm);
+        item.hidden = !match;
+        if (match) shown++;
+      }
+      for (const btn of buttons) {
+        const active =
+          (btn.getAttribute("data-gs-filter-btn") || "all").trim().toLowerCase() ===
+          norm;
+        btn.setAttribute("aria-pressed", String(active));
+        btn.classList.toggle("is-active", active);
+      }
+      if (counter) counter.textContent = shown + " / " + items.length;
+    };
+    buttons.forEach((btn) =>
+      listen(btn, () =>
+        applyFilter(btn.getAttribute("data-gs-filter-btn") || "all"),
+      ),
+    );
+    applyFilter("all");
+  }
+
+  // 5. Up-to-3 Model Compare Drawer (`data-gs-compare-item="<label>"`, `data-gs-compare-open`, `dialog[data-gs-compare-dialog]`)
+  const compareItems = all(root, "[data-gs-compare-item]");
+  const compareDialog = root.querySelector("dialog[data-gs-compare-dialog]");
+  const compareOpeners = all(root, "[data-gs-compare-open]");
+  if (
+    compareItems.length >= 2 &&
+    compareDialog &&
+    typeof compareDialog.showModal === "function"
+  ) {
+    const selected = new Set();
+    const syncCompare = () => {
+      for (const btn of compareOpeners) {
+        btn.disabled = selected.size < 2;
+        const countEl = btn.querySelector("[data-gs-compare-count]");
+        if (countEl) countEl.textContent = selected.size + " / 3";
+      }
+    };
+    compareItems.forEach((el) => {
+      listen(el, () => {
+        if (selected.has(el)) {
+          selected.delete(el);
+          el.setAttribute("aria-pressed", "false");
+          el.classList.remove("is-selected");
+        } else if (selected.size < 3) {
+          selected.add(el);
+          el.setAttribute("aria-pressed", "true");
+          el.classList.add("is-selected");
+        }
+        syncCompare();
+      });
+    });
+    for (const closeBtn of all(compareDialog, "[data-gs-dialog-close]")) {
+      listen(closeBtn, () => compareDialog.close());
+    }
+    compareOpeners.forEach((btn) => {
+      listen(btn, () => {
+        const chosen = Array.from(selected).slice(0, 3);
+        if (chosen.length < 2) return;
+        const table = compareDialog.querySelector("table");
+        if (table) {
+          table.querySelectorAll("thead,tbody").forEach((n) => n.remove());
+          const headRow = table.createTHead().insertRow();
+          const h0 = document.createElement("th");
+          h0.scope = "col";
+          h0.textContent = "Model";
+          headRow.append(h0);
+          for (const item of chosen) {
+            const th = document.createElement("th");
+            th.scope = "col";
+            th.textContent =
+              item.getAttribute("data-gs-compare-item") || item.textContent || "";
+            headRow.append(th);
+          }
+          const tbody = table.createTBody();
+          const specRow = tbody.insertRow();
+          const labelCell = document.createElement("th");
+          labelCell.scope = "row";
+          labelCell.textContent = "Summary";
+          specRow.append(labelCell);
+          for (const item of chosen) {
+            const td = document.createElement("td");
+            td.textContent =
+              item.getAttribute("data-gs-compare-specs") || "—";
+            specRow.append(td);
+          }
+        }
+        compareDialog.showModal();
+      });
+    });
+    syncCompare();
+  }
+
+  // 6. Gallery Thumbnail Switcher & Safe <dialog> Lightbox
+  for (const gallery of all(root, "[data-gs-gallery]")) {
+    const slides = all(gallery, "[data-gs-slide]");
+    const thumbs = all(gallery, "[data-gs-thumb]");
+    const selectSlide = (idx) => {
+      slides.forEach((s, i) => (s.hidden = i !== idx));
+      thumbs.forEach((t, i) => {
+        t.setAttribute("aria-pressed", String(i === idx));
+        t.classList.toggle("is-active", i === idx);
+      });
+    };
+    if (slides.length && thumbs.length === slides.length) {
+      thumbs.forEach((t, i) => listen(t, () => selectSlide(i)));
+      selectSlide(0);
+    }
+    const lightboxTriggers = all(gallery, "[data-gs-lightbox]");
+    if (lightboxTriggers.length) {
+      let dialog = gallery.querySelector("dialog[data-gs-lightbox-dialog]");
+      if (!dialog) {
+        dialog = document.createElement("dialog");
+        dialog.setAttribute("data-gs-lightbox-dialog", "true");
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.textContent = "Close";
+        closeBtn.setAttribute("data-gs-dialog-close", "true");
+        listen(closeBtn, () => dialog.close());
+        dialog.append(closeBtn);
+        gallery.append(dialog);
+      }
+      if (typeof dialog.showModal === "function") {
+        lightboxTriggers.forEach((trigger) => {
+          listen(trigger, () => {
+            const img = trigger.matches("img")
+              ? trigger
+              : trigger.querySelector("img");
+            if (!img) return;
+            const prev = dialog.querySelector("img[data-gs-lightbox-clone]");
+            if (prev) prev.remove();
+            const clone = img.cloneNode(false);
+            clone.setAttribute("data-gs-lightbox-clone", "true");
+            dialog.append(clone);
+            dialog.showModal();
+          });
+        });
+      }
+    }
+  }
+
+  // 7. Gentle Scroll Reveal (`data-gs-reveal`)
+  const reveals = all(root, "[data-gs-reveal]");
+  if (reveals.length) {
+    if (motion.matches || !("IntersectionObserver" in window)) {
+      reveals.forEach((el) => el.classList.add("is-visible"));
+    } else {
+      const obs = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-visible");
+              obs.unobserve(entry.target);
+            }
+          }
+        },
+        { threshold: 0.08 },
+      );
+      reveals.forEach((el) => obs.observe(el));
+      motion.addEventListener("change", () => {
+        if (motion.matches) {
+          obs.disconnect();
+          reveals.forEach((el) => el.classList.add("is-visible"));
+        }
+      });
+    }
+  }
+})();

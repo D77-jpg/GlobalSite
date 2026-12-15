@@ -57,6 +57,46 @@ const primitive = z.discriminatedUnion("type", [
     ...ink,
   }),
 ]);
+const bespokePrimitive = z.discriminatedUnion("type", [
+  z.strictObject({
+    type: z.literal("path"),
+    d: z.string().regex(/^[MLHVCSQTAZmlhvcsqtaz0-9.,\s+-]{2,600}$/),
+    ...ink,
+  }),
+  z.strictObject({
+    type: z.literal("circle"),
+    cx: coordinate,
+    cy: coordinate,
+    r: length.max(16),
+    ...ink,
+  }),
+  z.strictObject({
+    type: z.literal("rect"),
+    x: coordinate,
+    y: coordinate,
+    width: length,
+    height: length,
+    rx: z.number().min(0).max(16).optional(),
+    ...ink,
+  }),
+  z.strictObject({
+    type: z.literal("line"),
+    x1: coordinate,
+    y1: coordinate,
+    x2: coordinate,
+    y2: coordinate,
+    ...ink,
+  }),
+  z.strictObject({
+    type: z.literal("polygon"),
+    points: z
+      .string()
+      .min(11)
+      .max(600)
+      .regex(/^[0-9., ]+$/),
+    ...ink,
+  }),
+]);
 type Primitive = z.infer<typeof primitive>;
 type Point = [number, number];
 const command = /^[a-z]$/i;
@@ -254,7 +294,30 @@ export const brandMarkSpecSchema = z
       }),
     "Expected visible, adaptive geometry inside the safe area",
   );
-export type BrandMarkSpec = z.infer<typeof brandMarkSpecSchema>;
+export const bespokeBrandMarkSpecSchema = z
+  .strictObject({
+    viewBox: z.literal("0 0 40 40").optional(),
+    concept: z
+      .string()
+      .trim()
+      .min(2)
+      .max(120)
+      .refine((v) => !/[<>]|https?:|javascript:|url\s*\(/i.test(v)),
+    wordmarkCase: z.enum(["original", "upper", "title"]),
+    wordmarkTracking: z.enum(["tight", "normal", "wide"]),
+    accentColor: z.string().regex(hex).optional(),
+    primitives: z.array(bespokePrimitive).min(1).max(12),
+  })
+  .refine(
+    (spec) =>
+      spec.primitives.every(fits) &&
+      spec.primitives.some((p) => {
+        const { stroke, fill } = paints(p);
+        return stroke === "currentColor" || fill === "currentColor";
+      }),
+    "Expected visible, adaptive geometry inside the safe area",
+  );
+export type BrandMarkSpec = z.infer<typeof bespokeBrandMarkSpecSchema>;
 
 function shape(p: Primitive, accent: string) {
   const { stroke, fill, width } = paints(p);
@@ -319,9 +382,9 @@ function shape(p: Primitive, accent: string) {
 export function compileBrandWordmarkSvg(
   siteName: string,
   input: unknown,
-  options: { decorative?: boolean; style?: BrandMarkStyle } = {},
+  options: { decorative?: boolean; style?: BrandMarkStyle; expanded?: boolean } = {},
 ) {
-  const parsed = brandMarkSpecSchema.safeParse(input);
+  const parsed = (options.expanded ? bespokeBrandMarkSpecSchema : brandMarkSpecSchema).safeParse(input);
   if (!parsed.success) return wordmarkSvg(siteName, options);
   const spec = parsed.data;
   const name = cleanBrandName(siteName);
@@ -364,8 +427,8 @@ export function compileBrandWordmarkSvg(
   );
 }
 
-export function compileFaviconSvg(input: unknown, bgHex?: string) {
-  const spec = brandMarkSpecSchema.safeParse(input);
+export function compileFaviconSvg(input: unknown, bgHex?: string, expanded = false) {
+  const spec = (expanded ? bespokeBrandMarkSpecSchema : brandMarkSpecSchema).safeParse(input);
   if (!spec.success) return faviconSvg(bgHex);
   const bg = bgHex && hex.test(bgHex) ? bgHex : "#101113";
   const [r, g, b] = bg

@@ -10,6 +10,11 @@ import {
 import { sectionClasses, needsEditorialLayout } from "./section-design.service";
 import { composition as compositionSchema } from "../validators/sites.validator";
 import {
+  compileBespokePage,
+  type BespokeDesignSystem,
+  type BespokeSource,
+} from "./bespoke-compiler.service";
+import {
   creativeDesignSchema,
   compileEditorialLayout,
   type CreativeDesign,
@@ -106,6 +111,7 @@ export type SnapshotPage = {
     composition?: Record<string, unknown>;
     creative?: CreativeDesign;
   };
+  bespokeSource?: BespokeSource | null;
   blocks: SnapshotBlock[];
 };
 
@@ -125,6 +131,8 @@ export type SnapshotSite = {
   id?: string;
   revision?: number;
   name: string;
+  renderMode?: "structured" | "bespoke";
+  bespokeDesignSystem?: BespokeDesignSystem | null;
   businessBrief?: string;
   templateId?: string;
   language?: string;
@@ -319,8 +327,11 @@ export function pageComposition(s: Snapshot, p?: SnapshotPage | null) {
 // their own creative palettes. Explicitly selected image assets always win.
 export function siteBrandMark(s: Snapshot) {
   if (s.site.logoId) return undefined;
-  return s.site.designDirection?.creative?.brandMark ??
-    s.pages.find((page) => page.path === "/")?.presentation?.creative?.brandMark;
+  return (
+    s.site.bespokeDesignSystem?.brandMark ??
+    s.site.designDirection?.creative?.brandMark ??
+    s.pages.find((page) => page.path === "/")?.presentation?.creative?.brandMark
+  );
 }
 
 export function pageCreative(
@@ -863,6 +874,9 @@ export function renderStaticPage(
   p: SnapshotPage,
   options?: StaticRenderOptions & { structuredData?: (file: string, data: string) => void },
 ) {
+  if (s.site.renderMode === "bespoke" && p.bespokeSource) {
+    return compileBespokePage(s, p, options).html;
+  }
   const copy = getStorefrontCopy(s.site.language);
   const canonical = new URL(
     p.path.endsWith("/") ? p.path : p.path + "/",

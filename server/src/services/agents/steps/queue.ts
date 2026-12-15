@@ -320,7 +320,11 @@ export async function queueAgent(
         ) ??
         planNodes.find((n) => n.type === "solution") ??
         planNodes.find((n) => n.type !== "home");
-      const paired = !!(site.plan?.strategy || coffeeHome);
+      const paired = !!(
+        site.plan?.strategy ||
+        coffeeHome ||
+        (site.renderMode === "bespoke" && representative)
+      );
       const designUnit: Partial<AgentStepUnit> = {
         key: "design",
         ...(previousDesign

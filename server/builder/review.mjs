@@ -13,9 +13,11 @@ const contentType = (n) =>
       ? "text/css"
       : n.endsWith(".webp")
         ? "image/webp"
-        : n.endsWith(".ttf")
-          ? "font/ttf"
-          : "application/octet-stream";
+        : n.endsWith(".woff2")
+          ? "font/woff2"
+          : n.endsWith(".ttf")
+            ? "font/ttf"
+            : "application/octet-stream";
 const browser = await chromium.launch({
   headless: true,
   args: [
@@ -83,7 +85,8 @@ try {
         ).length,
         // S35 acceptance fix: rendered image count and labelled AI illustrations.
         images: document.images.length,
-        conceptImages: document.querySelectorAll(".concept-note").length,
+        conceptImages: document.querySelectorAll(".concept-note").length +
+          document.querySelectorAll(".gs-concept-caption").length,
         // S36 review fix: the header repeats its links in the collapsed mobile
         // menu. Read links only from navigation containers rendered at this
         // width (not display:none, not inside a closed menu, hidden, inert or
@@ -113,14 +116,15 @@ try {
         sections: [...document.querySelectorAll("main>section")].map((n) => {
           const box = n.getBoundingClientRect();
           return {
-            id: n.id,
+            id: n.getAttribute("data-section-id") || n.id,
             height: Math.round(box.height),
             words: (n.innerText ?? "").split(/\s+/).filter(Boolean).length,
             images: n.querySelectorAll("img").length,
             broken: [...n.querySelectorAll("img")].filter(
               (img) => !img.complete || !img.naturalWidth,
             ).length,
-            concepts: n.querySelectorAll(".concept-note").length,
+            concepts: n.querySelectorAll(".concept-note, .gs-concept-caption")
+              .length,
             frame: [...n.classList].find((c) => c.startsWith("frame-")) ?? null,
             media: [...n.querySelectorAll("img")].map((img) => {
               const r = img.getBoundingClientRect(),
@@ -149,8 +153,14 @@ try {
     if (width === 1440 || width === 390) {
       guardrails.push(
         await page.evaluate(() => {
-          const hero = document.querySelector("main .hero");
-          const cta = hero?.querySelector(".cta")?.getBoundingClientRect();
+          const hero =
+            document.querySelector("main .hero") ??
+            document.querySelector('main [data-section-id="hero"]') ??
+            document.querySelector("main > section:first-of-type");
+          const cta = (
+            hero?.querySelector(".cta") ??
+            hero?.querySelector("a[href], button")
+          )?.getBoundingClientRect();
           const quote = document.querySelector(".quote-bar");
           const all = (selector) => [...document.querySelectorAll(selector)];
           return {
@@ -190,7 +200,7 @@ try {
                 ];
               }),
             ),
-            navLinkWrapped: all(".desktop-nav a").some(
+            navLinkWrapped: all(".desktop-nav a, header nav a").some(
               (el) =>
                 el.clientHeight >
                 parseFloat(getComputedStyle(el).lineHeight) * 1.8,

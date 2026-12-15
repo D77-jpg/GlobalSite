@@ -146,7 +146,7 @@ function photoDirection(input: ImageRequest) {
     campaign && !mood && !layout && input.artDirectionNote?.trim(),
     input.subject,
     input.visualAnchor,
-    "Strictly zero text, zero letters, zero digits, zero labels, zero brand logos, zero screen readouts or engraved markings on machines or packaging. No watermarks, fake certification marks, badges or garbled typography.",
+    "Strictly zero text, zero letters, zero digits, zero labels, zero brand logos, zero screen readouts or engraved markings on machines or packaging. Abstract non-textual luminous waveform or soft status glow is permitted on instrument displays. No watermarks, fake certification marks, badges or garbled typography.",
   ]
     .filter(Boolean)
     .join(" ");

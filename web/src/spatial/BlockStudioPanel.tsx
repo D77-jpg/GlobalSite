@@ -18,6 +18,7 @@ import { api, ApiError } from "../api";
 import type { Locale } from "../i18n";
 import { diffPageDraft, type PageDiffItem } from "../page-diff";
 import { siteMessages } from "../sites-i18n";
+import { BespokeStudioPanel } from "./BespokeStudioPanel";
 
 type Role = "admin" | "editor" | "viewer";
 type Row = Record<string, any>;
@@ -161,6 +162,12 @@ function revisionSummaryLabel(summary: string, zh: boolean): string {
   }
   if (summary.startsWith("block.rewritten:")) {
     return zh ? "单区块 AI 微调" : "Block AI rewrite";
+  }
+  if (summary.startsWith("slot.edited:")) {
+    return zh ? "原创画布无损微调" : "Bespoke slot edit";
+  }
+  if (summary.startsWith("section.rewritten:")) {
+    return zh ? "单区块 AI 重写" : "Section AI rewrite";
   }
   const map: Record<string, [string, string]> = {
     "page.created": ["初始创建", "Initial version"],
@@ -545,6 +552,22 @@ export function BlockStudioPanel({
       <div className="sn-block-empty">
         <span>{zh ? "请先选择一个页面" : "Select a page first"}</span>
       </div>
+    );
+  }
+
+  if (mode === "blocks" && original.bespokeSource) {
+    return (
+      <BespokeStudioPanel
+        pageId={pageId}
+        page={original}
+        locale={locale}
+        role={role}
+        onSaved={(updated) => {
+          setOriginal(updated);
+          setDraft(JSON.parse(JSON.stringify(updated)));
+          onPageSaved();
+        }}
+      />
     );
   }
 

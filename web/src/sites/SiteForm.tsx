@@ -54,11 +54,15 @@ export function SiteForm({
     products = useLoad("/products?limit=100"),
     assets = useLoad("/assets?limit=100"),
     [ids, setIds] = useState<string[]>(site?.productIds ?? []),
+    [styleRefIds, setStyleRefIds] = useState<string[]>(
+      site?.styleReferenceAssetIds ?? [],
+    ),
     [filter, setFilter] = useState(""),
     { register, handleSubmit, watch, formState } = useForm<any>({
       defaultValues: site
         ? {
             ...site,
+            renderMode: site.renderMode ?? "structured",
             targetMarkets: site.targetMarkets.join(", "),
             language: site.language ?? "en",
             channelWhatsapp: site.brandChannels?.whatsapp ?? "",
@@ -71,6 +75,7 @@ export function SiteForm({
         : {
             name: "",
             templateId: "machinery",
+            renderMode: "structured",
             targetMarkets: "United States",
             language: "en",
             brandColor: "#126a54",
@@ -86,9 +91,17 @@ export function SiteForm({
     });
   const brief = String(watch("businessBrief") ?? "");
   const selectedLang = String(watch("language") ?? site?.language ?? "en");
+  const selectedRenderMode = String(
+    watch("renderMode") ?? site?.renderMode ?? "structured",
+  );
   const initialIdsKey = [...(site?.productIds ?? [])].sort().join(",");
   const currentIdsKey = [...ids].sort().join(",");
-  const hasUnsavedChanges = formState.isDirty || initialIdsKey !== currentIdsKey;
+  const initialStyleRefKey = [...(site?.styleReferenceAssetIds ?? [])].sort().join(",");
+  const currentStyleRefKey = [...styleRefIds].sort().join(",");
+  const hasUnsavedChanges =
+    formState.isDirty ||
+    initialIdsKey !== currentIdsKey ||
+    initialStyleRefKey !== currentStyleRefKey;
   const available = (products.data?.items ?? []).filter(
     (p: Row) => p.status !== "archived",
   );
@@ -155,6 +168,8 @@ export function SiteForm({
             name: v.name,
             businessBrief: v.businessBrief ?? site?.businessBrief ?? "",
             templateId: v.templateId,
+            renderMode: v.renderMode === "bespoke" ? "bespoke" : "structured",
+            styleReferenceAssetIds: styleRefIds,
             targetMarkets: split(v.targetMarkets),
             language: v.language || site?.language || "en",
             brandColor: site?.brandColor ?? "#126a54",
@@ -216,6 +231,20 @@ export function SiteForm({
                   ))}
               </select>
             </label>
+            <label>
+              {text("建站设计引擎", "Design engine")}
+              <select
+                aria-label={text("建站设计引擎", "Design engine")}
+                {...register("renderMode")}
+              >
+                <option value="structured">
+                  {text("标准组件建站（稳健结构化）", "Structured Components")}
+                </option>
+                <option value="bespoke">
+                  {text("白纸原创设计模式（千站千样）", "Bespoke Studio (Original HTML/CSS)")}
+                </option>
+              </select>
+            </label>
             {site && (
               <label>
                 {text("站点状态", "Site status")}
@@ -230,6 +259,57 @@ export function SiteForm({
             )}
           </div>
         </FormCard>
+
+        {selectedRenderMode === "bespoke" && (
+          <FormCard
+            title={text("风格参考图（私有灵感，不对外发布）", "Private style references (never published)")}
+            hint={text(
+              "最多勾选 3 张素材库图片，仅用于视觉方向参考，绝不复制原文或打入成品包。",
+              "Pick up to 3 image assets as private aesthetic guidance only; never bundled into releases.",
+            )}
+            aside={
+              <span className="mac-form-count">
+                <strong>{styleRefIds.length}</strong>/3
+              </span>
+            }
+          >
+            <div className="mac-product-grid" role="group" aria-label={text("风格参考图", "Style references")}>
+              {(assets.data?.items ?? [])
+                .filter((item: Row) => item.mime?.startsWith("image/"))
+                .slice(0, 24)
+                .map((item: Row) => {
+                  const picked = styleRefIds.includes(item.id);
+                  const atLimit = !picked && styleRefIds.length >= 3;
+                  return (
+                    <label
+                      key={item.id}
+                      className={
+                        "mac-product-option" +
+                        (picked ? " is-picked" : "") +
+                        (atLimit ? " is-disabled" : "")
+                      }
+                    >
+                      <input
+                        type="checkbox"
+                        checked={picked}
+                        disabled={atLimit}
+                        onChange={(e) =>
+                          setStyleRefIds((old) =>
+                            e.target.checked
+                              ? old.length >= 3
+                                ? old
+                                : [...old, item.id]
+                              : old.filter((x) => x !== item.id),
+                          )
+                        }
+                      />
+                      <span className="mac-product-name">{item.fileName}</span>
+                    </label>
+                  );
+                })}
+            </div>
+          </FormCard>
+        )}
 
         <FormCard
           title={text("市场与业务", "Markets and business")}

@@ -27,6 +27,11 @@ import { standaloneWordmarkSvg } from "../services/brand-mark.service";
 import { canvasCheckup } from "../services/canvas-checkup.service";
 import { rewritePageBlock } from "../services/block-rewrite.service";
 import {
+  patchBespokeSlot,
+  readTrustedInteractRuntime,
+  rewriteBespokeSection,
+} from "../services/bespoke-edit.service";
+import {
   cloneSiteLocale,
   expandGeoLandingPages,
   llmsPreview,
@@ -556,6 +561,43 @@ r.post(
         actor(req),
       ),
     );
+  }),
+);
+r.patch(
+  "/pages/:id/bespoke-slot",
+  edit,
+  wrap(async (req, res) => {
+    ok(res, await patchBespokeSlot(id(req), req.body, actor(req)));
+  }),
+);
+r.post(
+  "/pages/:id/sections/:sectionId/rewrite",
+  edit,
+  wrap(async (req, res) => {
+    const key = z.string().uuid().parse(req.headers["idempotency-key"]);
+    ok(
+      res,
+      await rewriteBespokeSection(
+        id(req),
+        String(req.params.sectionId ?? ""),
+        req.body,
+        key,
+        actor(req),
+      ),
+    );
+  }),
+);
+r.get(
+  "/pages/:id/interact.js",
+  wrap(async (req, res) => {
+    await sites.ownedPage(id(req));
+    res.set({
+      "Content-Type": "application/javascript; charset=utf-8",
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+      "X-Robots-Tag": "noindex, nofollow",
+    });
+    return res.status(200).send(readTrustedInteractRuntime());
   }),
 );
 r.post(

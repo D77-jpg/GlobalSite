@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { objectId, revision } from "./catalog.validator";
+import {
+  bespokeDesignSystemSchema,
+  bespokeSourceSchema,
+} from "../services/bespoke-compiler.service";
 import { creativeDesignSchema, lightingMoodSchema } from "../services/creative-compiler.service";
 export const templates = [
   { id: "adaptive", name: "Agent-composed website", industry: "adaptive" },
@@ -117,8 +121,12 @@ export const brandChannels = z
     ]).optional(),
   })
   .strict();
+export const renderMode = z.enum(["structured", "bespoke"]);
 export const siteInput = z
   .object({
+    renderMode: renderMode.optional(),
+    styleReferenceAssetIds: z.array(objectId).max(3).optional(),
+    bespokeDesignSystem: bespokeDesignSystemSchema.nullable().optional(),
     buyerProfile: buyerProfile.optional(),
     brandChannels: brandChannels.optional(),
     businessBrief: z.string().trim().max(2000).optional(),
@@ -137,7 +145,13 @@ export const siteInput = z
     status: z.enum(["draft", "archived"]).default("draft"),
   })
   .strict()
-  .refine((x) => new Set(x.productIds).size === x.productIds.length);
+  .refine(
+    (x) =>
+      new Set(x.productIds).size === x.productIds.length &&
+      (!x.styleReferenceAssetIds ||
+        new Set(x.styleReferenceAssetIds).size ===
+          x.styleReferenceAssetIds.length),
+  );
 export const sitePatch = z.object({ revision, data: siteInput }).strict();
 export const storefrontTheme = z.enum([
   "precision-industrial",
@@ -546,17 +560,23 @@ export const pageInput = z
     title: z.string().trim().min(1).max(100),
     metaDescription: z.string().max(200),
     presentation: presentation.optional(),
+    bespokeSource: bespokeSourceSchema.optional(),
     refs: z.array(factRef).max(50),
-    blocks: z.array(block).min(1).max(32),
+    blocks: z.array(block).max(32),
   })
   .strict()
-  .refine((x) => new Set(x.blocks.map((b) => b.key)).size === x.blocks.length);
+  .refine(
+    (x) =>
+      (x.blocks.length >= 1 || !!x.bespokeSource) &&
+      new Set(x.blocks.map((b) => b.key)).size === x.blocks.length,
+  );
 export const designDirection = z
   .object({
     key: z.enum(["primary", "alternate"]),
     label: z.string().trim().min(1).max(80),
     rationale: z.string().trim().min(1).max(500),
     page: pageInput.refine((p) => !!p.presentation),
+    bespokeDesignSystem: bespokeDesignSystemSchema.optional(),
     detail: z
       .object({
         nodeKey: key,
@@ -571,6 +591,7 @@ export const designPageOutput = z
     label: z.string().min(1).max(80),
     rationale: z.string().min(1).max(500),
     page: pageInput.refine((p) => !!p.presentation),
+    bespokeDesignSystem: bespokeDesignSystemSchema.optional(),
   })
   .strict();
 export const directionOutput = z.object({ proposal: designDirection }).strict();
@@ -582,6 +603,14 @@ export const designOutput = z
   .refine((d) => new Set(d.directions.map((v) => v.key)).size === 2)
   .refine((d) => {
     const [a, b] = d.directions.map((v) => v.page);
+    if (a.bespokeSource && b.bespokeSource) {
+      return (
+        a.bespokeSource.html !== b.bespokeSource.html ||
+        a.bespokeSource.css !== b.bespokeSource.css ||
+        d.directions[0].bespokeDesignSystem?.brandCss !==
+          d.directions[1].bespokeDesignSystem?.brandCss
+      );
+    }
     return (
       JSON.stringify([
         a.presentation?.visualStyle,

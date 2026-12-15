@@ -1,0 +1,360 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { z } from "zod";
+import {
+  bespokePageBudget,
+  isBespokeRun,
+  loadBespokeDesignRules,
+  parseBespokeAgentOutput,
+} from "../src/services/agents/bespoke-prompts";
+import { unitPrompt } from "../src/services/agents/prompts";
+import {
+  prepareBespokeContentPage,
+  prepareDesignPage,
+  validationFeedback,
+} from "../src/services/agents/validation";
+import { buildImagePrompt } from "../src/services/image-studio.service";
+import { designDirections } from "../src/services/agents/runtime";
+import type { AgentRunDoc, AgentStepUnit } from "../src/services/agents/types";
+
+const ASSET_ID = "660000000000000000000001";
+const FACT_ID = "660000000000000000000011";
+const PROD_ID = "660000000000000000000021";
+
+function makeBespokeRun(overrides: Partial<AgentRunDoc> = {}): AgentRunDoc {
+  return {
+    _id: "660000000000000000000099" as any,
+    organizationId: "660000000000000000000088" as any,
+    kind: "site.agent",
+    siteId: "660000000000000000000077" as any,
+    step: "design",
+    lockKey: "content",
+    active: true,
+    status: "running",
+    cancelRequested: false,
+    retryGeneration: 0,
+    actorId: "660000000000000000000066" as any,
+    requestKey: "req-1",
+    requestHash: "hash-1",
+    inputSummary: { siteName: "Nordkapp Metal", pages: 2, products: 1, confirmedFacts: 1 },
+    inputSnapshot: {
+      pages: [],
+      site: {
+        id: "660000000000000000000077",
+        name: "Nordkapp Metal",
+        templateId: "adaptive",
+        renderMode: "bespoke",
+        targetMarkets: ["Germany", "Sweden"],
+        language: "en",
+        brandColor: "#14532d",
+        productIds: [PROD_ID],
+        businessBrief: "Nordic architectural aluminum seating for public spaces.",
+        styleReferenceAssetIds: ["660000000000000000000002"],
+        plan: {
+          nodes: [
+            {
+              key: "home",
+              path: "/",
+              title: "Home",
+              type: "home",
+              parentKey: null,
+              productId: null,
+              keywords: ["architectural seating"],
+              intent: "source",
+            },
+            {
+              key: "nk-bench",
+              path: "/products/nk-bench",
+              title: "NK-Bench",
+              type: "product",
+              parentKey: "home",
+              productId: PROD_ID,
+              keywords: ["aluminum bench"],
+              intent: "source",
+            },
+          ],
+          keywords: [{ term: "architectural seating", intent: "source", cluster: "core" }],
+          clusters: [{ key: "core", label: "Core", intent: "source", keywords: ["architectural seating"] }],
+        },
+        revision: 1,
+        planRevision: 1,
+      },
+      products: [
+        {
+          id: PROD_ID,
+          name: "NK-Bench",
+          category: "Seating",
+          assetIds: [ASSET_ID],
+          revision: 1,
+        },
+      ],
+      facts: [
+        {
+          id: FACT_ID,
+          subjectType: "product",
+          subjectId: PROD_ID,
+          type: "product.moq",
+          value: "12",
+          unit: "units",
+          status: "confirmed",
+          revision: 2,
+        },
+      ],
+      pendingTypes: [],
+    },
+    steps: [],
+    tokens: 0,
+    elapsedMs: 0,
+    errorCode: null,
+    createdAt: new Date("2026-12-15T00:00:00Z"),
+    updatedAt: new Date("2026-12-15T00:00:00Z"),
+    ...overrides,
+  } as unknown as AgentRunDoc;
+}
+
+const VALID_PRIMARY_ENVELOPE = `
+<<<TITLE>>>
+Nordkapp Metal — Architectural Aluminum Seating
+<<<META_DESCRIPTION>>>
+Nordic precision seating crafted for civic plazas and transit hubs.
+<<<DESIGN_MANIFESTO>>>
+Gallery-grade Nordic daylight canvas with hairline grid rules and serif editorial display headings.
+<<<LIGHTING_MOOD>>>
+nordic-daylight
+<<<BRAND_MARK_JSON>>>
+{
+  "viewBox": "0 0 40 40",
+  "concept": "Interlocked aluminum extrusion ribs",
+  "wordmarkCase": "upper",
+  "wordmarkTracking": "wide",
+  "primitives": [
+    { "type": "rect", "x": 6, "y": 6, "width": 6, "height": 28, "rx": 1 },
+    { "type": "rect", "x": 17, "y": 6, "width": 6, "height": 28, "rx": 1 },
+    { "type": "rect", "x": 28, "y": 6, "width": 6, "height": 28, "rx": 1 },
+    { "type": "line", "x1": 6, "y1": 20, "x2": 34, "y2": 20, "strokeWidth": 2 },
+    { "type": "circle", "cx": 14, "cy": 12, "r": 1.5 },
+    { "type": "circle", "cx": 26, "cy": 28, "r": 1.5 },
+    { "type": "line", "x1": 12, "y1": 8, "x2": 28, "y2": 32, "strokeWidth": 1.5 }
+  ]
+}
+<<<BRAND_CSS>>>
+:root { --bg: #F6F4EE; --ink: #121512; --accent: #14532D; }
+body { background: var(--bg); color: var(--ink); font-family: "Inter", sans-serif; }
+<<<HEADER_HTML>>>
+<header class="nk-header"><a href="/">{{brand-mark}}</a><nav><a href="/products/nk-bench">NK-Bench</a></nav></header>
+<<<FOOTER_HTML>>>
+<footer class="nk-footer"><p>Nordkapp Metal</p></footer>
+<<<PAGE_HTML>>>
+<section data-section-id="hero" class="nk-hero">
+  <span data-gs-decorative-index="01">01</span>
+  <h1 data-editable="hero-h1">Nordic Architectural Seating</h1>
+  <p data-editable="hero-lead">Minimum order starts at <span data-fact-ref="${FACT_ID}:2">{{fact:${FACT_ID}}}</span>.</p>
+  <img src="asset://${ASSET_ID}" alt="NK-Bench in Nordic daylight" />
+</section>
+<section data-section-id="rfq" class="nk-rfq">
+  <div data-gs-inquiry-mount="true"></div>
+</section>
+<<<PAGE_CSS>>>
+.nk-hero { display: grid; grid-template-columns: 7fr 5fr; gap: 3rem; padding: 4rem 2rem; }
+@media (max-width: 768px) { .nk-hero { grid-template-columns: 1fr; } }
+`;
+
+test("S66-B: bespokePageBudget sizes lean vs full catalogs dynamically and rules load cleanly", () => {
+  const rules = loadBespokeDesignRules();
+  assert.ok(rules.includes("<<<PAGE_HTML>>>"));
+  assert.ok(rules.includes("asset://<24-hex-id>"));
+
+  const lean = bespokePageBudget(2, 12);
+  assert.equal(lean.minPages, 5);
+  assert.equal(lean.maxPages, 7);
+
+  const full = bespokePageBudget(8, 40);
+  assert.equal(full.minPages, 8);
+  assert.equal(full.maxPages, 15);
+});
+
+test("S66-B: bespokeUnitPrompt switches on renderMode=bespoke and leaves structured runs untouched", () => {
+  const bespokeRun = makeBespokeRun({ step: "design" });
+  bespokeRun.inputSnapshot.site.language = "de";
+  const unit: AgentStepUnit = {
+    key: "primary-home",
+    directionKey: "primary",
+    pageKind: "home",
+    node: bespokeRun.inputSnapshot.site.plan!.nodes[0],
+    status: "pending",
+    attempts: 0,
+    output: null,
+    tokens: 0,
+    elapsedMs: 0,
+    errorCode: null,
+    history: [],
+  };
+
+  assert.equal(isBespokeRun(bespokeRun), true);
+  const p = unitPrompt(bespokeRun, unit);
+  assert.equal((p.input as { bespokeEnvelope?: boolean }).bespokeEnvelope, true);
+  assert.ok(p.system.includes('Target native language: "de"'));
+  assert.ok(p.system.includes("<<<BRAND_CSS>>>"));
+
+  const structuredRun = makeBespokeRun({ step: "research" });
+  structuredRun.inputSnapshot.site.renderMode = "structured";
+  assert.equal(isBespokeRun(structuredRun), false);
+  const sp = unitPrompt(structuredRun, { ...unit, key: "research" });
+  assert.equal((sp.input as { bespokeEnvelope?: boolean }).bespokeEnvelope, undefined);
+});
+
+test("S66-B: parseBespokeAgentOutput + prepareDesignPage parses expanded 7-primitive brandMark and enforces distinct directions", () => {
+  const run = makeBespokeRun({ step: "design" });
+  const homeNode = run.inputSnapshot.site.plan!.nodes[0];
+  const detailNode = run.inputSnapshot.site.plan!.nodes[1];
+
+  const primaryHomeUnit: AgentStepUnit = {
+    key: "primary-home",
+    directionKey: "primary",
+    pageKind: "home",
+    node: homeNode,
+    status: "pending",
+    attempts: 1,
+    output: null,
+    tokens: 0,
+    elapsedMs: 0,
+    errorCode: null,
+    history: [],
+  };
+
+  const parsed = parseBespokeAgentOutput({ rawEnvelope: VALID_PRIMARY_ENVELOPE }, run, primaryHomeUnit);
+  assert.equal(parsed.compilerErrors.length, 0);
+  assert.equal(parsed.lightingMood, "nordic-daylight");
+  assert.equal(parsed.bespokeDesignSystem?.brandMark?.primitives.length, 7);
+  assert.equal(parsed.page.refs.length, 1);
+  assert.equal(parsed.page.refs[0].factId, FACT_ID);
+
+  const preparedPrimary = prepareDesignPage(run, primaryHomeUnit, {
+    rawEnvelope: VALID_PRIMARY_ENVELOPE,
+  });
+  assert.ok(preparedPrimary.bespokeDesignSystem?.brandCss.includes("--bg: #F6F4EE"));
+
+  // Register primary home succeeded on run, then verify alternate cannot clone it
+  run.steps = [
+    { ...primaryHomeUnit, status: "succeeded", output: preparedPrimary },
+    {
+      ...primaryHomeUnit,
+      key: "primary-detail",
+      pageKind: "detail",
+      node: detailNode,
+      status: "succeeded",
+      output: {
+        label: "Bespoke Primary Direction",
+        rationale: "Detail page",
+        page: preparedPrimary.page,
+      },
+    },
+  ];
+
+  const altHomeUnit: AgentStepUnit = {
+    ...primaryHomeUnit,
+    key: "alternate-home",
+    directionKey: "alternate",
+  };
+
+  assert.throws(
+    () => prepareDesignPage(run, altHomeUnit, { rawEnvelope: VALID_PRIMARY_ENVELOPE }),
+    (err: unknown) => {
+      assert.ok(err instanceof z.ZodError);
+      const fb = validationFeedback(err);
+      assert.ok(fb.some((i) => i.qualityCode === "CONTENT_DIRECTIONS_REQUIRED"));
+      return true;
+    },
+  );
+
+  // Distinct alternate passes and flows cleanly through designDirections()
+  const altEnvelope = VALID_PRIMARY_ENVELOPE.replace("#F6F4EE", "#0D1014").replace(
+    "grid-template-columns: 7fr 5fr",
+    "grid-template-columns: 1fr",
+  );
+  const preparedAlt = prepareDesignPage(run, altHomeUnit, { rawEnvelope: altEnvelope });
+  run.steps.push(
+    { ...altHomeUnit, status: "succeeded", output: preparedAlt },
+    {
+      ...altHomeUnit,
+      key: "alternate-detail",
+      pageKind: "detail",
+      node: detailNode,
+      status: "succeeded",
+      output: {
+        label: "Bespoke Alternate Direction",
+        rationale: "Alt detail",
+        page: preparedAlt.page,
+      },
+    },
+  );
+  const dirs = designDirections(run);
+  assert.equal(dirs.directions.length, 2);
+  assert.ok(dirs.directions[0].bespokeDesignSystem?.brandCss.includes("#F6F4EE"));
+  assert.ok(dirs.directions[1].bespokeDesignSystem?.brandCss.includes("#0D1014"));
+});
+
+test("S66-B: prepareBespokeContentPage surfaces compiler security errors & unsourced claims for bounded self-repair", () => {
+  const run = makeBespokeRun({ step: "content" });
+  const detailUnit: AgentStepUnit = {
+    key: "nk-bench",
+    node: run.inputSnapshot.site.plan!.nodes[1],
+    status: "pending",
+    attempts: 1,
+    output: null,
+    tokens: 0,
+    elapsedMs: 0,
+    errorCode: null,
+    history: [],
+  };
+
+  const xssEnvelope = `
+<<<TITLE>>>
+NK-Bench Spec
+<<<META_DESCRIPTION>>>
+Aluminum bench specs.
+<<<PAGE_HTML>>>
+<section data-section-id="hero"><script>alert(1)</script><h1>NK-Bench</h1></section>
+<<<PAGE_CSS>>>
+.x { color: red; }
+`;
+  assert.throws(
+    () => prepareBespokeContentPage(run, detailUnit, { rawEnvelope: xssEnvelope }),
+    (err: unknown) => {
+      assert.ok(err instanceof z.ZodError);
+      const fb = validationFeedback(err);
+      assert.ok(fb.some((i) => i.qualityCode?.startsWith("BESPOKE_")));
+      return true;
+    },
+  );
+
+  const unsourcedEnvelope = `
+<<<TITLE>>>
+NK-Bench Spec
+<<<META_DESCRIPTION>>>
+Aluminum bench specs.
+<<<PAGE_HTML>>>
+<section data-section-id="hero"><h1>NK-Bench</h1><p>Certified for 999 years with 50000 tons annual capacity.</p></section>
+<<<PAGE_CSS>>>
+.x { padding: 2rem; }
+`;
+  assert.throws(
+    () => prepareBespokeContentPage(run, detailUnit, { rawEnvelope: unsourcedEnvelope }),
+    (err: unknown) => {
+      assert.ok(err instanceof z.ZodError);
+      const fb = validationFeedback(err);
+      assert.ok(fb.some((i) => i.qualityCode === "CONTENT_UNSOURCED_NUMBER"));
+      return true;
+    },
+  );
+});
+
+test("S66-B: image prompt keeps strict zero-text guardrail while allowing abstract luminous display glow", () => {
+  const prompt = buildImagePrompt({
+    composition: "campaign",
+    subject: "Benchtop optical analyzer in cleanroom",
+    lightingMood: "clinical-bright",
+  });
+  assert.ok(prompt.includes("Strictly zero text, zero letters, zero digits"));
+  assert.ok(prompt.includes("Abstract non-textual luminous waveform"));
+});

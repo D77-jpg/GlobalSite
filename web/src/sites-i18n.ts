@@ -108,6 +108,22 @@ export const siteMessages = {
     "服务商未返回可用的图片。",
     "The provider did not return a usable image.",
   ],
+  SLOT_NOT_FOUND: [
+    "未在当前页面找到对应的可编辑槽位。",
+    "Editable slot not found on this page.",
+  ],
+  SECTION_NOT_FOUND: [
+    "未在当前页面找到对应的区块标识。",
+    "Target section was not found on this page.",
+  ],
+  NOT_BESPOKE_PAGE: [
+    "当前页面未启用原创画布模式，请使用标准区块编辑。",
+    "This page is not a bespoke canvas page; use standard block editing.",
+  ],
+  BESPOKE_COMPILE_FAILED: [
+    "内容未通过安全与排版校验，请调整后再试。",
+    "Output failed security or layout checks; adjust and retry.",
+  ],
   previewSite: ["预览网站", "Preview website"],
   previewNeedsBuild: [
     "还没有可预览的网站。请到“预览和上线”生成网站预览。",

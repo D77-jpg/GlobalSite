@@ -64,7 +64,12 @@ export function designDirections(run: AgentRunDoc) {
           (u) => u.directionKey === key && u.pageKind === "detail",
         );
         const homeOut = home?.output as
-          | { label?: string; rationale?: string; page?: unknown }
+          | {
+              label?: string;
+              rationale?: string;
+              page?: unknown;
+              bespokeDesignSystem?: unknown;
+            }
           | undefined;
         const detailOut = detail?.output as { page?: unknown } | undefined;
         return {
@@ -72,6 +77,9 @@ export function designDirections(run: AgentRunDoc) {
           label: homeOut?.label,
           rationale: homeOut?.rationale,
           page: homeOut?.page,
+          ...(homeOut?.bespokeDesignSystem
+            ? { bespokeDesignSystem: homeOut.bespokeDesignSystem }
+            : {}),
           detail: { nodeKey: detail?.node?.key, page: detailOut?.page },
         };
       }),
@@ -200,7 +208,9 @@ export async function assertSnapshot(
       (site.storefrontRecipe ?? null) ===
         (snapshot.site.storefrontRecipe ?? null) &&
       (site.storefrontTheme ?? null) ===
-        (snapshot.site.storefrontTheme ?? null),
+        (snapshot.site.storefrontTheme ?? null) &&
+      (site.renderMode ?? "structured") ===
+        (snapshot.site.renderMode ?? "structured"),
     409,
     "SOURCE_CHANGED",
   );
