@@ -593,6 +593,16 @@ export function parseBespokeAgentOutput(
     preview: true,
     includeFontFaces: false,
   });
+  const compilerErrors: Array<{ code: string; detail: string }> = [
+    ...compiled.errors,
+  ];
+  if (pageHtml && !/\{[\s\S]*\}/.test(pageCss)) {
+    compilerErrors.push({
+      code: "MISSING_PAGE_CSS",
+      detail:
+        "<<<PAGE_CSS>>> is missing or contains no CSS rules; output complete page layout and responsive CSS under <<<PAGE_CSS>>>.",
+    });
+  }
 
   return {
     page,
@@ -603,6 +613,6 @@ export function parseBespokeAgentOutput(
         ? "Bespoke Alternate Direction"
         : "Bespoke Primary Direction",
     rationale: bespokeDesignSystem?.designManifesto?.slice(0, 500) ?? title,
-    compilerErrors: compiled.errors,
+    compilerErrors,
   };
 }
