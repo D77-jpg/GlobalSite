@@ -17703,8 +17703,9 @@ components:
             type: string
             pattern: ^[a-f0-9]{24}$
         bespokeDesignSystem:
-          nullable: true
-          $ref: "#/components/schemas/BespokeDesignSystem"
+          anyOf:
+            - $ref: "#/components/schemas/BespokeDesignSystem"
+            - type: "null"
         name:
           type: string
           minLength: 1

@@ -85,9 +85,8 @@ try {
         ).length,
         // S35 acceptance fix: rendered image count and labelled AI illustrations.
         images: document.images.length,
-        conceptImages: document.querySelectorAll(
-          ".concept-note, .gs-concept-caption",
-        ).length,
+        conceptImages: document.querySelectorAll(".concept-note").length +
+          document.querySelectorAll(".gs-concept-caption").length,
         // S36 review fix: the header repeats its links in the collapsed mobile
         // menu. Read links only from navigation containers rendered at this
         // width (not display:none, not inside a closed menu, hidden, inert or

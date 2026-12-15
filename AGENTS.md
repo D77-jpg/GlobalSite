@@ -68,6 +68,7 @@
 | S63 生成站移动端 | `docs/design/S63-生成站移动端浏览与回归.md` | 移动端样式只作用于启用风格包的 B2B 站点，保留无包站输出。375px 下检查首访隐私栏与主按钮、局部宽表滚动及长 FAQ 首项。维持预览禁脚本与 768/1440 布局。 |
 | S64 版本分享（T5） | `docs/design/S64-限时版本分享与评审意见.md` | 仅管理员分享已就绪、非私有演示的冻结版本。独立 `runShareLookup` 只能按摘要读取组织路由，随后恢复租户、复查有效期与撤销。评审页 noindex、无后台接口、无会话授权。意见按冻结页索引绑定并加密，转指令必须重新同意，不自动执行或审批。 |
 | S65 原创引擎（A–F） | `docs/design/S65-顶级独立站原创引擎实施与验收记录.md` | A（声明式 `surfaceStyle`/`gridRatio`/`headerBehavior` 与事实绑定 `capability-tabs`/`editorial-feature`/`engineering-diagram`，无包旧站字节不变）、B（白名单 `[4,36]` 透明矢量 SVG 标志、`lightingMood` 六种布光、同品 `visualAnchor`）、C（48 标杆离线 12×10 正交双基因库、跨界 Moodboard、`repetition-guard` 复读守卫）、D（旗舰四内页 + 外置零追踪 `storefront-interact.js`，私有预览无脚本完整可读）、E（独立 Vision 配置与六维视觉评分，仅单页 `polishConsent` 触发有界精修并保围栏/S35 吸收）、F（`node scripts/s65-benchmark-qa.mjs` 五行业×五页×四视口隔离盲测，六维两两至少三项不同，溢出/破图/白底标志/复读均为零）。 |
+| S66 白纸原创引擎（A–E） | `docs/design/S66-白纸原创独立站引擎实施与验收记录.md` | 双轨 `renderMode: "structured" \| "bespoke"`（默认 `structured`，零回归 S65 与无包旧站）。A（`bespoke-compiler.service.ts` 双 AST 安全编译器 + `<<<SECTION>>>` 多段信封 + 12 图元品牌标/40 图元内联工程 SVG + 本地字体自动发现 + `:where(body.bespoke-site)` 零优先级重置，私有 `styleReferenceAssetIds` 永不入发布包）、B（`bespoke-design.md` 与 `bespoke-prompts.ts` 双脑原生多语生成、`design` 视觉多图路由与有界编译错误自修复）、C（`bespoke-patch.service.ts` 单/双区块 AST 补丁与视觉退化自动回滚）、D（零追踪 `data-gs-*` 7 类交互套件、`PATCH /pages/:id/bespoke-slot` 无损槽位编辑、`POST /pages/:id/sections/:sectionId/rewrite` 区块重写、驾驶舱「编辑/X-Ray ↔ 交互体验」双态预览）、E（`node scripts/s66-bespoke-qa.mjs` 3 行业×4 视口 DOM 差异度≥0.45 + 15 项红队 XSS/CSS/SSRF 压测 100% 拦截）。 |
 
 ## 4. 品牌、设计与渲染
 
