@@ -584,10 +584,37 @@ export type BespokeValidationSegment = {
   missingFactSlotIds: string[];
 };
 
+const BLOCK_BREAK_TAGS = new Set([
+  "section",
+  "article",
+  "div",
+  "header",
+  "footer",
+  "aside",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "p",
+  "li",
+  "dd",
+  "tr",
+  "td",
+  "th",
+  "figcaption",
+  "blockquote",
+  "summary",
+  "button",
+]);
+
 /**
  * Extracts visible text segments and bound fact references from bespoke HTML for
- * `page-validation.service.ts`. Exempts purely typographic step numbers inside
- * elements marked with `data-gs-decorative-index` (e.g. "01", "02", "03").
+ * `page-validation.service.ts`, preserving block-level sentence boundaries (so
+ * sibling KPI cards, table rows, and headings never merge into one run-on sentence)
+ * while exempting purely typographic step numbers inside elements marked with
+ * `data-gs-decorative-index` (e.g. "01", "02", "03").
  */
 export function extractBespokeValidationSegments(
   html: string,
@@ -692,6 +719,18 @@ export function extractBespokeValidationSegments(
       onclosetag(name) {
         const tag = name.toLowerCase();
         if (VOID_TAGS.has(tag)) return;
+        if (
+          skipSubtreeDepth === null &&
+          decorativeDepth === null &&
+          BLOCK_BREAK_TAGS.has(tag)
+        ) {
+          const seg = ensureSeg(
+            sectionStack.length ? sectionStack[sectionStack.length - 1].id : "page",
+          );
+          if (seg.texts.length && seg.texts[seg.texts.length - 1] !== "\n") {
+            seg.texts.push("\n");
+          }
+        }
         if (skipSubtreeDepth === depth) skipSubtreeDepth = null;
         if (decorativeDepth === depth) decorativeDepth = null;
         if (sectionStack.length && sectionStack[sectionStack.length - 1].depth === depth) {
@@ -707,7 +746,11 @@ export function extractBespokeValidationSegments(
 
   return [...map.entries()].map(([sectionId, s]) => ({
     sectionId,
-    text: s.texts.join(" ").trim(),
+    text: s.texts
+      .join(" ")
+      .replace(/[ \t]*\n[ \t]*/g, "\n")
+      .replace(/\n{2,}/g, "\n")
+      .trim(),
     refs: [...s.refs.values()],
     assetIds: [...s.assetIds],
     internalPaths: [...s.internalPaths],
