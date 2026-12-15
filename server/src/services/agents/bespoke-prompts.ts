@@ -150,7 +150,7 @@ export function bespokeUnitPrompt(
       : `Inherit the approved site design system (brandCss, headerHtml, footerHtml, designManifesto) without repeating <header>/<footer> markup. ` +
         `Output ONLY these 4 markers on their own lines:\n<<<TITLE>>>\n<<<META_DESCRIPTION>>>\n<<<PAGE_HTML>>> (semantic <section data-section-id="..."> blocks, data-editable slots, asset://<id> images, {{fact:<id>}} citations)\n<<<PAGE_CSS>>> (page layout CSS + @media (max-width: 820px) responsive rules)`) +
     (unit.validationFeedback?.length
-      ? `\n\nPREVIOUS ATTEMPT FAILED COMPILER/FACT CHECKS — FIX EVERY ISSUE STRICTLY:\n${JSON.stringify(unit.validationFeedback.slice(0, 12))}`
+      ? `\n\nPREVIOUS ATTEMPT FAILED COMPILER/FACT CHECKS — FIX EVERY ISSUE STRICTLY (output ALL required <<<MARKER>>> sections on their own lines, and remove or replace any listed offendingToken with confirmed facts or qualitative wording):\n${JSON.stringify(unit.validationFeedback.slice(0, 12))}`
       : "");
 
   return {

@@ -368,3 +368,26 @@ test("S66-A Astro static build emits external bespoke CSS/schema/interact JS, ex
   const siteCss = await readFile(path.resolve(__dirname, "../builder/site.css"), "utf8");
   assert(createHash("sha256").update(siteCss).digest("hex").length === 64);
 });
+
+test("S66-A parseBespokeEnvelope tolerates CRLF, Markdown-wrapped markers, and inline titles", () => {
+  const messy = [
+    "**<<<TITLE>>>** Solterra Cannery Export",
+    "### <<<META_DESCRIPTION>>>",
+    "BRCGS AA canned food supplier.",
+    "```",
+    "`<<<PAGE_HTML>>>`",
+    "```html",
+    '<section data-section-id="hero"><h1>Solterra</h1></section>',
+    "```",
+    "<<<PAGE_CSS>>>",
+    ".hero { padding: 2rem; }",
+  ].join("\r\n");
+  const parsed = parseBespokeEnvelope(messy);
+  assert.equal(parsed.title, "Solterra Cannery Export");
+  assert.equal(parsed.metaDescription, "BRCGS AA canned food supplier.\n```");
+  assert.equal(
+    parsed.pageHtml,
+    '<section data-section-id="hero"><h1>Solterra</h1></section>',
+  );
+  assert.equal(parsed.pageCss, ".hero { padding: 2rem; }");
+});

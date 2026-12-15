@@ -115,18 +115,24 @@ const ENVELOPE_TAG_MAP: Record<string, keyof Omit<ParsedBespokeEnvelope, "rawSec
 };
 
 function unwrapCodeFence(value: string): string {
-  const trimmed = value.trim();
-  const match = trimmed.match(/^```[a-z0-9_-]*\r?\n([\s\S]*?)\r?\n```$/i);
-  return match ? match[1].trim() : trimmed;
+  const trimmed = value.replace(/\r\n?/g, "\n").trim();
+  const match = trimmed.match(/^```[a-z0-9_-]*\n([\s\S]*?)\n```$/i);
+  if (match) return match[1].trim();
+  const leading = trimmed.match(/^```[a-z0-9_-]*\n([\s\S]*)$/i);
+  if (leading) return leading[1].replace(/\n```[ \t]*$/, "").trim();
+  return trimmed;
 }
 
 /**
  * Deterministically parses `<<<SECTION_NAME>>>` multi-section source envelopes.
+ * Tolerates CRLF line endings, optional Markdown heading/bold/backtick wrappers
+ * around markers, and inline single-line values (e.g. `<<<TITLE>>> My Title`).
  */
 export function parseBespokeEnvelope(raw: string): ParsedBespokeEnvelope {
   const result: ParsedBespokeEnvelope = { rawSections: {} };
-  const text = String(raw ?? "");
-  const markerRe = /^[ \t]*<<<([A-Z0-9_]+)>>>[ \t]*$/gm;
+  const text = String(raw ?? "").replace(/\r\n?/g, "\n");
+  const markerRe =
+    /^[ \t]*(?:#{1,6}[ \t]+)?[*_`]*<<<([A-Z][A-Z0-9_]{2,32})>>>[*_`]*[ \t]*/gm;
   const markers: Array<{ name: string; start: number; end: number }> = [];
   let match: RegExpExecArray | null;
   while ((match = markerRe.exec(text)) !== null) {
