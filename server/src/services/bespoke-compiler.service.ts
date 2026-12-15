@@ -601,13 +601,21 @@ const BLOCK_BREAK_TAGS = new Set([
   "li",
   "dd",
   "tr",
-  "td",
-  "th",
   "figcaption",
   "blockquote",
   "summary",
   "button",
 ]);
+
+const CLAUSE_BREAK_TAGS = new Set(["td"]);
+
+function pushSentenceBreak(texts: string[]): void {
+  if (!texts.length) return;
+  const last = texts[texts.length - 1];
+  if (last === ".\n" || last === "\n") return;
+  if (/[.!?]$/.test(last)) texts.push("\n");
+  else texts.push(".\n");
+}
 
 /**
  * Extracts visible text segments and bound fact references from bespoke HTML for
@@ -685,7 +693,10 @@ export function extractBespokeValidationSegments(
           }
         }
         if (tag === "img") {
-          if (attribs.alt?.trim()) seg.texts.push(attribs.alt.trim());
+          if (attribs.alt?.trim()) {
+            seg.texts.push(attribs.alt.trim());
+            pushSentenceBreak(seg.texts);
+          }
           const m = attribs.src?.trim().match(ASSET_URI_RE);
           if (m) seg.assetIds.add(m[1].toLowerCase());
         }
@@ -719,16 +730,20 @@ export function extractBespokeValidationSegments(
       onclosetag(name) {
         const tag = name.toLowerCase();
         if (VOID_TAGS.has(tag)) return;
-        if (
-          skipSubtreeDepth === null &&
-          decorativeDepth === null &&
-          BLOCK_BREAK_TAGS.has(tag)
-        ) {
+        if (skipSubtreeDepth === null && decorativeDepth === null) {
           const seg = ensureSeg(
             sectionStack.length ? sectionStack[sectionStack.length - 1].id : "page",
           );
-          if (seg.texts.length && seg.texts[seg.texts.length - 1] !== "\n") {
-            seg.texts.push("\n");
+          if (BLOCK_BREAK_TAGS.has(tag)) {
+            pushSentenceBreak(seg.texts);
+          } else if (CLAUSE_BREAK_TAGS.has(tag)) {
+            if (
+              seg.texts.length &&
+              seg.texts[seg.texts.length - 1] !== "\n" &&
+              seg.texts[seg.texts.length - 1] !== ".\n"
+            ) {
+              seg.texts.push("\n");
+            }
           }
         }
         if (skipSubtreeDepth === depth) skipSubtreeDepth = null;
@@ -748,6 +763,7 @@ export function extractBespokeValidationSegments(
     sectionId,
     text: s.texts
       .join(" ")
+      .replace(/\s*\.\n\s*/g, ".\n")
       .replace(/[ \t]*\n[ \t]*/g, "\n")
       .replace(/\n{2,}/g, "\n")
       .trim(),

@@ -46,6 +46,7 @@ export type AgentValidationFeedback = {
   path: string;
   code: string;
   qualityCode?: string;
+  offendingToken?: string;
   maximum?: number;
   minimum?: number;
 };
