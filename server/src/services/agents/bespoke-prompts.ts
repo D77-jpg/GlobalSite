@@ -134,11 +134,11 @@ export function bespokeUnitPrompt(
     `Available local self-hosted font families (use ONLY these or generic sans-serif/serif/monospace fallbacks): ${availableFonts.join(", ")}.\n` +
     `Allowed internal <a href="..."> paths (use ONLY these exact paths or #section-id anchors): ${allowedPaths.join(", ") || "/"}.\n` +
     `Allowed image asset IDs (use ONLY src="asset://<id>" from this exact list): ${availableAssets.join(", ") || "(none — omit <img> if empty)"}.\n` +
-    `FACT GROUNDING (STRICTLY ENFORCED): NEVER write any numeric figure, weight, percentage, year, certification, MOQ, capacity, or lead time in <<<TITLE>>>, <<<META_DESCRIPTION>>>, or <<<PAGE_HTML>>> unless its exact sentence/element cites a matching confirmed fact via {{fact:<id>}} or data-fact-ref="<id>:<revision>"` +
+    `FACT GROUNDING (STRICTLY ENFORCED): NEVER invent any numeric figure, weight, percentage, year, certification, MOQ, capacity, or lead time. You may write the exact confirmed values from input.facts verbatim in clean prose (the compiler automatically binds verified facts) OR use {{fact:<exact-24-hex-id>}} copied character-for-character from input.facts[].id` +
     (sampleFact
-      ? ` (example: <span data-fact-ref="${sampleFact.id}:${sampleFact.revision}">{{fact:${sampleFact.id}}}</span>)`
+      ? ` (example: "${sampleFact.value}${sampleFact.unit ? " " + sampleFact.unit : ""}" or {{fact:${sampleFact.id}}})`
       : "") +
-    `. Tag pure decorative step markers like 01/02/03 with data-gs-decorative-index.\n` +
+    `. NEVER alter a single character of a 24-hex fact ID or asset ID. Tag pure decorative step markers like 01/02/03 with data-gs-decorative-index.\n` +
     `SECURITY & ALLOWED TAGS (STRICTLY ENFORCED): Zero <script>, zero <iframe>, zero <style>, zero <form>, zero <input>, zero <textarea>, zero <select>, zero <label>, zero style="...", zero on* attributes, zero javascript:, zero url(...) or @import in CSS, zero external http(s):// image URLs. For the inquiry/RFQ form, output ONLY an empty <div data-gs-inquiry-mount="true"></div> — NEVER author <form>/<input>/<textarea>/<label> tags yourself, the compiler injects the live inquiry form automatically. CONCISENESS: Keep BRAND_CSS <= 90 lines, PAGE_HTML <= 150 lines, PAGE_CSS <= 90 lines (total response under 10,000 characters, zero verbose CSS comments) so output completes cleanly without truncation.\n` +
     (isDesignHome
       ? `${directionHint}\nOutput ALL required envelope markers on their own lines (no extra commentary outside markers):\n` +
@@ -221,8 +221,45 @@ export function parseBespokeAgentOutput(
         : "";
 
   const env = parseBespokeEnvelope(rawText);
-  const pageHtml = env.pageHtml?.trim() ?? "";
+  let pageHtml = env.pageHtml?.trim() ?? "";
   const pageCss = env.pageCss?.trim() ?? "";
+
+  // Repair unique 1-char hex typos in {{fact:<24-hex>}} or asset://<24-hex> against
+  // this run's frozen snapshot (e.g. timestamp tick 6b20b92a -> 6b20b92b). Never invents IDs.
+  const repairHexId = (bad: string, validIds: string[]): string | null => {
+    const low = bad.toLowerCase();
+    if (validIds.includes(low)) return low;
+    const close = validIds.filter((cand) => {
+      if (cand.length !== low.length) return false;
+      let diff = 0;
+      for (let i = 0; i < cand.length; i++) if (cand[i] !== low[i]) diff++;
+      return diff === 1;
+    });
+    return close.length === 1 ? close[0] : null;
+  };
+  const validFactIds = run.inputSnapshot.facts
+    .filter(
+      (f) =>
+        f.status === "confirmed" ||
+        (!!run.inputSnapshot.site.demoMode && f.status === "candidate"),
+    )
+    .map((f) => String(f.id).toLowerCase());
+  const validAssetIds = [
+    ...new Set([
+      ...run.inputSnapshot.products.flatMap((p) => p.assetIds ?? []),
+      ...Object.values(unit.generatedImages ?? {}),
+    ]),
+  ].map((id) => String(id).toLowerCase());
+  pageHtml = pageHtml
+    .replace(/\{\{\s*fact:([a-f0-9]{24})\s*\}\}/gi, (m, id: string) => {
+      const fixed = repairHexId(id, validFactIds);
+      return fixed ? `{{fact:${fixed}}}` : m;
+    })
+    .replace(/asset:\/\/([a-f0-9]{24})/gi, (m, id: string) => {
+      const fixed = repairHexId(id, validAssetIds);
+      return fixed ? `asset://${fixed}` : m;
+    });
+
   const refs = extractBespokeReferences(pageHtml);
 
   const lightingParsed = env.lightingMood
