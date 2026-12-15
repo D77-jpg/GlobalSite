@@ -194,6 +194,7 @@ export function AICockpitView({
   }, []);
   const [cockpitMode, setCockpitMode] = useState<"flow" | "blocks" | "history">("flow");
   const [fullscreenPreview, setFullscreenPreview] = useState(false);
+  const [playMode, setPlayMode] = useState(false);
   const [activeXrayFactId, setActiveXrayFactId] = useState<string | null>(null);
 
   const [instruction, setInstruction] = useState(
@@ -490,6 +491,10 @@ export function AICockpitView({
               ? trustedPreview(res.html, {
                   hideScrollbar: true,
                   creativeCssUrl,
+                  interactiveScriptUrl:
+                    playMode && !xrayEnabled
+                      ? `/api/v1/pages/${selectedPage.id}/interact.js`
+                      : null,
                 })
               : "",
           );
@@ -504,7 +509,7 @@ export function AICockpitView({
     return () => {
       alive = false;
     };
-  }, [selectedPage?.id, previewNonce, reloadTick]);
+  }, [selectedPage?.id, previewNonce, reloadTick, playMode, xrayEnabled]);
 
   // Poll active agent run if queued or running
   const activeRun = useMemo(
@@ -1475,8 +1480,28 @@ export function AICockpitView({
                       </button>
                     </div>
 
+                    <button
+                      type="button"
+                      className={"sp-chrome-xray-pill" + (playMode && !xrayEnabled ? " is-on" : "")}
+                      aria-pressed={playMode && !xrayEnabled}
+                      title={
+                        zh
+                          ? "交互体验模式：安全试玩标签页、筛选与灯箱交互"
+                          : "Play mode: test tabs, filters & lightbox safely"
+                      }
+                      onClick={() => {
+                        if (!playMode && xrayEnabled) toggleXray();
+                        setPlayMode((v) => !v);
+                      }}
+                    >
+                      <Sparkles size={12} aria-hidden="true" />{" "}
+                      {zh ? "交互体验" : "Play"}
+                    </button>
                     <button type="button" className={"sp-chrome-xray-pill" + (xrayEnabled ? " is-on" : "")}
-                      aria-pressed={xrayEnabled} onClick={toggleXray}>
+                      aria-pressed={xrayEnabled} onClick={() => {
+                        if (!xrayEnabled) setPlayMode(false);
+                        toggleXray();
+                      }}>
                       <Zap size={12} aria-hidden="true" /> X-Ray
                     </button>
                     <button
@@ -1510,9 +1535,13 @@ export function AICockpitView({
                 {selectedPage && previewHtml ? (
                   <iframe
                     ref={desktopIframeRef}
-                    key={`${selectedPage.id}-${previewNonce}`}
+                    key={`${selectedPage.id}-${previewNonce}-${playMode && !xrayEnabled ? "play" : "edit"}`}
                     className="sp-preview-iframe"
-                    sandbox="allow-same-origin"
+                    sandbox={
+                      playMode && !xrayEnabled
+                        ? "allow-same-origin allow-scripts"
+                        : "allow-same-origin"
+                    }
                     title={
                       zh
                         ? `桌面端实时预览：${selectedPage.title}`
@@ -1640,9 +1669,13 @@ export function AICockpitView({
                   {selectedPage && previewHtml ? (
                     <iframe
                       ref={mobileIframeRef}
-                      key={`mob-${selectedPage.id}-${previewNonce}`}
+                      key={`mob-${selectedPage.id}-${previewNonce}-${playMode && !xrayEnabled ? "play" : "edit"}`}
                       className="sp-preview-iframe-mobile"
-                      sandbox="allow-same-origin"
+                      sandbox={
+                        playMode && !xrayEnabled
+                          ? "allow-same-origin allow-scripts"
+                          : "allow-same-origin"
+                      }
                       title={
                         zh
                           ? `移动端实时预览：${selectedPage.title}`

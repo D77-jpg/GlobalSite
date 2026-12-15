@@ -15,9 +15,13 @@ import previewMobile from "./ui/preview-mobile.css?url";
 // loading them for every preview leaves pages without composition.pack unchanged.
 export function trustedPreview(
   html: string,
-  options?: { hideScrollbar?: boolean; creativeCssUrl?: string | null },
+  options?: {
+    hideScrollbar?: boolean;
+    creativeCssUrl?: string | null;
+    interactiveScriptUrl?: string | null;
+  },
 ) {
-  const clean = html
+  let clean = html
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
     .replace(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi, "");
@@ -28,36 +32,49 @@ export function trustedPreview(
     )
       ? options.creativeCssUrl
       : null;
-  return clean.replace(
-    "</head>",
-    '<link rel="stylesheet" href="' +
-      base +
-      '"><link rel="stylesheet" href="' +
-      composition +
-      '"><link rel="stylesheet" href="' +
-      precision +
-      '"><link rel="stylesheet" href="' +
-      atelier +
-      '"><link rel="stylesheet" href="' +
-      monolith +
-      '"><link rel="stylesheet" href="' +
-      flagship +
-      '"><link rel="stylesheet" href="' +
-      notes +
-      '"><link rel="stylesheet" href="' +
-      storefrontPresets +
-      (safeCreativeUrl
-        ? '"><link rel="stylesheet" href="' + safeCreativeUrl
-        : "") +
-      (/<body\b[^>]*\bclass="[^"]*\bpack-(?:precision|atelier|monolith|flagship)\b/.test(clean)
-        ? '"><link rel="stylesheet" href="' + packMobile
-        : "") +
-      (/<body\b[^>]*\bclass="[^"]*\bsf-site\b/.test(clean)
-        ? '"><link rel="stylesheet" href="' + editorial
-        : "") +
-      (options?.hideScrollbar
-        ? '"><link rel="stylesheet" href="' + previewMobile
-        : "") +
-      '"></head>',
-  );
+  const safeInteractUrl =
+    options?.interactiveScriptUrl &&
+    /^\/api\/v1\/pages\/[a-f0-9]{24}\/interact\.js$/.test(
+      options.interactiveScriptUrl,
+    )
+      ? options.interactiveScriptUrl
+      : null;
+  const isBespoke = /<body\b[^>]*\bclass="[^"]*\bbespoke-site\b/.test(clean);
+  if (safeInteractUrl) {
+    clean = clean.replace(
+      /<body\b([^>]*)>/i,
+      '<body$1 data-gs-preview-play="1">',
+    );
+  }
+  const styles = isBespoke
+    ? [
+        notes,
+        ...(safeCreativeUrl ? [safeCreativeUrl] : []),
+        ...(options?.hideScrollbar ? [previewMobile] : []),
+      ]
+    : [
+        base,
+        composition,
+        precision,
+        atelier,
+        monolith,
+        flagship,
+        notes,
+        storefrontPresets,
+        ...(safeCreativeUrl ? [safeCreativeUrl] : []),
+        ...(/<body\b[^>]*\bclass="[^"]*\bpack-(?:precision|atelier|monolith|flagship)\b/.test(clean)
+          ? [packMobile]
+          : []),
+        ...(/<body\b[^>]*\bclass="[^"]*\bsf-site\b/.test(clean)
+          ? [editorial]
+          : []),
+        ...(options?.hideScrollbar ? [previewMobile] : []),
+      ];
+  const linksHtml = styles
+    .map((href) => '<link rel="stylesheet" href="' + href + '">')
+    .join("");
+  const scriptHtml = safeInteractUrl
+    ? '<script defer src="' + safeInteractUrl + '"></script>'
+    : "";
+  return clean.replace("</head>", linksHtml + scriptHtml + "</head>");
 }

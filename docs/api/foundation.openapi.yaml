@@ -7585,6 +7585,183 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /pages/{id}/bespoke-slot:
+    patch:
+      operationId: s66dPatchPagesIdBespokeSlot
+      summary: S66-D PATCH /pages/{id}/bespoke-slot; AST lossless edit of a single data-editable text or image slot on a bespoke page
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                revision:
+                  type: integer
+                  minimum: 1
+                slotKey:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                text:
+                  type: string
+                  maxLength: 4000
+                assetId:
+                  type: string
+                  pattern: ^[a-f0-9]{24}$
+                alt:
+                  type: string
+                  maxLength: 200
+              required:
+                - revision
+                - slotKey
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  success:
+                    const: true
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      page:
+                        $ref: "#/components/schemas/SitePage"
+                      slotKey:
+                        type: string
+                    required:
+                      - page
+                      - slotKey
+                required:
+                  - success
+                  - data
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /pages/{id}/sections/{sectionId}/rewrite:
+    post:
+      operationId: s66dPostPagesIdSectionsRewrite
+      summary: S66-D POST /pages/{id}/sections/{sectionId}/rewrite; targeted single-section AI rewrite on a bespoke page
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+        - name: sectionId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 60
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                revision:
+                  type: integer
+                  minimum: 1
+                instruction:
+                  type: string
+                  minLength: 3
+                  maxLength: 500
+                consent:
+                  const: true
+              required:
+                - revision
+                - instruction
+                - consent
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  success:
+                    const: true
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      page:
+                        $ref: "#/components/schemas/SitePage"
+                      sectionId:
+                        type: string
+                    required:
+                      - page
+                      - sectionId
+                required:
+                  - success
+                  - data
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /pages/{id}/interact.js:
+    get:
+      operationId: s66dGetPagesIdInteractJs
+      summary: S66-D GET /pages/{id}/interact.js; read-only developer-owned declarative interaction runtime for Cockpit play-mode preview
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+      responses:
+        "200":
+          description: JavaScript runtime
+          content:
+            application/javascript:
+              schema:
+                type: string
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /pages/{id}/blocks/{blockKey}/rewrite:
     post:
       operationId: s52postpagesidblocksrewrite
