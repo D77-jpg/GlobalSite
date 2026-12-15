@@ -118,26 +118,40 @@ export function bespokeUnitPrompt(
           ?.bespokeDesignSystem
       : null);
 
-  const system =
-    `${rules}\n\n` +
-    `Target native language: "${lang}". Write ALL public copy fluently in "${lang}".\n` +
-    `Available local self-hosted font families (use ONLY these or system fallbacks): ${availableFonts.join(", ")}.\n` +
-    (isDesignHome
-      ? `${directionHint}\nOutput ALL required envelope sections: <<<TITLE>>>, <<<META_DESCRIPTION>>>, <<<DESIGN_MANIFESTO>>>, <<<LIGHTING_MOOD>>>, ` +
-        (site.logoId ? "" : "<<<BRAND_MARK_JSON>>>, ") +
-        `<<<BRAND_CSS>>>, <<<HEADER_HTML>>>, <<<FOOTER_HTML>>>, <<<PAGE_HTML>>>, <<<PAGE_CSS>>>.`
-      : `Inherit the approved site design system (brandCss, headerHtml, footerHtml, designManifesto) without repeating header/footer markup. ` +
-        `Output ONLY: <<<TITLE>>>, <<<META_DESCRIPTION>>>, <<<PAGE_HTML>>>, <<<PAGE_CSS>>>.`) +
-    (unit.validationFeedback?.length
-      ? `\n\nPREVIOUS ATTEMPT FAILED COMPILER/FACT CHECKS — FIX EVERY ISSUE STRICTLY:\n${JSON.stringify(unit.validationFeedback.slice(0, 12))}`
-      : "");
-
   const availableAssets = [
     ...new Set([
       ...s.products.flatMap((p) => p.assetIds ?? []),
       ...Object.values(unit.generatedImages ?? {}),
     ]),
   ];
+  const sampleFact = s.facts.find((f) => f.status === "confirmed");
+  const sampleAsset = availableAssets[0] ?? "660000000000000000000001";
+  const allowedPaths = (site.plan?.nodes ?? []).map((n) => n.path);
+
+  const system =
+    `${rules}\n\n` +
+    `Target native language: "${lang}". Write ALL public copy fluently in "${lang}".\n` +
+    `Available local self-hosted font families (use ONLY these or generic sans-serif/serif/monospace fallbacks): ${availableFonts.join(", ")}.\n` +
+    `Allowed internal <a href="..."> paths (use ONLY these exact paths or #section-id anchors): ${allowedPaths.join(", ") || "/"}.\n` +
+    `Allowed image asset IDs (use ONLY src="asset://<id>" from this exact list): ${availableAssets.join(", ") || "(none — omit <img> if empty)"}.\n` +
+    `FACT GROUNDING (STRICTLY ENFORCED): NEVER write any numeric figure, weight, percentage, year, certification, MOQ, capacity, or lead time in <<<TITLE>>>, <<<META_DESCRIPTION>>>, or <<<PAGE_HTML>>> unless its exact sentence/element cites a matching confirmed fact via {{fact:<id>}} or data-fact-ref="<id>:<revision>"` +
+    (sampleFact
+      ? ` (example: <span data-fact-ref="${sampleFact.id}:${sampleFact.revision}">{{fact:${sampleFact.id}}}</span>)`
+      : "") +
+    `. Tag pure decorative step markers like 01/02/03 with data-gs-decorative-index.\n` +
+    `SECURITY (STRICTLY ENFORCED): Zero <script>, zero <iframe>, zero <style>, zero style="...", zero on* attributes, zero javascript:, zero url(...) or @import in CSS, zero external http(s):// image URLs. Keep HTML concise (~120-260 lines) and CSS crisp (~90-180 lines) so output never truncates.\n` +
+    (isDesignHome
+      ? `${directionHint}\nOutput ALL required envelope markers on their own lines (no extra commentary outside markers):\n` +
+        `<<<TITLE>>>\n<<<META_DESCRIPTION>>>\n<<<DESIGN_MANIFESTO>>>\n<<<LIGHTING_MOOD>>> (one of: nordic-daylight | clinical-bright | architectural-warm | studio-minimal | industrial-crisp | cinematic-dark)\n` +
+        (site.logoId
+          ? ""
+          : `<<<BRAND_MARK_JSON>>> (JSON with viewBox:"0 0 40 40", concept, wordmarkCase:"upper"|"original", wordmarkTracking:"tight"|"normal"|"wide", primitives:[1-12 geometric shapes inside [4,36] using path/circle/rect/line/polygon/polyline])\n`) +
+        `<<<BRAND_CSS>>> (define :root variables, body background/color/font, header & footer styles)\n<<<HEADER_HTML>>> (include <a href="/">{{brand-mark}}</a> and nav links from siteMap)\n<<<FOOTER_HTML>>>\n<<<PAGE_HTML>>> (semantic <section data-section-id="..."> blocks, <img src="asset://${sampleAsset}" alt="...">, data-editable="..." slots, and <div data-gs-inquiry-mount="true"></div>)\n<<<PAGE_CSS>>> (page layout CSS + @media (max-width: 820px) responsive rules)`
+      : `Inherit the approved site design system (brandCss, headerHtml, footerHtml, designManifesto) without repeating <header>/<footer> markup. ` +
+        `Output ONLY these 4 markers on their own lines:\n<<<TITLE>>>\n<<<META_DESCRIPTION>>>\n<<<PAGE_HTML>>> (semantic <section data-section-id="..."> blocks, data-editable slots, asset://<id> images, {{fact:<id>}} citations)\n<<<PAGE_CSS>>> (page layout CSS + @media (max-width: 820px) responsive rules)`) +
+    (unit.validationFeedback?.length
+      ? `\n\nPREVIOUS ATTEMPT FAILED COMPILER/FACT CHECKS — FIX EVERY ISSUE STRICTLY:\n${JSON.stringify(unit.validationFeedback.slice(0, 12))}`
+      : "");
 
   return {
     system,
