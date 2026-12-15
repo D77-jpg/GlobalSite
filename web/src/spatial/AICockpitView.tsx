@@ -89,11 +89,12 @@ const SCALE_BUCKETS = [
   46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 84, 88, 92, 96, 100,
 ] as const;
 
-function snapDesktopScale(containerWidth: number, containerHeight = 0): number {
+function snapDesktopScale(containerWidth: number): number {
   if (!containerWidth || containerWidth <= 0) return 68;
-  const wRatio = containerWidth / 1440;
-  const hRatio = containerHeight > 0 ? containerHeight / 900 : wRatio;
-  const rawPct = Math.round(Math.min(wRatio, hRatio) * 100);
+  // Native crisp 1:1 desktop rendering once the browser viewport is >= 1340px wide;
+  // below that, scale proportionally from a 1440px reference viewport so layouts never cramp.
+  if (containerWidth >= 1340) return 100;
+  const rawPct = Math.round((containerWidth / 1440) * 100);
   if (rawPct >= 99) return 100;
   let best: number = SCALE_BUCKETS[0];
   let bestDiff = Math.abs(rawPct - best);
@@ -338,7 +339,7 @@ export function AICockpitView({
     const el = desktopBodyRef.current;
     if (!el) return;
     const measure = () =>
-      setDesktopScale(snapDesktopScale(el.clientWidth, el.clientHeight));
+      setDesktopScale(snapDesktopScale(el.clientWidth));
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);

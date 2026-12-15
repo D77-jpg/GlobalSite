@@ -686,7 +686,7 @@
    Screen 03 — My Sites Portfolio (我的网站)
    ========================================================================== */
 .sn-page {
-  max-width: 1400px;
+  max-width: 1360px;
   width: 100%;
   margin: 0 auto;
   padding: 16px 28px 40px;
@@ -939,10 +939,6 @@
   background: #0d1016;
 }
 
-.sn-sites-grid.is-list .sn-site-preview-wrap .mac-site-card-preview {
-  max-height: 400px;
-}
-
 .sn-site-preview-wrap .mac-site-card-preview iframe {
   --card-preview-width: 1440px;
   --card-preview-scale: calc(100cqw / var(--card-preview-width));
@@ -950,15 +946,11 @@
   top: 0;
   left: 0;
   width: var(--card-preview-width);
-  height: 960px;
+  height: 900px;
   border: 0;
   pointer-events: none;
   transform: scale(var(--card-preview-scale));
   transform-origin: top left;
-}
-
-.sn-sites-grid.is-list .sn-site-preview-wrap .mac-site-card-preview iframe {
-  --card-preview-width: 1600px;
 }
 
 .sn-site-preview-wrap .mac-site-preview-empty {
@@ -2842,7 +2834,7 @@
   gap: 24px !important;
   padding: 16px 28px 26px !important;
   grid-template-columns: 312px minmax(0, 1fr) !important;
-  --sp-stage-height: 760px;
+  --sp-stage-height: clamp(700px, calc(100dvh - 116px), 920px);
   --sp-stage-inset: 4px;
 }
 
@@ -4852,21 +4844,21 @@
     justify-content: center;
   }
   .sp-cockpit-layout:not(.is-fullscreen) .sp-cockpit-stage[data-device-mode="desktop"] .sp-device-desktop {
-    flex: 0 1 auto !important;
+    flex: 1 1 auto !important;
     height: 100% !important;
-    aspect-ratio: 16 / 10 !important;
-    width: auto !important;
-    max-width: 100% !important;
+    width: 100% !important;
+    max-width: 1440px !important;
+    aspect-ratio: auto !important;
   }
   .sp-cockpit-layout:not(.is-fullscreen) .sp-cockpit-stage[data-device-mode="dual"] .sp-stage-viewport {
     justify-content: center;
   }
   .sp-cockpit-layout:not(.is-fullscreen) .sp-cockpit-stage[data-device-mode="dual"] .sp-device-desktop {
-    flex: 0 1 auto !important;
+    flex: 1 1 auto !important;
     height: 100% !important;
-    aspect-ratio: 16 / 10 !important;
     width: auto !important;
     max-width: calc(100% - 304px) !important;
+    aspect-ratio: auto !important;
   }
 }
 .sp-mobile-twin-host .sp-device-mobile {
@@ -8595,7 +8587,7 @@
   .sp-canvas-world .sp-col-hero { order: -1; }
   .sp-col-hero::before, .sp-foot-hint { display: none; }
   .sp-hero-preview-box { width: 100%; height: auto; aspect-ratio: 16 / 10; container-type: inline-size; }
-  .sp-hero-preview-box .sp-node-iframe.is-hero { transform: scale(calc(100cqw / 1280px)); }
+  .sp-hero-preview-box .sp-node-iframe.is-hero { transform: scale(calc(100cqw / 1440px)); }
   .sp-canvas-stage .sp-hero-head { flex-wrap: wrap; }
   .sp-hero-actions { flex: none; }
   .sp-hero-title-group strong { max-width: 100%; }
