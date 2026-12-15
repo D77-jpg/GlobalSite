@@ -8,6 +8,7 @@ import {
 } from "./creative-compiler.service";
 import {
   bespokeBrandMarkSpecSchema,
+  compileBrandIconSvg,
   compileBrandWordmarkSvg,
   type BrandMarkSpec,
 } from "./svg-logo-compiler.service";
@@ -135,12 +136,12 @@ export function parseBespokeEnvelope(raw: string): ParsedBespokeEnvelope {
   const result: ParsedBespokeEnvelope = { rawSections: {} };
   const text = String(raw ?? "").replace(/\r\n?/g, "\n");
   const markerRe =
-    /^[ \t]*(?:#{1,6}[ \t]+)?[*_`]*<<<([A-Z][A-Z0-9_]{2,32})>>>[*_`]*[ \t]*/gm;
+    /(?:^[ \t]*(?:#{1,6}[ \t]+)?[*_`]*|[*_`]*)(<<<([A-Z][A-Z0-9_]{2,32})>>>)[*_`]*[ \t]*/gm;
   const markers: Array<{ name: string; start: number; end: number }> = [];
   let match: RegExpExecArray | null;
   while ((match = markerRe.exec(text)) !== null) {
     markers.push({
-      name: match[1].toUpperCase(),
+      name: match[2].toUpperCase(),
       start: match.index,
       end: match.index + match[0].length,
     });
@@ -887,6 +888,10 @@ export function compileBespokeHtmlFragment(
     if (id) factMap.set(id, f);
   }
 
+  const hasSiblingBrandText =
+    /<a\b[^>]*>[^<]*\{\{\s*brand-mark\s*\}\}\s*<(?:span|strong|em|b)\b[^>]*>[^<]{2,}/i.test(
+      String(rawHtml ?? ""),
+    );
   const renderBrandMark = (): string => {
     const logoId = ctx.snapshot.site.logoId
       ? String(ctx.snapshot.site.logoId)
@@ -905,6 +910,9 @@ export function compileBespokeHtmlFragment(
         esc(logoAsset.height || 40) +
         '" decoding="async">'
       );
+    }
+    if (hasSiblingBrandText) {
+      return compileBrandIconSvg(ctx.brandMark ?? null, { expanded: true });
     }
     return compileBrandWordmarkSvg(ctx.snapshot.site.name, ctx.brandMark ?? null, { expanded: true });
   };

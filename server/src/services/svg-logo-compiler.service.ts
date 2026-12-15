@@ -379,6 +379,34 @@ function shape(p: Primitive, accent: string) {
   );
 }
 
+export function compileBrandIconSvg(
+  input: unknown,
+  options: { expanded?: boolean } = {},
+) {
+  const parsed = (options.expanded ? bespokeBrandMarkSpecSchema : brandMarkSpecSchema).safeParse(
+    input,
+  );
+  if (parsed.success) {
+    const spec = parsed.data;
+    return (
+      '<svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 40 40" aria-hidden="true" focusable="false">' +
+      spec.primitives
+        .map((p) =>
+          shape(p, spec.accentColor ?? "var(--brand-accent, currentColor)"),
+        )
+        .join("") +
+      "</svg>"
+    );
+  }
+  return (
+    '<svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 40 40" aria-hidden="true" focusable="false">' +
+    '<rect x="6" y="8" width="28" height="24" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/>' +
+    '<line x1="6" y1="14" x2="34" y2="14" stroke="currentColor" stroke-width="1.8"/>' +
+    '<circle cx="20" cy="23" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/>' +
+    "</svg>"
+  );
+}
+
 export function compileBrandWordmarkSvg(
   siteName: string,
   input: unknown,
