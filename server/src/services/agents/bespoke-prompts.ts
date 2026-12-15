@@ -139,7 +139,7 @@ export function bespokeUnitPrompt(
       ? ` (example: <span data-fact-ref="${sampleFact.id}:${sampleFact.revision}">{{fact:${sampleFact.id}}}</span>)`
       : "") +
     `. Tag pure decorative step markers like 01/02/03 with data-gs-decorative-index.\n` +
-    `SECURITY (STRICTLY ENFORCED): Zero <script>, zero <iframe>, zero <style>, zero style="...", zero on* attributes, zero javascript:, zero url(...) or @import in CSS, zero external http(s):// image URLs. CONCISENESS: Keep BRAND_CSS <= 90 lines, PAGE_HTML <= 150 lines, PAGE_CSS <= 90 lines (total response under 10,000 characters, zero verbose CSS comments) so output completes cleanly without truncation.\n` +
+    `SECURITY & ALLOWED TAGS (STRICTLY ENFORCED): Zero <script>, zero <iframe>, zero <style>, zero <form>, zero <input>, zero <textarea>, zero <select>, zero <label>, zero style="...", zero on* attributes, zero javascript:, zero url(...) or @import in CSS, zero external http(s):// image URLs. For the inquiry/RFQ form, output ONLY an empty <div data-gs-inquiry-mount="true"></div> — NEVER author <form>/<input>/<textarea>/<label> tags yourself, the compiler injects the live inquiry form automatically. CONCISENESS: Keep BRAND_CSS <= 90 lines, PAGE_HTML <= 150 lines, PAGE_CSS <= 90 lines (total response under 10,000 characters, zero verbose CSS comments) so output completes cleanly without truncation.\n` +
     (isDesignHome
       ? `${directionHint}\nOutput ALL required envelope markers on their own lines (no extra commentary outside markers):\n` +
         `<<<TITLE>>>\n<<<META_DESCRIPTION>>>\n<<<DESIGN_MANIFESTO>>>\n<<<LIGHTING_MOOD>>> (one of: nordic-daylight | clinical-bright | architectural-warm | studio-minimal | industrial-crisp | cinematic-dark)\n` +
