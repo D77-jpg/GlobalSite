@@ -581,6 +581,7 @@ export function parseBespokeAgentOutput(
       headerHtml: (env.headerHtml ?? "").slice(0, 12000),
       footerHtml: (env.footerHtml ?? "").slice(0, 12000),
       ...(brandMark ? { brandMark } : {}),
+      ...(lightingParsed?.success ? { lightingMood: lightingParsed.data } : {}),
     };
     bespokeDesignSystem = bespokeDesignSystemSchema.parse(candidate);
   }

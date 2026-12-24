@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   compileBespokeCss,
   compileLocalFontFacesCss,
+  lightingMoodSchema,
   type CompiledBespokeCssResult,
 } from "./creative-compiler.service";
 import {
@@ -54,6 +55,7 @@ export const bespokeDesignSystemSchema = z.strictObject({
   headerHtml: z.string().max(12000).default(""),
   footerHtml: z.string().max(12000).default(""),
   brandMark: bespokeBrandMarkSpecSchema.optional(),
+  lightingMood: lightingMoodSchema.optional(),
   compiledHash: z.string().max(64).optional(),
 });
 

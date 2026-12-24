@@ -11,6 +11,8 @@ import {
   imageBrief,
   imageStatus,
   studioRestageImage,
+  purifyOemImage,
+  batchPurifyOemImages,
 } from "../services/image-studio.service";
 import { generateProductDatasheet } from "../services/pdf-datasheet.service";
 import { z } from "zod";
@@ -233,7 +235,7 @@ router.get(
 );
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 2, fieldSize: 1024 },
+  limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 4, fieldSize: 1024 },
 });
 router.post(
   "/assets",
@@ -241,11 +243,18 @@ router.post(
   upload.single("file"),
   wrap(async (req, res) => {
     ensure(req.file, 400, "FILE_INVALID");
+    const rawSource =
+      req.body?.sourceKind === "video_frame" ? "video_frame" : "upload";
     const a = await store(
       req.file.buffer,
       req.file.mimetype,
       req.file.originalname,
       req.body.kind,
+      undefined,
+      false,
+      rawSource === "video_frame"
+        ? { sourceKind: "video_frame", purifyStatus: "raw" }
+        : undefined,
     );
     ok(res, { id: String(a._id), bytes: a.bytes, mime: a.mime }, 201);
   }),
@@ -286,6 +295,30 @@ router.post(
   wrap(async (req, res) => {
     const key = z.string().uuid().parse(req.headers["idempotency-key"]);
     ok(res, await generateImage(imageBrief.parse(req.body), key), 201);
+  }),
+);
+router.post(
+  "/assets/batch-purify",
+  edit,
+  wrap(async (req, res) => {
+    const key = z.string().uuid().parse(req.headers["idempotency-key"]);
+    ok(
+      res,
+      await batchPurifyOemImages(req.body, key, req.auth!.userId),
+      200,
+    );
+  }),
+);
+router.post(
+  "/assets/:id/oem-purify",
+  edit,
+  wrap(async (req, res) => {
+    const key = z.string().uuid().parse(req.headers["idempotency-key"]);
+    ok(
+      res,
+      await purifyOemImage(id(req), req.body, key, req.auth!.userId),
+      201,
+    );
   }),
 );
 router.post(
