@@ -605,6 +605,10 @@
       });
     });
     navDrawers.forEach((drawer) => {
+      // Portal drawer to body root so ancestor header backdrop-filter/transform/overflow never clips fixed inset:0
+      if (drawer.parentElement && drawer.parentElement !== root) {
+        root.appendChild(drawer);
+      }
       drawer.hidden = true;
       for (const closeBtn of all(drawer, "[data-gs-nav-close]")) {
         listen(closeBtn, () => closeAll(true));

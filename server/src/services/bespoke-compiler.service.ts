@@ -1401,7 +1401,7 @@ const BESPOKE_BASE_RESET_CSS = [
   "body.bespoke-site .gs-cookie button{padding:7px 14px;border-radius:6px;border:1px solid rgba(255,255,255,0.28);background:transparent;color:#f8fafc;cursor:pointer;font:500 12px/1.2 system-ui,-apple-system,sans-serif}",
   "body.bespoke-site[data-gs-nav-open='1']{overflow:hidden}",
   ":where(body.bespoke-site [data-gs-nav-toggle]){display:none;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border:1px solid color-mix(in srgb,currentColor 28%,transparent);border-radius:3px;background:transparent;color:inherit;font:inherit;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer}",
-  ":where(body.bespoke-site [data-gs-nav-drawer]){position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;gap:20px;padding:24px;overflow-y:auto;background:var(--gs-bg,#11161c);color:var(--gs-ink,#f8fafc)}",
+  ":where(body.bespoke-site [data-gs-nav-drawer]){position:fixed;inset:0;width:100%;min-height:100dvh;z-index:65;display:flex;flex-direction:column;gap:20px;padding:24px;overflow-y:auto;background:var(--gs-bg,#11161c);color:var(--gs-ink,#f8fafc)}",
   ":where(body.bespoke-site [data-gs-nav-drawer] nav){display:flex;flex-direction:column;gap:14px}",
   ":where(body.bespoke-site [data-gs-nav-drawer] a){color:inherit;text-decoration:none;font-size:20px;padding:6px 0;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}",
   ":where(body.bespoke-site [data-gs-nav-close]){align-self:flex-end;padding:8px 12px;border:1px solid color-mix(in srgb,currentColor 28%,transparent);border-radius:3px;background:transparent;color:inherit;font:inherit;cursor:pointer}",
