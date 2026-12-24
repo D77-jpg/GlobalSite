@@ -17,6 +17,7 @@ import {
   Loader2,
   Maximize2,
   Plus,
+  Radar,
   Search,
   ShieldCheck,
   Sparkles,
@@ -37,6 +38,7 @@ import { api, ApiError } from "../api";
 import { catalogMessages, catalogText } from "../catalog-i18n";
 import type { Locale } from "../i18n";
 import { useSpatialShell, type SpatialDrawerKind } from "./SpatialShellContext";
+import { SpatialHarvestPanel } from "./SpatialHarvestPanel";
 
 type Role = "admin" | "editor" | "viewer";
 type Row = Record<string, any>;
@@ -651,6 +653,7 @@ function AssetsDrawer({
   const [extractConsent, setExtractConsent] = useState(false);
   const [extractBusy, setExtractBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [harvestOpen, setHarvestOpen] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   // S51 Step 2: Product-Fidelity Studio Scene Restaging (Image-to-Image)
   const [products, setProducts] = useState<Array<{ id: string; name: string }>>(
@@ -934,6 +937,14 @@ function AssetsDrawer({
               />
               <button
                 type="button"
+                className={"sn-btn is-sm" + (harvestOpen ? " is-active" : "")}
+                onClick={() => setHarvestOpen((v) => !v)}
+              >
+                <Radar size={13} aria-hidden="true" />
+                <span>{zh ? "声呐采图" : "Sonar Harvest"}</span>
+              </button>
+              <button
+                type="button"
                 className="sn-btn is-sm is-primary"
                 disabled={uploading}
                 onClick={() => fileRef.current?.click()}
@@ -983,6 +994,24 @@ function AssetsDrawer({
       {notice && (
         <div className="sn-drawer-top">
           <div className="sn-notice is-info">{notice}</div>
+        </div>
+      )}
+
+      {harvestOpen && role !== "viewer" && (
+        <div className="sn-drawer-top">
+          <SpatialHarvestPanel
+            locale={locale}
+            products={products}
+            onClose={() => setHarvestOpen(false)}
+            onHarvestComplete={() => {
+              setNotice(
+                zh
+                  ? "声呐采图已完成并存入素材库（已标记 RAW 待去标）。"
+                  : "Sonar harvest completed and saved to your media library (tagged RAW).",
+              );
+              reload();
+            }}
+          />
         </div>
       )}
 
@@ -1092,6 +1121,16 @@ function AssetsDrawer({
                             <span className="sn-media-fmt">
                               {fmtMimeBadge(a.mime)}
                             </span>
+                            {a.purifyStatus === "raw" && (
+                              <span className="sn-media-purify-badge is-raw">
+                                {zh ? "待去标" : "RAW"}
+                              </span>
+                            )}
+                            {a.purifyStatus === "purified" && (
+                              <span className="sn-media-purify-badge is-clean">
+                                {zh ? "已净化" : "OEM"}
+                              </span>
+                            )}
                             {isSelected && (
                               <span
                                 className="sn-media-check"
@@ -1224,6 +1263,26 @@ function AssetsDrawer({
                   <dt>{zh ? "归类" : "Category"}</dt>
                   <dd>{categoryName(active.mediaCategory)}</dd>
                 </div>
+                {active.sourceDomain && (
+                  <div className="sn-kv-row">
+                    <dt>{zh ? "采集来源" : "Source"}</dt>
+                    <dd>{active.sourceDomain}</dd>
+                  </div>
+                )}
+                {active.purifyStatus && active.purifyStatus !== "none" && (
+                  <div className="sn-kv-row">
+                    <dt>{zh ? "品牌净化状态" : "OEM Purify"}</dt>
+                    <dd>
+                      {active.purifyStatus === "purified"
+                        ? zh
+                          ? "已完成 OEM 去标净化"
+                          : "Purified (OEM Clean)"
+                        : zh
+                          ? "原始采图（待去标净化）"
+                          : "Raw Harvest (Needs OEM Purify)"}
+                    </dd>
+                  </div>
+                )}
               </dl>
 
               {role !== "viewer" && String(active.mime ?? "").startsWith("image/") && (
