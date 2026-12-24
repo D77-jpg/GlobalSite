@@ -119,6 +119,9 @@ test("S66-D: readTrustedInteractRuntime serves CSP-safe zero-tracking declarativ
   assert.ok(js.includes("data-gs-gallery"));
   assert.ok(js.includes("data-gs-lightbox"));
   assert.ok(js.includes("data-gs-reveal"));
+  assert.ok(js.includes("data-gs-nav-toggle"));
+  assert.ok(js.includes("data-gs-nav-drawer"));
+  assert.ok(js.includes("data-gs-nav-close"));
   assert.ok(js.includes("gsPreviewPlay"));
   // Strict security invariants: zero eval, zero innerHTML, zero cookies/localStorage/fetch
   assert.equal(/\beval\s*\(/.test(js), false);

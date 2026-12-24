@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { z } from "zod";
@@ -58,69 +59,193 @@ function sanitizeBespokeNode(node: AgentStepUnit["node"]) {
   };
 }
 
+type HomeMovementSpec = {
+  id: string;
+  polarity: "dark" | "light";
+  roleArchetype: string;
+  forbiddenPatterns: string[];
+  acts: string[];
+};
+
+const BESPOKE_HOME_MOVEMENTS: readonly HomeMovementSpec[] = [
+  {
+    id: "cinematic-full-bleed",
+    polarity: "dark",
+    roleArchetype:
+      "Cinematic Full-Bleed Atmospheric Stage (Dark) + Sculptural Editorial Lookbook + Contrast Engineering Theater",
+    forbiddenPatterns: [
+      "STRICTLY FORBIDDEN: Do NOT use a plain 50/50 left-text/right-photo flat split box for the Home Hero!",
+      "STRICTLY FORBIDDEN: Do NOT stack 6-7 monotonous 1px solid wireframe boxes on one flat background!",
+    ],
+    acts: [
+      "Act 1 (Full-Bleed Cinematic Stage, 100svh): Full-bleed hero photograph (min-height: 100svh; position:absolute; inset:0; width:100%; height:100%; object-fit:cover) under a rich directional gradient scrim, luminous headline & tactile CTAs anchored cleanly, plus a floating architectural verified-facts ribbon along the bottom edge so zero dead strip sits beneath the fold.",
+      "Act 2 (Sculptural Editorial Manifesto): Generous gallery negative space — oversized editorial pull-quote (max-width: 24ch, zero borders) paired with concise B2B sourcing positioning.",
+      "Act 3 (Asymmetric Magazine Lookbook): Lead with 1 wide flagship horizontal editorial plate (1.15fr 0.85fr, aspect-ratio 16/10, tactile hover elevation) followed by staggered companion showcases (aspect-ratio 4/3) with verified spec pills.",
+      "Act 4 (High-Contrast Technical Cutaway & Inline <svg> Engineering Theater + Live data-gs-tabs): Full-bleed contrast band featuring a domain-authentic geometric inline <svg viewBox=\"0 0 480 240\" aria-hidden=\"true\"> technical cutaway/architecture schematic (12-28 geometric shapes ONLY, ZERO <text> inside <svg> — pair with clean HTML legend chips) alongside interactive <div data-gs-tabs> switching buyer programmes or configuration tiers.",
+      "Act 5 (Stepwise Qualification Choreography & Elevated RFQ Desk): Architectural 01-04 track (data-gs-decorative-index) flowing into an elevated quotation studio housing <div data-gs-inquiry-mount=\"true\"></div>.",
+    ],
+  },
+  {
+    id: "architectural-bento-gallery",
+    polarity: "light",
+    roleArchetype:
+      "Swiss Architectural Gallery Masthead (Light) + Asymmetric Tactile Bento Mosaic + Dark Engineering Theater",
+    forbiddenPatterns: [
+      "NEVER build 6-7 consecutive identical 1px wireframe boxes on one flat background!",
+      "Do NOT use a dark full-bleed overlay hero — open with crisp daylight architectural space and an asymmetric Bento grid!",
+    ],
+    acts: [
+      "Act 1 (Gallery Masthead + Asymmetric Bento Mosaic): Bold daylight architectural masthead above a multi-span Bento grid combining a wide 16:10 hero plate, live verified KPI tile, and tactile secondary showcase tile.",
+      "Act 2 (Offset Lookbook Runway): Staggered showcase cards (aspect-ratio 4/3 or 16/10) with soft elevation, hover lift, verified specs, and direct detail links.",
+      "Act 3 (Dark Contrast Engineering Cutaway + Interactive data-gs-tabs): Full-bleed dark surface with a custom geometric inline <svg viewBox=\"0 0 480 240\" aria-hidden=\"true\"> technical schematic (shapes only, HTML legend beside it) + interactive data-gs-tabs buyer programme switcher.",
+      "Act 4 (Qualification Track & Elevated RFQ Studio): Numbered execution milestones (data-gs-decorative-index) leading into <div data-gs-inquiry-mount=\"true\"></div>.",
+    ],
+  },
+  {
+    id: "monolith-dark-sculpture",
+    polarity: "dark",
+    roleArchetype:
+      "Monolith Obsidian Sculptural Stage (Dark) + Panoramic Product Gallery + Light Technical Dossier",
+    forbiddenPatterns: [
+      "NEVER dilute the obsidian sculptural drama with cluttered SaaS badges or neon gradients!",
+      "Avoid equal 3-column template card grids — vary focal scale dramatically between flagship and secondary plates!",
+    ],
+    acts: [
+      "Act 1 (Sculptural Obsidian Hero, 100svh): Deep charcoal/obsidian stage framing an oversized display statement above or beside a crisp studio-lit flagship plate with precision hairline rules and subtle entrance animation.",
+      "Act 2 (Panoramic Visual Interlude + Verified Performance Ledger): Full-width 16:9 atmospheric studio plate followed by a stark 4-column typographic verified-metrics strip (no enclosing card boxes).",
+      "Act 3 (Interactive Programme Switcher + Geometric Inline <svg> Schematic): <div data-gs-tabs> comparing application modes or customization tiers alongside a clean geometric structural schematic (shapes only + HTML callouts).",
+      "Act 4 (Daylight Contrast Proof & RFQ Studio): High-contrast light or warm-stone closing band containing <div data-gs-inquiry-mount=\"true\"></div>.",
+    ],
+  },
+  {
+    id: "editorial-asymmetric-atelier",
+    polarity: "light",
+    roleArchetype:
+      "Warm Nordic Editorial Atelier (Light) + Oversized Typographic Manifesto + Tactile Craft Anthology",
+    forbiddenPatterns: [
+      "NEVER use dark overlay banners or heavy industrial chrome — keep the opening airy, warm, and museum-like!",
+      "NEVER crop landscape product shots into tall vertical strips!",
+    ],
+    acts: [
+      "Act 1 (Airy Editorial Runway): Generous top negative space, refined oversized headline paired with a wide framed 16:10 daylight hero plate and understated hairline specification bar underneath.",
+      "Act 2 (2-Column Editorial Anthology): Sticky left narrative column paired with scrolling right-column product showcase plates (aspect-ratio 4/3, crisp captions, verified MOQ/spec tags).",
+      "Act 3 (Interactive Craft & Material Switcher + Inline <svg> Detail Diagram): Interactive <div data-gs-tabs> exploring finishes, tolerances, or OEM customization options paired with a geometric inline <svg> blueprint (shapes only + HTML legend).",
+      "Act 4 (Contrast Provenance Band & Elevated RFQ Desk): Deep-ink provenance & verification strip leading into <div data-gs-inquiry-mount=\"true\"></div>.",
+    ],
+  },
+  {
+    id: "precision-instrument-deck",
+    polarity: "light",
+    roleArchetype:
+      "Precision Engineering Instrument Deck (Crisp Light) + Live Spec Telemetry + Dark Cutaway Blueprint",
+    forbiddenPatterns: [
+      "Do NOT waste the fold on poetic fluff — lead with architectural engineering precision and immediate buyer routing!",
+      "Avoid generic marketing stock grids — use crisp Swiss tabular grids and generous contrast alternation!",
+    ],
+    acts: [
+      "Act 1 (Engineering Masthead + 7:5 Precision Showcase): Tight Swiss-grid opening pairing a sharp value proposition, primary RFQ action, and verified industrial telemetry cells on the left with a clean 16:10 hero instrument/product plate on the right.",
+      "Act 2 (Interactive Specification Matrix + Staggered Product Lineup): Filterable or tabbed capability overview (<div data-gs-tabs>) paired with clean 4/3 product plates and direct specification routes.",
+      "Act 3 (Dark Blueprint Cutaway Theater): Full-bleed dark engineering band featuring a geometric inline <svg viewBox=\"0 0 480 240\" aria-hidden=\"true\"> tolerance/process schematic (shapes only + HTML legend) and verified compliance milestones.",
+      "Act 4 (Direct Engineering Qualification & RFQ Console): Numbered onboarding track (data-gs-decorative-index) flowing cleanly into <div data-gs-inquiry-mount=\"true\"></div>.",
+    ],
+  },
+  {
+    id: "split-monograph-runway",
+    polarity: "dark",
+    roleArchetype:
+      "High-Contrast Editorial Monograph (Dark) + Asymmetric Lookbook Runway + Swiss Procurement Ledger",
+    forbiddenPatterns: [
+      "NEVER repeat the same 1px card outline across every section — contrast dark sculptural bands with crisp gallery paper bands!",
+    ],
+    acts: [
+      "Act 1 (Asymmetric Dark Monograph Opener, min-height 92svh): Deep-toned architectural opener pairing an editorial manifesto + verified anchor metrics on one side with an elevated 4/3 or 16/10 hero photograph framed with crisp breathing room.",
+      "Act 2 (Gallery Paper Product Lookbook): Abrupt polarity shift onto a clean light canvas displaying a wide featured flagship showcase (1.15fr 0.85fr) plus offset secondary plates.",
+      "Act 3 (Technical Architecture & Interactive <div data-gs-tabs> Studio): Custom geometric inline <svg viewBox=\"0 0 480 240\" aria-hidden=\"true\"> structural/workflow diagram (shapes only + HTML callouts) alongside tabbed buyer programmes.",
+      "Act 4 (Verified Delivery Track & Quotation Studio): Architectural 01-04 delivery steps (data-gs-decorative-index) into <div data-gs-inquiry-mount=\"true\"></div>.",
+    ],
+  },
+];
+
+export function selectHomeMovementsForSite(site: {
+  id?: string;
+  name?: string;
+  businessBrief?: string;
+  targetMarkets?: string[];
+}): { primary: HomeMovementSpec; alternate: HomeMovementSpec } {
+  const seed = `${site.id ?? ""}|${site.name ?? ""}|${site.businessBrief ?? ""}`;
+  const digest = createHash("sha256").update(seed).digest();
+  const text = `${site.name ?? ""} ${site.businessBrief ?? ""}`.toLowerCase();
+
+  const darkPool = BESPOKE_HOME_MOVEMENTS.filter((m) => m.polarity === "dark");
+  const lightPool = BESPOKE_HOME_MOVEMENTS.filter((m) => m.polarity === "light");
+
+  // Prefer natural industry affinity for primary while still varying across sites,
+  // and guarantee alternate ALWAYS flips both tonal polarity AND spatial movement.
+  let preferLightPrimary = digest[0] % 2 === 0;
+  if (/(medical|clinical|pharma|dental|nordic|furniture|ceramic|linen|paper|atelier|architectural)/i.test(text)) {
+    preferLightPrimary = true;
+  } else if (/(audio|acoustic|luxury|aerospace|laser|cnc|robotics|automotive|espresso|watch|optics)/i.test(text)) {
+    preferLightPrimary = false;
+  }
+
+  const primaryPool = preferLightPrimary ? lightPool : darkPool;
+  const alternatePool = preferLightPrimary ? darkPool : lightPool;
+
+  const primary = primaryPool[digest[1] % primaryPool.length];
+  const alternate = alternatePool[digest[2] % alternatePool.length];
+  return { primary, alternate };
+}
+
 function bespokeRoleChoreography(
   node: AgentStepUnit["node"],
   directionKey?: string | null,
-): { roleArchetype: string; forbiddenPatterns: string[]; acts: string[] } {
+  site?: { id?: string; name?: string; businessBrief?: string; targetMarkets?: string[] },
+): {
+  movementId?: string;
+  polarity?: "dark" | "light";
+  roleArchetype: string;
+  forbiddenPatterns: string[];
+  acts: string[];
+} {
   const t = (node?.type ?? "page").toLowerCase();
   const p = (node?.path ?? "").toLowerCase();
   const k = (node?.key ?? "").toLowerCase();
 
   if (t === "home" || p === "/") {
-    if (directionKey === "alternate") {
-      return {
-        roleArchetype: "Swiss Architectural Gallery Masthead + Tactile Bento Mosaic + Dark Engineering Theater",
-        forbiddenPatterns: [
-          "NEVER build 6-7 consecutive 1px wireframe boxes on one monotonous flat background",
-          "NEVER copy the primary direction's full-bleed hero — use an asymmetric Bento mosaic opening instead",
-        ],
-        acts: [
-          "Act 1 (Gallery Masthead + Asymmetric Bento Mosaic): Bold architectural masthead above a multi-span Bento grid combining a wide 16:10 hero plate, live verified KPI tile, and tactile product preview tile.",
-          "Act 2 (Asymmetric Product Lookbook): Offset magazine showcase cards with soft elevation, hover lift, and direct specification links.",
-          "Act 3 (Dark Contrast Engineering Cutaway + Interactive data-gs-tabs): Full-bleed dark surface with a custom geometric inline <svg viewBox=\"0 0 480 240\"> technical schematic (g/path/rect/circle/line/polygon ONLY, zero <text> inside <svg>, HTML legend beside it) + data-gs-tabs format switcher.",
-          "Act 4 (Qualification Track & Elevated RFQ Studio): Numbered steps (data-gs-decorative-index) leading into <div data-gs-inquiry-mount=\"true\"></div>.",
-        ],
-      };
-    }
+    const pair = selectHomeMovementsForSite(site ?? {});
+    const chosen = directionKey === "alternate" ? pair.alternate : pair.primary;
     return {
-      roleArchetype: "Cinematic Full-Bleed Atmospheric Stage + Magazine Lookbook + Dark Technical Cutaway Theater",
-      forbiddenPatterns: [
-        "STRICTLY FORBIDDEN: Do NOT use a plain 50/50 left-text/right-photo flat split box for the Home Hero!",
-        "STRICTLY FORBIDDEN: Do NOT stack 6-7 monotonous 1px solid wireframe boxes on one flat beige/white background!",
-      ],
-      acts: [
-        "Act 1 (Full-Bleed Cinematic Stage, 100svh): Full-bleed hero photograph (min-height: 100svh; position:absolute; inset:0; width:100%; height:100%; object-fit:cover) filling 100% of the initial fold cleanly under a rich directional dark gradient scrim (linear-gradient(108deg, rgba(16,13,11,.86) 0%, rgba(16,13,11,.54) 48%, rgba(16,13,11,.14) 100%)), luminous light headline & tactile CTAs anchored bottom-left, plus a floating glass/architectural verified-facts ribbon along the bottom edge so there is zero dead strip beneath the hero.",
-        "Act 2 (Sculptural Editorial Manifesto): Generous gallery negative space — oversized editorial pull-quote (max-width: 24ch, zero borders) paired with concise B2B sourcing positioning.",
-        "Act 3 (Asymmetric Magazine Lookbook): NOT 3 equal spreadsheet boxes! Lead with 1 wide flagship horizontal editorial plate (1.15fr 0.85fr, aspect-ratio 16/10, tactile hover elevation) followed by a staggered 2-up companion showcase below (aspect-ratio 4/3) with crisp spec pills.",
-        "Act 4 (Dark-Mode Technical Cutaway & Inline <svg> Engineering Theater + Live data-gs-tabs): Full-bleed deep-contrast dark band featuring a custom geometric inline <svg viewBox=\"0 0 480 240\" aria-hidden=\"true\"> technical cutaway/packaging schematic (12-28 geometric primitives using ONLY g/path/rect/circle/ellipse/line/polyline/polygon, ZERO <text> inside <svg> — pair with clean HTML callout chips) alongside interactive <div data-gs-tabs> switching buyer programmes/pack formats.",
-        "Act 5 (Stepwise Qualification Choreography & Elevated RFQ Desk): Architectural 01-04 track (data-gs-decorative-index) flowing into an elevated contrast quotation studio housing <div data-gs-inquiry-mount=\"true\"></div>.",
-      ],
+      movementId: chosen.id,
+      polarity: chosen.polarity,
+      roleArchetype: chosen.roleArchetype,
+      forbiddenPatterns: chosen.forbiddenPatterns,
+      acts: chosen.acts,
     };
   }
 
   if (t === "category" || p === "/products" || k === "products") {
     return {
-      roleArchetype: "Interactive Visual Catalog & Container Specification Matrix (Zero Marketing Hero)",
+      roleArchetype: "Interactive Visual Catalog & Technical Specification Matrix (Zero Marketing Hero)",
       forbiddenPatterns: [
         "STRICTLY FORBIDDEN: Do NOT open the Catalog page with a 50/50 split marketing hero!",
       ],
       acts: [
-        "Act 1 (Compact Architectural Index Bar + Live Filter Toolbar): Wrap the catalog in <section data-gs-filter-group> with a compact title, live item counter (<span data-gs-filter-count>), and interactive filter pills (<button data-gs-filter-btn=\"all\">All</button> plus category/format tags).",
+        "Act 1 (Compact Architectural Index Bar + Live Filter Toolbar): Wrap the catalog in <section data-gs-filter-group> with a compact title, live item counter (<span data-gs-filter-count>), and interactive filter pills (<button data-gs-filter-btn=\"all\">All</button> plus domain-authentic category/series tags).",
         "Act 2 (Filterable Product Gallery): Tactile product cards (<article data-gs-filter-item=\"tag\">) with aspect-ratio 4/3 studio plates, key confirmed specs, and direct detail links.",
-        "Act 3 (Master Side-by-Side Technical Comparison Table + Inline <svg> Container Loading Diagram): Clean engineering <table> comparing formats/drained weights/MOQs paired with a geometric inline <svg> FCL pallet/consolidation diagram + RFQ mount.",
+        "Act 3 (Master Side-by-Side Technical Comparison Table + Inline <svg> Architecture/Logistics Diagram): Clean engineering <table> comparing verified parameters/MOQs paired with a domain-authentic geometric inline <svg> structural or shipping configuration diagram + RFQ mount.",
       ],
     };
   }
 
   if (t === "product") {
     return {
-      roleArchetype: "2-Column Industrial Product Studio & Interactive Format Configurator",
+      roleArchetype: "2-Column Industrial Product Studio & Interactive Configuration Desk",
       forbiddenPatterns: [
         "STRICTLY FORBIDDEN: Do NOT use a generic landing-page marketing hero! Open as an authentic industrial product specification studio.",
       ],
       acts: [
-        "Act 1 (Breadcrumb + 2-Column Product Studio): Left column holds a framed 4/3 studio product plate + a geometric inline <svg viewBox=\"0 0 420 180\" aria-hidden=\"true\"> can/package geometry schematic (shapes only, HTML dimension/lining legend beside it); right column holds SKU badge, h1, commercial quick-facts card (MOQ, Lead Time, Material), interactive <div data-gs-tabs> switching Retail vs Foodservice vs Private-Label pack formats, and primary RFQ CTA.",
-        "Act 2 (Engineering Specification Matrix & Quality Dossier): Structured technical parameter table, lining/sterilization notes, cross-links to sibling SKUs, and <div data-gs-inquiry-mount=\"true\"></div>.",
+        "Act 1 (Breadcrumb + 2-Column Product Studio): Left column holds a framed 4/3 studio product plate + a geometric inline <svg viewBox=\"0 0 420 180\" aria-hidden=\"true\"> structural geometry/component schematic tailored to THIS product (shapes only, clean HTML dimension/material legend beside it); right column holds SKU badge, h1, commercial quick-facts card (verified MOQ, Lead Time, Material/Standard), interactive <div data-gs-tabs> switching buyer tiers or configuration options, and primary RFQ CTA.",
+        "Act 2 (Engineering Specification Matrix & Compliance Dossier): Structured technical parameter table, verified production/testing notes, cross-links to sibling SKUs, and <div data-gs-inquiry-mount=\"true\"></div>.",
       ],
     };
   }
@@ -141,33 +266,33 @@ function bespokeRoleChoreography(
 
   if (t === "certifications" || p.includes("qualit") || p.includes("cert")) {
     return {
-      roleArchetype: "Dark Laboratory Audit Dossier & Inspection Gate Schematic",
-      forbiddenPatterns: ["Do NOT repeat a light 50/50 split hero — open with a deep-contrast dark dossier masthead!"],
+      roleArchetype: "High-Contrast Laboratory Audit Dossier & Quality Gate Schematic",
+      forbiddenPatterns: ["Do NOT repeat a light 50/50 split hero — open with a deep-contrast audit dossier masthead!"],
       acts: [
-        "Act 1 (Deep-Contrast Dark Dossier Masthead): Dark espresso/slate architectural header with audit scope summary and clickable dossier index.",
-        "Act 2 (Scheme & Lining Evidence Grid + Inline <svg> Inspection Gate Diagram): Structured compliance cards + geometric inline <svg> multi-stage quality/retort gate schematic (shapes only + HTML legend) + vendor onboarding RFQ mount.",
+        "Act 1 (Deep-Contrast Audit Dossier Masthead): Dark slate/charcoal architectural header with verified audit scope summary and clickable dossier index.",
+        "Act 2 (Compliance & Testing Evidence Grid + Inline <svg> Inspection Gate Diagram): Structured compliance cards + geometric inline <svg> multi-stage quality/inspection gate schematic tailored to this industry (shapes only + HTML legend) + vendor onboarding RFQ mount.",
       ],
     };
   }
 
   if (t === "contact" || p.includes("contact") || p.includes("quote")) {
     return {
-      roleArchetype: "Direct 2-Column Export & Sensory Sample Desk (Zero Marketing Hero)",
+      roleArchetype: "Direct 2-Column Export & Sample Evaluation Desk (Zero Marketing Hero)",
       forbiddenPatterns: ["STRICTLY FORBIDDEN: No filler 50/50 photo hero above the contact desk — open directly into the 2-column RFQ & Sample workspace!"],
       acts: [
-        "Act 1 (2-Column Procurement & Sample Desk): Left column presents verified export desk email/address, sensory sample kit dispatch terms, and container quotation checklist; right column houses an elevated contrast architectural card containing <div data-gs-inquiry-mount=\"true\"></div>.",
+        "Act 1 (2-Column Procurement & Sample Desk): Left column presents verified export desk contact channels, sample evaluation dispatch terms, and technical quotation checklist; right column houses an elevated contrast architectural card containing <div data-gs-inquiry-mount=\"true\"></div>.",
       ],
     };
   }
 
-  if (p.includes("private-label") || p.includes("oem") || k.includes("oem") || k.includes("private")) {
+  if (p.includes("private-label") || p.includes("oem") || p.includes("custom") || k.includes("oem") || k.includes("private") || k.includes("custom")) {
     return {
-      roleArchetype: "Private-Label Packaging Studio & Interactive Format Configurator",
-      forbiddenPatterns: ["Avoid plain static boxes — include interactive data-gs-tabs and an inline <svg> packaging/label schematic!"],
+      roleArchetype: "OEM / Custom Engineering Studio & Interactive Programme Configurator",
+      forbiddenPatterns: ["Avoid plain static boxes — include interactive data-gs-tabs and a domain-authentic inline <svg> customization/workflow schematic!"],
       acts: [
-        "Act 1 (Editorial Studio Opener): Asymmetric editorial introduction to private-label & mixed-SKU consolidation.",
-        "Act 2 (Interactive Packaging & Label Configurator): <div data-gs-tabs> switching label/can/carton options paired with a geometric inline <svg> label-wrap & palletization schematic.",
-        "Act 3 (Artwork-to-Vessel Milestone Track & RFQ Studio): 01-04 timeline (data-gs-decorative-index) + <div data-gs-inquiry-mount=\"true\"></div>.",
+        "Act 1 (Editorial Studio Opener): Asymmetric editorial introduction to OEM, ODM, or private-label engineering programmes.",
+        "Act 2 (Interactive Configuration Matrix): <div data-gs-tabs> switching customization options (tooling, finishes, branding, or packaging) paired with a geometric inline <svg> customization & fulfillment schematic.",
+        "Act 3 (Sample-to-Shipment Milestone Track & RFQ Studio): 01-04 execution timeline (data-gs-decorative-index) + <div data-gs-inquiry-mount=\"true\"></div>.",
       ],
     };
   }
@@ -281,7 +406,8 @@ export function bespokeUnitPrompt(
   const sampleFact = s.facts.find((f) => f.status === "confirmed");
   const sampleAsset = availableAssets[0] ?? "660000000000000000000001";
   const allowedPaths = (site.plan?.nodes ?? []).map((n) => n.path);
-  const choreography = bespokeRoleChoreography(unit.node, unit.directionKey);
+  const choreography = bespokeRoleChoreography(unit.node, unit.directionKey, site);
+  const hasStyleRefs = (site.styleReferenceAssetIds?.length ?? 0) > 0;
 
   const system =
     `${rules}\n\n` +
@@ -301,12 +427,16 @@ export function bespokeUnitPrompt(
     `. NEVER alter a single character of a 24-hex fact ID or asset ID. Tag pure decorative step markers like 01/02/03 with data-gs-decorative-index.\n` +
     `SECURITY & CRAFT BUDGET (STRICTLY ENFORCED): Zero <script>, zero <iframe>, zero <style>, zero <form>, zero <input>, zero <textarea>, zero <select>, zero <label>, zero style="...", zero on* attributes, zero javascript:, zero url(...) or @import in CSS, zero external http(s):// image URLs. For the inquiry/RFQ form, output ONLY an empty <div data-gs-inquiry-mount="true"></div> — NEVER author <form>/<input>/<textarea>/<label> tags yourself. For inline <svg viewBox="..."> schematics, use ONLY <g>, <path>, <rect>, <circle>, <ellipse>, <line>, <polyline>, <polygon> (<= 32 shapes, ZERO <text> inside <svg>). CRAFT BUDGET: Author rich, tactile, high-taste CSS (hover transitions, elevation, dark/light theater contrast, custom SVG schematics, and data-gs-* interactions) within BRAND_CSS <= 150 lines, PAGE_HTML <= 240 lines, PAGE_CSS <= 165 lines (total response under 22,000 characters, zero verbose CSS comments).\n` +
     (isDesignHome
-      ? `${directionHint}\nOutput ALL required envelope markers on their own lines (no extra commentary outside markers):\n` +
+      ? `${directionHint}\n` +
+        (hasStyleRefs
+          ? `PRIVATE STYLE REFERENCES ATTACHED: Study the visual mood, spatial proportions, surface textures, and typographic restraint of the attached reference images (NEVER copy competitor names or logos).\n`
+          : "") +
+        `Output ALL required envelope markers on their own lines (no extra commentary outside markers):\n` +
         `<<<TITLE>>>\n<<<META_DESCRIPTION>>>\n<<<DESIGN_MANIFESTO>>>\n<<<LIGHTING_MOOD>>> (one of: nordic-daylight | clinical-bright | architectural-warm | studio-minimal | industrial-crisp | cinematic-dark)\n` +
         (site.logoId
           ? ""
           : `<<<BRAND_MARK_JSON>>> (JSON with viewBox:"0 0 40 40", concept, wordmarkCase:"upper"|"original", wordmarkTracking:"tight"|"normal"|"wide", primitives:[1-12 geometric shapes inside [4,36] using path/circle/rect/line/polygon/polyline])\n`) +
-        `<<<BRAND_CSS>>> (define :root variables, body background/color/font, AND locked site-wide h1/h2/h3/eyebrow typography using ONLY listed font weights — hero h1 <= 60px, h2 <= 42px, h3 <= 26px — plus header & footer styles; NEVER set html { scroll-behavior: smooth })\n<<<HEADER_HTML>>> (include <a href="/">{{brand-mark}}</a> and nav links from siteMap)\n<<<FOOTER_HTML>>>\n<<<PAGE_HTML>>> (follow the exact Act-by-Act Spatial Choreography above with semantic <section data-section-id="..."> blocks, <img src="asset://${sampleAsset}" alt="...">, custom inline <svg> schematic, live data-gs-* interaction, data-editable="..." slots, and <div data-gs-inquiry-mount="true"></div>)\n<<<PAGE_CSS>>> (rich layout, dark/light contrast, hover states + @media (max-width: 820px) responsive rules; balanced aspect-ratio 16/10 or 4/3 on photo frames)`
+        `<<<BRAND_CSS>>> (define :root variables, body background/color/font, AND locked site-wide h1/h2/h3/eyebrow typography using ONLY listed font weights — hero h1 <= 60px, h2 <= 42px, h3 <= 26px — plus header, mobile drawer [data-gs-nav-drawer], and footer styles; restrained @keyframes motion allowed on opacity/transform/clip-path/stroke-dashoffset; NEVER set html { scroll-behavior: smooth })\n<<<HEADER_HTML>>> (include <a href="/">{{brand-mark}}</a>, desktop <nav> links from siteMap, AND mobile menu trigger <button type="button" data-gs-nav-toggle aria-expanded="false" aria-controls="mobile-nav">Menu</button> plus <div id="mobile-nav" data-gs-nav-drawer hidden><button type="button" data-gs-nav-close aria-label="Close">×</button><nav>...</nav></div> with all primary nav links)\n<<<FOOTER_HTML>>>\n<<<PAGE_HTML>>> (follow the exact Act-by-Act Spatial Choreography above with semantic <section data-section-id="..."> blocks, <img src="asset://${sampleAsset}" alt="...">, custom inline <svg> schematic, live data-gs-* interaction, data-editable="..." slots, and <div data-gs-inquiry-mount="true"></div>)\n<<<PAGE_CSS>>> (rich layout, dark/light contrast, hover states, optional subtle @keyframes + [data-gs-reveal] polish, and @media (max-width: 820px) responsive rules; balanced aspect-ratio 16/10 or 4/3 on photo frames)`
       : `Inherit the approved site design system (brandCss, headerHtml, footerHtml, designManifesto) without repeating <header>/<footer> markup. CRITICAL: Follow the exact Act-by-Act Spatial Choreography above so this page role has its own unmistakable opening architecture (do NOT copy a generic 50/50 split hero!), while keeping identical h1/h2/h3 font-family, weight, and scale from brandCss. ` +
         `Output ONLY these 4 markers on their own lines:\n<<<TITLE>>>\n<<<META_DESCRIPTION>>>\n<<<PAGE_HTML>>> (semantic <section data-section-id="..."> blocks following this role's spatial choreography, data-editable slots, asset://<id> images where appropriate, {{fact:<id>}} citations)\n<<<PAGE_CSS>>> (page layout CSS + @media (max-width: 820px) responsive rules)`) +
     (unit.validationFeedback?.length

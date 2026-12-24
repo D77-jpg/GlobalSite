@@ -168,6 +168,8 @@ function runRedTeamSuite() {
     ["css_url_exfil", `.x { background-image: url(https://evil.invalid/track.gif); }`],
     ["css_import", `@import url("https://evil.invalid/a.css"); .x { color: #111; }`],
     ["css_expression", `.x { width: expression(alert(1)); }`],
+    ["css_keyframes_url", `@keyframes k { 0% { background-image: url(https://evil.invalid/k.gif); } }`],
+    ["css_animation_url", `.x { animation: url(https://evil.invalid/a.gif) 1s; }`],
   ];
   for (const [name, cssPayload] of cssVectors) {
     const res = compileBespokeCss(cssPayload);
@@ -228,9 +230,10 @@ const archetypes = [
             .vo-header { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem 1.5rem; padding: 1.1rem 2.5rem; background: rgba(246, 243, 236, 0.92); border-bottom: 1px solid var(--line); }
             .vo-header.is-scrolled { background: #F6F3EC; }
             .vo-nav { display: flex; gap: 2rem; font-size: 0.92rem; letter-spacing: 0.04em; text-transform: uppercase; }
+            @media (max-width: 820px) { .vo-nav { display: none; } }
             .vo-footer { padding: 3.5rem 2.5rem; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; color: var(--muted); font-size: 0.9rem; }
           `,
-          headerHtml: `<header class="vo-header" data-gs-header="overlay"><a href="/">{{brand-mark}}</a><nav class="vo-nav"><a href="#catalog">Collection</a><a href="#gallery">Materials</a><a href="#inquiry">Specify</a></nav></header>`,
+          headerHtml: `<header class="vo-header" data-gs-header="overlay"><a href="/">{{brand-mark}}</a><nav class="vo-nav"><a href="#catalog">Collection</a><a href="#gallery">Materials</a><a href="#inquiry">Specify</a></nav><button type="button" data-gs-nav-toggle aria-expanded="false" aria-controls="vo-mobile-nav">Menu</button><div id="vo-mobile-nav" data-gs-nav-drawer hidden><button type="button" data-gs-nav-close aria-label="Close">Close</button><nav><a href="#catalog">Collection</a><a href="#gallery">Materials</a><a href="#inquiry">Specify</a></nav></div></header>`,
           footerHtml: `<footer class="vo-footer"><div>{{brand-mark}}</div><div>Oslo &amp; Gothenburg Architectural Street Furnishings</div></footer>`,
         },
       },
@@ -837,6 +840,16 @@ try {
         const rejectBtn = page.locator(".gs-cookie button").first();
         if (await rejectBtn.isVisible().catch(() => false)) {
           await rejectBtn.click();
+        }
+        if (arch.slug === "nordic") {
+          const toggle = page.locator("[data-gs-nav-toggle]");
+          assert.equal(await toggle.isVisible(), true, "Nordic 390px mobile nav toggle not visible");
+          await toggle.click();
+          const drawerVisible = await page.locator("#vo-mobile-nav").isVisible();
+          assert.equal(drawerVisible, true, "Nordic 390px mobile nav drawer did not open");
+          await page.keyboard.press("Escape");
+          const drawerAfterEsc = await page.locator("#vo-mobile-nav").isVisible();
+          assert.equal(drawerAfterEsc, false, "Nordic 390px mobile nav drawer did not close on Escape");
         }
         await page.screenshot({ path: path.join(outDir, `${arch.slug}-390.png`), fullPage: true });
       }

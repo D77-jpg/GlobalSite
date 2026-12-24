@@ -7,6 +7,7 @@ import {
   isBespokeRun,
   loadBespokeDesignRules,
   parseBespokeAgentOutput,
+  selectHomeMovementsForSite,
 } from "../src/services/agents/bespoke-prompts";
 import { unitPrompt } from "../src/services/agents/prompts";
 import {
@@ -600,4 +601,64 @@ Export profile.
       Array.isArray(err?.issues) &&
       err.issues.some((i: any) => i.params?.qualityCode === "BESPOKE_MISSING_PAGE_CSS"),
   );
+});
+
+test("S66.2: bespoke prompts contain zero canned-food leakage, flip primary/alternate polarity, and require mobile drawer", () => {
+  const cncRun = makeBespokeRun({ step: "design" });
+  cncRun.inputSnapshot.site.name = "Aether 5-Axis CNC";
+  cncRun.inputSnapshot.site.businessBrief =
+    "Precision aerospace titanium & PEEK CNC machining factory exporting to Germany and USA.";
+  cncRun.inputSnapshot.site.plan!.nodes = [
+    { key: "home", path: "/", title: "Home", type: "home", parentKey: null, productId: null, keywords: [], intent: "source" },
+    { key: "products", path: "/products", title: "Capabilities", type: "category", parentKey: "home", productId: null, keywords: [], intent: "source" },
+    { key: "part", path: "/products/manifold", title: "Titanium Manifold", type: "product", parentKey: "products", productId: PROD_ID, keywords: [], intent: "source" },
+    { key: "oem", path: "/oem-custom", title: "OEM Machining", type: "page", parentKey: "home", productId: null, keywords: [], intent: "source" },
+    { key: "quality", path: "/quality", title: "Quality & Metrology", type: "certifications", parentKey: "home", productId: null, keywords: [], intent: "source" },
+    { key: "contact", path: "/contact", title: "RFQ Desk", type: "contact", parentKey: "home", productId: null, keywords: [], intent: "source" },
+  ];
+
+  const leakedIndustryRe = /drained weight|can\/package|retort gate|sensory sample|artwork-to-vessel|retail vs foodservice|label\/can\/carton|espresso\/slate/i;
+
+  for (const node of cncRun.inputSnapshot.site.plan!.nodes) {
+    const unit: AgentStepUnit = {
+      key: node.key,
+      directionKey: node.type === "home" ? "primary" : undefined,
+      pageKind: node.type === "home" ? "home" : "detail",
+      node,
+      status: "pending",
+      attempts: 0,
+      output: null,
+      tokens: 0,
+      elapsedMs: 0,
+      errorCode: null,
+      history: [],
+    };
+    const prompt = bespokeUnitPrompt(cncRun, unit);
+    assert.equal(
+      leakedIndustryRe.test(prompt.system),
+      false,
+      `Canned-food term leaked into ${node.type} prompt`,
+    );
+    if (node.type === "home") {
+      assert.ok(prompt.system.includes("data-gs-nav-toggle"));
+      assert.ok(prompt.system.includes("data-gs-nav-drawer"));
+      assert.ok(prompt.system.includes("PRIVATE STYLE REFERENCES ATTACHED"));
+    }
+  }
+
+  const cncPair = selectHomeMovementsForSite({
+    id: "site-cnc-1",
+    name: "Aether 5-Axis CNC",
+    businessBrief: "Precision aerospace CNC machining.",
+  });
+  assert.notEqual(cncPair.primary.id, cncPair.alternate.id);
+  assert.notEqual(cncPair.primary.polarity, cncPair.alternate.polarity);
+
+  const medPair = selectHomeMovementsForSite({
+    id: "site-med-2",
+    name: "Helios Clinical Instruments",
+    businessBrief: "ISO 13485 clinical diagnostic laboratory instruments.",
+  });
+  assert.equal(medPair.primary.polarity, "light");
+  assert.equal(medPair.alternate.polarity, "dark");
 });

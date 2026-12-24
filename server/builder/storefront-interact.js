@@ -555,4 +555,71 @@
       });
     }
   }
+
+  // 8. Mobile Navigation Drawer (`data-gs-nav-toggle`, `data-gs-nav-drawer`, `data-gs-nav-close`)
+  const navToggles = all(root, "[data-gs-nav-toggle]");
+  const navDrawers = all(root, "[data-gs-nav-drawer]");
+  if (navToggles.length && navDrawers.length) {
+    let activeToggle = null;
+    const resolveDrawer = (toggle) => {
+      const targetId = toggle.getAttribute("aria-controls") || toggle.getAttribute("data-gs-nav-toggle");
+      if (targetId && targetId !== "true") {
+        const byId = document.getElementById(targetId);
+        if (byId && byId.hasAttribute("data-gs-nav-drawer")) return byId;
+      }
+      return navDrawers[0];
+    };
+    const closeAll = (restoreFocus) => {
+      for (const drawer of navDrawers) {
+        drawer.hidden = true;
+        drawer.classList.remove("is-open");
+      }
+      for (const btn of navToggles) {
+        btn.setAttribute("aria-expanded", "false");
+        btn.classList.remove("is-open");
+      }
+      delete root.dataset.gsNavOpen;
+      if (restoreFocus && activeToggle && typeof activeToggle.focus === "function") {
+        activeToggle.focus();
+      }
+      activeToggle = null;
+    };
+    navToggles.forEach((btn) => {
+      btn.setAttribute("aria-expanded", "false");
+      listen(btn, () => {
+        const drawer = resolveDrawer(btn);
+        if (!drawer) return;
+        const willOpen = drawer.hidden;
+        closeAll(false);
+        if (willOpen) {
+          drawer.hidden = false;
+          drawer.classList.add("is-open");
+          btn.setAttribute("aria-expanded", "true");
+          btn.classList.add("is-open");
+          root.dataset.gsNavOpen = "1";
+          activeToggle = btn;
+          const focusTarget =
+            drawer.querySelector("[data-gs-nav-close], a[href], button") || drawer;
+          if (typeof focusTarget.focus === "function") focusTarget.focus();
+        }
+      });
+    });
+    navDrawers.forEach((drawer) => {
+      drawer.hidden = true;
+      for (const closeBtn of all(drawer, "[data-gs-nav-close]")) {
+        listen(closeBtn, () => closeAll(true));
+      }
+      for (const link of all(drawer, "a[href]")) {
+        listen(link, () => closeAll(false));
+      }
+      listen(drawer, (event) => {
+        if (event.target === drawer) closeAll(true);
+      });
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && root.dataset.gsNavOpen === "1") {
+        closeAll(true);
+      }
+    });
+  }
 })();
