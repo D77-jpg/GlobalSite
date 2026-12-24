@@ -847,6 +847,11 @@ try {
           await toggle.click();
           const drawerVisible = await page.locator("#vo-mobile-nav").isVisible();
           assert.equal(drawerVisible, true, "Nordic 390px mobile nav drawer did not open");
+          const drawerBox = await page.locator("#vo-mobile-nav").boundingBox();
+          assert.ok(
+            drawerBox && drawerBox.height >= 600,
+            `Nordic 390px mobile nav drawer was clipped by header (${drawerBox?.height ?? 0}px < 600px)`,
+          );
           await page.keyboard.press("Escape");
           const drawerAfterEsc = await page.locator("#vo-mobile-nav").isVisible();
           assert.equal(drawerAfterEsc, false, "Nordic 390px mobile nav drawer did not close on Escape");
