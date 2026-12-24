@@ -993,9 +993,32 @@ const BESPOKE_ALLOWED_PROPERTIES = new Set<string>([
   "stroke",
   "stroke-width",
   "stroke-dasharray",
+  "stroke-dashoffset",
   "stroke-linecap",
   "stroke-linejoin",
+  "animation",
+  "animation-name",
+  "animation-duration",
+  "animation-timing-function",
+  "animation-delay",
+  "animation-fill-mode",
+  "animation-iteration-count",
 ]);
+
+const BESPOKE_KEYFRAME_PROPERTIES = new Set<string>([
+  "opacity",
+  "transform",
+  "clip-path",
+  "filter",
+  "background-position",
+  "stroke-dashoffset",
+]);
+
+const BESPOKE_KEYFRAMES_RULE_RE = /^@keyframes\s+([a-z][a-z0-9_-]{0,40})$/i;
+const BESPOKE_KEYFRAME_STOP_RE = /^(?:from|to|100(?:\.0+)?%|\d{1,2}(?:\.\d{1,2})?%)$/i;
+const BESPOKE_SAFE_ANIMATION_NAME_RE = /^(?:none|[a-z][a-z0-9_-]{0,40})$/i;
+const BESPOKE_SAFE_ANIMATION_VAL_RE =
+  /^[a-z0-9_.,%\s()+-]{1,180}$/i;
 
 const BESPOKE_AT_RULE_RE =
   /^@(?:media|container)(?:\s+[a-z0-9_-]+)?\s*(?:screen\s+and\s+)?\(\s*(?:(?:min|max)-(?:width|inline-size)\s*:\s*\d{2,4}(?:\.\d+)?(?:px|rem)|prefers-reduced-motion\s*:\s*(?:reduce|no-preference))\s*\)(?:\s+and\s+\(\s*(?:(?:min|max)-(?:width|inline-size)\s*:\s*\d{2,4}(?:\.\d+)?(?:px|rem)|prefers-reduced-motion\s*:\s*(?:reduce|no-preference))\s*\))?$/i;
@@ -1108,6 +1131,19 @@ function sanitizeBespokeDeclaration(
       return null;
     }
   }
+  if (prop === "animation-name") {
+    if (!BESPOKE_SAFE_ANIMATION_NAME_RE.test(val)) return null;
+  }
+  if (
+    prop === "animation" ||
+    prop === "animation-duration" ||
+    prop === "animation-timing-function" ||
+    prop === "animation-delay" ||
+    prop === "animation-fill-mode" ||
+    prop === "animation-iteration-count"
+  ) {
+    if (!BESPOKE_SAFE_ANIMATION_VAL_RE.test(val)) return null;
+  }
   return `${prop}: ${val}`;
 }
 
@@ -1135,9 +1171,75 @@ export function compileBespokeCss(
     rules: 0,
     kept: 0,
     dropped: 0,
+    keyframes: 0,
     warnings: [] as string[],
   };
   const cleaned = stripCssComments(String(rawCss ?? ""));
+
+  const parseKeyframesBody = (input: string): string[] => {
+    const frames: string[] = [];
+    let i = 0;
+    const len = input.length;
+    while (i < len) {
+      while (i < len && /\s/.test(input[i])) i++;
+      if (i >= len) break;
+      const open = input.indexOf("{", i);
+      if (open === -1) break;
+      const stopRaw = input.slice(i, open).trim();
+      const close = input.indexOf("}", open + 1);
+      if (close === -1) {
+        stats.warnings.push("Unclosed @keyframes stop ignored");
+        break;
+      }
+      const body = input.slice(open + 1, close);
+      i = close + 1;
+      const stops = stopRaw
+        .split(",")
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean);
+      if (
+        !stops.length ||
+        stops.length > 8 ||
+        !stops.every((s) => BESPOKE_KEYFRAME_STOP_RE.test(s))
+      ) {
+        stats.warnings.push(`Blocked unsafe keyframe stop: ${stopRaw.slice(0, 32)}`);
+        continue;
+      }
+      const decls: string[] = [];
+      for (const chunk of body.split(";")) {
+        const trimmed = chunk.trim();
+        if (!trimmed) continue;
+        const colon = trimmed.indexOf(":");
+        if (colon <= 0) {
+          stats.dropped++;
+          continue;
+        }
+        const propName = trimmed.slice(0, colon).trim().toLowerCase();
+        if (!BESPOKE_KEYFRAME_PROPERTIES.has(propName)) {
+          stats.dropped++;
+          stats.warnings.push(`Dropped keyframe declaration: ${trimmed.slice(0, 48)}`);
+          continue;
+        }
+        const decl = sanitizeBespokeDeclaration(
+          propName,
+          trimmed.slice(colon + 1),
+          "@keyframes",
+          families,
+        );
+        if (decl) {
+          decls.push(decl);
+          stats.kept++;
+        } else {
+          stats.dropped++;
+          stats.warnings.push(`Dropped keyframe declaration: ${trimmed.slice(0, 48)}`);
+        }
+      }
+      if (decls.length) {
+        frames.push(`${stops.join(", ")} { ${decls.join("; ")}; }`);
+      }
+    }
+    return frames;
+  };
 
   const parseRules = (input: string, allowAtRule: boolean): string[] => {
     const out: string[] = [];
@@ -1172,7 +1274,15 @@ export function compileBespokeCss(
       if (!prelude) continue;
 
       if (prelude.startsWith("@")) {
-        if (allowAtRule && BESPOKE_AT_RULE_RE.test(prelude)) {
+        const kfMatch = allowAtRule ? prelude.match(BESPOKE_KEYFRAMES_RULE_RE) : null;
+        if (kfMatch && stats.keyframes < 12) {
+          const frames = parseKeyframesBody(inner);
+          if (frames.length) {
+            stats.keyframes++;
+            stats.rules++;
+            out.push(`@keyframes ${kfMatch[1]} {\n${frames.map((f) => "  " + f).join("\n")}\n}`);
+          }
+        } else if (allowAtRule && BESPOKE_AT_RULE_RE.test(prelude)) {
           const nested = parseRules(inner, false);
           if (nested.length) {
             out.push(`${prelude} {\n${nested.map((r) => "  " + r).join("\n")}\n}`);

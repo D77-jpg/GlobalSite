@@ -517,3 +517,38 @@ test("S66.1c: parseBespokeEnvelope splits mid-line markers and {{brand-mark}} em
   assert.match(frag.html, /class="brand-icon"[^>]*viewBox="0 0 40 40"/);
   assert.doesNotMatch(frag.html, /<text\b/);
 });
+
+test("S66.2: compileBespokeCss allows safe @keyframes & animation while blocking malicious keyframes and preserving reduced-motion guard", () => {
+  const safeCss = `
+    @keyframes fadeLift {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .hero-card { animation: fadeLift 0.6s ease-out both; animation-delay: 120ms; }
+  `;
+  const ok = compileBespokeCss(safeCss);
+  assert.match(ok.css, /@keyframes fadeLift/);
+  assert.match(ok.css, /from \{ opacity: 0; transform: translateY\(14px\); \}/);
+  assert.match(ok.css, /\.bespoke-site \.hero-card \{ animation: fadeLift 0\.6s ease-out both; animation-delay: 120ms; \}/);
+  assert.equal(ok.declarationsDropped, 0);
+
+  const evilCss = `
+    @keyframes evilExfil {
+      0% { background-image: url("https://evil.invalid/leak.png"); opacity: 0; }
+      100% { width: expression(alert(1)); transform: scale(1); }
+    }
+    @keyframes bad name() { from { opacity: 0; } }
+    .card { animation-name: url(https://evil.invalid); animation: fadeLift 0.4s url(x); }
+  `;
+  const blocked = compileBespokeCss(evilCss);
+  assert.doesNotMatch(blocked.css, /url\(|expression\(|evil\.invalid|bad name/i);
+  assert.ok(blocked.declarationsDropped >= 2);
+
+  const snap = makeSnapshot();
+  const compiledPage = compileBespokePage(snap, snap.pages[0], {
+    preview: true,
+    includeFontFaces: false,
+  });
+  assert.match(compiledPage.brandCss, /animation-duration:0\.01ms!important/);
+  assert.match(compiledPage.brandCss, /\[data-gs-nav-drawer\]/);
+});
