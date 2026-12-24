@@ -16,11 +16,17 @@ import { fenceTask } from "../services/product-import.service";
 import { WebsiteError } from "../services/website/public-web";
 import { processImport } from "../services/product-import.service";
 import { processWebsite } from "../services/website-read.service";
+import { processAssetHarvest } from "../services/asset-harvest.service";
 import { processExtraction } from "../services/catalog-run.service";
 import { processFactSuggestions } from "../services/fact-suggest.service";
 import { processLogo } from "../services/site-media.service";
 import { authorizeActor } from "../services/catalog-authority";
-import { ProductImport, WebsiteRead, AgentRun } from "../models";
+import {
+  ProductImport,
+  WebsiteRead,
+  AssetHarvestJob,
+  AgentRun,
+} from "../models";
 import { AppError } from "../errors";
 import { usageUnknownReasonOf } from "../services/ai-usage-unknown";
 import { absorbUnknownUsage } from "../services/usage.service";
@@ -185,18 +191,21 @@ export async function tick(lane?: TaskLane): Promise<boolean> {
         return;
       }
       if (task.kind.startsWith("catalog.")) {
-        const model =
+        const model: mongoose.Model<any> =
           task.kind === "catalog.import"
             ? ProductImport
             : task.kind === "catalog.website"
               ? WebsiteRead
-              : AgentRun;
+              : task.kind === "catalog.harvest"
+                ? AssetHarvestJob
+                : AgentRun;
         const run = await model.findById(task.payload.runId);
         if (!run) throw new AppError(404, "NOT_FOUND");
         await authorizeActor(String(run.actorId));
         if (run.status !== "complete") {
           if (task.kind === "catalog.import") await processImport(task);
           else if (task.kind === "catalog.website") await processWebsite(task);
+          else if (task.kind === "catalog.harvest") await processAssetHarvest(task);
           else if (task.kind === "catalog.extract")
             await processExtraction(task);
           else if (task.kind === "catalog.suggest")
@@ -259,12 +268,14 @@ export async function tick(lane?: TaskLane): Promise<boolean> {
           leaseUntil: { $gt: new Date() },
         });
         if (live) {
-          const model =
+          const model: mongoose.Model<any> =
             task.kind === "catalog.import"
               ? ProductImport
               : task.kind === "catalog.website"
                 ? WebsiteRead
-                : AgentRun;
+                : task.kind === "catalog.harvest"
+                  ? AssetHarvestJob
+                  : AgentRun;
           const retry =
             task.kind === "catalog.import" &&
             !(error instanceof AppError) &&
@@ -287,6 +298,9 @@ export async function tick(lane?: TaskLane): Promise<boolean> {
               {
                 $set: {
                   status: retry ? "queued" : "failed",
+                  ...(task.kind === "catalog.harvest" && !retry
+                    ? { stage: "failed" }
+                    : {}),
                   errorCode: code,
                   // S35: fixed code only (timeout/network/…), never model text.
                   ...(reason ? { usageUnknownReason: reason } : {}),

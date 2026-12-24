@@ -21,6 +21,11 @@ export type MediaAsset = {
   bytes: number;
   width: number | null;
   height: number | null;
+  sourceKind?: string;
+  sourceDomain?: string | null;
+  purifyStatus?: "none" | "raw" | "purified";
+  purifyMode?: string | null;
+  sourceAssetId?: string | null;
 };
 
 type MediaPage = {

@@ -15,7 +15,11 @@ import {
   PublishingSettings,
 } from "../models";
 import { tenantContext } from "../models/tenant-context";
-import type { AssetRow } from "../models/types";
+import type {
+  AssetPurifyStatus,
+  AssetRow,
+  AssetSourceKind,
+} from "../models/types";
 import { ensure, AppError } from "../errors";
 import { config } from "../config";
 import { reserve, settle } from "./usage.service";
@@ -69,6 +73,16 @@ export function detectMime(b: Buffer) {
   if (b.toString("ascii", 0, 5) === "%PDF-") return "application/pdf";
   return null;
 }
+export type StoreAssetMeta = {
+  md5?: string;
+  dhash?: string;
+  sourceKind?: AssetSourceKind;
+  sourceDomain?: string;
+  purifyStatus?: AssetPurifyStatus;
+  purifyMode?: string;
+  sourceAssetId?: string;
+};
+
 export async function store(
   body: Buffer,
   mime: string,
@@ -76,6 +90,7 @@ export async function store(
   kind?: string,
   crmImportKey?: string,
   generatedConcept = false,
+  meta?: StoreAssetMeta,
 ) {
   ensure(
     body.length > 0 && body.length <= 10 * 1024 * 1024,
@@ -159,6 +174,14 @@ export async function store(
       totalBytes: total,
       mime,
       sha256: createHash("sha256").update(original.body).digest("hex"),
+      md5: meta?.md5 ?? createHash("md5").update(original.body).digest("hex"),
+      ...(meta?.dhash ? { dhash: meta.dhash } : {}),
+      sourceKind:
+        meta?.sourceKind ?? (generatedConcept ? "ai_generated" : "upload"),
+      ...(meta?.sourceDomain ? { sourceDomain: meta.sourceDomain.slice(0, 180) } : {}),
+      purifyStatus: meta?.purifyStatus ?? "none",
+      ...(meta?.purifyMode ? { purifyMode: meta.purifyMode.slice(0, 48) } : {}),
+      ...(meta?.sourceAssetId ? { sourceAssetId: meta.sourceAssetId } : {}),
       fileName: [...fileName]
         .map((c) => (c.charCodeAt(0) < 32 || c === "\\" || c === "/" ? "_" : c))
         .join("")
@@ -212,6 +235,11 @@ export function publicAsset(a: any) {
     sha256: a.sha256,
     width: a.width ?? null,
     height: a.height ?? null,
+    sourceKind: a.sourceKind ?? (a.generatedConcept ? "ai_generated" : "upload"),
+    sourceDomain: a.sourceDomain ?? null,
+    purifyStatus: a.purifyStatus ?? "none",
+    purifyMode: a.purifyMode ?? null,
+    sourceAssetId: a.sourceAssetId ? String(a.sourceAssetId) : null,
     createdAt: a.createdAt,
     url: "/api/v1/assets/" + a._id,
     thumbnailUrl: a.variants?.thumb

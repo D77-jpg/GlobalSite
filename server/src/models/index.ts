@@ -8,6 +8,7 @@ import type {
   UsageRow,
   BucketRow,
   AssetRow,
+  AssetHarvestJobRow,
   TaskRow,
   ProviderRow,
   MigrationRow,
@@ -203,11 +204,38 @@ export const Asset = entity<AssetRow>(
     referenceVersion: { type: Number, default: 0 },
     mime: String,
     sha256: String,
+    md5: String,
+    dhash: String,
+    sourceKind: {
+      type: String,
+      enum: [
+        "upload",
+        "shopify",
+        "web_search",
+        "direct_url",
+        "video_frame",
+        "ai_generated",
+        "oem_purified",
+      ],
+      default: "upload",
+    },
+    sourceDomain: String,
+    purifyStatus: {
+      type: String,
+      enum: ["none", "raw", "purified"],
+      default: "none",
+    },
+    purifyMode: String,
+    sourceAssetId: Schema.Types.ObjectId,
     status: { type: String, default: "ready" },
   },
   {},
   [
     [{ organizationId: 1, key: 1 }, { unique: true }],
+    [
+      { organizationId: 1, md5: 1 },
+      { partialFilterExpression: { md5: { $type: "string" } } },
+    ],
     [
       { organizationId: 1, crmImportKey: 1 },
       {
@@ -223,6 +251,50 @@ export const Asset = entity<AssetRow>(
       },
     ],
   ],
+);
+export const AssetHarvestJob = entity<AssetHarvestJobRow>(
+  "AssetHarvestJob",
+  {
+    actorId: ref,
+    status: {
+      type: String,
+      enum: ["queued", "running", "complete", "failed"],
+      default: "queued",
+    },
+    sourceMode: {
+      type: String,
+      enum: ["shopify", "web_search", "direct_url"],
+      required: true,
+    },
+    keywords: { type: String, default: "" },
+    domains: { type: [String], default: [] },
+    directUrls: { type: [String], default: [] },
+    productId: Schema.Types.ObjectId,
+    limit: { type: Number, default: 12 },
+    minWidth: { type: Number, default: 1000 },
+    exclusions: { type: String, default: "" },
+    progress: { type: Number, default: 0 },
+    stage: {
+      type: String,
+      enum: ["queued", "probing", "filtering", "dedup", "saving", "complete", "failed"],
+      default: "queued",
+    },
+    stats: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        scanned: 0,
+        blockedBlacklist: 0,
+        skippedQualityOrDup: 0,
+        saved: 0,
+        errors: 0,
+      }),
+    },
+    assetIds: { type: [Schema.Types.ObjectId], default: [] },
+    logs: { type: [String], default: [] },
+    errorCode: String,
+  },
+  {},
+  [[{ organizationId: 1, createdAt: -1, _id: -1 }]],
 );
 export const Task = entity<TaskRow>(
   "Task",

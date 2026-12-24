@@ -79,6 +79,17 @@ export type BucketRow = TenantBase & {
   consumed: number;
   reserved: number;
 };
+export type AssetSourceKind =
+  | "upload"
+  | "shopify"
+  | "web_search"
+  | "direct_url"
+  | "video_frame"
+  | "ai_generated"
+  | "oem_purified";
+
+export type AssetPurifyStatus = "none" | "raw" | "purified";
+
 export type AssetRow = TenantBase & {
   generatedConcept?: boolean;
   /** S35: stable reuse key for generated illustrations/logos. */
@@ -93,7 +104,39 @@ export type AssetRow = TenantBase & {
   bytes: number;
   mime: string;
   sha256: string;
+  md5?: string;
+  dhash?: string;
+  sourceKind?: AssetSourceKind;
+  sourceDomain?: string;
+  purifyStatus?: AssetPurifyStatus;
+  purifyMode?: string;
+  sourceAssetId?: Types.ObjectId;
   status: string;
+};
+
+export type AssetHarvestJobRow = TenantBase & {
+  actorId: Types.ObjectId;
+  status: "queued" | "running" | "complete" | "failed";
+  sourceMode: "shopify" | "web_search" | "direct_url";
+  keywords: string;
+  domains: string[];
+  directUrls: string[];
+  productId?: Types.ObjectId | null;
+  limit: number;
+  minWidth: number;
+  exclusions: string;
+  progress: number;
+  stage: "queued" | "probing" | "filtering" | "dedup" | "saving" | "complete" | "failed";
+  stats: {
+    scanned: number;
+    blockedBlacklist: number;
+    skippedQualityOrDup: number;
+    saved: number;
+    errors: number;
+  };
+  assetIds: Types.ObjectId[];
+  logs: string[];
+  errorCode?: string | null;
 };
 export type TaskRow = TenantBase & {
   kind: string;

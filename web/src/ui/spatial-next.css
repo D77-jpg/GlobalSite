@@ -6733,6 +6733,311 @@
 }
 
 /* ==========================================================================
+   S67-A — Sonar Multi-Source Asset Harvester & RAW/OEM Purify Badges
+   ========================================================================== */
+.sn-harvest-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--sn-border, rgba(255, 255, 255, 0.12));
+  background: var(--sn-surface-2, rgba(255, 255, 255, 0.03));
+}
+
+.sn-harvest-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sn-harvest-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--sn-ink, #f8fafc);
+  font-size: 13.5px;
+}
+
+.sn-harvest-pill-tag {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.sn-harvest-mode-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sn-harvest-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--sn-border, rgba(255, 255, 255, 0.12));
+  background: transparent;
+  color: var(--sn-ink-muted, #cbd5e1);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.sn-harvest-tab.is-active {
+  border-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.16);
+  color: #eff6ff;
+}
+
+.sn-harvest-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sn-harvest-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+
+.sn-harvest-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  grid-column: span 2;
+}
+
+.sn-harvest-field.is-wide {
+  grid-column: span 4;
+}
+
+.sn-harvest-field.is-compact {
+  grid-column: span 1;
+}
+
+.sn-harvest-field > span {
+  font-size: 11.5px;
+  color: var(--sn-ink-muted, #94a3b8);
+}
+
+.sn-harvest-textarea {
+  resize: vertical;
+  min-height: 54px;
+  font-family: inherit;
+}
+
+.sn-harvest-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.32);
+  color: #fecaca;
+}
+
+.sn-harvest-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sn-harvest-telemetry {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--sn-border, rgba(255, 255, 255, 0.1));
+}
+
+.sn-harvest-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sn-harvest-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  border: 1px solid var(--sn-border, rgba(255, 255, 255, 0.1));
+  color: var(--sn-ink-muted, #94a3b8);
+}
+
+.sn-harvest-step.is-active {
+  border-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.14);
+  color: #bfdbfe;
+}
+
+.sn-harvest-step.is-done {
+  border-color: rgba(16, 185, 129, 0.4);
+  background: rgba(16, 185, 129, 0.12);
+  color: #6ee7b7;
+}
+
+.sn-harvest-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sn-harvest-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--sn-border, rgba(255, 255, 255, 0.08));
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.sn-harvest-stat strong {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--sn-ink, #f8fafc);
+}
+
+.sn-harvest-stat span {
+  font-size: 11px;
+  color: var(--sn-ink-muted, #94a3b8);
+}
+
+.sn-harvest-stat.is-accent strong {
+  color: #34d399;
+}
+
+.sn-harvest-logs {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 112px;
+  overflow-y: auto;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.28);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.sn-harvest-history {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sn-harvest-history-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sn-media-purify-badge {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+.sn-media-purify-badge.is-raw {
+  background: rgba(217, 119, 6, 0.9);
+  color: #ffffff;
+}
+
+.sn-media-purify-badge.is-clean {
+  background: rgba(5, 150, 105, 0.92);
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .sn-harvest-panel {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+:root[data-theme="light"] .sn-harvest-title,
+:root[data-theme="light"] .sn-harvest-stat strong {
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .sn-harvest-pill-tag {
+  background: rgba(37, 99, 235, 0.1);
+  color: #1d4ed8;
+  border-color: rgba(37, 99, 235, 0.25);
+}
+
+:root[data-theme="light"] .sn-harvest-tab {
+  color: #334155;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+:root[data-theme="light"] .sn-harvest-tab.is-active {
+  background: rgba(37, 99, 235, 0.1);
+  border-color: #2563eb;
+  color: #1d4ed8;
+}
+
+:root[data-theme="light"] .sn-harvest-stat {
+  background: rgba(15, 23, 42, 0.03);
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+:root[data-theme="light"] .sn-harvest-stat.is-accent strong {
+  color: #047857;
+}
+
+:root[data-theme="light"] .sn-harvest-step.is-active {
+  color: #1d4ed8;
+}
+
+:root[data-theme="light"] .sn-harvest-step.is-done {
+  color: #047857;
+}
+
+:root[data-theme="light"] .sn-harvest-logs {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+
+:root[data-theme="light"] .sn-harvest-error {
+  color: #991b1b;
+}
+
+@media (max-width: 760px) {
+  .sn-harvest-grid,
+  .sn-harvest-steps,
+  .sn-harvest-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sn-harvest-field.is-wide {
+    grid-column: span 2;
+  }
+}
+
+/* ==========================================================================
    S52 Step 3 — Block Studio, Revision History, DNS/SSL Guide & Deliverability
    ========================================================================== */
 .sn-cockpit-mode-tabs {

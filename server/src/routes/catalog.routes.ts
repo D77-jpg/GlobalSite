@@ -23,6 +23,7 @@ import {
   AgentRun,
   WebsiteRead,
   Asset,
+  AssetHarvestJob,
   Task,
 } from "../models";
 import { requireRole } from "../middleware/auth.middleware";
@@ -55,6 +56,10 @@ import {
   store,
   removeAsset,
 } from "../services/storage.service";
+import {
+  harvestJobDto,
+  queueAssetHarvest,
+} from "../services/asset-harvest.service";
 import { websiteUrl, WebsiteError } from "../services/website/public-web";
 import mongoose from "mongoose";
 const router = Router(),
@@ -257,6 +262,23 @@ router.put(
     const parsed = imageProviderInput.parse(req.body);
     ok(res, await configureImages(parsed, req.auth!.userId));
   }),
+);
+router.post(
+  "/assets/harvest",
+  edit,
+  wrap(async (req, res) =>
+    ok(res, await queueAssetHarvest(req.body, req.auth!.userId), 202),
+  ),
+);
+router.get(
+  "/assets/harvest-jobs",
+  wrap((req, res) => listing(req, res, AssetHarvestJob, harvestJobDto)),
+);
+router.get(
+  "/assets/harvest-jobs/:id",
+  wrap(async (req, res) =>
+    ok(res, harvestJobDto(await owned(AssetHarvestJob, id(req)))),
+  ),
 );
 router.post(
   "/assets/generate-image",
