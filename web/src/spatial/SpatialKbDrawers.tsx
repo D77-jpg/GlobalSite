@@ -31,6 +31,7 @@ import {
   groupMedia,
   loadMedia,
   mediaCaption,
+  pendingRawAssets,
   type MediaAsset,
   type MediaCategory,
   type MediaFilter,
@@ -731,11 +732,8 @@ function AssetsDrawer({
     };
   }, [role]);
 
-  const rawHarvestIds = useMemo(
-    () =>
-      items
-        .filter((a) => a.mime.startsWith("image/") && a.purifyStatus === "raw")
-        .map((a) => a.id),
+  const { pendingIds: rawHarvestIds, purifiedSourceIds } = useMemo(
+    () => pendingRawAssets(items),
     [items],
   );
 
@@ -1282,9 +1280,14 @@ function AssetsDrawer({
                             <span className="sn-media-fmt">
                               {fmtMimeBadge(a.mime)}
                             </span>
-                            {a.purifyStatus === "raw" && (
+                            {a.purifyStatus === "raw" && !purifiedSourceIds.has(a.id) && (
                               <span className="sn-media-purify-badge is-raw">
                                 {zh ? "待去标" : "RAW"}
+                              </span>
+                            )}
+                            {a.purifyStatus === "raw" && purifiedSourceIds.has(a.id) && (
+                              <span className="sn-media-purify-badge is-archived">
+                                {zh ? "原图留档" : "RAW Arch"}
                               </span>
                             )}
                             {a.purifyStatus === "purified" && (
