@@ -704,3 +704,375 @@ export async function studioRestageImage(
     attachedProductId,
   };
 }
+
+// ── S67-B: Industry-Agnostic Zero-Brush OEM Purification & Documentary HD ───
+// Adapted from E:\D77\International Trade\社媒素材中心\BrandFlow_Studio\app\photo_retouch.py
+// Generalized for ANY manufacturing/B2B export sector with strict S36 atomic billing & tenant isolation.
+
+export const oemPurifyModeSchema = z.enum([
+  "auto_blank_oem",
+  "auto_your_brand",
+  "documentary_hd",
+  "studio_restyle",
+]);
+
+export type OemPurifyMode = z.infer<typeof oemPurifyModeSchema>;
+
+export const oemPurifyInput = z
+  .object({
+    mode: oemPurifyModeSchema,
+    customLogoText: z.string().trim().max(24).optional(),
+    customNote: z.string().trim().max(240).optional(),
+    lightingMood: lightingMoodSchema.optional(),
+    scenePreset: studioRestageInput.shape.scenePreset.optional(),
+    customScene: z.string().trim().max(320).optional(),
+    aspect: z.enum(["4:3", "16:9", "1:1"]).optional(),
+    productId: z
+      .string()
+      .regex(/^[a-f0-9]{24}$/)
+      .optional(),
+    replaceOnProduct: z.boolean().optional().default(false),
+    consent: z.literal(true),
+  })
+  .strict();
+
+export const batchOemPurifyInput = z
+  .object({
+    assetIds: z
+      .array(z.string().regex(/^[a-f0-9]{24}$/))
+      .min(1)
+      .max(8)
+      .refine((ids) => new Set(ids).size === ids.length, "DUPLICATE_ASSET_IDS"),
+    mode: oemPurifyModeSchema,
+    customLogoText: z.string().trim().max(24).optional(),
+    customNote: z.string().trim().max(240).optional(),
+    lightingMood: lightingMoodSchema.optional(),
+    productId: z
+      .string()
+      .regex(/^[a-f0-9]{24}$/)
+      .optional(),
+    replaceOnProduct: z.boolean().optional().default(false),
+    consent: z.literal(true),
+  })
+  .strict();
+
+export type OemPurifyInput = z.infer<typeof oemPurifyInput>;
+
+const ANTI_AI_DOCUMENTARY_RULES = [
+  "CRITICAL PHOTO-REALISM RULES (ZERO AI PLASTIC LOOK):",
+  "1. Keep the EXACT real-world composition, camera angle, physical product geometry, proportions, ports, fasteners, colors, background, and lighting 1-to-1.",
+  "2. Preserve honest real-camera material textures: authentic surface grain, fine machining or molding texture, subtle natural imperfections, natural hand/skin texture if present, and realistic shadows.",
+  "3. DO NOT turn the photograph into a glossy 3D CGI render, DO NOT add artificial neon rim lighting, DO NOT over-smooth realistic surfaces into plastic.",
+  "4. Keep any standard functional scale markings, dimension indicators, or neutral hardware details crisp while completely erasing EVERY third-party brand name, competitor logo emblem, website URL, or corner watermark.",
+].join(" ");
+
+export function buildOemPurifyPrompt(input: OemPurifyInput): string {
+  const extra = input.customNote?.trim()
+    ? ` Extra refinement focus: ${input.customNote.trim()}.`
+    : "";
+
+  if (input.mode === "auto_your_brand") {
+    const placeholder = (input.customLogoText?.trim() || "YOUR LOGO")
+      .toUpperCase()
+      .slice(0, 20);
+    return [
+      "Clean commercial B2B OEM product photography edit of this exact real photograph.",
+      "Automatically detect and erase EVERY third-party brand name, competitor logo emblem, website URL, and corner watermark on the product and background.",
+      `In the primary logo placement area on the product surface (where the original brand mark sat), seamlessly apply crisp, physically matched flush printed, stamped, or debossed lettering reading '${placeholder}' so international B2B buyers can visualize their own private-label customization.`,
+      "Do NOT invent any other brand names or unrelated text.",
+      ANTI_AI_DOCUMENTARY_RULES + extra,
+    ].join(" ");
+  }
+
+  if (input.mode === "documentary_hd") {
+    return [
+      "Ultra-realistic documentary photograph restoration and motion-deblur of this exact real-world product, workshop, or video frame photograph.",
+      "Automatically remove all third-party brand logos, text overlays, and watermarks cleanly, seamlessly reconstructing the matching surrounding material texture.",
+      "Eliminate motion blur, low-resolution pixelation, and video compression artifacts to restore crisp 35mm DSLR optical focus as if captured on site at 1/500s shutter speed.",
+      "Keep ordinary authentic workshop, showroom, or natural room lighting and honest shadows — DO NOT beautify into an artificial studio or add HDR glow.",
+      ANTI_AI_DOCUMENTARY_RULES + extra,
+    ].join(" ");
+  }
+
+  if (input.mode === "studio_restyle") {
+    const moodHint = input.lightingMood
+      ? lighting[input.lightingMood]
+      : undefined;
+    const baseScene =
+      input.scenePreset === "custom" && input.customScene?.trim()
+        ? input.customScene.trim()
+        : input.scenePreset && input.scenePreset !== "custom"
+          ? SCENE_DESCRIPTIONS[input.scenePreset]
+          : "a clean minimalist architectural stone and brushed metal commercial photography plinth with refined editorial breathing room";
+    return [
+      "PRODUCT-FIDELITY OEM COMMERCIAL STUDIO RESTAGING (Image-to-Image):",
+      "Preserve the EXACT physical product from the input photograph 100% identically — keep its silhouette, geometry, proportions, fasteners, and real material finish completely unchanged without redesigning or adding fictional parts.",
+      "Completely erase EVERY third-party brand logo, competitor company name, and watermark from the product so it reads as an unbranded OEM factory sample.",
+      `Replace only the cluttered background by restaging the untouched real product naturally onto ${baseScene}.`,
+      moodHint
+        ? `Lighting direction: ${moodHint}`
+        : "Lighting: balanced commercial studio daylight with physically grounded contact shadows and natural reflections.",
+      "No people, no hands, no watermarks, no fictional logos or added text." + extra,
+    ].join(" ");
+  }
+
+  // Default: auto_blank_oem (Pure unbranded OEM factory sample)
+  return [
+    "Clean automatic third-party brand-removal edit of this exact real product photograph for an OEM/ODM contract manufacturer.",
+    "Automatically detect and completely erase EVERY third-party brand logo, printed company name, embossed competitor mark, corner badge, website URL, and watermark across the product and background.",
+    "Seamlessly fill each erased area with the exact matching surrounding blank material texture, color gradient, specular reflection, and natural camera grain so the product reads as an authentic unbranded OEM factory sample ready for private-label branding.",
+    ANTI_AI_DOCUMENTARY_RULES + extra,
+  ].join(" ");
+}
+
+export async function purifyOemImage(
+  sourceAssetId: string,
+  rawInput: unknown,
+  key: string,
+  userId: string,
+  fetchFn: typeof aiFetch = aiFetch,
+) {
+  const input = oemPurifyInput.parse(rawInput);
+  const { asset: sourceAsset, body: rawBytes } = await readAsset(sourceAssetId);
+  ensure(
+    sourceAsset.kind === "image" && sourceAsset.mime.startsWith("image/"),
+    400,
+    "FILE_INVALID",
+  );
+
+  let targetProduct = null;
+  if (input.productId) {
+    targetProduct = await Product.findOne({
+      _id: input.productId,
+      status: { $ne: "archived" },
+    });
+    ensure(targetProduct, 404, "NOT_FOUND");
+  }
+
+  const p = await resolveImageProvider();
+  ensure(p, 409, "IMAGE_PROVIDER_MISSING");
+  const baseUrl = (await aiBase(p.baseUrl || defaultBase())).href.replace(
+    /\/+$/,
+    "",
+  );
+  const operation = `purify:${key}`;
+  ensure(await reserve("images", 1, operation), 409, "IMAGE_ALREADY_SUBMITTED");
+
+  const meta = await sharp(rawBytes).rotate().metadata();
+  const w = meta.width ?? 1200;
+  const h = meta.height ?? 900;
+  const ratio = w / Math.max(1, h);
+  const derivedSize =
+    input.aspect === "1:1"
+      ? "1024x1024"
+      : input.aspect === "16:9"
+        ? "1536x1024"
+        : ratio < 0.85
+          ? "1024x1536"
+          : ratio > 1.2
+            ? "1536x1024"
+            : "1024x1024";
+
+  const sourcePng = await sharp(rawBytes)
+    .rotate()
+    .resize({ width: 1536, height: 1536, fit: "inside", withoutEnlargement: true })
+    .png()
+    .toBuffer();
+
+  const prompt = buildOemPurifyPrompt(input);
+  const model = imageModel.parse(p.modelName || defaultModel);
+  const preferChat =
+    p.mode === "chat" || (p.mode === "auto" && /gemini/i.test(model));
+
+  const callChatMultimodal = async () => {
+    try {
+      return await fetchFn(baseUrl + "/chat/completions", {
+        method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(180000),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + p.apiKey(),
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            {
+              role: "user",
+              content: [
+                { type: "text", text: prompt },
+                {
+                  type: "image_url",
+                  image_url: {
+                    url: "data:image/png;base64," + sourcePng.toString("base64"),
+                  },
+                },
+              ],
+            },
+          ],
+        }),
+      });
+    } catch {
+      throw new AppError(502, "IMAGE_REQUEST_FAILED");
+    }
+  };
+
+  const callImagesEdit = async () => {
+    const form = new FormData();
+    form.append("model", model);
+    form.append("prompt", prompt);
+    form.append("size", derivedSize);
+    form.append(
+      "image",
+      new Blob([new Uint8Array(sourcePng)], { type: "image/png" }),
+      "oem-source.png",
+    );
+    try {
+      return await fetchFn(baseUrl + "/images/edits", {
+        method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(180000),
+        headers: {
+          Authorization: "Bearer " + p.apiKey(),
+        },
+        body: form,
+      });
+    } catch {
+      throw new AppError(502, "IMAGE_REQUEST_FAILED");
+    }
+  };
+
+  let response = preferChat
+    ? await callChatMultimodal()
+    : await callImagesEdit();
+
+  if (!preferChat && [400, 404, 405, 422].includes(response.status)) {
+    await response.body?.cancel().catch(() => undefined);
+    response = await callChatMultimodal();
+  }
+
+  if (!response.ok) {
+    if ([400, 401, 403, 404, 422, 429].includes(response.status))
+      await settle("images", operation, 0);
+    await response.body?.cancel().catch(() => undefined);
+    throw new AppError(502, "IMAGE_REQUEST_FAILED");
+  }
+
+  await settle("images", operation, 1);
+  const { bytes, mime } = await decodeGeneratedImage(
+    response,
+    downloadGeneratedImage,
+  );
+
+  const purified = await store(
+    bytes,
+    mime,
+    `oem-${input.mode.replace(/_/g, "-")}-${key.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8)}.${mime.split("/")[1]}`,
+    "image",
+    undefined,
+    false,
+    {
+      sourceKind: "oem_purified",
+      sourceDomain: sourceAsset.sourceDomain ?? undefined,
+      purifyStatus: "purified",
+      purifyMode: input.mode,
+      sourceAssetId,
+    },
+  );
+  await Asset.updateOne(
+    { _id: purified._id },
+    { $set: { originKey: `oem-purify:${sourceAssetId}:${input.mode}:${key.slice(0, 8)}` } },
+  ).catch(() => undefined);
+
+  let attachedProductId: string | null = null;
+  let replacedOnProduct = false;
+  if (targetProduct) {
+    const existingIds = (targetProduct.assetIds ?? []).map(String);
+    let nextIds: string[];
+    if (input.replaceOnProduct && existingIds.includes(sourceAssetId)) {
+      nextIds = existingIds.map((aid: string) =>
+        aid === sourceAssetId ? String(purified._id) : aid,
+      );
+      replacedOnProduct = true;
+    } else {
+      nextIds = [...new Set([...existingIds, String(purified._id)])].slice(0, 20);
+    }
+    await Product.updateOne(
+      { _id: targetProduct._id },
+      { $set: { assetIds: nextIds }, $inc: { revision: 1 } },
+    );
+    attachedProductId = String(targetProduct._id);
+  }
+
+  await audit("asset.oem_purified", userId, String(purified._id), key);
+
+  return {
+    id: String(purified._id),
+    sourceAssetId,
+    mode: input.mode,
+    purifyStatus: "purified" as const,
+    attachedProductId,
+    replacedOnProduct,
+  };
+}
+
+export async function batchPurifyOemImages(
+  rawInput: unknown,
+  batchKey: string,
+  userId: string,
+  fetchFn: typeof aiFetch = aiFetch,
+) {
+  const input = batchOemPurifyInput.parse(rawInput);
+  const results: Array<{
+    sourceAssetId: string;
+    ok: boolean;
+    id?: string;
+    mode?: string;
+    errorCode?: string;
+  }> = [];
+  let succeeded = 0;
+  let failed = 0;
+
+  for (let idx = 0; idx < input.assetIds.length; idx++) {
+    const assetId = input.assetIds[idx];
+    const itemKey = `${batchKey}-${idx}`;
+    try {
+      const res = await purifyOemImage(
+        assetId,
+        {
+          mode: input.mode,
+          ...(input.customLogoText ? { customLogoText: input.customLogoText } : {}),
+          ...(input.customNote ? { customNote: input.customNote } : {}),
+          ...(input.lightingMood ? { lightingMood: input.lightingMood } : {}),
+          ...(input.productId ? { productId: input.productId } : {}),
+          replaceOnProduct: input.replaceOnProduct,
+          consent: true,
+        },
+        itemKey,
+        userId,
+        fetchFn,
+      );
+      succeeded++;
+      results.push({
+        sourceAssetId: assetId,
+        ok: true,
+        id: res.id,
+        mode: res.mode,
+      });
+    } catch (err) {
+      failed++;
+      results.push({
+        sourceAssetId: assetId,
+        ok: false,
+        errorCode: err instanceof AppError ? err.code : "PURIFY_FAILED",
+      });
+    }
+  }
+
+  return {
+    total: input.assetIds.length,
+    succeeded,
+    failed,
+    results,
+  };
+}

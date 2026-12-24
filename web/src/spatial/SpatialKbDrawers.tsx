@@ -11,6 +11,7 @@ import {
   Edit3,
   FileSpreadsheet,
   FileText,
+  Film,
   Globe2,
   History,
   Image as ImageIcon,
@@ -39,6 +40,7 @@ import { catalogMessages, catalogText } from "../catalog-i18n";
 import type { Locale } from "../i18n";
 import { useSpatialShell, type SpatialDrawerKind } from "./SpatialShellContext";
 import { SpatialHarvestPanel } from "./SpatialHarvestPanel";
+import { SpatialVideoFramesModal } from "./SpatialVideoFramesModal";
 
 type Role = "admin" | "editor" | "viewer";
 type Row = Record<string, any>;
@@ -654,11 +656,19 @@ function AssetsDrawer({
   const [extractBusy, setExtractBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [harvestOpen, setHarvestOpen] = useState(false);
+  const [videoOpen, setVideoOpen] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
-  // S51 Step 2: Product-Fidelity Studio Scene Restaging (Image-to-Image)
+  // S67-B: 4-in-1 Industry-Agnostic Zero-Brush OEM Purification & Studio Restage
   const [products, setProducts] = useState<Array<{ id: string; name: string }>>(
     [],
   );
+  const [purifyMode, setPurifyMode] = useState<
+    "auto_blank_oem" | "auto_your_brand" | "documentary_hd" | "studio_restyle"
+  >("auto_blank_oem");
+  const [purifyLogoText, setPurifyLogoText] = useState("YOUR LOGO");
+  const [purifyReplaceOnProduct, setPurifyReplaceOnProduct] = useState(true);
+  const [batchPurifyConsent, setBatchPurifyConsent] = useState(false);
+  const [batchPurifyBusy, setBatchPurifyBusy] = useState(false);
   const [restagePreset, setRestagePreset] = useState<
     | "cleanroom-lab"
     | "industrial-showroom"
@@ -721,9 +731,21 @@ function AssetsDrawer({
     };
   }, [role]);
 
-  async function handleStudioRestage() {
+  const rawHarvestIds = useMemo(
+    () =>
+      items
+        .filter((a) => a.mime.startsWith("image/") && a.purifyStatus === "raw")
+        .map((a) => a.id),
+    [items],
+  );
+
+  async function handleOemPurify() {
     if (!active || !restageConsent || restageBusy || role === "viewer") return;
-    if (restagePreset === "custom" && restageCustom.trim().length < 5) {
+    if (
+      purifyMode === "studio_restyle" &&
+      restagePreset === "custom" &&
+      restageCustom.trim().length < 5
+    ) {
       setNotice(
         zh
           ? "请填写至少 5 个字的棚拍场景描述。"
@@ -737,17 +759,32 @@ function AssetsDrawer({
       const res = await api<{
         id: string;
         sourceAssetId: string;
-        scenePreset: string;
+        mode: string;
+        purifyStatus: "purified";
         attachedProductId: string | null;
+        replacedOnProduct: boolean;
       }>(
-        `/assets/${active.id}/studio-restyle`,
+        `/assets/${active.id}/oem-purify`,
         "POST",
         {
-          scenePreset: restagePreset,
-          ...(restagePreset === "custom"
-            ? { customScene: restageCustom.trim() }
+          mode: purifyMode,
+          ...(purifyMode === "auto_your_brand" && purifyLogoText.trim()
+            ? { customLogoText: purifyLogoText.trim().slice(0, 24) }
             : {}),
-          ...(restageProductId ? { productId: restageProductId } : {}),
+          ...(purifyMode === "studio_restyle"
+            ? {
+                scenePreset: restagePreset,
+                ...(restagePreset === "custom"
+                  ? { customScene: restageCustom.trim() }
+                  : {}),
+              }
+            : {}),
+          ...(restageProductId
+            ? {
+                productId: restageProductId,
+                replaceOnProduct: purifyReplaceOnProduct,
+              }
+            : {}),
           consent: true,
         },
         { "Idempotency-Key": crypto.randomUUID() },
@@ -755,17 +792,21 @@ function AssetsDrawer({
       setRestageResult({
         id: res.id,
         sourceAssetId: res.sourceAssetId,
-        scenePreset: res.scenePreset,
+        scenePreset: res.mode,
       });
       setRestageConsent(false);
       setNotice(
         zh
-          ? res.attachedProductId
-            ? "实拍棚拍图已生成并自动绑定到所选产品。"
-            : "实拍棚拍图已生成并存入素材库。"
-          : res.attachedProductId
-            ? "Studio photo generated and attached to the selected product."
-            : "Studio photo generated and saved to your media library.",
+          ? res.replacedOnProduct
+            ? "OEM 净化完成，并已自动替换对应产品上的原待去标图。"
+            : res.attachedProductId
+              ? "OEM 净化完成，并已绑定至所选产品。"
+              : "OEM 净化完成，已存入素材库（标记为已净化）。"
+          : res.replacedOnProduct
+            ? "OEM purification complete and replaced the raw photo on the selected product."
+            : res.attachedProductId
+              ? "OEM purification complete and attached to the selected product."
+              : "OEM purification complete and saved to your media library.",
       );
       reload();
     } catch (e) {
@@ -777,11 +818,50 @@ function AssetsDrawer({
       setNotice(
         catalogMap[code]?.[zh ? 0 : 1] ??
           (zh
-            ? "棚拍换景暂未成功，请稍后重试或检查套餐额度。"
-            : "Studio restaging failed. Please try again."),
+            ? "OEM 净化暂未成功，请稍后重试或检查图像额度。"
+            : "OEM purification failed. Please try again."),
       );
     } finally {
       setRestageBusy(false);
+    }
+  }
+
+  async function handleBatchPurifyRaw() {
+    if (!rawHarvestIds.length || !batchPurifyConsent || batchPurifyBusy || role === "viewer")
+      return;
+    setBatchPurifyBusy(true);
+    setNotice("");
+    try {
+      const batch = rawHarvestIds.slice(0, 8);
+      const res = await api<{
+        total: number;
+        succeeded: number;
+        failed: number;
+      }>(
+        "/assets/batch-purify",
+        "POST",
+        {
+          assetIds: batch,
+          mode: "auto_blank_oem",
+          consent: true,
+        },
+        { "Idempotency-Key": crypto.randomUUID() },
+      );
+      setBatchPurifyConsent(false);
+      setNotice(
+        zh
+          ? `批量 OEM 去标完成：成功净化 ${res.succeeded}/${res.total} 张${res.failed ? `（失败 ${res.failed} 张）` : ""}。`
+          : `Batch OEM purify complete: ${res.succeeded}/${res.total} succeeded${res.failed ? ` (${res.failed} failed)` : ""}.`,
+      );
+      reload();
+    } catch {
+      setNotice(
+        zh
+          ? "批量 OEM 去标失败，请检查图像服务或套餐额度。"
+          : "Batch OEM purification failed.",
+      );
+    } finally {
+      setBatchPurifyBusy(false);
     }
   }
 
@@ -938,10 +1018,24 @@ function AssetsDrawer({
               <button
                 type="button"
                 className={"sn-btn is-sm" + (harvestOpen ? " is-active" : "")}
-                onClick={() => setHarvestOpen((v) => !v)}
+                onClick={() => {
+                  setHarvestOpen((v) => !v);
+                  setVideoOpen(false);
+                }}
               >
                 <Radar size={13} aria-hidden="true" />
                 <span>{zh ? "声呐采图" : "Sonar Harvest"}</span>
+              </button>
+              <button
+                type="button"
+                className={"sn-btn is-sm" + (videoOpen ? " is-active" : "")}
+                onClick={() => {
+                  setVideoOpen((v) => !v);
+                  setHarvestOpen(false);
+                }}
+              >
+                <Film size={13} aria-hidden="true" />
+                <span>{zh ? "视频抽帧" : "Video Frames"}</span>
               </button>
               <button
                 type="button"
@@ -1012,6 +1106,73 @@ function AssetsDrawer({
               reload();
             }}
           />
+        </div>
+      )}
+
+      {videoOpen && role !== "viewer" && (
+        <div className="sn-drawer-top">
+          <SpatialVideoFramesModal
+            locale={locale}
+            onClose={() => setVideoOpen(false)}
+            onSaved={(savedCount) => {
+              setNotice(
+                zh
+                  ? `已从视频抽取 ${savedCount} 帧存入素材库，可在右侧一键单反级超清无标复刻。`
+                  : `Saved ${savedCount} video frame(s) to media library. Ready for Documentary HD restore.`,
+              );
+              reload();
+            }}
+          />
+        </div>
+      )}
+
+      {role !== "viewer" && rawHarvestIds.length > 0 && (
+        <div className="sn-drawer-top">
+          <div className="sn-purify-batch-bar">
+            <div className="sn-purify-batch-info">
+              <strong>
+                {zh
+                  ? `发现 ${rawHarvestIds.length} 张待去标原始图（RAW）`
+                  : `${rawHarvestIds.length} raw harvested image(s) pending OEM purification`}
+              </strong>
+              <span className="sn-field-meta">
+                {zh
+                  ? "一键擦除第三方品牌标志与水印，生成纯净无标 OEM 实拍（单次最多 8 张）"
+                  : "Erase competitor marks & watermarks into clean blank OEM samples (up to 8 per batch)"}
+              </span>
+            </div>
+            <div className="sn-purify-batch-controls">
+              <label className="sn-purify-consent-inline">
+                <input
+                  type="checkbox"
+                  checked={batchPurifyConsent}
+                  onChange={(e) => setBatchPurifyConsent(e.target.checked)}
+                />
+                <span>{zh ? "同意批量 AI 净化" : "Consent to batch AI purify"}</span>
+              </label>
+              <button
+                type="button"
+                className="sn-btn is-sm is-primary"
+                disabled={!batchPurifyConsent || batchPurifyBusy}
+                onClick={() => void handleBatchPurifyRaw()}
+              >
+                {batchPurifyBusy ? (
+                  <Loader2 size={13} className="sp-spin" aria-hidden="true" />
+                ) : (
+                  <Sparkles size={13} aria-hidden="true" />
+                )}
+                <span>
+                  {batchPurifyBusy
+                    ? zh
+                      ? "批量去标中…"
+                      : "Purifying…"
+                    : zh
+                      ? `一键批量去标 (${Math.min(8, rawHarvestIds.length)})`
+                      : `Batch OEM Purify (${Math.min(8, rawHarvestIds.length)})`}
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -1289,74 +1450,130 @@ function AssetsDrawer({
                 <div className="sn-deploy-box sn-restage-card">
                   <div className="sn-restage-head">
                     <strong>
-                      {zh ? "实拍保真棚拍换景" : "Product-Fidelity Studio Restage"}
+                      {zh ? "零涂抹 OEM 实拍净化工坊" : "Zero-Brush OEM Photo Purification Studio"}
                     </strong>
                     <span className="sn-field-meta">
                       {zh
-                        ? "保持产品主体不变形，仅替换商业棚拍背景与光影"
-                        : "Preserves exact product geometry; replaces clutter with studio scenery"}
+                        ? "1:1 保真产品主体与真实工业纹理，零 AI 塑料感，一键擦除竞品标志或超清复刻"
+                        : "1:1 real-photo fidelity, anti-AI-plastic texture, automatic brand removal & HD restoration"}
                     </span>
                   </div>
                   <div
                     className="sn-restage-presets"
                     role="group"
-                    aria-label={zh ? "棚拍场景" : "Studio scene"}
+                    aria-label={zh ? "OEM 净化模式" : "OEM purify mode"}
                   >
                     {(
                       [
-                        ["minimal-stone", zh ? "暖白石膏" : "Minimal Stone"],
-                        ["cleanroom-lab", zh ? "洁净实验室" : "Cleanroom Lab"],
-                        ["industrial-showroom", zh ? "工业展厅" : "Industrial"],
-                        ["architectural-daylight", zh ? "建筑自然光" : "Daylight"],
-                        ["dark-flagship", zh ? "暗黑旗舰" : "Dark Flagship"],
-                        ["custom", zh ? "自定义" : "Custom"],
+                        ["auto_blank_oem", zh ? "纯净无标 OEM" : "Blank OEM"],
+                        ["auto_your_brand", zh ? "印制定制位" : "YOUR LOGO"],
+                        ["documentary_hd", zh ? "单反超清无标复刻" : "Documentary HD"],
+                        ["studio_restyle", zh ? "无标棚拍换景" : "OEM Studio Restage"],
                       ] as const
-                    ).map(([key, labelText]) => (
+                    ).map(([modeKey, labelText]) => (
                       <button
-                        key={key}
+                        key={modeKey}
                         type="button"
                         className={
                           "sn-restage-pill" +
-                          (restagePreset === key ? " is-active" : "")
+                          (purifyMode === modeKey ? " is-active" : "")
                         }
-                        onClick={() => setRestagePreset(key)}
+                        onClick={() => setPurifyMode(modeKey)}
                       >
                         {labelText}
                       </button>
                     ))}
                   </div>
-                  {restagePreset === "custom" && (
+                  {purifyMode === "auto_your_brand" && (
                     <input
                       type="text"
                       className="sn-input"
-                      maxLength={320}
-                      value={restageCustom}
-                      onChange={(e) => setRestageCustom(e.target.value)}
-                      placeholder={
-                        zh
-                          ? "如：拉丝不锈钢工作台、柔和北向自然光与玻璃幕墙景深"
-                          : "e.g., brushed steel bench with soft north daylight and glass depth"
-                      }
+                      maxLength={24}
+                      value={purifyLogoText}
+                      onChange={(e) => setPurifyLogoText(e.target.value)}
+                      placeholder="YOUR LOGO"
                     />
                   )}
+                  {purifyMode === "studio_restyle" && (
+                    <>
+                      <div
+                        className="sn-restage-presets"
+                        role="group"
+                        aria-label={zh ? "棚拍场景" : "Studio scene"}
+                      >
+                        {(
+                          [
+                            ["minimal-stone", zh ? "暖白石膏" : "Minimal Stone"],
+                            ["cleanroom-lab", zh ? "洁净实验室" : "Cleanroom Lab"],
+                            ["industrial-showroom", zh ? "工业展厅" : "Industrial"],
+                            ["architectural-daylight", zh ? "建筑自然光" : "Daylight"],
+                            ["dark-flagship", zh ? "暗黑旗舰" : "Dark Flagship"],
+                            ["custom", zh ? "自定义" : "Custom"],
+                          ] as const
+                        ).map(([key, labelText]) => (
+                          <button
+                            key={key}
+                            type="button"
+                            className={
+                              "sn-restage-pill" +
+                              (restagePreset === key ? " is-active" : "")
+                            }
+                            onClick={() => setRestagePreset(key)}
+                          >
+                            {labelText}
+                          </button>
+                        ))}
+                      </div>
+                      {restagePreset === "custom" && (
+                        <input
+                          type="text"
+                          className="sn-input"
+                          maxLength={320}
+                          value={restageCustom}
+                          onChange={(e) => setRestageCustom(e.target.value)}
+                          placeholder={
+                            zh
+                              ? "如：拉丝不锈钢工作台、柔和北向自然光与玻璃幕墙景深"
+                              : "e.g., brushed steel bench with soft north daylight and glass depth"
+                          }
+                        />
+                      )}
+                    </>
+                  )}
                   {products.length > 0 && (
-                    <select
-                      className="sn-input"
-                      aria-label={
-                        zh ? "自动关联到产品（可选）" : "Attach to product (optional)"
-                      }
-                      value={restageProductId}
-                      onChange={(e) => setRestageProductId(e.target.value)}
-                    >
-                      <option value="">
-                        {zh ? "仅保存到素材库（不绑定产品）" : "Save to library only"}
-                      </option>
-                      {products.map((pr) => (
-                        <option key={pr.id} value={pr.id}>
-                          {zh ? `生成后绑定：${pr.name}` : `Attach to: ${pr.name}`}
+                    <>
+                      <select
+                        className="sn-input"
+                        aria-label={
+                          zh ? "自动关联到产品（可选）" : "Attach to product (optional)"
+                        }
+                        value={restageProductId}
+                        onChange={(e) => setRestageProductId(e.target.value)}
+                      >
+                        <option value="">
+                          {zh ? "仅保存到素材库（不绑定产品）" : "Save to library only"}
                         </option>
-                      ))}
-                    </select>
+                        {products.map((pr) => (
+                          <option key={pr.id} value={pr.id}>
+                            {zh ? `净化后绑定：${pr.name}` : `Attach to: ${pr.name}`}
+                          </option>
+                        ))}
+                      </select>
+                      {restageProductId && (
+                        <label className="sn-purify-consent-inline">
+                          <input
+                            type="checkbox"
+                            checked={purifyReplaceOnProduct}
+                            onChange={(e) => setPurifyReplaceOnProduct(e.target.checked)}
+                          />
+                          <span>
+                            {zh
+                              ? "自动替换该产品上当前的待去标原图"
+                              : "Replace raw source image on selected product"}
+                          </span>
+                        </label>
+                      )}
+                    </>
                   )}
                   <label className="sn-switch-row">
                     <span className="sn-switch">
@@ -1370,8 +1587,8 @@ function AssetsDrawer({
                     <span className="sn-switch-copy">
                       <strong>
                         {zh
-                          ? "同意基于此实拍图生成棚拍图"
-                          : "Consent to restage this product photo"}
+                          ? "同意对此实拍图执行 AI 去标/超清净化"
+                          : "Consent to run AI OEM purification on this photo"}
                       </strong>
                     </span>
                   </label>
@@ -1379,17 +1596,17 @@ function AssetsDrawer({
                     type="button"
                     className="sn-btn is-sm is-primary is-full"
                     disabled={!restageConsent || restageBusy}
-                    onClick={() => void handleStudioRestage()}
+                    onClick={() => void handleOemPurify()}
                   >
                     <Sparkles size={13} aria-hidden="true" />
                     <span>
                       {restageBusy
                         ? zh
-                          ? "棚拍合成中…"
-                          : "Restaging…"
+                          ? "OEM 净化处理中…"
+                          : "Purifying…"
                         : zh
-                          ? "生成实拍棚拍图"
-                          : "Generate Studio Photo"}
+                          ? "执行一键 OEM 净化"
+                          : "Run OEM Purification"}
                     </span>
                   </button>
                   {restageResult && restageResult.sourceAssetId === active.id && (

@@ -663,3 +663,107 @@ export async function fillUnitImages(
   }
   return { ...result, output: { ...raw, page: filled } };
 }
+
+/**
+ * S67-B: Pre-generation visual fill for `renderMode: "bespoke"` pages when
+ * `site.autoImages` is explicitly opted-in and a product/page lacks real photos.
+ * Reuses deterministic `originKey` assets so retries never double-bill, and aligns
+ * photography to the site's persisted `bespokeDesignSystem.lightingMood`.
+ */
+export async function ensureBespokeAutoImages(
+  run: AgentRunDoc,
+  index: number,
+  task: AgentTaskDoc,
+  generate: typeof generateImage = generateImage,
+): Promise<Record<string, string>> {
+  const unit = run.steps[index];
+  const site = run.inputSnapshot.site;
+  const existing = { ...(unit?.generatedImages ?? {}) };
+  if (
+    site.renderMode !== "bespoke" ||
+    !site.autoImages ||
+    site.demoOnly ||
+    !unit?.node ||
+    !["design", "content"].includes(run.step)
+  ) {
+    return existing;
+  }
+
+  const nodeType = (unit.node.type ?? "page").toLowerCase();
+  // FAQ and Contact desks are typographic/form workspaces without hero photos
+  if (nodeType === "faq" || nodeType === "contact") return existing;
+
+  const nodeProduct = unit.node.productId
+    ? run.inputSnapshot.products.find((p) => p.id === unit.node?.productId)
+    : undefined;
+  const hasRealAssets = nodeProduct
+    ? (nodeProduct.assetIds?.length ?? 0) > 0
+    : run.inputSnapshot.products.some((p) => (p.assetIds?.length ?? 0) > 0);
+  if (hasRealAssets || Object.keys(existing).length > 0) return existing;
+  if (!(await imageProviderAvailable())) return existing;
+
+  const slotKey = nodeProduct ? `bespoke-product-${nodeProduct.id}` : `bespoke-${unit.key}`;
+  const lightingMood =
+    site.bespokeDesignSystem?.lightingMood ??
+    (unit.directionKey === "alternate" ? "nordic-daylight" : "architectural-warm");
+  const composition =
+    nodeType === "home"
+      ? "campaign"
+      : nodeType === "product"
+        ? "still-life"
+        : "detail";
+  const subject = nodeProduct
+    ? `${nodeProduct.name}${nodeProduct.category ? ` (${nodeProduct.category})` : ""}${nodeProduct.material ? `, ${nodeProduct.material}` : ""}`
+    : `${site.name} — ${unit.node.title || site.businessBrief || "B2B manufacturing showcase"}`;
+
+  const hash = sha(
+    JSON.stringify({
+      v: "s67b-bespoke-v1",
+      siteId: site.id,
+      slotKey,
+      subject,
+      composition,
+      lightingMood,
+    }),
+  );
+  const originKey = `bespoke-auto:${site.id}:${hash.slice(0, 24)}`;
+
+  const reused = await Asset.findOne({
+    originKey,
+    status: "ready",
+    generatedConcept: true,
+  })
+    .select("_id")
+    .lean<{ _id: unknown } | null>();
+
+  let assetId = reused ? String(reused._id) : "";
+  if (!assetId) {
+    try {
+      const generated = await generate(
+        {
+          subject: subject.slice(0, 580),
+          composition,
+          lightingMood,
+        },
+        `auto:${String(run._id)}:${hash.slice(0, 24)}`,
+        { originKey },
+      );
+      assetId = generated.id;
+    } catch {
+      return existing;
+    }
+  }
+
+  existing[slotKey] = assetId;
+  await mongoose.connection.transaction(async (session) => {
+    await fenceRun(task, session);
+    const fresh = await ownRun(String(run._id), session);
+    if (fresh.cancelRequested) throw new AppError(409, "AGENT_CANCELLED");
+    await AgentRun.updateOne(
+      { _id: fresh._id },
+      { $set: { [`steps.${index}.generatedImages`]: existing } },
+      { session },
+    );
+  });
+  return existing;
+}

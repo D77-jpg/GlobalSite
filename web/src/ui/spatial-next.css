@@ -7038,6 +7038,129 @@
 }
 
 /* ==========================================================================
+   S67-B — OEM Batch Purify Bar & Factory Video Filmstrip Extractor
+   ========================================================================== */
+.sn-purify-batch-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(217, 119, 6, 0.38);
+  background: rgba(217, 119, 6, 0.1);
+}
+
+.sn-purify-batch-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sn-purify-batch-info strong {
+  font-size: 13px;
+  color: #fde68a;
+}
+
+.sn-purify-batch-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sn-purify-consent-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--sn-ink-muted, #cbd5e1);
+  cursor: pointer;
+}
+
+.sn-filmstrip-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--sn-border, rgba(255, 255, 255, 0.12));
+  background: var(--sn-surface-2, rgba(255, 255, 255, 0.03));
+}
+
+.sn-filmstrip-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sn-filmstrip-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sn-filmstrip-item {
+  position: relative;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #0b0d12;
+  cursor: pointer;
+}
+
+.sn-filmstrip-item.is-selected {
+  border-color: #3b82f6;
+}
+
+.sn-filmstrip-item img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.sn-filmstrip-time {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #f8fafc;
+  font-size: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root[data-theme="light"] .sn-purify-batch-bar {
+  background: rgba(217, 119, 6, 0.08);
+  border-color: rgba(217, 119, 6, 0.32);
+}
+
+:root[data-theme="light"] .sn-purify-batch-info strong {
+  color: #92400e;
+}
+
+:root[data-theme="light"] .sn-purify-consent-inline {
+  color: #334155;
+}
+
+:root[data-theme="light"] .sn-filmstrip-panel {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+@media (max-width: 760px) {
+  .sn-filmstrip-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ==========================================================================
    S52 Step 3 — Block Studio, Revision History, DNS/SSL Guide & Deliverability
    ========================================================================== */
 .sn-cockpit-mode-tabs {

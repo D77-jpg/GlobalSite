@@ -47,7 +47,7 @@ import {
   validationFeedback,
 } from "../validation";
 import { isBespokeRun } from "../bespoke-prompts";
-import { fillUnitImages } from "../auto-images";
+import { ensureBespokeAutoImages, fillUnitImages } from "../auto-images";
 import { runBounded } from "../outline";
 import { selectFullReviewKeys } from "../quality-baseline";
 import { unitPrompt } from "../prompts";
@@ -359,6 +359,21 @@ export async function processSiteAgent(
               )
               .flatMap((p) => p.assetIds ?? []),
           );
+        }
+
+        if (
+          bespoke &&
+          currentRun.inputSnapshot.site.autoImages &&
+          ["design", "content"].includes(run.step)
+        ) {
+          const generatedImages = await ensureBespokeAutoImages(
+            currentRun,
+            index,
+            task,
+          );
+          if (Object.keys(generatedImages).length > 0) {
+            unit = { ...unit, generatedImages };
+          }
         }
 
         const withScreenshots = run.step === "review" && images.length === 3;
