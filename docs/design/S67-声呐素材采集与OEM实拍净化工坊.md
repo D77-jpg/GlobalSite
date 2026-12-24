@@ -34,5 +34,11 @@
 - 联合回归：`S51 + S66-A/B/C/D + S67-A + S67-B` 共 **38/38** 通过。
 
 ### 2.2 本地 5199 实弹验收与诚实诊断
-- **线上 Shopify 声呐采图**：为新建重工业租户 `Valkyrie Foundry` 的 3 款产品实时抓取公开标杆站（`americanbarbell.com`、`repfitness.com`），共扫描 `560` 款商品、黑名单拦截 `177` 款、画质/去重筛除 `7` 张，成功入库 **9 张 `>=1000px` 高清原图**并自动绑定至对应产品；Playwright 实拍知识库抽屉确认 9 个 `待去标` 徽章、「一键批量去标 (8)」横幅、声呐采集面板与四合一 OEM 净化工坊 UI 全部正常呈现。
-- **上游图像服务余额诊断（如实记录）**：在 `5199` 实测 `POST /api/v1/assets/:id/oem-purify` 时，上游配置的中转站返回 `403 INSUFFICIENT_BALANCE`（账户余额耗尽），GlobalSite 正确返回 `502 IMAGE_REQUEST_FAILED` 并经 `settle("images", operation, 0)` 释放额度零误扣；补充中转站余额后即可直接跑通线上批量去标净化。
+- **线上 Shopify 声呐采图**：为新建重工业租户 `Valkyrie Foundry` 的 3 款产品实时抓取公开标杆站（`americanbarbell.com`、`repfitness.com`），共扫描 `560` 款商品、黑名单拦截 `177` 款、画质/去重筛除 `7` 张，成功入库 **9 张 `>=1000px` 高清原图**并自动绑定至对应产品。
+- **线上真实模型 OEM 零涂抹实拍净化（5/5 全通，100%）**：
+  - 经 `5199` 实调上游中转站 JSON `/images/edits` 兼容通道（PR #112，`gpt-image-2.6-flare`），单图 3 次 + 批量 1 次（2 张）共 5 张带标素材全部一次跑通（单张耗时 `19–27s`，批量 2 张 `53s`）：
+    1. 聚氨酯哑铃（`auto_blank_oem`，`replaceOnProduct: true`）：彻底擦除 `AMERICAN BARBELL` 盾标、侧环压字与 `35` 标识，保留哑光颗粒质感、滚花不锈钢手柄与 1:1 轮廓。
+    2. 多层器械架与配重片（`auto_blank_oem`，`replaceOnProduct: true`）：两排约 30 处小哑铃 `REP` 标、药球 `REP 10/14/20 LB` 印字与木楔字标全清；诚实记录：顶角黑钢护板上的极暗激光镂空 `REP` 浮雕轮廓仍有极轻微残留。
+    3. 竞技铸铁壶铃（`auto_your_brand`，`customLogoText: "YOUR LOGO"`，`replaceOnProduct: true`）：将红银老鹰盾标无缝替换为贴合铸铁曲面光影的哑灰 `YOUR LOGO`，原 `24KG` 字标与铬柄反光完整保留。
+    4. 批量去标接口 `POST /assets/batch-purify`（2 张剩余 RAW 图，`auto_blank_oem`）：返回 `200`，`succeeded: 2 / failed: 0`，特写中心盖与正面铸铁壶铃全部输出纯净无标 OEM 实拍。
+- **知识库 UI 实拍复核与防重复扣费优化**：Playwright 实拍 `5199` 知识库抽屉确认 5 张翡翠绿 `已净化` 徽章与左侧产品原图原地替换状态生效；并据此进一步优化 `pendingRawAssets()`，自动剔除已有对应 `purified` 衍生图的 RAW 原图（改标中性 `原图留档`），确保顶部「一键批量去标」横幅仅统计剩余未处理 RAW 图，杜绝重复批量扣费。

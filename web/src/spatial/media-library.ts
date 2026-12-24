@@ -128,3 +128,25 @@ export function groupMedia(
   }));
   return { filters, selected, sections, count } as const;
 }
+
+/**
+ * Returns RAW image asset IDs that do NOT yet have a purified derivative
+ * referencing them via `sourceAssetId`, preventing duplicate batch billing.
+ */
+export function pendingRawAssets(items: MediaAsset[]) {
+  const purifiedSourceIds = new Set<string>();
+  for (const item of items) {
+    if (item.purifyStatus === "purified" && item.sourceAssetId) {
+      purifiedSourceIds.add(item.sourceAssetId);
+    }
+  }
+  const pendingIds = items
+    .filter(
+      (a) =>
+        a.mime.startsWith("image/") &&
+        a.purifyStatus === "raw" &&
+        !purifiedSourceIds.has(a.id),
+    )
+    .map((a) => a.id);
+  return { pendingIds, purifiedSourceIds };
+}

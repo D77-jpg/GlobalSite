@@ -4,6 +4,7 @@ import {
   groupMedia,
   loadMedia,
   mediaCaption,
+  pendingRawAssets,
   type MediaAsset,
   type MediaCategory,
 } from "../src/spatial/media-library";
@@ -123,4 +124,19 @@ test("cancelled and broken pagination cannot report a partial library as complet
     ),
     /rate limited/,
   );
+});
+
+test("pendingRawAssets excludes RAW originals that already have purified derivatives", () => {
+  const raw1: MediaAsset = { ...fixture("r1", "image"), purifyStatus: "raw" };
+  const raw2: MediaAsset = { ...fixture("r2", "image"), purifyStatus: "raw" };
+  const pdfRaw: MediaAsset = { ...fixture("doc1", "document"), purifyStatus: "raw" };
+  const clean1: MediaAsset = {
+    ...fixture("c1", "image"),
+    purifyStatus: "purified",
+    sourceAssetId: "r1",
+  };
+  const { pendingIds, purifiedSourceIds } = pendingRawAssets([clean1, raw1, raw2, pdfRaw]);
+  assert.deepEqual(pendingIds, ["r2"]);
+  assert.equal(purifiedSourceIds.has("r1"), true);
+  assert.equal(purifiedSourceIds.has("r2"), false);
 });
