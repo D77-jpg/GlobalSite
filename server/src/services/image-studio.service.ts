@@ -648,13 +648,43 @@ export async function studioRestageImage(
     }
   };
 
+  const callImagesEditJson = async () => {
+    try {
+      return await fetchFn(baseUrl + "/images/edits", {
+        method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(180000),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + p.apiKey(),
+        },
+        body: JSON.stringify({
+          model,
+          prompt,
+          images: [
+            { image_url: "data:image/png;base64," + sourcePng.toString("base64") },
+          ],
+          size,
+          n: 1,
+        }),
+      });
+    } catch {
+      throw new AppError(502, "IMAGE_REQUEST_FAILED");
+    }
+  };
+
   let response = preferChat
     ? await callChatMultimodal()
     : await callImagesEdit();
 
-  // Graceful single fallback on the same reservation when a relay does not
-  // implement /images/edits and instead accepts multimodal /chat/completions.
-  if (!preferChat && [400, 404, 405, 422].includes(response.status)) {
+  // Graceful fallback for relays that accept JSON { images: [{ image_url }] } on /images/edits
+  if (!preferChat && [400, 415, 422].includes(response.status)) {
+    await response.body?.cancel().catch(() => undefined);
+    response = await callImagesEditJson();
+  }
+
+  // Graceful fallback on the same reservation when a relay only accepts multimodal /chat/completions.
+  if (!preferChat && [400, 404, 405, 415, 422].includes(response.status)) {
     await response.body?.cancel().catch(() => undefined);
     response = await callChatMultimodal();
   }
@@ -942,11 +972,41 @@ export async function purifyOemImage(
     }
   };
 
+  const callImagesEditJson = async () => {
+    try {
+      return await fetchFn(baseUrl + "/images/edits", {
+        method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(180000),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + p.apiKey(),
+        },
+        body: JSON.stringify({
+          model,
+          prompt,
+          images: [
+            { image_url: "data:image/png;base64," + sourcePng.toString("base64") },
+          ],
+          size: derivedSize,
+          n: 1,
+        }),
+      });
+    } catch {
+      throw new AppError(502, "IMAGE_REQUEST_FAILED");
+    }
+  };
+
   let response = preferChat
     ? await callChatMultimodal()
     : await callImagesEdit();
 
-  if (!preferChat && [400, 404, 405, 422].includes(response.status)) {
+  if (!preferChat && [400, 415, 422].includes(response.status)) {
+    await response.body?.cancel().catch(() => undefined);
+    response = await callImagesEditJson();
+  }
+
+  if (!preferChat && [400, 404, 405, 415, 422].includes(response.status)) {
     await response.body?.cancel().catch(() => undefined);
     response = await callChatMultimodal();
   }

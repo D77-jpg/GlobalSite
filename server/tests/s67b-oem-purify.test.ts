@@ -303,6 +303,47 @@ test("S67-B HTTP + Service: purifyOemImage, batchPurifyOemImages, product raw-ph
     "application/json",
   );
 
+  // Verify JSON /images/edits fallback when relay rejects multipart FormData (e.g. gpt-image-2.6-flare relays)
+  const prevMode = process.env.PLATFORM_IMAGE_MODE;
+  process.env.PLATFORM_IMAGE_MODE = "images";
+  let seenMultipart = false;
+  let seenJsonEdit = false;
+  const fallbackFetch = async (_url: string, init: RequestInit) => {
+    if (init.body instanceof FormData) {
+      seenMultipart = true;
+      return new Response(JSON.stringify({ error: "unsupported multipart" }), {
+        status: 415,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    const parsed = JSON.parse(String(init.body ?? "{}"));
+    if (Array.isArray(parsed.images) && parsed.images[0]?.image_url?.startsWith("data:image/png;base64,")) {
+      seenJsonEdit = true;
+      return new Response(
+        JSON.stringify({ data: [{ b64_json: cleanPng.toString("base64") }] }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    }
+    return new Response("bad", { status: 400 });
+  };
+  try {
+    const jsonRes = await runWithTenant(orgA.orgId, () =>
+      purifyOemImage(
+        rawAsset2,
+        { mode: "auto_your_brand", customLogoText: "APEX OEM", consent: true },
+        randomUUID(),
+        orgA.userId,
+        fallbackFetch as any,
+      ),
+    );
+    assert.equal(seenMultipart, true);
+    assert.equal(seenJsonEdit, true);
+    assert.equal(jsonRes.purifyStatus, "purified");
+    assert.equal(jsonRes.mode, "auto_your_brand");
+  } finally {
+    process.env.PLATFORM_IMAGE_MODE = prevMode;
+  }
+
   // Viewer RBAC rejected with 403
   await runWithTenant(orgA.orgId, async () => {
     await MembershipModel.updateOne(
