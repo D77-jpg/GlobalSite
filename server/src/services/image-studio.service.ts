@@ -154,10 +154,13 @@ function photoDirection(input: ImageRequest) {
 
 export function buildImagePrompt(input: ImageRequest): string {
   if (input.composition === "logo") {
+    const symbolOnly = /symbol\s*only|zero\s*text/i.test(input.subject);
     return [
       shots.logo,
       input.subject,
-      "Original logo concept. No photorealistic people, no watermark, badges or certification marks; no text other than the exact brand name given.",
+      symbolOnly
+        ? "Original pure geometric symbol mark ONLY on solid pure white #FFFFFF background, pure flat solid black #000000 shapes, generous 14% white margin on all four sides. STRICTLY zero text, zero letters, zero words, zero gradients, zero 3D, zero shadows, zero mockups."
+        : "Original logo concept. No photorealistic people, no watermark, badges or certification marks; no text other than the exact brand name given.",
     ].join(" ");
   }
   return "Original illustrative brand imagery. " + photoDirection(input);

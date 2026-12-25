@@ -47,7 +47,12 @@ import {
   validationFeedback,
 } from "../validation";
 import { isBespokeRun } from "../bespoke-prompts";
-import { ensureBespokeAutoImages, fillUnitImages } from "../auto-images";
+import {
+  ensureBespokeAutoImages,
+  ensureBespokeVectorEmblem,
+  fillUnitImages,
+} from "../auto-images";
+import { analyzeOrganizationAssetsPhotometry } from "../../media-photometry.service";
 import { runBounded } from "../outline";
 import { selectFullReviewKeys } from "../quality-baseline";
 import { unitPrompt } from "../prompts";
@@ -373,6 +378,32 @@ export async function processSiteAgent(
           );
           if (Object.keys(generatedImages).length > 0) {
             unit = { ...unit, generatedImages };
+          }
+          if (run.step === "design" && (!unit.pageKind || unit.pageKind === "home")) {
+            const vectorEmblem = await ensureBespokeVectorEmblem(
+              currentRun,
+              index,
+              task,
+            );
+            if (vectorEmblem) {
+              unit = { ...unit, vectorEmblem };
+            }
+          }
+        }
+
+        if (
+          bespoke &&
+          ["design", "content", "refine"].includes(run.step)
+        ) {
+          const allAssetIds = [
+            ...new Set([
+              ...currentRun.inputSnapshot.products.flatMap((p) => p.assetIds ?? []),
+              ...Object.values(unit.generatedImages ?? {}),
+            ]),
+          ];
+          const mediaPhotometry = await analyzeOrganizationAssetsPhotometry(allAssetIds);
+          if (mediaPhotometry.length > 0) {
+            unit = { ...unit, mediaPhotometry };
           }
         }
 
