@@ -23,6 +23,7 @@ export function SiteCardPreview({
   const host = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   const [html, setHtml] = useState("");
+  const [homePageId, setHomePageId] = useState<string | null>(null);
   const [creativeCssUrl, setCreativeCssUrl] = useState<string | null>(null);
   const [pages, setPages] = useState<PageSummary[]>();
   const [state, setState] = useState<"loading" | "ready" | "empty" | "failed">("loading");
@@ -62,6 +63,7 @@ export function SiteCardPreview({
         );
         if (alive) {
           setHtml(preview.html);
+          setHomePageId(home.id);
           setCreativeCssUrl(
             preview.creativeHash
               ? `/api/v1/pages/${home.id}/creative.css?v=${preview.creativeHash}`
@@ -84,18 +86,26 @@ export function SiteCardPreview({
     : state === "empty"
       ? (zh ? "尚无网页草稿" : "No page drafts yet")
       : (zh ? "正在加载预览…" : "Loading preview…");
+  const isBespoke = /<body\b[^>]*\bbespoke-site\b/.test(html);
+  const interactiveScriptUrl =
+    isBespoke && homePageId ? `/api/v1/pages/${homePageId}/interact.js` : null;
   return (
     <div ref={host} className="mac-site-preview-group">
       <div className="mac-site-card-preview">
         {state === "ready" && html ? (
           <iframe
             title={zh ? `${name} 当前草稿预览` : `${name} current draft preview`}
-            sandbox="allow-same-origin"
+            sandbox={
+              interactiveScriptUrl
+                ? "allow-same-origin allow-scripts"
+                : "allow-same-origin"
+            }
             tabIndex={-1}
             loading="lazy"
             srcDoc={trustedPreview(html, {
               hideScrollbar: true,
               creativeCssUrl,
+              interactiveScriptUrl,
             })}
           />
         ) : (

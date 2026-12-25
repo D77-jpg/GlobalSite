@@ -7993,6 +7993,29 @@ paths:
                 type: string
         default:
           description: Error
+  /sites/{id}/interact.js:
+    get:
+      operationId: s69cGetSitesIdInteractJs
+      summary: S69-C GET /sites/{id}/interact.js; read-only developer-owned declarative interaction runtime for site-level proposal previews
+      security:
+        - cookieAuth: []
+      x-roles: [admin, editor, viewer]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+      responses:
+        "200":
+          description: JavaScript runtime
+          content:
+            application/javascript:
+              schema:
+                type: string
+        default:
+          description: Error
           content:
             application/json:
               schema:

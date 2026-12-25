@@ -160,7 +160,9 @@ export function SohoWorkbench({
   const [sampleKey, setSampleKey] = useState<"primary" | "alternate">("primary");
   const [samplePage, setSamplePage] = useState<"home" | "detail">("home");
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
-  const [sampleHtml, setSampleHtml] = useState<Record<string, string>>({});
+  const [sampleHtml, setSampleHtml] = useState<
+    Record<string, { html: string; creativeHash?: string | null }>
+  >({});
   const [sampleLoading, setSampleLoading] = useState(false);
 
   // Full-site draft preview
@@ -234,11 +236,16 @@ export function SohoWorkbench({
     if (sampleHtml[cacheKey]) return;
     let live = true;
     setSampleLoading(true);
-    void api<{ html: string }>(
+    void api<{ html: string; creativeHash?: string | null }>(
       `/sites/${site.id}/design-proposals/${designRun.id}/${sampleKey}/preview?page=${samplePage}`,
     )
       .then((res) => {
-        if (live) setSampleHtml((prev) => ({ ...prev, [cacheKey]: res.html }));
+        if (live) {
+          setSampleHtml((prev) => ({
+            ...prev,
+            [cacheKey]: { html: res.html, creativeHash: res.creativeHash },
+          }));
+        }
       })
       .catch(() => {
         /* Handled gracefully in UI */
@@ -1182,7 +1189,16 @@ export function SohoWorkbench({
     // Stage 3 Beat 1: Read-only live sample comparison
     if (displayPipe?.status === "waiting_design_choice") {
       const currentSampleKey = `${designRun?.id ?? ""}:${sampleKey}:${samplePage}`;
-      const html = sampleHtml[currentSampleKey] ?? "";
+      const sampleEntry = sampleHtml[currentSampleKey];
+      const html = sampleEntry?.html ?? "";
+      const sampleCreativeCssUrl =
+        designRun?.id && sampleEntry?.creativeHash
+          ? `/api/v1/sites/${site.id}/design-proposals/${designRun.id}/${sampleKey}/creative.css?page=${samplePage}&v=${sampleEntry.creativeHash}`
+          : null;
+      const sampleIsBespoke = /<body\b[^>]*\bbespoke-site\b/.test(html);
+      const sampleInteractUrl = sampleIsBespoke
+        ? `/api/v1/sites/${site.id}/interact.js`
+        : null;
       return (
         <section className="s45-stage-card" aria-label={zh ? "样稿对比" : "Design sample comparison"}>
           <div className="s45-preview-toolbar">
@@ -1266,8 +1282,15 @@ export function SohoWorkbench({
             ) : html ? (
               <iframe
                 title={zh ? "样稿只读预览" : "Read-only sample preview"}
-                sandbox="allow-same-origin"
-                srcDoc={trustedPreview(html)}
+                sandbox={
+                  sampleInteractUrl
+                    ? "allow-same-origin allow-scripts"
+                    : "allow-same-origin"
+                }
+                srcDoc={trustedPreview(html, {
+                  creativeCssUrl: sampleCreativeCssUrl,
+                  interactiveScriptUrl: sampleInteractUrl,
+                })}
               />
             ) : (
               <p className="mac-empty-inline">
@@ -2064,10 +2087,20 @@ export function SohoWorkbench({
                     key={previewTargetPage?.id ?? "preview"}
                     className="sp-preview-iframe"
                     title={previewTargetPage?.title ?? "Site preview"}
-                    sandbox="allow-same-origin"
+                    sandbox={
+                      /<body\b[^>]*\bbespoke-site\b/.test(draftHtml) &&
+                      previewTargetPage?.id
+                        ? "allow-same-origin allow-scripts"
+                        : "allow-same-origin"
+                    }
                     srcDoc={trustedPreview(draftHtml, {
                       hideScrollbar: true,
                       creativeCssUrl: draftCreativeCssUrl,
+                      interactiveScriptUrl:
+                        /<body\b[^>]*\bbespoke-site\b/.test(draftHtml) &&
+                        previewTargetPage?.id
+                          ? `/api/v1/pages/${previewTargetPage.id}/interact.js`
+                          : null,
                     })}
                   />
                 ) : (
@@ -2118,10 +2151,20 @@ export function SohoWorkbench({
                           key={(previewTargetPage?.id ?? "preview") + "-m"}
                           className="sp-preview-iframe-mobile"
                           title={(previewTargetPage?.title ?? "Site preview") + " mobile"}
-                          sandbox="allow-same-origin"
+                          sandbox={
+                            /<body\b[^>]*\bbespoke-site\b/.test(draftHtml) &&
+                            previewTargetPage?.id
+                              ? "allow-same-origin allow-scripts"
+                              : "allow-same-origin"
+                          }
                           srcDoc={trustedPreview(draftHtml, {
                             hideScrollbar: true,
                             creativeCssUrl: draftCreativeCssUrl,
+                            interactiveScriptUrl:
+                              /<body\b[^>]*\bbespoke-site\b/.test(draftHtml) &&
+                              previewTargetPage?.id
+                                ? `/api/v1/pages/${previewTargetPage.id}/interact.js`
+                                : null,
                           })}
                         />
                       ) : null}

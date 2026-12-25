@@ -998,9 +998,17 @@ const BESPOKE_ALLOWED_PROPERTIES = new Set<string>([
   "text-overflow",
   "pointer-events",
   "user-select",
+  "touch-action",
   "visibility",
   "isolation",
   "will-change",
+  "mix-blend-mode",
+  "perspective",
+  "perspective-origin",
+  "transform-style",
+  "backface-visibility",
+  "mask-image",
+  "-webkit-mask-image",
   "background-clip",
   "fill",
   "stroke",
@@ -1016,6 +1024,7 @@ const BESPOKE_ALLOWED_PROPERTIES = new Set<string>([
   "animation-delay",
   "animation-fill-mode",
   "animation-iteration-count",
+  "animation-play-state",
 ]);
 
 const BESPOKE_KEYFRAME_PROPERTIES = new Set<string>([
@@ -1024,6 +1033,9 @@ const BESPOKE_KEYFRAME_PROPERTIES = new Set<string>([
   "clip-path",
   "filter",
   "background-position",
+  "background-size",
+  "letter-spacing",
+  "box-shadow",
   "stroke-dashoffset",
 ]);
 
@@ -1104,11 +1116,48 @@ function sanitizeBespokeDeclaration(
 
   if (prop === "position") {
     const allowsFixed =
-      /(?:header|nav|dialog|drawer|lightbox|modal|overlay)/i.test(selector);
+      /(?:header|nav|dialog|drawer|lightbox|modal|overlay|progress)/i.test(
+        selector,
+      );
     const ok = allowsFixed
       ? /^(?:static|relative|sticky|absolute|fixed)$/.test(val)
       : /^(?:static|relative|sticky|absolute)$/.test(val);
     if (!ok) return null;
+  }
+  if (prop === "mix-blend-mode") {
+    if (
+      !/^(?:normal|multiply|screen|overlay|darken|lighten|soft-light|hard-light|difference|luminosity)$/.test(
+        val.toLowerCase(),
+      )
+    ) {
+      return null;
+    }
+  }
+  if (prop === "transform-style") {
+    if (!/^(?:flat|preserve-3d)$/.test(val.toLowerCase())) return null;
+  }
+  if (prop === "backface-visibility") {
+    if (!/^(?:visible|hidden)$/.test(val.toLowerCase())) return null;
+  }
+  if (prop === "touch-action") {
+    if (
+      !/^(?:auto|none|pan-x|pan-y|pan-left|pan-right|pan-up|pan-down|manipulation)$/.test(
+        val.toLowerCase(),
+      )
+    ) {
+      return null;
+    }
+  }
+  if (prop === "mask-image" || prop === "-webkit-mask-image") {
+    if (
+      val.toLowerCase() !== "none" &&
+      !/^(?:linear|radial|conic)-gradient\([0-9a-zA-Z%#.,\s()+-]+\)$/i.test(val)
+    ) {
+      return null;
+    }
+  }
+  if (prop === "animation-play-state") {
+    if (!/^(?:running|paused)$/.test(val.toLowerCase())) return null;
   }
   if (prop === "z-index") {
     const n = Number(val);
@@ -1137,7 +1186,7 @@ function sanitizeBespokeDeclaration(
   }
   if (prop === "clip-path") {
     if (
-      !/^(?:none|(?:inset|polygon|circle|ellipse)\([0-9a-zA-Z%,.\s+-]+\))$/.test(
+      !/^(?:none|(?:inset|polygon|circle|ellipse)\([0-9a-zA-Z%,.\s()*/+-]+\))$/.test(
         val,
       )
     ) {
@@ -1288,7 +1337,7 @@ export function compileBespokeCss(
 
       if (prelude.startsWith("@")) {
         const kfMatch = allowAtRule ? prelude.match(BESPOKE_KEYFRAMES_RULE_RE) : null;
-        if (kfMatch && stats.keyframes < 12) {
+        if (kfMatch && stats.keyframes < 18) {
           const frames = parseKeyframesBody(inner);
           if (frames.length) {
             stats.keyframes++;

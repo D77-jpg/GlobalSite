@@ -707,33 +707,43 @@ export async function ensureBespokeAutoImages(
     : undefined;
   const isHome = nodeType === "home" || unit.pageKind === "home";
 
-  // Check whether a genuine widescreen (>= 1.45 ratio) hero photo already exists
+  // S69-B: Only skip bespoke environmental hero generation if a true ultra-wide (>= 1.68, 16:9)
+  // clean (non-raw) hero scene already exists, or if this direction's hero slot was already generated.
+  // Ordinary 3:2 / 4:3 / 1:1 product photos must NEVER suppress the flagship architectural hero shot.
+  const heroSlotKey = `bespoke-hero-${unit.directionKey ?? "primary"}`;
   const candidateAssetIds = [
     ...new Set([
       ...run.inputSnapshot.products.flatMap((p) => p.assetIds ?? []),
       ...Object.values(existing),
     ]),
   ];
-  let hasWidescreenAsset = false;
-  if (isHome && candidateAssetIds.length > 0) {
+  let hasTrueUltraWideHero = Boolean(existing[heroSlotKey]);
+  if (isHome && !hasTrueUltraWideHero && candidateAssetIds.length > 0) {
     try {
       const dims = await Asset.find({
         _id: { $in: candidateAssetIds },
         status: "ready",
         kind: "image",
       })
-        .select("width height")
-        .lean<Array<{ width?: number | null; height?: number | null }>>();
-      hasWidescreenAsset = dims.some(
+        .select("width height purifyStatus")
+        .lean<
+          Array<{
+            width?: number | null;
+            height?: number | null;
+            purifyStatus?: string | null;
+          }>
+        >();
+      hasTrueUltraWideHero = dims.some(
         (d) =>
+          d.purifyStatus !== "raw" &&
           typeof d.width === "number" &&
           typeof d.height === "number" &&
-          d.width >= 1000 &&
+          d.width >= 1280 &&
           d.height > 0 &&
-          d.width / d.height >= 1.45,
+          d.width / d.height >= 1.68,
       );
     } catch {
-      hasWidescreenAsset = false;
+      hasTrueUltraWideHero = false;
     }
   }
 
@@ -741,7 +751,7 @@ export async function ensureBespokeAutoImages(
     ? (nodeProduct.assetIds?.length ?? 0) > 0
     : run.inputSnapshot.products.some((p) => (p.assetIds?.length ?? 0) > 0);
 
-  const needsWideHero = isHome && !hasWidescreenAsset && !existing[`bespoke-hero-${unit.directionKey ?? "primary"}`];
+  const needsWideHero = isHome && !hasTrueUltraWideHero;
   const needsStandardFill = !isHome && !hasRealAssets && Object.keys(existing).length === 0;
   const needsFallbackHome = isHome && !hasRealAssets && Object.keys(existing).length === 0 && !needsWideHero;
 
@@ -758,13 +768,17 @@ export async function ensureBespokeAutoImages(
     unit.directionKey === "alternate" ? pair.alternate : pair.primary;
 
   const slotKey = needsWideHero
-    ? `bespoke-hero-${unit.directionKey ?? "primary"}`
+    ? heroSlotKey
     : nodeProduct
       ? `bespoke-product-${nodeProduct.id}`
       : `bespoke-${unit.key}`;
 
+  // On design home, harmonize each direction's hero lighting to its own movement polarity
+  // (e.g. primary cinematic-dark vs alternate clinical-bright / architectural-warm).
   const lightingMood =
-    site.bespokeDesignSystem?.lightingMood ?? chosenMovement.defaultLightingMood;
+    isHome && run.step === "design"
+      ? chosenMovement.defaultLightingMood
+      : (site.bespokeDesignSystem?.lightingMood ?? chosenMovement.defaultLightingMood);
   const composition = isHome
     ? "campaign"
     : nodeType === "product"
@@ -775,14 +789,14 @@ export async function ensureBespokeAutoImages(
     .map((p) => `${p.name}${p.category ? ` (${p.category})` : ""}`)
     .join(", ");
   const subject = needsWideHero
-    ? `Wide 16:9 flagship architectural environmental scene for ${site.name}: ${site.businessBrief || productSummary || "commercial export flagship"}. Feature ${productSummary || "the flagship commercial equipment"} positioned cleanly in the right 55% of the frame in an authentic European/North American commercial space, leaving generous calm uncluttered negative space across the left 45% for monumental editorial headline typography.`
+    ? `Cinematic wide architectural flagship commercial environment photograph for ${site.name}: ${site.businessBrief || productSummary || "international flagship brand"}. Stage ${productSummary || "the flagship commercial equipment"} naturally inside an authentic European or North American architectural commercial space occupying the right 55% of the frame with sculptural lighting, real depth of field, and atmospheric material texture, leaving clean calm uncluttered negative space across the left 45% for monumental editorial headline typography.`
     : nodeProduct
       ? `${nodeProduct.name}${nodeProduct.category ? ` (${nodeProduct.category})` : ""}${nodeProduct.material ? `, ${nodeProduct.material}` : ""}`
       : `${site.name} — ${unit.node.title || site.businessBrief || "B2B manufacturing showcase"}`;
 
   const hash = sha(
     JSON.stringify({
-      v: needsWideHero ? "s68b-wide-hero-v1" : "s67b-bespoke-v1",
+      v: needsWideHero ? "s69b-cinematic-hero-v1" : "s67b-bespoke-v1",
       siteId: site.id,
       slotKey,
       subject,
