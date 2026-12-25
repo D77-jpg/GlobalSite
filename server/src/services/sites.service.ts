@@ -1190,7 +1190,7 @@ export function previewCanvas(id: string) {
 export async function preview(
   id: string,
   draft?: { site: any; node: any; data: v.PageInput },
-  options?: StaticRenderOptions,
+  options?: StaticRenderOptions & { creativeCssHref?: (hash: string) => string },
 ) {
   const page = draft ? { siteId: draft.site._id } : await ownedPage(id),
     site = draft?.site ?? (await ownSite(String(page.siteId))),
@@ -1356,16 +1356,17 @@ export async function preview(
     const sheet = [compiled.brandCss, compiled.pageCss].filter(Boolean).join("\n");
     const creativeHash = sha(sheet).slice(0, 16);
     if (draft) rememberDraftSheet(String(site._id), id, creativeHash, sheet);
+    const cssHref = options?.creativeCssHref
+      ? options.creativeCssHref(creativeHash)
+      : "/api/v1/pages/" + id + "/creative.css?v=" + creativeHash;
     const html = compiled.html
       .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
       .replace(/<link\b[^>]*>/gi, "")
       .replace(
         "</head>",
         '<meta name="robots" content="noindex,nofollow">' +
-          '<link rel="stylesheet" href="/api/v1/pages/' +
-          id +
-          "/creative.css?v=" +
-          creativeHash +
+          '<link rel="stylesheet" href="' +
+          cssHref +
           '"></head>',
       );
     return {
@@ -1381,11 +1382,14 @@ export async function preview(
     const sheet = await editorialPreviewSheet(snapshot, current, layout.css);
     const creativeHash = sha(sheet).slice(0, 16);
     if (draft) rememberDraftSheet(String(site._id), id, creativeHash, sheet);
+    const cssHref = options?.creativeCssHref
+      ? options.creativeCssHref(creativeHash)
+      : "/api/v1/pages/" + id + "/creative.css?v=" + creativeHash;
     const html = renderStaticPage(snapshot, current, options)
       .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
       .replace(/<link\b[^>]*>/gi, "")
       .replace("</head>", '<meta name="robots" content="noindex,nofollow">' +
-        '<link rel="stylesheet" href="/api/v1/pages/' + id + '/creative.css?v=' + creativeHash + '"></head>');
+        '<link rel="stylesheet" href="' + cssHref + '"></head>');
     return {
       html: await withPreviewNotes(html, site, true),
       hash: data.hash, issues: data.issues, creativeHash,
@@ -1492,6 +1496,62 @@ function rememberDraftSheet(
   if (draftSheets.size >= 24)
     draftSheets.delete(draftSheets.keys().next().value!);
   draftSheets.set([site, page, hash].join(":"), { css, until: now + 300_000 });
+}
+
+export async function draftPreviewCreativeCss(
+  id: string,
+  draft: { site: any; node: any; data: v.PageInput },
+  hash?: string,
+): Promise<string> {
+  const site = draft.site;
+  if (hash) {
+    const cached = draftSheets.get([String(site._id), id, hash].join(":"));
+    if (cached && cached.until > Date.now()) return cached.css + "\n";
+  }
+  const current: Snapshot["pages"][number] = {
+    id,
+    nodeKey: draft.node.key,
+    type: draft.node.type,
+    path: draft.node.path,
+    productId: draft.node.productId,
+    title: draft.data.title,
+    metaDescription: draft.data.metaDescription,
+    presentation: draft.data.presentation,
+    blocks: draft.data.blocks ?? [],
+    bespokeSource: draft.data.bespokeSource,
+  } as any;
+  const snapshot: Snapshot = {
+    site: siteDto(site),
+    pages: [current],
+    products: [],
+    facts: [],
+    assets: {},
+    settings: { canonicalBaseUrl: "https://preview.invalid" },
+    createdAt: "",
+  };
+  if (site.renderMode === "bespoke" && current.bespokeSource) {
+    const compiled = compileBespokePage(snapshot, current, {
+      preview: true,
+      includeFontFaces: true,
+    });
+    const sheet = [compiled.brandCss, compiled.pageCss].filter(Boolean).join("\n");
+    const creativeHash = sha(sheet).slice(0, 16);
+    rememberDraftSheet(String(site._id), id, creativeHash, sheet);
+    return sheet + "\n";
+  }
+  const layout = pageLayout(snapshot, current);
+  if (layout) {
+    const sheet = await editorialPreviewSheet(snapshot, current, layout.css);
+    const creativeHash = sha(sheet).slice(0, 16);
+    rememberDraftSheet(String(site._id), id, creativeHash, sheet);
+    return sheet + "\n";
+  }
+  const candidate =
+    (current as any).presentation?.creative ??
+    (site as any).designDirection?.creative;
+  if (!candidate) return "/* no bespoke creative stylesheet */\n";
+  const compiled = compileCreativeDesign(candidate, true);
+  return compiled ? compiled.css + "\n" : "/* invalid creative spec */\n";
 }
 
 export async function pageCreativeCss(

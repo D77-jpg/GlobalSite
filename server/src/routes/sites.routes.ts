@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { previewDesign, selectDesign } from "../services/site-design.service";
+import {
+  previewDesign,
+  previewDesignCss,
+  selectDesign,
+} from "../services/site-design.service";
 import { ensure } from "../errors";
 import { reviewScreenshot } from "../services/site-review.service";
 import {
@@ -464,6 +468,30 @@ r.get(
           : z.enum(["home", "detail"]).parse(req.query.page),
       ),
     );
+  }),
+);
+r.get(
+  "/sites/:id/design-proposals/:runId/:key/creative.css",
+  wrap(async (req, res) => {
+    const digest = req.query.v;
+    const css = await previewDesignCss(
+      id(req),
+      objectId.parse(req.params.runId),
+      v.selectDesignInput.shape.key.parse(req.params.key),
+      req.query.page === undefined
+        ? "home"
+        : z.enum(["home", "detail"]).parse(req.query.page),
+      typeof digest === "string" && /^[a-f0-9]{16}$/.test(digest)
+        ? digest
+        : undefined,
+    );
+    res.set({
+      "Content-Type": "text/css; charset=utf-8",
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+      "X-Robots-Tag": "noindex, nofollow",
+    });
+    return res.status(200).send(css);
   }),
 );
 r.post(

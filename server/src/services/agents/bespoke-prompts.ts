@@ -443,16 +443,30 @@ export function bespokeUnitPrompt(
           ?.bespokeDesignSystem
       : null);
 
-  const availableAssets = [
+  const mediaPhotometry = [...(unit.mediaPhotometry ?? [])].sort((a, b) => {
+    const rank = (s?: string) => (s === "purified" ? 0 : s === "raw" ? 2 : 1);
+    return rank(a.purifyStatus) - rank(b.purifyStatus);
+  });
+  const photometryById = new Map(mediaPhotometry.map((m) => [m.assetId, m]));
+  const rawAvailableAssets = [
     ...new Set([
-      ...s.products.flatMap((p) => p.assetIds ?? []),
       ...Object.values(unit.generatedImages ?? {}),
+      ...s.products.flatMap((p) => p.assetIds ?? []),
     ]),
   ];
+  const cleanAssets = rawAvailableAssets.filter(
+    (id) => photometryById.get(id)?.purifyStatus !== "raw",
+  );
+  // Prefer purified / first-party assets ahead of unpurified "raw" harvested captures so third-party logos never leak onto storefronts.
+  const availableAssets =
+    cleanAssets.length > 0
+      ? [...cleanAssets, ...rawAvailableAssets.filter((id) => !cleanAssets.includes(id))]
+      : rawAvailableAssets;
+  const hasRawAndClean =
+    cleanAssets.length > 0 && cleanAssets.length < rawAvailableAssets.length;
   const sampleFact = s.facts.find((f) => f.status === "confirmed");
   const sampleAsset = availableAssets[0] ?? "660000000000000000000001";
   const allowedPaths = (site.plan?.nodes ?? []).map((n) => n.path);
-  const mediaPhotometry = unit.mediaPhotometry ?? [];
   const choreography = bespokeRoleChoreography(unit.node, unit.directionKey, {
     ...site,
     mediaPhotometry,
@@ -471,7 +485,11 @@ export function bespokeUnitPrompt(
     `Allowed internal <a href="..."> paths (use ONLY these exact paths or #section-id anchors): ${allowedPaths.join(", ") || "/"}.\n` +
     `Allowed image asset IDs (use ONLY src="asset://<id>" from this exact list): ${availableAssets.join(", ") || "(none — omit <img> if empty)"}.\n` +
     (mediaPhotometry.length
-      ? `MEASURED PHOTOGRAPHY PHOTOMETRY (CRITICAL — HARMONIZE CANVAS & HERO TO ACTUAL IMAGES): Inspect input.mediaPhotometry (orientation, visualTone, leftSideTone). Place widescreen (aspectRatio >= 1.45) hero photography edge-to-edge full-bleed; match canvas polarity to visualTone (dark-moody -> dark stage; bright-clean -> crisp #FFFFFF/#F4F7FA with ZERO black scrim; warm-natural -> sweeping editorial warmth). Harmonize product card tile backgrounds to each product photo's visualTone so cutouts never look pasted on mismatched paper.\n`
+      ? `MEASURED PHOTOGRAPHY PHOTOMETRY (CRITICAL — HARMONIZE CANVAS & HERO TO ACTUAL IMAGES): Inspect input.mediaPhotometry (orientation, visualTone, leftSideTone, purifyStatus). Place widescreen (aspectRatio >= 1.45) hero photography edge-to-edge full-bleed; match canvas polarity to visualTone (dark-moody -> dark stage; bright-clean -> crisp #FFFFFF/#F4F7FA with ZERO black scrim; warm-natural -> sweeping editorial warmth). Harmonize product card tile backgrounds to each product photo's visualTone so cutouts never look pasted on mismatched paper.` +
+        (hasRawAndClean
+          ? ` CLEAN-ASSET PRIORITY: NEVER place assets marked purifyStatus="raw" on hero banners or primary product cards when clean ("purified" or "none") assets exist — raw captures may still show unremoved third-party brand marks.`
+          : "") +
+        `\n`
       : "") +
     `ART-DIRECTOR SPATIAL CHOREOGRAPHY FOR THIS PAGE (${choreography.roleArchetype}):\n` +
     choreography.forbiddenPatterns.map((fp) => `- ${fp}`).join("\n") +
@@ -499,7 +517,7 @@ export function bespokeUnitPrompt(
         `; ALWAYS include mobile menu trigger <button type="button" data-gs-nav-toggle aria-expanded="false" aria-controls="mobile-nav">Menu</button> and <div id="mobile-nav" data-gs-nav-drawer hidden><button type="button" data-gs-nav-close aria-label="Close">×</button><nav>...</nav></div> with all primary nav links)\n` +
         `<<<FOOTER_HTML>>>\n` +
         `<<<PAGE_HTML>>> (follow the Spatial Choreography above with semantic <section data-section-id="..."> blocks, <img src="asset://${sampleAsset}" fetchpriority="high" alt="...">, purposeful data-gs-* interaction, data-editable="..." slots, and <div data-gs-inquiry-mount="true"></div>)\n` +
-        `<<<PAGE_CSS>>> (complete layout, dark/light contrast, hover micro-interactions, optional subtle @keyframes + [data-gs-reveal], and @media (max-width: 920px) & @media (max-width: 600px) responsive rules guaranteeing 0px overflow at 390px)`
+        `<<<PAGE_CSS>>> (complete layout, dark/light contrast, hover micro-interactions, optional subtle @keyframes + [data-gs-reveal], and @media (max-width: 920px) & @media (max-width: 600px) responsive rules guaranteeing 0px overflow at 390px; NEVER write horizontal-zeroing shorthand padding: Y 0 Z on an element sharing class="wrap ..." — use padding-block: Y Z so mobile viewports always preserve side gutters)`
       : `Inherit the approved site design system (brandCss, headerHtml, footerHtml, designManifesto) without repeating <header>/<footer> markup. Follow the Spatial Choreography above so this page role has its own unmistakable architecture while keeping identical h1/h2/h3 font-family, weight, and visual language from brandCss. ` +
         `Output ONLY these 4 markers on their own lines:\n<<<TITLE>>>\n<<<META_DESCRIPTION>>>\n<<<PAGE_HTML>>> (semantic <section data-section-id="..."> blocks, data-editable slots, asset://<id> images where appropriate, {{fact:<id>}} citations)\n<<<PAGE_CSS>>> (page layout CSS + @media (max-width: 820px) responsive rules)`) +
     (unit.validationFeedback?.length

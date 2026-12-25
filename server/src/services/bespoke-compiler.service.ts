@@ -1585,6 +1585,14 @@ export function compileBespokePage(
       ? `<section class="gs-inquiry-shell" id="inquiry">${inquiryHtml}</section>`
       : "";
 
+  // Unwrap redundant outer <main>...</main> authored by the model so the final document never nests <main id="main"><main>.
+  const trimmedMain = mainResult.html.trim();
+  const unwrappedMain =
+    /^<main\b[^>]*>[\s\S]*<\/main>$/i.test(trimmedMain) &&
+    (trimmedMain.match(/<main\b/gi)?.length ?? 0) === 1
+      ? trimmedMain.replace(/^<main\b[^>]*>/i, "").replace(/<\/main>$/i, "").trim()
+      : mainResult.html;
+
   const doc =
     '<!DOCTYPE html><html lang="' +
     esc(copy.lang) +
@@ -1625,7 +1633,7 @@ export function compileBespokePage(
     '">' +
     headerResult.html +
     '<main id="main">' +
-    mainResult.html +
+    unwrappedMain +
     fallbackInquiry +
     "</main>" +
     footerResult.html +
