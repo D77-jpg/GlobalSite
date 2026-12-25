@@ -773,30 +773,38 @@ export async function ensureBespokeAutoImages(
       ? `bespoke-product-${nodeProduct.id}`
       : `bespoke-${unit.key}`;
 
-  // On design home, harmonize each direction's hero lighting to its own movement polarity
-  // (e.g. primary cinematic-dark vs alternate clinical-bright / architectural-warm).
+  // On design home, harmonize each direction's hero lighting to its own movement polarity,
+  // avoiding "clinical-bright" (optical lab) for non-medical/non-instrument sites.
+  const isClinicalDomain =
+    /(medical|clinical|dental|diagnostic|pharma|optical|lab|analyzer|cleanroom|biotech)/i.test(
+      `${site.name ?? ""} ${site.businessBrief ?? ""}`,
+    );
+  const resolvedMovementMood =
+    chosenMovement.defaultLightingMood === "clinical-bright" && !isClinicalDomain
+      ? "nordic-daylight"
+      : chosenMovement.defaultLightingMood;
   const lightingMood =
     isHome && run.step === "design"
-      ? chosenMovement.defaultLightingMood
-      : (site.bespokeDesignSystem?.lightingMood ?? chosenMovement.defaultLightingMood);
+      ? resolvedMovementMood
+      : (site.bespokeDesignSystem?.lightingMood ?? resolvedMovementMood);
   const composition = isHome
     ? "campaign"
     : nodeType === "product"
       ? "still-life"
       : "detail";
-  const productSummary = run.inputSnapshot.products
-    .slice(0, 3)
-    .map((p) => `${p.name}${p.category ? ` (${p.category})` : ""}`)
-    .join(", ");
+  const leadProduct = run.inputSnapshot.products[0];
+  const leadFocus = leadProduct
+    ? `${leadProduct.name}${leadProduct.category ? ` (${leadProduct.category})` : ""}${leadProduct.material ? ` in ${leadProduct.material}` : ""}`
+    : site.businessBrief || "the flagship commercial product";
   const subject = needsWideHero
-    ? `Cinematic wide architectural flagship commercial environment photograph for ${site.name}: ${site.businessBrief || productSummary || "international flagship brand"}. Stage ${productSummary || "the flagship commercial equipment"} naturally inside an authentic European or North American architectural commercial space occupying the right 55% of the frame with sculptural lighting, real depth of field, and atmospheric material texture, leaving clean calm uncluttered negative space across the left 45% for monumental editorial headline typography.`
+    ? `Quiet museum-grade architectural interior photograph for ${site.name} featuring ONE restrained sculptural hero subject — ${leadFocus} — positioned cleanly in the right 45% of a real minimalist European architectural space (raw concrete, honed stone, brushed steel, or natural plaster) with subtle natural skylight, matte authentic surface grain, and deep optical stillness. Keep the entire left 48% as calm, completely unobstructed architectural negative space (smooth shadow or pale plaster wall) for refined typography. Strictly NO people, NO models, NO product pileup of multiple items, NO neon LED light strips, NO colored sci-fi glow, NO glossy 3D CGI render look.`
     : nodeProduct
       ? `${nodeProduct.name}${nodeProduct.category ? ` (${nodeProduct.category})` : ""}${nodeProduct.material ? `, ${nodeProduct.material}` : ""}`
       : `${site.name} — ${unit.node.title || site.businessBrief || "B2B manufacturing showcase"}`;
 
   const hash = sha(
     JSON.stringify({
-      v: needsWideHero ? "s69b-cinematic-hero-v1" : "s67b-bespoke-v1",
+      v: needsWideHero ? "s70-editorial-hero-v1" : "s67b-bespoke-v1",
       siteId: site.id,
       slotKey,
       subject,

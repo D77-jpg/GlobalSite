@@ -82,17 +82,16 @@ const BESPOKE_HOME_MOVEMENTS: readonly HomeMovementSpec[] = [
     polarity: "dark",
     defaultLightingMood: "cinematic-dark",
     roleArchetype:
-      "Cinematic Parallax Dark Architectural Flagship + Sticky Scroll Storytelling + Interactive Anatomy Hotspots & Seamless Platinum Product Gallery",
+      "Quiet Luxury Dark Architectural Flagship + Sticky Scroll Storytelling + Interactive Anatomy Hotspots & Seamless Platinum Product Gallery",
     forbiddenPatterns: [
-      "STRICTLY FORBIDDEN: Do NOT use warm cream paper (#F5F4F1), floating 2x2 factory stat boxes in the Hero, or paste stark #FFFFFF product cutouts onto dark black cards!",
-      "STRICTLY FORBIDDEN: Do NOT use JetBrains Mono for top navigation links or primary buttons; keep JetBrains Mono strictly for optional SKU/spec codes.",
+      "STRICTLY FORBIDDEN: Do NOT use font-weight 800/900 or uppercase shouting on H1/H2/H3, warm cream paper (#F5F4F1), floating 2x2 hero stat boxes, construction-orange CTA blocks, or stark #FFFFFF product cutouts pasted onto dark black cards!",
+      "STRICTLY FORBIDDEN: Do NOT use JetBrains Mono for navigation links or buttons.",
     ],
     acts: [
-      "Opening Stage (Full-Bleed Parallax Hero, min-height 96svh): Top <div data-gs-scroll-progress aria-hidden=\"true\"></div> hairline + transparent overlay <header data-gs-header=\"overlay\">; edge-to-edge architectural campaign photo (<img data-gs-parallax=\"-44\" fetchpriority=\"high\">) with directional scrim preserving crisp right-side hardware; monumental display headline (Archivo/Oswald/Barlow Condensed, clamp(46px, 6vw, 96px), max-width min(46%, 13ch)) with [data-gs-reveal] stagger and tactile CTAs.",
-      "Sticky Scroll Storytelling Split (<section data-gs-sticky-story>): Left column scrolls through 3 crisp buyer application chapters ([data-gs-story-step=\"0..2\"]) while right sticky 16:10 [data-gs-story-stage] crossfades stacked <figure data-gs-story-media=\"0..2\"> environmental/product plates smoothly.",
-      "Interactive Engineering Anatomy Hotspots (<div data-gs-hotspots>): Large studio plate with 3 pulsing interactive pins (<button type=\"button\" data-gs-pin=\"0..2\" data-gs-x=\"...\" data-gs-y=\"...\">) revealing [data-gs-pin-card=\"0..2\"] verified material, build and tolerance callouts.",
-      "Seamless Light-Platinum Asymmetric Bento Product Gallery (<section data-gs-filter-group>): Abrupt luminous surface shift (#EEF1F5) so bright-clean studio product photos blend seamlessly via mix-blend-mode:multiply inside spotlight-reactive ([data-gs-spotlight]) asymmetric Bento cards with proportional filter tabs.",
-      "Kinetic Proof Strip & Quotation Studio: Seamless [data-gs-marquee] certification ribbon + oversized [data-gs-countup] verified capacity/warranty/lead-time metrics + <div data-gs-accordion> dossier + 2-column conversion desk housing <div data-gs-inquiry-mount=\"true\"></div>.",
+      "Opening Stage (Full-Bleed Architectural Parallax Hero, min-height 94svh): Top <div data-gs-scroll-progress aria-hidden=\"true\"></div> hairline + transparent overlay <header data-gs-header=\"overlay\">; edge-to-edge architectural photograph (<img data-gs-parallax=\"-44\" fetchpriority=\"high\">) with calm left directional scrim (0%–54%) preserving crisp right-side subject; restrained refined Sentence-case headline (Instrument Sans / Inter / Plus Jakarta Sans, font-weight 400–500, clamp(42px, 5vw, 76px), letter-spacing -0.03em, 3–5 words, max-width min(46%, 14ch)) with [data-gs-reveal] and crisp monochrome white primary CTA + fine hairline secondary CTA.",
+      "Sticky Scroll Storytelling Split (<section data-gs-sticky-story>): Left column scrolls through 3 concise buyer application chapters ([data-gs-story-step=\"0..2\"], calm Sentence-case titles) while right sticky 16:10 [data-gs-story-stage] crossfades stacked <figure data-gs-story-media=\"0..2\"> environmental/product plates smoothly.",
+      "Seamless Light-Platinum Asymmetric Bento Product Gallery (<section data-gs-filter-group>) with Integrated Anatomy Pin Showcase: Abrupt luminous surface shift (#F3F4F6) so bright-clean studio product photos blend seamlessly via mix-blend-mode:multiply inside spotlight-reactive ([data-gs-spotlight]) asymmetric Bento cards (optionally add 3 pulsing <button type=\"button\" data-gs-pin=\"0..2\" data-gs-x=\"32\" data-gs-y=\"48\"> callouts on a studio plate using ONLY data-gs-x/data-gs-y attributes — NEVER style=\"...\"!) with proportional filter tabs.",
+      "Kinetic Proof & Quotation Studio: Seamless [data-gs-marquee] certification ribbon + clean [data-gs-countup] verified capacity/warranty/lead-time figures (font-weight 300–400) + compact <div data-gs-accordion> dossier + 2-column conversion desk housing <div data-gs-inquiry-mount=\"true\"></div>.",
     ],
   },
   {
@@ -100,16 +99,16 @@ const BESPOKE_HOME_MOVEMENTS: readonly HomeMovementSpec[] = [
     polarity: "light",
     defaultLightingMood: "clinical-bright",
     roleArchetype:
-      "Pure-White Clinical & Precision Hardware Flagship + Interactive Swatch/System Studio + Declarative B2B Programme Estimator",
+      "Pure-White European Precision & Architectural Daylight Flagship + Interactive Swatch/System Studio + Declarative B2B Programme Estimator",
     forbiddenPatterns: [
-      "STRICTLY FORBIDDEN: NEVER put a dark black overlay scrim on a bright-clean photograph or use beige/cream paper (#F5F4F1)!",
-      "STRICTLY FORBIDDEN: ZERO JetBrains Mono eyebrows/nav/buttons — use crisp humanist/geometric typography (Outfit, Archivo, Manrope, DM Sans) with pure white #FFFFFF canvas and cool platinum #F4F7FA surfaces.",
+      "STRICTLY FORBIDDEN: NEVER put a dark black overlay scrim on a bright-clean photograph, NEVER use font-weight 800/900 or uppercase H1/H2/H3, and NEVER use beige/cream paper (#F5F4F1)!",
+      "STRICTLY FORBIDDEN: ZERO JetBrains Mono eyebrows/nav/buttons — use airy light/regular typography (Instrument Sans, Manrope, Outfit, DM Sans, weight 300–500) on pure #FFFFFF and cool #F4F5F7 surfaces.",
     ],
     acts: [
-      "Opening Stage (Luminous Pure-White Kinetic Hero): <div data-gs-scroll-progress aria-hidden=\"true\"></div> + edge-to-edge bright architectural/studio hero photograph (<img data-gs-scale-scroll fetchpriority=\"high\">) melting effortlessly into #FFFFFF; authoritative dark headline (Archivo/Outfit/Plus Jakarta Sans, clamp(44px, 5.5vw, 88px), max-width min(45%, 13ch)), clean pill/crisp CTAs, and staggered [data-gs-stagger] 3-item system index strip.",
-      "Interactive System & Finish Studio (<section data-gs-swatch-group>): Asymmetric 5/7 precision workspace where interactive [data-gs-swatch=\"0..2\"] chips crossfade stacked [data-gs-swatch-media=\"0..2\"] hardware plates inside [data-gs-swatch-stage] (using mix-blend-mode:multiply on #F4F7FA for white-background cutouts) alongside [data-gs-swatch-panel=\"0..2\"] specs.",
-      "Deep-Contrast Diagnostic Evidence Band: Full-width midnight navy/obsidian contrast band with oversized [data-gs-countup] verified metric + spotlight-reactive ([data-gs-spotlight]) compliance proof rows.",
-      "Declarative B2B Programme Estimator (<section data-gs-estimator>): Buyers select verified programme tiers ([data-gs-est-option=\"0..2\"]) revealing grounded MOQ/sampling/lead-time terms ([data-gs-est-result=\"0..2\"]) with a [data-gs-est-apply] button that pre-fills and glides smoothly down to <div data-gs-inquiry-mount=\"true\"></div>.",
+      "Opening Stage (Luminous Pure-White Kinetic Hero): <div data-gs-scroll-progress aria-hidden=\"true\"></div> + edge-to-edge bright architectural/studio hero photograph (<img data-gs-scale-scroll fetchpriority=\"high\">) melting effortlessly into #FFFFFF; crisp refined dark Sentence-case headline (Instrument Sans / Manrope / Outfit, font-weight 400–500, clamp(40px, 4.8vw, 74px), letter-spacing -0.03em, 3–6 words, max-width min(45%, 14ch)), serene dark monochrome CTA + hairline ghost CTA, and staggered [data-gs-stagger] 3-item index strip.",
+      "Interactive System & Finish Studio (<section data-gs-swatch-group>): Asymmetric 5/7 precision workspace where interactive [data-gs-swatch=\"0..2\"] chips crossfade stacked [data-gs-swatch-media=\"0..2\"] hardware plates inside [data-gs-swatch-stage] (using mix-blend-mode:multiply on #F4F5F7 for white-background cutouts) alongside [data-gs-swatch-panel=\"0..2\"] specs.",
+      "Deep-Contrast Evidence Band: Full-width deep charcoal/obsidian (#0C0E12) contrast band with oversized Light-weight ([data-gs-countup], font-weight 300–400) verified metric + spotlight-reactive ([data-gs-spotlight]) compliance proof rows.",
+      "Declarative B2B Programme Estimator (<section data-gs-estimator>): Buyers select verified programme tiers ([data-gs-est-option=\"0..2\"]) revealing grounded MOQ/sampling/lead-time terms ([data-gs-est-result=\"0..2\"]) with a monochrome [data-gs-est-apply] button that pre-fills and glides smoothly down to <div data-gs-inquiry-mount=\"true\"></div>.",
     ],
   },
   {
@@ -119,14 +118,14 @@ const BESPOKE_HOME_MOVEMENTS: readonly HomeMovementSpec[] = [
     roleArchetype:
       "Sunlit European Architectural Atelier (Warm Editorial) + Kinetic Material Marquee + Sticky Craft Story & Draggable Horizontal Rail",
     forbiddenPatterns: [
-      "STRICTLY FORBIDDEN: Do NOT use coder monospace kickers, SaaS pill badges, 1px wireframe 2x2 tables, or boxed card wallpaper!",
+      "STRICTLY FORBIDDEN: Do NOT use font-weight 700/800 headlines, uppercase H1/H2/H3, coder monospace kickers, SaaS pill badges, or boxed card wallpaper!",
       "NEVER crop widescreen architectural photography into tall skinny strips!",
     ],
     acts: [
-      "Opening Stage (100vw Sunlit Editorial Scale Hero): <div data-gs-scroll-progress aria-hidden=\"true\"></div> + slim overlay header (<header data-gs-header=\"overlay\">) above a full-bleed natural-light campaign photograph (<img data-gs-scale-scroll fetchpriority=\"high\">); monumental editorial serif headline (Instrument Serif / Playfair Display / Cormorant Garamond, clamp(46px, 6vw, 96px), max-width 13ch) over soft feathered scrim.",
+      "Opening Stage (100vw Sunlit Editorial Scale Hero): <div data-gs-scroll-progress aria-hidden=\"true\"></div> + slim overlay header (<header data-gs-header=\"overlay\">) above a full-bleed natural-light architectural photograph (<img data-gs-scale-scroll fetchpriority=\"high\">); refined light editorial serif Sentence-case headline (Instrument Serif 400 / Cormorant Garamond 300–400, clamp(44px, 5.4vw, 84px), max-width 13ch) over a soft feathered scrim.",
       "Silk-Masked Kinetic Credential Marquee (<div data-gs-marquee>): Restrained monochrome typographic marquee ribbon carrying verified standards, origin and export regions, pausing smoothly on hover.",
       "Sticky Editorial Craft Story (<section data-gs-sticky-story>): Pinned right-bleeding architectural/material plate ([data-gs-story-stage]) crossfading as the reader scrolls through 3 tactile material & engineering chapters ([data-gs-story-step=\"0..2\"]).",
-      "Draggable Frameless Collection Rail (<section data-gs-rail>): Grab-and-drag horizontal showcase ([data-gs-rail-track] with [data-gs-rail-prev]/[data-gs-rail-next] buttons and subtle [data-gs-tilt] plates using mix-blend-mode:multiply on warm stone #F2EFEA), flowing into a deep-ink verified compliance dossier + <div data-gs-inquiry-mount=\"true\"></div>.",
+      "Draggable Frameless Collection Rail (<section data-gs-rail>): Grab-and-drag horizontal showcase ([data-gs-rail-track] with [data-gs-rail-prev]/[data-gs-rail-next] buttons and subtle [data-gs-tilt] plates using mix-blend-mode:multiply on warm stone #F3F1EC), flowing into a deep-ink verified compliance dossier + <div data-gs-inquiry-mount=\"true\"></div>.",
     ],
   },
   {
@@ -136,29 +135,29 @@ const BESPOKE_HOME_MOVEMENTS: readonly HomeMovementSpec[] = [
     roleArchetype:
       "Obsidian Sculptural Hardware Stage (Dark) + Engineering Anatomy Hotspots + Draggable Comparison Slider & 3D-Tilt Lookbook",
     forbiddenPatterns: [
-      "STRICTLY FORBIDDEN: NEVER dilute dark sculptural authority with cluttered SaaS badges, neon gradients, or white-box cutouts pasted on dark cards!",
+      "STRICTLY FORBIDDEN: NEVER use heavy 800-weight uppercase poster text, garish orange button blocks, cluttered SaaS badges, or white-box cutouts pasted on dark cards!",
     ],
     acts: [
-      "Opening Stage (Sculptural Obsidian Parallax Hero, min-height 96svh): <div data-gs-scroll-progress aria-hidden=\"true\"></div> + overlay header (<header data-gs-header=\"overlay\">); deep jet-black architectural stage framing a bold display headline (Syne / Space Grotesk / Archivo, clamp(46px, 6vw, 96px)) over a rim-lit wide campaign photograph (<img data-gs-parallax=\"-48\" fetchpriority=\"high\">).",
-      "Interactive Engineering Anatomy Stage (<section data-gs-hotspots>): Monumental studio plate with 3–4 breathing pins ([data-gs-pin] + [data-gs-x]/[data-gs-y]) exposing verified metallurgy, construction and testing callouts ([data-gs-pin-card]).",
+      "Opening Stage (Sculptural Obsidian Parallax Hero, min-height 96svh): <div data-gs-scroll-progress aria-hidden=\"true\"></div> + overlay header (<header data-gs-header=\"overlay\">); deep matte charcoal-black architectural stage framing a poised Sentence-case headline (Space Grotesk 400 / Instrument Sans 400–500 / Inter 300–400, clamp(42px, 5vw, 78px), letter-spacing -0.03em) over a rim-lit wide architectural photograph (<img data-gs-parallax=\"-48\" fetchpriority=\"high\">) with pure white monochrome CTA.",
+      "Interactive Engineering Anatomy Stage (<section data-gs-hotspots>): Refined studio plate with 3–4 breathing pins ([data-gs-pin] + [data-gs-x]/[data-gs-y]) exposing verified metallurgy, construction and testing callouts ([data-gs-pin-card]).",
       "Asymmetric 3D-Tilt Lookbook & Draggable Comparison Slider: Staggered ([data-gs-stagger]) lookbook cards with subtle [data-gs-tilt] physics (placing any bright-clean product photos inside a luminous cool-stone contrast tray with mix-blend-mode:multiply) plus an interactive [data-gs-compare-slider] comparing two distinct views/finishes.",
-      "Daylight Specification Dossier & Quotation Studio: High-contrast crisp light specification band with [data-gs-countup] figures and <div data-gs-accordion> flowing into <div data-gs-inquiry-mount=\"true\"></div>.",
+      "Daylight Specification Dossier & Quotation Studio: High-contrast crisp light specification band with Light-weight [data-gs-countup] figures and <div data-gs-accordion> flowing into <div data-gs-inquiry-mount=\"true\"></div>.",
     ],
   },
   {
     id: "commercial-precision-matrix",
     polarity: "light",
-    defaultLightingMood: "industrial-crisp",
+    defaultLightingMood: "nordic-daylight",
     roleArchetype:
-      "North American Commercial Engineering Flagship (Crisp White/Slate) + Interactive Bento Matrix & Live B2B Estimator",
+      "European & North American Precision Engineering Flagship (Crisp White/Platinum) + Interactive Bento Matrix & Live B2B Estimator",
     forbiddenPatterns: [
-      "STRICTLY FORBIDDEN: NEVER leave a dead empty void above a bottom-aligned hero photo or dump a 2x2 factory table into the Hero fold!",
+      "STRICTLY FORBIDDEN: NEVER use bloated 800-weight uppercase headings, leave a dead void above a hero photo, or dump a 2x2 factory table into the Hero fold!",
       "Keep top navigation to 4-5 concise commercial links — zero 7-link factory clutter.",
     ],
     acts: [
-      "Opening Stage (Full-Height Architectural Split or Full-Bleed Hero): <div data-gs-scroll-progress aria-hidden=\"true\"></div> + high-trust crisp white/cool-slate commercial opening with bold Outfit/Archivo/Manrope display typography (clamp(44px, 5.4vw, 86px)), full-bleed campaign photography (<img data-gs-parallax=\"-36\" fetchpriority=\"high\">), and clear primary RFQ + specification CTAs.",
-      "Filterable Bento Commercial Lineup (<section data-gs-filter-group>): Asymmetric Bento product showcase with proportional filter tabs, spotlight-reactive cards ([data-gs-spotlight]), mix-blend-mode:multiply white-background fusion on #F3F5F8 trays, and verified SKU traceability.",
-      "Interactive Buyer Programme Tabs + Live B2B Estimator: Deep charcoal/slate contrast band with <div data-gs-tabs> + [data-gs-tab-indicator] + [data-gs-marquee] certification strip + <section data-gs-estimator> linking verified MOQ/sample/lead-time options straight into <div data-gs-inquiry-mount=\"true\"></div>.",
+      "Opening Stage (Full-Height Architectural Split or Full-Bleed Hero): <div data-gs-scroll-progress aria-hidden=\"true\"></div> + crisp white/platinum architectural opening with refined Sentence-case typography (Instrument Sans 400–500 / DM Sans 400–500 / Inter 300–400, clamp(40px, 4.8vw, 74px)), full-bleed architectural photography (<img data-gs-parallax=\"-36\" fetchpriority=\"high\">), and monochrome dark primary CTA + hairline ghost CTA.",
+      "Filterable Bento Commercial Lineup (<section data-gs-filter-group>): Asymmetric Bento product showcase with proportional filter tabs, spotlight-reactive cards ([data-gs-spotlight]), mix-blend-mode:multiply white-background fusion on #F3F5F7 trays, and verified SKU traceability.",
+      "Interactive Buyer Programme Tabs + Live B2B Estimator: Deep matte charcoal contrast band with <div data-gs-tabs> + [data-gs-tab-indicator] + [data-gs-marquee] certification strip + <section data-gs-estimator> linking verified MOQ/sample/lead-time options straight into <div data-gs-inquiry-mount=\"true\"></div>.",
     ],
   },
   {
@@ -168,12 +167,12 @@ const BESPOKE_HOME_MOVEMENTS: readonly HomeMovementSpec[] = [
     roleArchetype:
       "High-Contrast Editorial Monograph (Dark) + Seamless Gallery Lookbook Shift + Interactive Material/Finish Swatch Studio",
     forbiddenPatterns: [
-      "STRICTLY FORBIDDEN: NEVER repeat identical 1px boxed cards across consecutive bands — alternate deep tonal bands with luminous gallery paper bands!",
+      "STRICTLY FORBIDDEN: NEVER use heavy 800-weight uppercase headings or repeat identical 1px boxed cards across consecutive bands — alternate deep matte charcoal bands with luminous gallery stone bands!",
     ],
     acts: [
-      "Opening Stage (Asymmetric Editorial Noir Parallax Opener, min-height 94svh): <div data-gs-scroll-progress aria-hidden=\"true\"></div> + overlay header (<header data-gs-header=\"overlay\">) pairing refined high-contrast display typography (Playfair Display / Instrument Serif / Syne) with a wide atmospheric full-bleed campaign photograph (<img data-gs-parallax=\"-42\" fetchpriority=\"high\">).",
+      "Opening Stage (Asymmetric Editorial Noir Parallax Opener, min-height 94svh): <div data-gs-scroll-progress aria-hidden=\"true\"></div> + overlay header (<header data-gs-header=\"overlay\">) pairing refined light editorial typography (Cormorant Garamond 300–400 / Instrument Serif 400 / Playfair Display 400, Sentence case, clamp(44px, 5.4vw, 84px)) with a wide atmospheric architectural photograph (<img data-gs-parallax=\"-42\" fetchpriority=\"high\">).",
       "Luminous Gallery Bento Shift (<section data-gs-stagger>): Abrupt polarity shift onto luminous gallery stone (#F3F2EE) displaying an asymmetric Bento product lookbook (mix-blend-mode:multiply seamlessly dissolving white studio backgrounds) with subtle [data-gs-tilt] micro-depth.",
-      "Interactive Craft & Finish Swatch Studio (<section data-gs-swatch-group>): Dark editorial atelier section with [data-gs-swatch=\"0..2\"] switches crossfading [data-gs-swatch-media=\"0..2\"] alongside [data-gs-countup] verified production proof and <div data-gs-accordion>.",
+      "Interactive Craft & Finish Swatch Studio (<section data-gs-swatch-group>): Dark editorial atelier section with [data-gs-swatch=\"0..2\"] switches crossfading [data-gs-swatch-media=\"0..2\"] alongside Light-weight [data-gs-countup] verified production proof and <div data-gs-accordion>.",
       "Elevated Trade Consultation Desk: Architectural closing conversion studio housing <div data-gs-inquiry-mount=\"true\"></div>.",
     ],
   },
@@ -442,8 +441,13 @@ export function bespokeUnitPrompt(
       : null);
 
   const mediaPhotometry = [...(unit.mediaPhotometry ?? [])].sort((a, b) => {
-    const rank = (s?: string) => (s === "purified" ? 0 : s === "raw" ? 2 : 1);
-    return rank(a.purifyStatus) - rank(b.purifyStatus);
+    const rank = (m: AssetPhotometry) => {
+      if (m.purifyStatus === "raw") return 3;
+      if (m.purifyMode === "auto_your_brand") return 2;
+      if (m.purifyStatus === "purified") return 0;
+      return 1;
+    };
+    return rank(a) - rank(b);
   });
   const photometryById = new Map(mediaPhotometry.map((m) => [m.assetId, m]));
   const dedicatedHeroAssetId =
@@ -457,16 +461,28 @@ export function bespokeUnitPrompt(
       ...s.products.flatMap((p) => p.assetIds ?? []),
     ]),
   ];
+  const primaryCleanAssets = rawAvailableAssets.filter((id) => {
+    const m = photometryById.get(id);
+    return m?.purifyStatus !== "raw" && m?.purifyMode !== "auto_your_brand";
+  });
   const cleanAssets = rawAvailableAssets.filter(
     (id) => photometryById.get(id)?.purifyStatus !== "raw",
   );
-  // Prefer purified / first-party assets ahead of unpurified "raw" harvested captures so third-party logos never leak onto storefronts.
+  // Prefer blank-OEM purified / first-party assets ahead of "auto_your_brand" placeholder-label demos and "raw" captures.
   const availableAssets =
-    cleanAssets.length > 0
-      ? [...cleanAssets, ...rawAvailableAssets.filter((id) => !cleanAssets.includes(id))]
-      : rawAvailableAssets;
+    primaryCleanAssets.length > 0
+      ? [
+          ...primaryCleanAssets,
+          ...rawAvailableAssets.filter((id) => !primaryCleanAssets.includes(id)),
+        ]
+      : cleanAssets.length > 0
+        ? [...cleanAssets, ...rawAvailableAssets.filter((id) => !cleanAssets.includes(id))]
+        : rawAvailableAssets;
   const hasRawAndClean =
     cleanAssets.length > 0 && cleanAssets.length < rawAvailableAssets.length;
+  const hasYourBrandPlaceholder = mediaPhotometry.some(
+    (m) => m.purifyMode === "auto_your_brand",
+  );
   const sampleFact = s.facts.find((f) => f.status === "confirmed");
   const sampleAsset = availableAssets[0] ?? "660000000000000000000001";
   const allowedPaths = (site.plan?.nodes ?? []).map((n) => n.path);
@@ -495,6 +511,9 @@ export function bespokeUnitPrompt(
         (hasRawAndClean
           ? ` CLEAN-ASSET PRIORITY: NEVER place assets marked purifyStatus="raw" on hero banners or primary product cards when clean ("purified" or "none") assets exist — raw captures may still show unremoved third-party brand marks.`
           : "") +
+        (hasYourBrandPlaceholder
+          ? ` NO PLACEHOLDER-TEXT HERO/FEATURE CARDS: Assets marked purifyMode="auto_your_brand" carry placeholder "YOUR LOGO" text for customization demos — NEVER place them in the Hero or the largest primary product showcase card when clean unbranded assets exist.`
+          : "") +
         `\n`
       : "") +
     `ART-DIRECTOR SPATIAL CHOREOGRAPHY FOR THIS PAGE (${choreography.roleArchetype}):\n` +
@@ -507,7 +526,7 @@ export function bespokeUnitPrompt(
       ? ` (example: "${sampleFact.value}${sampleFact.unit ? " " + sampleFact.unit : ""}" or {{fact:${sampleFact.id}}})`
       : "") +
     `. NEVER alter a single character of a 24-hex fact ID or asset ID. Tag pure decorative step/index markers like 01/02/03 with data-gs-decorative-index.\n` +
-    `SECURITY & CRAFT BUDGET (STRICTLY ENFORCED): Zero <script>, zero <iframe>, zero <style>, zero <form>, zero <input>, zero <textarea>, zero <select>, zero <label>, zero style="...", zero on* attributes, zero javascript:, zero url(...) or @import in CSS, zero external http(s):// image URLs. For the inquiry/RFQ form, output ONLY an empty <div data-gs-inquiry-mount="true"></div> — NEVER author <form>/<input>/<textarea>/<label> tags yourself. Keep z-index values between -1 and 60. CRAFT BUDGET: Author crisp, high-taste, compact production CSS (zero verbose comments) within BRAND_CSS <= 185 lines, PAGE_HTML <= 310 lines, PAGE_CSS <= 250 lines so every <<<SECTION>>> completes with zero truncation.\n` +
+    `SECURITY & CRAFT BUDGET (STRICTLY ENFORCED): Zero <script>, zero <iframe>, zero <style>, zero <form>, zero <input>, zero <textarea>, zero <select>, zero <label>, zero style="...", zero on* attributes, zero javascript:, zero url(...) or @import in CSS, zero external http(s):// image URLs. For the inquiry/RFQ form, output ONLY an empty <div data-gs-inquiry-mount="true"></div> — NEVER author <form>/<input>/<textarea>/<label> tags yourself. Keep z-index values between -1 and 60. CRAFT BUDGET: Author lean, museum-grade production CSS (zero verbose comments, zero redundant rules already provided by bespoke base reset) within BRAND_CSS <= 145 lines, PAGE_HTML <= 220 lines, PAGE_CSS <= 185 lines so every <<<SECTION>>> finishes fast with zero truncation or timeout.\n` +
     (isDesignHome
       ? `${directionHint}\n` +
         (hasStyleRefs
@@ -515,7 +534,7 @@ export function bespokeUnitPrompt(
           : "") +
         `Output ALL required envelope markers on their own lines (no extra commentary outside markers):\n` +
         `<<<TITLE>>>\n<<<META_DESCRIPTION>>>\n<<<DESIGN_MANIFESTO>>>\n<<<LIGHTING_MOOD>>> (one of: nordic-daylight | clinical-bright | architectural-warm | studio-minimal | industrial-crisp | cinematic-dark)\n` +
-        `<<<BRAND_CSS>>> (define :root variables, body background/color/font, AND locked site-wide h1/h2/h3 typography using ONLY listed local font weights — hero h1 may scale boldly clamp(44px, 5.8vw, 94px) while keeping left-column hero text safely inside max-width: min(46%, 13ch) so headlines never collide with right-side hero subjects; h2 clamp(28px, 3.2vw, 48px); h3 clamp(20px, 1.7vw, 28px) — plus lean header, mobile drawer [data-gs-nav-drawer], styled .gs-inquiry-shell, and footer; NEVER default nav/buttons/eyebrows to JetBrains Mono; NEVER set html { scroll-behavior: smooth })\n` +
+        `<<<BRAND_CSS>>> (define :root variables, body background/color/font, AND locked site-wide h1/h2/h3 typography using ONLY listed local font weights — RESTRAINT LAW: h1 clamp(40px, 4.8vw, 76px) in Light/Regular/Medium font-weight 300–500 (NEVER 800/900, NEVER text-transform:uppercase on h1/h2/h3!), letter-spacing -0.028em to -0.036em, Sentence case, keeping left-column hero text inside max-width: min(46%, 14ch); h2 clamp(28px, 3vw, 46px) weight 400–500 Sentence case; h3 clamp(19px, 1.5vw, 24px) weight 400–500 Sentence case; reserve uppercase strictly for 10.5px–12px eyebrows/buttons; primary CTA buttons use restrained architectural monochrome (#FFFFFF on dark / #111315 on light) instead of garish neon/orange slabs — plus lean header, mobile drawer [data-gs-nav-drawer], styled .gs-inquiry-shell, and footer; NEVER default nav/buttons/eyebrows to JetBrains Mono; NEVER set html { scroll-behavior: smooth })\n` +
         `<<<HEADER_HTML>>> (lean luxury header with STRICTLY 4-5 concise desktop <nav> links from siteMap + 1 primary CTA; ` +
         (site.logoId || hasVectorEmblem
           ? `brand lockup <a class="brand" href="/">{{brand-mark}}<span class="brand-word">${site.name}</span></a> styled in the site's OWN display font`
@@ -565,7 +584,13 @@ export function bespokeUnitPrompt(
           }
         : null,
       products: s.products,
-      facts: s.facts,
+      facts: unit.node?.productId
+        ? s.facts.filter(
+            (f) =>
+              f.subjectType !== "product" ||
+              String(f.subjectId ?? "") === String(unit.node!.productId),
+          )
+        : s.facts,
       availableAssetIds: availableAssets,
       ...(unit.instructions ? { instruction: unit.instructions } : {}),
     },

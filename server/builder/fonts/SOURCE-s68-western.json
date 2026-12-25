@@ -21,9 +21,16 @@
     {
       "family": "Archivo",
       "slug": "archivo",
-      "weights": [400, 600, 700, 800],
+      "weights": [300, 400, 500, 600, 700, 800],
       "license": "SIL OFL 1.1",
-      "role": "Authoritative neo-grotesque for heavy commercial and clinical systems"
+      "role": "Restrained neo-grotesque for commercial and clinical systems (prefer 400-500 for Western headlines)"
+    },
+    {
+      "family": "Instrument Sans",
+      "slug": "instrument-sans",
+      "weights": [400, 500, 600],
+      "license": "SIL OFL 1.1",
+      "role": "S70 flagship neo-grotesque display and UI typography inspired by contemporary European brand systems"
     },
     {
       "family": "Outfit",
@@ -35,16 +42,16 @@
     {
       "family": "DM Sans",
       "slug": "dm-sans",
-      "weights": [400, 500, 600, 700],
+      "weights": [300, 400, 500, 600, 700],
       "license": "SIL OFL 1.1",
-      "role": "Balanced low-contrast geometric humanist body and UI typography"
+      "role": "Balanced low-contrast geometric humanist display and body typography"
     },
     {
       "family": "Manrope",
       "slug": "manrope",
-      "weights": [400, 500, 600, 700],
+      "weights": [300, 400, 500, 600, 700],
       "license": "SIL OFL 1.1",
-      "role": "Refined European clinical, industrial, and architectural body typography"
+      "role": "Refined European clinical, industrial, and architectural display/body typography"
     },
     {
       "family": "Playfair Display",

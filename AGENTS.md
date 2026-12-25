@@ -72,6 +72,7 @@
 | S67 声呐采图与 OEM 净化 | `docs/design/S67-声呐素材采集与OEM实拍净化工坊.md` | 租户多源素材声呐采集（Shopify `/products.json`、全网高清检索、直链/商品页自动探测）经固定公网 IPv4 SSRF 防护与四级门禁（`>=18KB` / 分辨率与比例 / 黑名单 / MD5 + 64-bit `dHash`）入库并标 `purifyStatus: "raw"`；四合一通用零涂抹 OEM 净化工坊（`auto_blank_oem` / `auto_your_brand` / `documentary_hd` / `studio_restyle`，单图与批量、兼容 multipart/JSON `/images/edits` 与多模态回退、严格显式同意与 S36 原子计费、可选原地替换产品原图）；客户端 12 帧工厂视频胶片抽帧器；`bespokeDesignSystem.lightingMood` 持久化与 `ensureBespokeAutoImages` 缺图自动补齐。 |
 | S68 欧美旗舰品牌引擎 | `docs/design/S68-通用欧美旗舰品牌引擎实施与验收记录.md` | 100% 行业无关欧美旗舰升级：16 族 51 字重自托管 OFL 字库（新增 Oswald/Syne/Archivo/Outfit/DM Sans/Manrope/Playfair Display/Instrument Serif）；纯 Node 服务端单色标无损矢量化（`logo-vectorizer.service.ts`，`256×256` `evenodd` 严格路径校验与 `currentColor` 自适应，废弃旧相机兜底与重复字标）；`media-photometry.service.ts` 自动测光实现图色同频；首页自动宽幅 16:9 环境大片与单站共享 `vectorEmblem`；清除瑞士 Mono/60px 封顶/2×2 工厂表偏置，升级 6 套正交欧美范式与 4–5 项精简行业原生导航。 |
 | S69 活体动效与真交互引擎 | `docs/design/S69-活体电影级动效与真交互旗舰引擎实施与验收记录.md` | CSS 安全编译器放行 `mix-blend-mode`/`perspective`/`transform-style`/`mask-image`（仅渐变）/动态 `clip-path` 与 18 个 `@keyframes`；`storefront-interact.js` 扩至 16 项零追踪声明式电影动效与行业交互（视差/微缩/错峰揭示/数字滚动/追光/3D轻倾/Sticky叙事/工程热点/材质切换/拖拽对比滑块/走马灯/横滑长廊/B2B估算器联动询盘）；修复首屏大片截胡与白砖贴黑底；工作台驾驶舱/全屏/站点主卡/样稿对比默认打通可信交互体验（新增 `/sites/:id/interact.js`）。 |
+| S70 欧美摄影与克制排版 | `docs/design/S70-欧美杂志级摄影与克制轻盈排版重塑记录.md` | 补齐 12 个 Light 300/Regular 400 OFL 字重与 `Instrument Sans`（17 族 63 字重）；生图改中画幅建筑杂志实拍、非仪器禁人物/波形/霓虹/3D塑料/多品堆砌、非医疗亮色改 `nordic-daylight`、`auto_your_brand` 占位字图降权；封杀 `h1–h3` `800/900` 粗黑与全大写吼叫，改 `300–500` Sentence case 与极简单色高对比按钮。 |
 
 ## 4. 品牌、设计与渲染
 

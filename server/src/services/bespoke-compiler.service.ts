@@ -692,7 +692,8 @@ export function extractBespokeValidationSegments(
         }
         if (
           decorativeDepth === null &&
-          attribs["data-gs-decorative-index"] !== undefined &&
+          (attribs["data-gs-decorative-index"] !== undefined ||
+            attribs["data-gs-pin"] !== undefined) &&
           !isVoid
         ) {
           decorativeDepth = depth;
@@ -742,7 +743,8 @@ export function extractBespokeValidationSegments(
           return formatFactValue({ type: "", value: f.value, unit: f.unit });
         });
         const clean = expanded.replace(/\s+/g, " ").trim();
-        if (clean) seg.texts.push(clean);
+        // Pure zero-padded editorial step markers ("01".."09") as standalone text nodes are layout indices, never commercial claims.
+        if (clean && !/^0[1-9]$/.test(clean)) seg.texts.push(clean);
       },
       onclosetag(name) {
         const tag = name.toLowerCase();
@@ -1326,9 +1328,23 @@ export function compileBespokeHtmlFragment(
             } else {
               const rev = Number(fact.revision ?? 1);
               usedFactRefs.set(`${factId}:${rev}`, { factId, revision: rev });
+              const formatted = formatFactValue(fact);
               out.push(
-                `<span class="gs-fact-val" data-fact-ref="${esc(factId)}:${rev}">${esc(formatFactValue(fact))}</span>`,
+                `<span class="gs-fact-val" data-fact-ref="${esc(factId)}:${rev}">${esc(formatted)}</span>`,
               );
+              const unit = String(fact.unit ?? "").trim();
+              if (unit && formatted.toLowerCase().endsWith(unit.toLowerCase())) {
+                const after = text.slice(match.index + match[0].length);
+                const dupRe = new RegExp(
+                  `^\\s+${unit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=[\\s.,;:!?)]|$)`,
+                  "i",
+                );
+                const dup = after.match(dupRe);
+                if (dup) {
+                  cursor = match.index + match[0].length + dup[0].length;
+                  continue;
+                }
+              }
             }
           } else if (BRAND_MARK_SLOT_RE.test(match[0])) {
             BRAND_MARK_SLOT_RE.lastIndex = 0;
