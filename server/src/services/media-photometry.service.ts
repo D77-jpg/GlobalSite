@@ -20,6 +20,7 @@ export type AssetPhotometry = {
   leftSideTone: "dark-left" | "bright-left" | "mid-left";
   avgLuminance: number;
   purifyStatus?: "none" | "raw" | "purified";
+  purifyMode?: string;
 };
 
 const photometryCache = new Map<string, AssetPhotometry>();
@@ -95,7 +96,9 @@ export async function analyzeOrganizationAssetsPhotometry(
         asset.purifyStatus === "raw" || asset.purifyStatus === "purified"
           ? asset.purifyStatus
           : "none";
-      const cacheKey = `${id}:${asset.sha256 ?? ""}:${purifyStatus}`;
+      const purifyMode =
+        typeof asset.purifyMode === "string" ? asset.purifyMode : undefined;
+      const cacheKey = `${id}:${asset.sha256 ?? ""}:${purifyStatus}:${purifyMode ?? ""}`;
       const hit = photometryCache.get(cacheKey);
       if (hit) {
         out.push(hit);
@@ -104,6 +107,7 @@ export async function analyzeOrganizationAssetsPhotometry(
       const measured: AssetPhotometry = {
         ...(await analyzeImageBufferPhotometry(id, body)),
         purifyStatus,
+        ...(purifyMode ? { purifyMode } : {}),
       };
       if (photometryCache.size >= MAX_CACHE) {
         const firstKey = photometryCache.keys().next().value;

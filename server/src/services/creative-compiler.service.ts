@@ -854,6 +854,7 @@ const KNOWN_FONT_FILE_MAP: Array<{
   { prefix: "manrope-", family: "Manrope", fallback: '"Inter", system-ui, sans-serif' },
   { prefix: "playfair-display-", family: "Playfair Display", fallback: 'Georgia, serif' },
   { prefix: "instrument-serif-", family: "Instrument Serif", fallback: 'Georgia, serif' },
+  { prefix: "instrument-sans-", family: "Instrument Sans", fallback: '"Inter", system-ui, sans-serif' },
   { prefix: "cormorant-garamond-", family: "Cormorant Garamond", fallback: '"Source Serif 4", Georgia, serif' },
   { prefix: "source-serif-4-", family: "Source Serif 4", fallback: "Georgia, serif" },
   { prefix: "jetbrains-mono-", family: "JetBrains Mono", fallback: "ui-monospace, SFMono-Regular, monospace" },

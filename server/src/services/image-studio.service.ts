@@ -33,7 +33,7 @@ export const imageProviderInput = z
 
 const shots = {
   campaign:
-    "Wide 16:9 editorial campaign photograph.",
+    "Wide 16:9 architectural editorial photograph shot on Hasselblad medium-format camera with 50mm lens, authentic physical material grain, natural optical falloff, restrained desaturated European color grading.",
   "still-life":
     "Clean industrial design studio product photograph. Full product silhouette centered with generous margin on a seamless matte warm-alabaster / light architectural stone backdrop, crisp directional studio key light, soft realistic contact shadow, razor-sharp metallic and material finish, zero moody dark shadows.",
   detail:
@@ -81,17 +81,17 @@ function skillLensPrompt(
 
 const lighting: Record<LightingMood, string> = {
   "nordic-daylight":
-    "Soft Nordic window daylight, airy pale plaster and ash wood, high-key neutral light with feathered shadows.",
+    "Soft Nordic window daylight across matte architectural concrete, pale plaster and warm ash wood, calm high-key natural light with quiet feathered shadows, zero artificial studio glare.",
   "clinical-bright":
-    "Bright clinical optical lab, cool diffused white light, matte aluminum surroundings, precise glare-free edges.",
+    "Bright clinical optical daylight environment, clean architectural white plaster and matte brushed aluminum, crisp glare-free natural edges, calm European industrial design photography.",
   "architectural-warm":
-    "Warm gallery sunlight across travertine and microcement, gentle architectural shadow gradients.",
+    "Warm gallery sunlight raking gently across honed travertine, microcement and natural linen surfaces, soft architectural shadow gradients, quiet editorial stillness.",
   "studio-minimal":
-    "Minimal seamless white to light grey studio, crisp contour light, fine contact shadow, no props.",
+    "Minimal seamless white to pale cool-grey architectural studio, soft diffused overhead skylight, delicate realistic contact shadow, generous quiet space, no props.",
   "industrial-crisp":
-    "Crisp precision engineering space, cool brushed steel surroundings, controlled high-contrast reflections.",
+    "Crisp European engineering architecture, cool diffused skylight across brushed steel and raw architectural concrete, controlled low-saturation reflections, no neon or colored light bars.",
   "cinematic-dark":
-    "Cinematic low-key chiaroscuro, sculptural rim light on dark basalt and deep brushed steel surroundings.",
+    "Cinematic low-key architectural chiaroscuro, single restrained natural skylight or soft directional rim light across honed dark basalt, matte charcoal concrete and raw brushed steel, understated desaturated shadows, strictly zero neon strips or glowing orange/blue LED accents.",
 };
 type HeroLayout = z.infer<typeof presentation.shape.heroLayout>;
 const framing: Record<HeroLayout, string> = {
@@ -129,6 +129,10 @@ function photoDirection(input: ImageRequest) {
       : mood && input.composition === "detail"
         ? "Close documentary detail photograph in real use, tactile finish in sharp focus."
         : shots[input.composition];
+  const isInstrumentSubject =
+    /(?:analyzer|diagnostic|scanner|monitor|instrument|screen|display|cleanroom|optical|medical|clinical|sensor|cnc|panel|device|meter)/i.test(
+      input.subject,
+    );
   return [
     shot,
     campaign &&
@@ -146,7 +150,11 @@ function photoDirection(input: ImageRequest) {
     campaign && !mood && !layout && input.artDirectionNote?.trim(),
     input.subject,
     input.visualAnchor,
-    "Strictly zero text, zero letters, zero digits, zero labels, zero brand logos, zero screen readouts or engraved markings on machines or packaging. Abstract non-textual luminous waveform or soft status glow is permitted on instrument displays. No watermarks, fake certification marks, badges or garbled typography.",
+    "Strictly zero text, zero letters, zero digits, zero labels, zero brand logos, zero screen readouts or engraved markings on machines or packaging." +
+      (isInstrumentSubject
+        ? " Abstract non-textual luminous waveform or soft status glow is permitted on instrument displays."
+        : " Strictly no people, no human faces or hands, no posing models, no glowing sci-fi screens, no neon LED strips, no plastic 3D CGI rendering, no cluttered multi-product pileup.") +
+      " No watermarks, fake certification marks, badges or garbled typography.",
   ]
     .filter(Boolean)
     .join(" ");
@@ -163,7 +171,7 @@ export function buildImagePrompt(input: ImageRequest): string {
         : "Original logo concept. No photorealistic people, no watermark, badges or certification marks; no text other than the exact brand name given.",
     ].join(" ");
   }
-  return "Original illustrative brand imagery. " + photoDirection(input);
+  return "Authentic editorial photography. " + photoDirection(input);
 }
 
 export const imageBrief = z
