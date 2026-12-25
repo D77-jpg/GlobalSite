@@ -1,6 +1,8 @@
 import type { GenomePair } from "../moodboard-genome.service";
 import type { Aesthetics, ViewportMetrics } from "../creative-critique.service";
 import type { BespokeDesignSystem } from "../bespoke-compiler.service";
+import type { AssetPhotometry } from "../media-photometry.service";
+import type { VectorEmblemSpec } from "../svg-logo-compiler.service";
 import type mongoose from "mongoose";
 import type { z } from "zod";
 import type { AgentResult } from "../site-agent-provider.service";
@@ -245,6 +247,10 @@ export type AgentStepUnit = {
   };
   /** S35 stage B: slot key -> generated concept asset id, persisted before use. */
   generatedImages?: Record<string, string>;
+  /** S68-B: server-vectorized monochrome emblem for bespoke brand lockup. */
+  vectorEmblem?: VectorEmblemSpec | null;
+  /** S68-B: transient measured image dimensions & luminance passed to prompt only. */
+  mediaPhotometry?: AssetPhotometry[];
   /** S35 stage B: fixed event codes for skipped/failed illustration slots. */
   imageEvents?: string[];
   /** Localized repair hint: when only 1-2 blocks fail validation, track their keys */

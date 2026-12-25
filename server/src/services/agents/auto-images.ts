@@ -16,6 +16,10 @@ import { sha } from "../catalog.service";
 import { validatePage } from "../page-validation.service";
 import { generateImage } from "../image-studio.service";
 import { imageProviderAvailable } from "../ai-provider-resolve";
+import { readAsset } from "../storage.service";
+import { vectorizeMonochromeLogo } from "../logo-vectorizer.service";
+import type { VectorEmblemSpec } from "../svg-logo-compiler.service";
+import { selectHomeMovementsForSite } from "./bespoke-prompts";
 import type { AgentResult } from "../site-agent-provider.service";
 import { fenceRun, ownRun } from "./runtime";
 import {
@@ -665,10 +669,15 @@ export async function fillUnitImages(
 }
 
 /**
- * S67-B: Pre-generation visual fill for `renderMode: "bespoke"` pages when
- * `site.autoImages` is explicitly opted-in and a product/page lacks real photos.
- * Reuses deterministic `originKey` assets so retries never double-bill, and aligns
- * photography to the site's persisted `bespokeDesignSystem.lightingMood`.
+ * S67-B + S68-B: Pre-generation visual fill for `renderMode: "bespoke"` pages when
+ * `site.autoImages` is explicitly opted-in:
+ * 1) On `home` (`design`/`content`), if no existing product/generated photo is a
+ *    wide 16:9 environmental/architectural shot (`aspectRatio >= 1.45`), generates
+ *    ONE wide atmospheric campaign hero photo harmonized to the direction's polarity
+ *    with generous left-side negative space for monumental typography.
+ * 2) On non-home product/subpages lacking real photos, generates a cohesive still-life
+ *    or documentary detail shot aligned to `bespokeDesignSystem.lightingMood`.
+ * Reuses deterministic `originKey` assets so retries never double-bill.
  */
 export async function ensureBespokeAutoImages(
   run: AgentRunDoc,
@@ -696,29 +705,84 @@ export async function ensureBespokeAutoImages(
   const nodeProduct = unit.node.productId
     ? run.inputSnapshot.products.find((p) => p.id === unit.node?.productId)
     : undefined;
+  const isHome = nodeType === "home" || unit.pageKind === "home";
+
+  // Check whether a genuine widescreen (>= 1.45 ratio) hero photo already exists
+  const candidateAssetIds = [
+    ...new Set([
+      ...run.inputSnapshot.products.flatMap((p) => p.assetIds ?? []),
+      ...Object.values(existing),
+    ]),
+  ];
+  let hasWidescreenAsset = false;
+  if (isHome && candidateAssetIds.length > 0) {
+    try {
+      const dims = await Asset.find({
+        _id: { $in: candidateAssetIds },
+        status: "ready",
+        kind: "image",
+      })
+        .select("width height")
+        .lean<Array<{ width?: number | null; height?: number | null }>>();
+      hasWidescreenAsset = dims.some(
+        (d) =>
+          typeof d.width === "number" &&
+          typeof d.height === "number" &&
+          d.width >= 1000 &&
+          d.height > 0 &&
+          d.width / d.height >= 1.45,
+      );
+    } catch {
+      hasWidescreenAsset = false;
+    }
+  }
+
   const hasRealAssets = nodeProduct
     ? (nodeProduct.assetIds?.length ?? 0) > 0
     : run.inputSnapshot.products.some((p) => (p.assetIds?.length ?? 0) > 0);
-  if (hasRealAssets || Object.keys(existing).length > 0) return existing;
+
+  const needsWideHero = isHome && !hasWidescreenAsset && !existing[`bespoke-hero-${unit.directionKey ?? "primary"}`];
+  const needsStandardFill = !isHome && !hasRealAssets && Object.keys(existing).length === 0;
+  const needsFallbackHome = isHome && !hasRealAssets && Object.keys(existing).length === 0 && !needsWideHero;
+
+  if (!needsWideHero && !needsStandardFill && !needsFallbackHome) return existing;
   if (!(await imageProviderAvailable())) return existing;
 
-  const slotKey = nodeProduct ? `bespoke-product-${nodeProduct.id}` : `bespoke-${unit.key}`;
+  const pair = selectHomeMovementsForSite({
+    id: site.id,
+    name: site.name,
+    businessBrief: site.businessBrief,
+    targetMarkets: site.targetMarkets,
+  });
+  const chosenMovement =
+    unit.directionKey === "alternate" ? pair.alternate : pair.primary;
+
+  const slotKey = needsWideHero
+    ? `bespoke-hero-${unit.directionKey ?? "primary"}`
+    : nodeProduct
+      ? `bespoke-product-${nodeProduct.id}`
+      : `bespoke-${unit.key}`;
+
   const lightingMood =
-    site.bespokeDesignSystem?.lightingMood ??
-    (unit.directionKey === "alternate" ? "nordic-daylight" : "architectural-warm");
-  const composition =
-    nodeType === "home"
-      ? "campaign"
-      : nodeType === "product"
-        ? "still-life"
-        : "detail";
-  const subject = nodeProduct
-    ? `${nodeProduct.name}${nodeProduct.category ? ` (${nodeProduct.category})` : ""}${nodeProduct.material ? `, ${nodeProduct.material}` : ""}`
-    : `${site.name} — ${unit.node.title || site.businessBrief || "B2B manufacturing showcase"}`;
+    site.bespokeDesignSystem?.lightingMood ?? chosenMovement.defaultLightingMood;
+  const composition = isHome
+    ? "campaign"
+    : nodeType === "product"
+      ? "still-life"
+      : "detail";
+  const productSummary = run.inputSnapshot.products
+    .slice(0, 3)
+    .map((p) => `${p.name}${p.category ? ` (${p.category})` : ""}`)
+    .join(", ");
+  const subject = needsWideHero
+    ? `Wide 16:9 flagship architectural environmental scene for ${site.name}: ${site.businessBrief || productSummary || "commercial export flagship"}. Feature ${productSummary || "the flagship commercial equipment"} positioned cleanly in the right 55% of the frame in an authentic European/North American commercial space, leaving generous calm uncluttered negative space across the left 45% for monumental editorial headline typography.`
+    : nodeProduct
+      ? `${nodeProduct.name}${nodeProduct.category ? ` (${nodeProduct.category})` : ""}${nodeProduct.material ? `, ${nodeProduct.material}` : ""}`
+      : `${site.name} — ${unit.node.title || site.businessBrief || "B2B manufacturing showcase"}`;
 
   const hash = sha(
     JSON.stringify({
-      v: "s67b-bespoke-v1",
+      v: needsWideHero ? "s68b-wide-hero-v1" : "s67b-bespoke-v1",
       siteId: site.id,
       slotKey,
       subject,
@@ -744,6 +808,7 @@ export async function ensureBespokeAutoImages(
           subject: subject.slice(0, 580),
           composition,
           lightingMood,
+          ...(needsWideHero ? { heroLayout: "split" as const } : {}),
         },
         `auto:${String(run._id)}:${hash.slice(0, 24)}`,
         { originKey },
@@ -766,4 +831,107 @@ export async function ensureBespokeAutoImages(
     );
   });
   return existing;
+}
+
+/**
+ * S68-B: Generates and server-side vectorizes ONE crisp monochrome brand emblem
+ * (`currentColor` adaptive evenodd SVG path) per bespoke site on `design` home
+ * when no uploaded logo exists and `site.autoImages` is opted-in. Shared across
+ * primary & alternate directions via deterministic `originKey` so billing runs
+ * at most once per site; returns null cleanly if unavailable so the site renders
+ * a pure sculpted typographic wordmark instead of any low-craft fallback icon.
+ */
+export async function ensureBespokeVectorEmblem(
+  run: AgentRunDoc,
+  index: number,
+  task: AgentTaskDoc,
+  generate: typeof generateImage = generateImage,
+): Promise<VectorEmblemSpec | null> {
+  const unit = run.steps[index];
+  const site = run.inputSnapshot.site;
+  if (
+    site.renderMode !== "bespoke" ||
+    !site.autoImages ||
+    site.demoOnly ||
+    site.logoId ||
+    run.step !== "design" ||
+    (unit?.pageKind && unit.pageKind !== "home")
+  ) {
+    return unit?.vectorEmblem ?? null;
+  }
+
+  if (unit?.vectorEmblem?.pathD) return unit.vectorEmblem;
+
+  // Reuse emblem already traced by a sibling design-home unit in this same run
+  const siblingEmblem = run.steps.find((s) => s.vectorEmblem?.pathD)?.vectorEmblem;
+  if (siblingEmblem?.pathD) {
+    await mongoose.connection.transaction(async (session) => {
+      await fenceRun(task, session);
+      const fresh = await ownRun(String(run._id), session);
+      if (fresh.cancelRequested) throw new AppError(409, "AGENT_CANCELLED");
+      await AgentRun.updateOne(
+        { _id: fresh._id },
+        { $set: { [`steps.${index}.vectorEmblem`]: siblingEmblem } },
+        { session },
+      );
+    });
+    return siblingEmblem;
+  }
+
+  if (!(await imageProviderAvailable())) return null;
+
+  const concept = clip(
+    `Minimalist geometric industrial brand emblem symbol ONLY for ${site.name} (${site.businessBrief || run.inputSnapshot.products.map((p) => p.category || p.name).slice(0, 2).join(", ") || "international B2B brand"})`,
+    220,
+  );
+  const hash = sha(
+    JSON.stringify({ v: "s68b-emblem-v1", siteId: site.id, name: site.name }),
+  );
+  const originKey = `bespoke-emblem:${site.id}:${hash.slice(0, 24)}`;
+
+  let emblemAssetId = "";
+  const reused = await Asset.findOne({ originKey, status: "ready" })
+    .select("_id")
+    .lean<{ _id: unknown } | null>();
+  if (reused) {
+    emblemAssetId = String(reused._id);
+  } else {
+    try {
+      const generated = await generate(
+        {
+          subject: `${concept}. Pure flat solid black #000000 architectural mark centered on solid pure white #FFFFFF background, bold crisp negative space, inspired by Braun and Swiss industrial marks, legible at 16px, symbol ONLY, ZERO text.`,
+          composition: "logo",
+        },
+        `auto-emblem:${String(run._id)}:${hash.slice(0, 24)}`,
+        { originKey },
+      );
+      emblemAssetId = generated.id;
+    } catch {
+      return null;
+    }
+  }
+
+  try {
+    const { body } = await readAsset(emblemAssetId);
+    const traced = await vectorizeMonochromeLogo(body);
+    if (!traced) return null;
+    const vectorEmblem: VectorEmblemSpec = {
+      viewBox: traced.viewBox,
+      pathD: traced.pathD,
+      concept: concept.slice(0, 150),
+    };
+    await mongoose.connection.transaction(async (session) => {
+      await fenceRun(task, session);
+      const fresh = await ownRun(String(run._id), session);
+      if (fresh.cancelRequested) throw new AppError(409, "AGENT_CANCELLED");
+      await AgentRun.updateOne(
+        { _id: fresh._id },
+        { $set: { [`steps.${index}.vectorEmblem`]: vectorEmblem } },
+        { session },
+      );
+    });
+    return vectorEmblem;
+  } catch {
+    return null;
+  }
 }
