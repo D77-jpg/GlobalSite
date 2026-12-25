@@ -96,8 +96,17 @@ const bespokePrimitive = z.discriminatedUnion("type", [
       .regex(/^[0-9., ]+$/),
     ...ink,
   }),
+  z.strictObject({
+    type: z.literal("polyline"),
+    points: z
+      .string()
+      .min(7)
+      .max(600)
+      .regex(/^[0-9., ]+$/),
+    ...ink,
+  }),
 ]);
-type Primitive = z.infer<typeof primitive>;
+type Primitive = z.infer<typeof bespokePrimitive>;
 type Point = [number, number];
 const command = /^[a-z]$/i;
 const inside = (n: number, margin: number) =>
@@ -256,11 +265,20 @@ function fits(p: Primitive) {
       );
     case "line":
       return valid(p.x1, p.y1, p.x2, p.y2) && (p.x1 !== p.x2 || p.y1 !== p.y2);
-    case "polygon": {
+    case "polygon":
+    case "polyline": {
       const points = p.points.trim();
       if (/(^,|,$|, *,)/.test(points)) return false;
       const ns = points.split(/[ ,]+/).map(Number);
-      if (ns.length < 6 || ns.length % 2 || !valid(...ns)) return false;
+      if (ns.length < (p.type === "polyline" ? 4 : 6) || ns.length % 2 || !valid(...ns))
+        return false;
+      if (p.type === "polyline") {
+        if (stroke === "none") return false;
+        for (let i = 2; i < ns.length; i += 2) {
+          if (ns[i] !== ns[0] || ns[i + 1] !== ns[1]) return true;
+        }
+        return false;
+      }
       let area = 0;
       for (let i = 0; i < ns.length; i += 2)
         area +=
@@ -319,6 +337,40 @@ export const bespokeBrandMarkSpecSchema = z
   );
 export type BrandMarkSpec = z.infer<typeof bespokeBrandMarkSpecSchema>;
 
+/**
+ * S68-A: Strictly validated server-vectorized monochrome emblem path.
+ * Only permits closed contour commands `M/L/Q/Z` and numeric coordinates inside 256x256.
+ */
+export const vectorEmblemSpecSchema = z.strictObject({
+  viewBox: z.literal("0 0 256 256"),
+  pathD: z
+    .string()
+    .trim()
+    .min(12)
+    .max(16000)
+    .regex(/^[MLQZmlqz0-9.\s-]+$/),
+  concept: z
+    .string()
+    .trim()
+    .max(160)
+    .refine((v) => !/[<>]|https?:|javascript:|url\s*\(/i.test(v))
+    .optional(),
+});
+export type VectorEmblemSpec = z.infer<typeof vectorEmblemSpecSchema>;
+
+export function compileVectorEmblemSvg(input: unknown): string | null {
+  const parsed = vectorEmblemSpecSchema.safeParse(input);
+  if (!parsed.success) return null;
+  const d = parsed.data.pathD.replace(/\s+/g, " ").trim();
+  return (
+    '<svg class="brand-icon gs-brand-emblem" xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 256 256" aria-hidden="true" focusable="false">' +
+    '<path d="' +
+    d +
+    '" fill="currentColor" fill-rule="evenodd"/>' +
+    "</svg>"
+  );
+}
+
 function shape(p: Primitive, accent: string) {
   const { stroke, fill, width } = paints(p);
   const color = (v: string) => (v === "accent" ? accent : v);
@@ -357,6 +409,7 @@ function shape(p: Primitive, accent: string) {
         '"';
       break;
     case "polygon":
+    case "polyline":
       geometry = 'points="' + p.points.trim() + '"';
       break;
   }
@@ -398,11 +451,11 @@ export function compileBrandIconSvg(
       "</svg>"
     );
   }
+  // S68-A: Clean Swiss architectural monolith chevron fallback (replaces legacy box-and-circle icon)
   return (
     '<svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 40 40" aria-hidden="true" focusable="false">' +
-    '<rect x="6" y="8" width="28" height="24" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/>' +
-    '<line x1="6" y1="14" x2="34" y2="14" stroke="currentColor" stroke-width="1.8"/>' +
-    '<circle cx="20" cy="23" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/>' +
+    '<polygon points="6,32 16,8 22,8 12,32" fill="currentColor"/>' +
+    '<polygon points="20,32 30,8 34,8 24,32" fill="currentColor" opacity="0.58"/>' +
     "</svg>"
   );
 }
@@ -455,7 +508,33 @@ export function compileBrandWordmarkSvg(
   );
 }
 
-export function compileFaviconSvg(input: unknown, bgHex?: string, expanded = false) {
+export function compileFaviconSvg(
+  input: unknown,
+  bgHex?: string,
+  expanded = false,
+  vectorEmblem?: unknown,
+) {
+  const vec = vectorEmblemSpecSchema.safeParse(vectorEmblem);
+  if (vec.success) {
+    const bg = bgHex && hex.test(bgHex) ? bgHex : "#101113";
+    const [r, g, b] = bg
+      .slice(1)
+      .match(/../g)!
+      .map((v) => parseInt(v, 16) / 255)
+      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    const fg =
+      0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? "#000000" : "#ffffff";
+    const d = vec.data.pathD.replace(/\s+/g, " ").trim();
+    return (
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="16" height="16" color="' +
+      fg +
+      '"><rect width="256" height="256" rx="36" fill="' +
+      bg +
+      '"/><path d="' +
+      d +
+      '" fill="currentColor" fill-rule="evenodd"/></svg>'
+    );
+  }
   const spec = (expanded ? bespokeBrandMarkSpecSchema : brandMarkSpecSchema).safeParse(input);
   if (!spec.success) return faviconSvg(bgHex);
   const bg = bgHex && hex.test(bgHex) ? bgHex : "#101113";

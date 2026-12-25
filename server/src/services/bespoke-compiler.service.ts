@@ -11,7 +11,10 @@ import {
   bespokeBrandMarkSpecSchema,
   compileBrandIconSvg,
   compileBrandWordmarkSvg,
+  compileVectorEmblemSvg,
+  vectorEmblemSpecSchema,
   type BrandMarkSpec,
+  type VectorEmblemSpec,
 } from "./svg-logo-compiler.service";
 import { getStorefrontCopy } from "./storefront-i18n.service";
 import { renderConsent, renderInquiry } from "./inquiry-template.service";
@@ -55,6 +58,7 @@ export const bespokeDesignSystemSchema = z.strictObject({
   headerHtml: z.string().max(12000).default(""),
   footerHtml: z.string().max(12000).default(""),
   brandMark: bespokeBrandMarkSpecSchema.optional(),
+  vectorEmblem: vectorEmblemSpecSchema.optional(),
   lightingMood: lightingMoodSchema.optional(),
   compiledHash: z.string().max(64).optional(),
 });
@@ -262,6 +266,7 @@ const SAFE_HTML_ATTRS = new Set([
   "height",
   "loading",
   "decoding",
+  "fetchpriority",
   "colspan",
   "rowspan",
   "scope",
@@ -792,6 +797,7 @@ type CompileFragmentContext = {
   snapshot: Snapshot;
   page: SnapshotPage;
   brandMark?: BrandMarkSpec | null;
+  vectorEmblem?: VectorEmblemSpec | null;
   inquiryHtml?: string;
   conceptCaptionLabel: string;
 };
@@ -890,10 +896,23 @@ export function compileBespokeHtmlFragment(
     if (id) factMap.set(id, f);
   }
 
-  const hasSiblingBrandText =
-    /<a\b[^>]*>[^<]*\{\{\s*brand-mark\s*\}\}\s*<(?:span|strong|em|b)\b[^>]*>[^<]{2,}/i.test(
-      String(rawHtml ?? ""),
-    );
+  // S68-A: Detect sibling brand text even when {{brand-mark}} or brand text is
+  // wrapped in nested <span>/<strong>/<em> containers inside the brand <a> link.
+  const hasSiblingBrandText = (() => {
+    const raw = String(rawHtml ?? "");
+    const anchorRe = /<a\b[^>]*>([\s\S]*?)<\/a>/gi;
+    let m: RegExpExecArray | null;
+    while ((m = anchorRe.exec(raw)) !== null) {
+      if (!/\{\{\s*brand-mark\s*\}\}/i.test(m[1])) continue;
+      const stripped = m[1]
+        .replace(/\{\{\s*brand-mark\s*\}\}/gi, "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (stripped.length >= 2) return true;
+    }
+    return false;
+  })();
   const renderBrandMark = (): string => {
     const logoId = ctx.snapshot.site.logoId
       ? String(ctx.snapshot.site.logoId)
@@ -911,6 +930,17 @@ export function compileBespokeHtmlFragment(
         '" height="' +
         esc(logoAsset.height || 40) +
         '" decoding="async">'
+      );
+    }
+    const vecSvg = ctx.vectorEmblem ? compileVectorEmblemSvg(ctx.vectorEmblem) : null;
+    if (vecSvg) {
+      if (hasSiblingBrandText) return vecSvg;
+      return (
+        '<span class="gs-brand-lockup">' +
+        vecSvg +
+        '<span class="gs-brand-name">' +
+        esc(ctx.snapshot.site.name) +
+        "</span></span>"
       );
     }
     if (hasSiblingBrandText) {
@@ -1210,6 +1240,12 @@ export function compileBespokeHtmlFragment(
             safeAttrs.push(`decoding="${v}"`);
             continue;
           }
+          if (k === "fetchpriority") {
+            if (tag === "img" && (v === "high" || v === "low" || v === "auto")) {
+              safeAttrs.push(`fetchpriority="${v}"`);
+            }
+            continue;
+          }
           if (k === "open" || k === "hidden" || k === "download") {
             safeAttrs.push(k);
             continue;
@@ -1371,6 +1407,8 @@ const BESPOKE_BASE_RESET_CSS = [
   ":where(body.bespoke-site) img{display:block}",
   "body.bespoke-site [hidden],body.bespoke-site dialog:not([open]){display:none!important}",
   "body.bespoke-site .gs-brand-logo{max-height:36px;width:auto;max-width:180px;object-fit:contain}",
+  "body.bespoke-site .gs-brand-emblem{display:block;width:30px;height:30px;flex:none}",
+  "body.bespoke-site .gs-brand-lockup{display:inline-flex;align-items:center;gap:10px;font-weight:700;letter-spacing:0.04em}",
   "body.bespoke-site .brand-wordmark{display:inline-block;height:32px;width:auto;max-width:220px;vertical-align:middle}",
   "body.bespoke-site .brand-wordmark text,body.bespoke-site .brand-wordmark tspan{fill:currentColor;font-family:var(--gs-font-display,'Plus Jakarta Sans',system-ui,sans-serif);font-size:20px;font-weight:600}",
   "body.bespoke-site .gs-concept-caption{display:block;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;opacity:0.62;margin-top:6px}",
@@ -1434,6 +1472,7 @@ export function compileBespokePage(
   const designSystem = snapshot.site.bespokeDesignSystem ?? null;
   const source = page.bespokeSource;
   const brandMark = designSystem?.brandMark ?? null;
+  const vectorEmblem = designSystem?.vectorEmblem ?? null;
   const conceptLabel =
     copy.lang === "zh" ? "概念示意图" : "Illustrative visual";
 
@@ -1443,6 +1482,7 @@ export function compileBespokePage(
         snapshot,
         page,
         brandMark,
+        vectorEmblem,
         conceptCaptionLabel: conceptLabel,
       })
     : {
@@ -1461,6 +1501,7 @@ export function compileBespokePage(
     snapshot,
     page,
     brandMark,
+    vectorEmblem,
     inquiryHtml,
     conceptCaptionLabel: conceptLabel,
   });
@@ -1470,6 +1511,7 @@ export function compileBespokePage(
         snapshot,
         page,
         brandMark,
+        vectorEmblem,
         conceptCaptionLabel: conceptLabel,
       })
     : {
