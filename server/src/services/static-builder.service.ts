@@ -284,7 +284,12 @@ export async function buildStatic(
     // S35 B2: deterministic favicon used when no logo asset is selected.
     await fs.writeFile(
       path.join(root, "public/favicon.svg"),
-      compileFaviconSvg(siteBrandMark(snapshot), snapshot.site.brandColor),
+      compileFaviconSvg(
+        siteBrandMark(snapshot),
+        snapshot.site.brandColor,
+        snapshot.site.renderMode === "bespoke",
+        snapshot.site.bespokeDesignSystem?.vectorEmblem,
+      ),
     );
     await fs.writeFile(path.join(root, "data.json"), JSON.stringify(pages));
     await fs.writeFile(

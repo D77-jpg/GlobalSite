@@ -1,0 +1,64 @@
+{
+  "release": "S68-A Western Flagship Font Foundry Expansion",
+  "addedAt": "2026-12-25",
+  "license": "SIL Open Font License 1.1 (OFL-1.1)",
+  "source": "Google Fonts (latin subset woff2, self-hosted with zero external CDN requests)",
+  "families": [
+    {
+      "family": "Oswald",
+      "slug": "oswald",
+      "weights": [500, 600, 700],
+      "license": "SIL OFL 1.1",
+      "role": "Athletic, condensed industrial and high-impact brutalist display"
+    },
+    {
+      "family": "Syne",
+      "slug": "syne",
+      "weights": [600, 700, 800],
+      "license": "SIL OFL 1.1",
+      "role": "Contemporary European architectural and design-studio display"
+    },
+    {
+      "family": "Archivo",
+      "slug": "archivo",
+      "weights": [400, 600, 700, 800],
+      "license": "SIL OFL 1.1",
+      "role": "Authoritative neo-grotesque for heavy commercial and clinical systems"
+    },
+    {
+      "family": "Outfit",
+      "slug": "outfit",
+      "weights": [300, 400, 500, 600, 700],
+      "license": "SIL OFL 1.1",
+      "role": "Clean modern geometric sans for hardware and medical precision brands"
+    },
+    {
+      "family": "DM Sans",
+      "slug": "dm-sans",
+      "weights": [400, 500, 600, 700],
+      "license": "SIL OFL 1.1",
+      "role": "Balanced low-contrast geometric humanist body and UI typography"
+    },
+    {
+      "family": "Manrope",
+      "slug": "manrope",
+      "weights": [400, 500, 600, 700],
+      "license": "SIL OFL 1.1",
+      "role": "Refined European clinical, industrial, and architectural body typography"
+    },
+    {
+      "family": "Playfair Display",
+      "slug": "playfair-display",
+      "weights": [400, "400-italic", 600, 700],
+      "license": "SIL OFL 1.1",
+      "role": "High-contrast transitional editorial luxury serif"
+    },
+    {
+      "family": "Instrument Serif",
+      "slug": "instrument-serif",
+      "weights": [400, "400-italic"],
+      "license": "SIL OFL 1.1",
+      "role": "Condensed contemporary European architectural & hospitality display serif"
+    }
+  ]
+}
