@@ -27,14 +27,14 @@ export function trustedPreview(
     .replace(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi, "");
   const safeCreativeUrl =
     options?.creativeCssUrl &&
-    /^\/api\/v1\/(?:(?:pages|sites)\/[a-f0-9]{24}\/creative\.css|skills\/[a-z0-9-]+\/demo\.css)(?:\?v=[a-f0-9]+)?$/.test(
+    /^\/api\/v1\/(?:(?:pages|sites)\/[a-f0-9]{24}\/creative\.css(?:\?v=[a-f0-9]+)?|sites\/[a-f0-9]{24}\/design-proposals\/[a-f0-9]{24}\/(?:primary|alternate)\/creative\.css(?:\?(?:page=(?:home|detail)(?:&v=[a-f0-9]+)?|v=[a-f0-9]+))?|skills\/[a-z0-9-]+\/demo\.css(?:\?v=[a-f0-9]+)?)$/.test(
       options.creativeCssUrl,
     )
       ? options.creativeCssUrl
       : null;
   const safeInteractUrl =
     options?.interactiveScriptUrl &&
-    /^\/api\/v1\/pages\/[a-f0-9]{24}\/interact\.js$/.test(
+    /^\/api\/v1\/(?:pages|sites)\/[a-f0-9]{24}\/interact\.js$/.test(
       options.interactiveScriptUrl,
     )
       ? options.interactiveScriptUrl

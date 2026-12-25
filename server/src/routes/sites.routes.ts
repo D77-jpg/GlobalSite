@@ -628,6 +628,19 @@ r.get(
     return res.status(200).send(readTrustedInteractRuntime());
   }),
 );
+r.get(
+  "/sites/:id/interact.js",
+  wrap(async (req, res) => {
+    await sites.ownSite(id(req));
+    res.set({
+      "Content-Type": "application/javascript; charset=utf-8",
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+      "X-Robots-Tag": "noindex, nofollow",
+    });
+    return res.status(200).send(readTrustedInteractRuntime());
+  }),
+);
 r.post(
   "/pages/:id/approve",
   admin,

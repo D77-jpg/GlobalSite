@@ -195,7 +195,7 @@ export function AICockpitView({
   }, []);
   const [cockpitMode, setCockpitMode] = useState<"flow" | "blocks" | "history">("flow");
   const [fullscreenPreview, setFullscreenPreview] = useState(false);
-  const [playMode, setPlayMode] = useState(false);
+  const [playMode, setPlayMode] = useState(true);
   const [activeXrayFactId, setActiveXrayFactId] = useState<string | null>(null);
 
   const [instruction, setInstruction] = useState(
@@ -1500,7 +1500,7 @@ export function AICockpitView({
                     </button>
                     <button type="button" className={"sp-chrome-xray-pill" + (xrayEnabled ? " is-on" : "")}
                       aria-pressed={xrayEnabled} onClick={() => {
-                        if (!xrayEnabled) setPlayMode(false);
+                        setPlayMode(xrayEnabled);
                         toggleXray();
                       }}>
                       <Zap size={12} aria-hidden="true" /> X-Ray

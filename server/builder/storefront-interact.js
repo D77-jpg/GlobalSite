@@ -272,8 +272,8 @@
   }
 })();
 
-// S66-D: Zero-tracking declarative interaction kit for bespoke storefronts (`body.bespoke-site`).
-// Strict CSP safe: DOM-only createElement/textContent, zero dynamic execution, zero browser storage or network I/O.
+// S66-D / S69-A: Zero-tracking declarative kinetic & interactive runtime for bespoke storefronts (`body.bespoke-site`).
+// Strict CSP safe: DOM-only APIs, zero dynamic script execution or raw markup injection, zero browser storage or network I/O, 60fps rAF motion with reduced-motion fallback.
 (() => {
   const root = document.querySelector("body.bespoke-site");
   if (!root) return;
@@ -281,38 +281,116 @@
     Array.from(parent.querySelectorAll(selector));
   const listen = (node, action) => node.addEventListener("click", action);
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
-  // Safe Preview Play-Mode guard: keep UI interactions live, block form posts & external jumps.
+  // Mark progressive-enhancement active so CSS reveal/crossfade transitions engage only when runtime is running.
+  root.dataset.gsJs = "1";
+
+  // Safe Preview Play-Mode guard: keep UI interactions live, allow #anchor jumps, block form posts & external jumps.
   if (root.dataset.gsPreviewPlay === "1") {
     root.addEventListener("submit", (event) => event.preventDefault());
     root.addEventListener("click", (event) => {
       const a = event.target?.closest?.("a[href]");
       if (!a) return;
       const href = (a.getAttribute("href") || "").trim();
-      if (/^(mailto:|tel:|https?:\/\/)/i.test(href)) event.preventDefault();
+      if (/^(mailto:|tel:|https?:\/\/)/i.test(href)) {
+        event.preventDefault();
+        return;
+      }
+      if (href.startsWith("/") && !href.startsWith("/#")) {
+        event.preventDefault();
+      }
     });
   }
 
-  // 1. Sticky / Overlay transparent header scroll state
-  for (const header of all(root, '[data-gs-header="overlay"]')) {
-    const syncScroll = () =>
-      header.classList.toggle("is-scrolled", window.scrollY > 32);
-    syncScroll();
-    window.addEventListener("scroll", syncScroll, { passive: true });
+  // 1. Sticky / Overlay transparent header scroll state + top reading progress bar
+  const overlayHeaders = all(root, '[data-gs-header="overlay"]');
+  const progressBars = all(root, "[data-gs-scroll-progress]");
+  const parallaxEls = all(root, "[data-gs-parallax]");
+  const scaleScrollEls = all(root, "[data-gs-scale-scroll]");
+
+  for (const el of parallaxEls) {
+    const raw = parseFloat(el.getAttribute("data-gs-parallax") || "");
+    if (Number.isFinite(raw) && raw !== 0) {
+      el.style.setProperty("--gs-parallax-range", `${clamp(raw, -160, 160)}px`);
+    }
   }
 
-  // 2. ARIA Tabs (`data-gs-tabs`, `data-gs-tab="<key>"`, `data-gs-panel="<key>"`)
+  let scrollTicking = false;
+  const syncScrollChoreography = () => {
+    scrollTicking = false;
+    const y = window.scrollY || window.pageYOffset || 0;
+    const docMax = Math.max(
+      1,
+      document.documentElement.scrollHeight - window.innerHeight,
+    );
+    const ratio = clamp(y / docMax, 0, 1);
+
+    for (const header of overlayHeaders) {
+      header.classList.toggle("is-scrolled", y > 28);
+    }
+    for (const bar of progressBars) {
+      bar.style.setProperty("--gs-scroll", ratio.toFixed(4));
+    }
+    if (motion.matches) return;
+
+    const vh = window.innerHeight || 900;
+    for (const el of parallaxEls) {
+      const r = el.getBoundingClientRect();
+      if (r.bottom < -120 || r.top > vh + 120) continue;
+      const p = clamp((vh - r.top) / (vh + r.height), 0, 1);
+      el.style.setProperty("--gs-p", p.toFixed(4));
+    }
+    for (const el of scaleScrollEls) {
+      const r = el.getBoundingClientRect();
+      if (r.bottom < -120 || r.top > vh + 120) continue;
+      const p = clamp((vh - r.top) / (vh + r.height), 0, 1);
+      el.style.setProperty("--gs-p", p.toFixed(4));
+    }
+  };
+  const requestScrollSync = () => {
+    if (!scrollTicking) {
+      scrollTicking = true;
+      window.requestAnimationFrame(syncScrollChoreography);
+    }
+  };
+  if (
+    overlayHeaders.length ||
+    progressBars.length ||
+    parallaxEls.length ||
+    scaleScrollEls.length
+  ) {
+    syncScrollChoreography();
+    window.addEventListener("scroll", requestScrollSync, { passive: true });
+    window.addEventListener("resize", requestScrollSync, { passive: true });
+  }
+
+  // 2. ARIA Tabs with optional sliding active indicator (`data-gs-tabs`, `data-gs-tab`, `data-gs-panel`, `data-gs-tab-indicator`)
   for (const group of all(root, "[data-gs-tabs]")) {
     const tabs = all(group, "[data-gs-tab]");
     const panels = all(group, "[data-gs-panel]");
+    const indicator = group.querySelector("[data-gs-tab-indicator]");
     if (!tabs.length || !panels.length) continue;
+    const syncIndicator = (activeTab) => {
+      if (!indicator || !activeTab) return;
+      const parent = indicator.parentElement;
+      if (!parent) return;
+      const pr = parent.getBoundingClientRect();
+      const tr = activeTab.getBoundingClientRect();
+      indicator.style.setProperty("--gs-ind-x", `${Math.round(tr.left - pr.left)}px`);
+      indicator.style.setProperty("--gs-ind-w", `${Math.round(tr.width)}px`);
+      indicator.style.setProperty("--gs-ind-y", `${Math.round(tr.top - pr.top)}px`);
+      indicator.style.setProperty("--gs-ind-h", `${Math.round(tr.height)}px`);
+    };
     const activate = (key) => {
+      let activeTab = null;
       tabs.forEach((tab, idx) => {
         const active = (tab.getAttribute("data-gs-tab") || String(idx)) === key;
         tab.setAttribute("role", "tab");
         tab.setAttribute("aria-selected", String(active));
         tab.tabIndex = active ? 0 : -1;
         tab.classList.toggle("is-active", active);
+        if (active) activeTab = tab;
       });
       panels.forEach((panel, idx) => {
         const active =
@@ -321,6 +399,7 @@
         panel.hidden = !active;
         panel.classList.toggle("is-active", active);
       });
+      syncIndicator(activeTab);
     };
     tabs.forEach((tab, i) => {
       const key = tab.getAttribute("data-gs-tab") || String(i);
@@ -345,6 +424,12 @@
       });
     });
     activate(tabs[0].getAttribute("data-gs-tab") || "0");
+    if (indicator) {
+      window.addEventListener("resize", () => {
+        const active = tabs.find((t) => t.classList.contains("is-active"));
+        syncIndicator(active || tabs[0]);
+      });
+    }
   }
 
   // 3. Accordion (`data-gs-accordion` container with `data-gs-accordion-trigger` / `data-gs-accordion-panel` or exclusive `<details>`)
@@ -390,6 +475,7 @@
           .filter(Boolean);
         const match = norm === "all" || norm === "" || raw.includes(norm);
         item.hidden = !match;
+        item.classList.toggle("is-filtered-in", match);
         if (match) shown++;
       }
       for (const btn of buttons) {
@@ -486,7 +572,10 @@
     const slides = all(gallery, "[data-gs-slide]");
     const thumbs = all(gallery, "[data-gs-thumb]");
     const selectSlide = (idx) => {
-      slides.forEach((s, i) => (s.hidden = i !== idx));
+      slides.forEach((s, i) => {
+        s.hidden = i !== idx;
+        s.classList.toggle("is-active", i === idx);
+      });
       thumbs.forEach((t, i) => {
         t.setAttribute("aria-pressed", String(i === idx));
         t.classList.toggle("is-active", i === idx);
@@ -529,11 +618,17 @@
     }
   }
 
-  // 7. Gentle Scroll Reveal (`data-gs-reveal`)
-  const reveals = all(root, "[data-gs-reveal]");
+  // 7. Scroll Reveal & Staggered Choreography (`data-gs-reveal`, `data-gs-stagger`)
+  const reveals = all(root, "[data-gs-reveal], [data-gs-stagger]");
+  for (const group of all(root, "[data-gs-stagger]")) {
+    Array.from(group.children).forEach((child, idx) => {
+      child.style.setProperty("--gs-i", String(Math.min(idx, 10)));
+    });
+  }
   if (reveals.length) {
+    const showAll = () => reveals.forEach((el) => el.classList.add("is-visible"));
     if (motion.matches || !("IntersectionObserver" in window)) {
-      reveals.forEach((el) => el.classList.add("is-visible"));
+      showAll();
     } else {
       const obs = new IntersectionObserver(
         (entries) => {
@@ -544,13 +639,24 @@
             }
           }
         },
-        { threshold: 0.08 },
+        { threshold: 0.08, rootMargin: "0px 0px -4% 0px" },
       );
-      reveals.forEach((el) => obs.observe(el));
+      reveals.forEach((el) => {
+        const delay = parseInt(el.getAttribute("data-gs-delay") || "", 10);
+        if (Number.isFinite(delay) && delay > 0) {
+          el.style.setProperty("--gs-delay", `${Math.min(delay, 900)}ms`);
+        }
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.92 && rect.bottom > 0) {
+          el.classList.add("is-visible");
+        } else {
+          obs.observe(el);
+        }
+      });
       motion.addEventListener("change", () => {
         if (motion.matches) {
           obs.disconnect();
-          reveals.forEach((el) => el.classList.add("is-visible"));
+          showAll();
         }
       });
     }
@@ -562,7 +668,9 @@
   if (navToggles.length && navDrawers.length) {
     let activeToggle = null;
     const resolveDrawer = (toggle) => {
-      const targetId = toggle.getAttribute("aria-controls") || toggle.getAttribute("data-gs-nav-toggle");
+      const targetId =
+        toggle.getAttribute("aria-controls") ||
+        toggle.getAttribute("data-gs-nav-toggle");
       if (targetId && targetId !== "true") {
         const byId = document.getElementById(targetId);
         if (byId && byId.hasAttribute("data-gs-nav-drawer")) return byId;
@@ -625,5 +733,336 @@
         closeAll(true);
       }
     });
+  }
+
+  // 9. S69-A Animated Metric Count-Up (`data-gs-countup`) — preserves exact confirmed fact text, animates numeric token smoothly.
+  const countEls = all(root, "[data-gs-countup]");
+  if (countEls.length && !motion.matches && "IntersectionObserver" in window) {
+    const animateCount = (el) => {
+      if (el.dataset.gsCounted === "1") return;
+      el.dataset.gsCounted = "1";
+      const original = el.textContent || "";
+      const match = original.match(/(\d[\d,]*(?:\.\d+)?)/);
+      if (!match) return;
+      const rawNum = match[1];
+      const target = Number(rawNum.replace(/,/g, ""));
+      if (!Number.isFinite(target) || target <= 0) return;
+      const hasComma = rawNum.includes(",");
+      const decimals = (rawNum.split(".")[1] || "").length;
+      const prefix = original.slice(0, match.index);
+      const suffix = original.slice((match.index || 0) + rawNum.length);
+      const duration = 950;
+      const t0 = performance.now();
+      const format = (val) => {
+        const fixed = decimals > 0 ? val.toFixed(decimals) : String(Math.round(val));
+        if (!hasComma) return fixed;
+        const parts = fixed.split(".");
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        return parts.join(".");
+      };
+      const tick = (now) => {
+        const p = clamp((now - t0) / duration, 0, 1);
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = p >= 1 ? original : `${prefix}${format(target * eased)}${suffix}`;
+        if (p < 1) window.requestAnimationFrame(tick);
+      };
+      window.requestAnimationFrame(tick);
+    };
+    const countObs = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            animateCount(entry.target);
+            countObs.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.25 },
+    );
+    countEls.forEach((el) => countObs.observe(el));
+  }
+
+  // 10. S69-A Cursor Spotlight Glow (`data-gs-spotlight`) & Subtle 3D Tilt (`data-gs-tilt`)
+  if (!motion.matches && window.matchMedia("(pointer: fine)").matches) {
+    for (const card of all(root, "[data-gs-spotlight]")) {
+      card.addEventListener("pointermove", (e) => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty("--gs-mx", `${(e.clientX - r.left).toFixed(1)}px`);
+        card.style.setProperty("--gs-my", `${(e.clientY - r.top).toFixed(1)}px`);
+        card.style.setProperty("--gs-spot-on", "1");
+      });
+      card.addEventListener("pointerleave", () => {
+        card.style.setProperty("--gs-spot-on", "0");
+      });
+    }
+    for (const card of all(root, "[data-gs-tilt]")) {
+      card.addEventListener("pointermove", (e) => {
+        const r = card.getBoundingClientRect();
+        const nx = clamp((e.clientX - r.left) / Math.max(1, r.width) - 0.5, -0.5, 0.5);
+        const ny = clamp((e.clientY - r.top) / Math.max(1, r.height) - 0.5, -0.5, 0.5);
+        card.style.setProperty("--gs-rx", `${(-ny * 7).toFixed(2)}deg`);
+        card.style.setProperty("--gs-ry", `${(nx * 7).toFixed(2)}deg`);
+      });
+      card.addEventListener("pointerleave", () => {
+        card.style.setProperty("--gs-rx", "0deg");
+        card.style.setProperty("--gs-ry", "0deg");
+      });
+    }
+  }
+
+  // 11. S69-A Sticky Scroll Storytelling (`data-gs-sticky-story`, `data-gs-story-step="<key>"`, `data-gs-story-media="<key>"`)
+  for (const story of all(root, "[data-gs-sticky-story]")) {
+    const steps = all(story, "[data-gs-story-step]");
+    const medias = all(story, "[data-gs-story-media]");
+    if (!steps.length || !medias.length) continue;
+    const setActive = (key) => {
+      steps.forEach((st, idx) => {
+        const match = (st.getAttribute("data-gs-story-step") || String(idx)) === key;
+        st.classList.toggle("is-active", match);
+        st.setAttribute("aria-current", match ? "step" : "false");
+      });
+      medias.forEach((md, idx) => {
+        const match = (md.getAttribute("data-gs-story-media") || String(idx)) === key;
+        md.classList.toggle("is-active", match);
+        md.setAttribute("aria-hidden", String(!match));
+      });
+    };
+    steps.forEach((st, idx) => {
+      const key = st.getAttribute("data-gs-story-step") || String(idx);
+      listen(st, () => setActive(key));
+    });
+    if ("IntersectionObserver" in window) {
+      const storyObs = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              const key = entry.target.getAttribute("data-gs-story-step") || "0";
+              setActive(key);
+            }
+          }
+        },
+        { rootMargin: "-32% 0px -48% 0px", threshold: 0.05 },
+      );
+      steps.forEach((st) => storyObs.observe(st));
+    }
+    setActive(steps[0].getAttribute("data-gs-story-step") || "0");
+  }
+
+  // 12. S69-A Interactive Product / Engineering Anatomy Hotspots (`data-gs-hotspots`, `data-gs-pin="<key>"`, `data-gs-x`, `data-gs-y`, `data-gs-pin-card="<key>"`)
+  for (const stage of all(root, "[data-gs-hotspots]")) {
+    const pins = all(stage, "[data-gs-pin]");
+    const cards = all(stage, "[data-gs-pin-card]");
+    if (!pins.length || !cards.length) continue;
+    pins.forEach((pin) => {
+      const x = parseFloat(pin.getAttribute("data-gs-x") || "50");
+      const y = parseFloat(pin.getAttribute("data-gs-y") || "50");
+      if (Number.isFinite(x)) pin.style.setProperty("--gs-x", `${clamp(x, 6, 94)}%`);
+      if (Number.isFinite(y)) pin.style.setProperty("--gs-y", `${clamp(y, 8, 92)}%`);
+    });
+    const selectPin = (key) => {
+      pins.forEach((pin, idx) => {
+        const active = (pin.getAttribute("data-gs-pin") || String(idx)) === key;
+        pin.classList.toggle("is-active", active);
+        pin.setAttribute("aria-expanded", String(active));
+      });
+      cards.forEach((card, idx) => {
+        const active = (card.getAttribute("data-gs-pin-card") || String(idx)) === key;
+        card.hidden = !active;
+        card.classList.toggle("is-active", active);
+      });
+    };
+    pins.forEach((pin, idx) => {
+      const key = pin.getAttribute("data-gs-pin") || String(idx);
+      listen(pin, () => selectPin(key));
+      pin.addEventListener("pointerenter", () => {
+        if (window.matchMedia("(pointer: fine)").matches) selectPin(key);
+      });
+    });
+    selectPin(pins[0].getAttribute("data-gs-pin") || "0");
+  }
+
+  // 13. S69-A Interactive Finish / Material / Colorway Swatch Studio (`data-gs-swatch-group`, `data-gs-swatch="<key>"`, `data-gs-swatch-media="<key>"`, `data-gs-swatch-panel="<key>"`)
+  for (const group of all(root, "[data-gs-swatch-group]")) {
+    const swatches = all(group, "[data-gs-swatch]");
+    const medias = all(group, "[data-gs-swatch-media]");
+    const panels = all(group, "[data-gs-swatch-panel]");
+    if (!swatches.length) continue;
+    const selectSwatch = (key) => {
+      swatches.forEach((btn, idx) => {
+        const active = (btn.getAttribute("data-gs-swatch") || String(idx)) === key;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+      medias.forEach((md, idx) => {
+        const active = (md.getAttribute("data-gs-swatch-media") || String(idx)) === key;
+        md.classList.toggle("is-active", active);
+        md.setAttribute("aria-hidden", String(!active));
+      });
+      panels.forEach((panel, idx) => {
+        const active = (panel.getAttribute("data-gs-swatch-panel") || String(idx)) === key;
+        panel.hidden = !active;
+        panel.classList.toggle("is-active", active);
+      });
+    };
+    swatches.forEach((btn, idx) => {
+      const key = btn.getAttribute("data-gs-swatch") || String(idx);
+      listen(btn, () => selectSwatch(key));
+    });
+    selectSwatch(swatches[0].getAttribute("data-gs-swatch") || "0");
+  }
+
+  // 14. S69-A Draggable Before/After Comparison Slider (`data-gs-compare-slider`, `data-gs-compare-handle`)
+  for (const slider of all(root, "[data-gs-compare-slider]")) {
+    let handle = slider.querySelector("[data-gs-compare-handle]");
+    if (!handle) {
+      handle = document.createElement("button");
+      handle.type = "button";
+      handle.setAttribute("data-gs-compare-handle", "true");
+      handle.setAttribute("aria-label", "Drag to compare");
+      slider.append(handle);
+    }
+    let ratio = clamp(
+      parseFloat(slider.getAttribute("data-gs-split") || "0.5") || 0.5,
+      0.06,
+      0.94,
+    );
+    const applySplit = (next) => {
+      ratio = clamp(next, 0.06, 0.94);
+      slider.style.setProperty("--gs-split", ratio.toFixed(4));
+      handle.setAttribute("aria-valuenow", String(Math.round(ratio * 100)));
+      handle.setAttribute("role", "slider");
+      handle.setAttribute("aria-valuemin", "6");
+      handle.setAttribute("aria-valuemax", "94");
+    };
+    applySplit(ratio);
+    let dragging = false;
+    const updateFromClientX = (clientX) => {
+      const r = slider.getBoundingClientRect();
+      if (r.width <= 0) return;
+      applySplit((clientX - r.left) / r.width);
+    };
+    slider.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      slider.setPointerCapture?.(e.pointerId);
+      updateFromClientX(e.clientX);
+    });
+    slider.addEventListener("pointermove", (e) => {
+      if (dragging) updateFromClientX(e.clientX);
+    });
+    const endDrag = () => {
+      dragging = false;
+    };
+    slider.addEventListener("pointerup", endDrag);
+    slider.addEventListener("pointercancel", endDrag);
+    handle.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        applySplit(ratio - 0.05);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        applySplit(ratio + 0.05);
+      }
+    });
+  }
+
+  // 15. S69-A Seamless Kinetic Marquee (`data-gs-marquee`, `data-gs-marquee-track`) & Draggable Horizontal Rail (`data-gs-rail`)
+  for (const marquee of all(root, "[data-gs-marquee]")) {
+    const track = marquee.querySelector("[data-gs-marquee-track]");
+    if (!track || track.dataset.gsCloned === "1" || motion.matches) continue;
+    const originals = Array.from(track.children);
+    if (!originals.length) continue;
+    track.dataset.gsCloned = "1";
+    for (const item of originals) {
+      const clone = item.cloneNode(true);
+      clone.setAttribute("aria-hidden", "true");
+      track.append(clone);
+    }
+  }
+
+  for (const rail of all(root, "[data-gs-rail]")) {
+    const track = rail.querySelector("[data-gs-rail-track]");
+    if (!track) continue;
+    const prevBtn = rail.querySelector("[data-gs-rail-prev]");
+    const nextBtn = rail.querySelector("[data-gs-rail-next]");
+    const step = () => Math.max(260, Math.round(track.clientWidth * 0.72));
+    if (prevBtn) {
+      listen(prevBtn, () =>
+        track.scrollBy({ left: -step(), behavior: motion.matches ? "auto" : "smooth" }),
+      );
+    }
+    if (nextBtn) {
+      listen(nextBtn, () =>
+        track.scrollBy({ left: step(), behavior: motion.matches ? "auto" : "smooth" }),
+      );
+    }
+    let down = false;
+    let startX = 0;
+    let startScroll = 0;
+    track.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      down = true;
+      startX = e.clientX;
+      startScroll = track.scrollLeft;
+      track.classList.add("is-dragging");
+      track.setPointerCapture?.(e.pointerId);
+    });
+    track.addEventListener("pointermove", (e) => {
+      if (!down) return;
+      track.scrollLeft = startScroll - (e.clientX - startX);
+    });
+    const stopRail = () => {
+      down = false;
+      track.classList.remove("is-dragging");
+    };
+    track.addEventListener("pointerup", stopRail);
+    track.addEventListener("pointercancel", stopRail);
+  }
+
+  // 16. S69-A Declarative B2B Scope Estimator (`data-gs-estimator`, `data-gs-est-option="<key>"`, `data-gs-est-result="<key>"`, `data-gs-est-apply`)
+  for (const est of all(root, "[data-gs-estimator]")) {
+    const opts = all(est, "[data-gs-est-option]");
+    const results = all(est, "[data-gs-est-result]");
+    const applyBtn = est.querySelector("[data-gs-est-apply]");
+    if (!opts.length) continue;
+    let activeKey = opts[0].getAttribute("data-gs-est-option") || "0";
+    let activeSummary = "";
+    const selectOpt = (key) => {
+      activeKey = key;
+      opts.forEach((btn, idx) => {
+        const match = (btn.getAttribute("data-gs-est-option") || String(idx)) === key;
+        btn.classList.toggle("is-active", match);
+        btn.setAttribute("aria-pressed", String(match));
+      });
+      results.forEach((res, idx) => {
+        const match = (res.getAttribute("data-gs-est-result") || String(idx)) === key;
+        res.hidden = !match;
+        res.classList.toggle("is-active", match);
+        if (match) activeSummary = (res.textContent || "").replace(/\s+/g, " ").trim();
+      });
+    };
+    opts.forEach((btn, idx) => {
+      const key = btn.getAttribute("data-gs-est-option") || String(idx);
+      listen(btn, () => selectOpt(key));
+    });
+    if (applyBtn) {
+      listen(applyBtn, () => {
+        const inquiryMount = root.querySelector(".gs-inquiry-shell");
+        if (!inquiryMount) return;
+        const details = inquiryMount.querySelector("details.inquiry-preview");
+        if (details && !details.open) details.open = true;
+        const textarea = inquiryMount.querySelector("textarea");
+        if (textarea && activeSummary) {
+          const note = `[Selected programme: ${activeKey}] ${activeSummary}`;
+          if (!textarea.value.includes(note)) {
+            textarea.value = textarea.value ? `${textarea.value}\n${note}` : note;
+          }
+        }
+        inquiryMount.scrollIntoView({
+          behavior: motion.matches ? "auto" : "smooth",
+          block: "start",
+        });
+      });
+    }
+    selectOpt(activeKey);
   }
 })();
