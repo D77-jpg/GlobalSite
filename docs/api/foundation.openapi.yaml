@@ -13731,6 +13731,86 @@ paths:
         - admin
         - editor
         - viewer
+  /sites/{id}/design-proposals/{runId}/{key}/creative.css:
+    get:
+      operationId: previewSiteDesignDirectionCreativeCss
+      summary: Compiled AST-sanitized creative or bespoke stylesheet for a private design proposal preview under strict CSP
+      security:
+        - cookieAuth: []
+      x-roles:
+        - admin
+        - editor
+        - viewer
+      parameters:
+        - in: query
+          name: page
+          schema:
+            enum: [home, detail]
+            default: home
+          description: Representative detail preview stylesheet for paired proposals; legacy proposals support home only.
+        - in: query
+          name: v
+          required: false
+          description: Optional compiled stylesheet digest returned by the proposal preview.
+          schema:
+            type: string
+            pattern: '^[a-f0-9]{16}$'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+        - name: runId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{24}$
+        - name: key
+          in: path
+          required: true
+          schema:
+            enum:
+              - primary
+              - alternate
+      responses:
+        "200":
+          description: Scoped creative or bespoke CSS for the proposal preview
+          content:
+            text/css:
+              schema:
+                type: string
+        "400":
+          description: Validation / authorization / revision / fact / quota error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Validation / authorization / revision / fact / quota error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Validation / authorization / revision / fact / quota error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Validation / authorization / revision / fact / quota error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Validation / authorization / revision / fact / quota error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /sites/{id}/design-direction:
     post:
       operationId: selectSiteDesignDirection

@@ -11,6 +11,7 @@ import {
   siteDto,
   writePage,
   preview,
+  draftPreviewCreativeCss,
   pageData,
 } from "./sites.service";
 import { assertSiteEditable } from "./publication-lock.service";
@@ -61,11 +62,11 @@ async function proposal(
   ensure(choice, 404, "NOT_FOUND");
   return { run, choice };
 }
-export async function previewDesign(
+async function buildDesignPreviewDraft(
   siteId: string,
   runId: string,
   key: string,
-  pageKind: "home" | "detail" = "home",
+  pageKind: "home" | "detail",
 ) {
   const { run, choice } = await proposal(siteId, runId, key);
   const site = await designSite(run);
@@ -93,7 +94,42 @@ export async function previewDesign(
         : {}),
     },
   };
-  return preview("design-preview", { site: draftSite, node, data: page });
+  return {
+    draftKey: `design-preview:${runId}:${key}:${pageKind}`,
+    draft: { site: draftSite, node, data: page },
+  };
+}
+export async function previewDesign(
+  siteId: string,
+  runId: string,
+  key: string,
+  pageKind: "home" | "detail" = "home",
+) {
+  const { draftKey, draft } = await buildDesignPreviewDraft(
+    siteId,
+    runId,
+    key,
+    pageKind,
+  );
+  return preview(draftKey, draft, {
+    creativeCssHref: (hash) =>
+      `/api/v1/sites/${siteId}/design-proposals/${runId}/${key}/creative.css?page=${pageKind}&v=${hash}`,
+  });
+}
+export async function previewDesignCss(
+  siteId: string,
+  runId: string,
+  key: string,
+  pageKind: "home" | "detail" = "home",
+  digest?: string,
+): Promise<string> {
+  const { draftKey, draft } = await buildDesignPreviewDraft(
+    siteId,
+    runId,
+    key,
+    pageKind,
+  );
+  return draftPreviewCreativeCss(draftKey, draft, digest);
 }
 export async function selectDesign(
   siteId: string,
